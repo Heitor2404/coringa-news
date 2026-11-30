@@ -1,0 +1,29 @@
+
+name: E401.4.1 - BioArt origem oficial
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-bioart-origin-e4014.yml','scripts/qa_bioart_origin_e4014.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  origin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Adquirir tres estados da fonte oficial
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          python -m pip install -q requests pillow
+          python -m scripts.qa_bioart_origin_e4014
+      - name: Espelhar resultado e folha
+        if: ${{ always() && hashFiles('qa_bioart_e4014/bioart.json') != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python scripts/espelhar_revisao_cofre.py "e40141-bioart-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" qa_bioart_e4014/bioart.json qa_bioart_e4014/bioart-contact.jpg

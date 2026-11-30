@@ -2,7 +2,7 @@ name: E400.4.1 - foco explicativo e legibilidade corrigidos
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/qa-spatial-e40041.yml','benchmarks/e40041/**','scripts/*spatial_e40041.py','motor4/scripts/qa_spatial_e400411.mjs']
+    paths: ['.github/workflows/qa-spatial-e40041.yml','benchmarks/e40041/**','scripts/*spatial_e40041.py','motor4/scripts/qa_spatial_e40041.mjs','motor4/remotion/src/formatos/SpatialAnnotationsE4004.ts']
   workflow_dispatch:
 permissions:
   contents: read

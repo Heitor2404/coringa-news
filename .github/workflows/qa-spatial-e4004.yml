@@ -2,7 +2,7 @@ name: E400.4 - explicacao ancorada em acao e objeto
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/qa-spatial-e4004.yml','benchmarks/e4004/**','scripts/*spatial_e4004.py','scripts/test_anotacoes_espaciais_e4004.py','src/v4/formatos/anotacoes_espaciais_e4004.py','motor4/remotion/src/spatial-e4004.tsx','motor4/remotion/src/formatos/SpatialAnnotationsE4004.ts','motor4/scripts/qa_spatial_e4004.mjs']
+    paths: ['.github/workflows/qa-spatial-e4004.yml','benchmarks/e4004/**','scripts/*spatial_e4004.py','scripts/test_anotacoes_espaciais_e4004.py','src/v4/formatos/anotacoes_espaciais_e4004.py','motor4/remotion/src/spatial-e4004.tsx','motor4/scripts/qa_spatial_e4004.mjs']
   workflow_dispatch:
 permissions:
   contents: read

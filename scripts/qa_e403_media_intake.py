@@ -1,19 +1,25 @@
 """Acquire one reviewed-license candidate for inspection, never auto-approve imagery."""
-import base64,hashlib,json,subprocess
+import base64,hashlib,json,subprocess,os
 from pathlib import Path
 from io import BytesIO
 from PIL import Image,ImageDraw
 import requests
 ROOT=Path('qa_e403_media')
-PAGE='https://commons.wikimedia.org/wiki/File:Overhead_view_of_waves_on_the_shore.webm'
-URL='https://upload.wikimedia.org/wikipedia/commons/c/c7/Overhead_view_of_waves_on_the_shore.webm'
+# Wikimedia returned 429. Do not retry it or switch identities to evade limits.
+# These are independent official sources, with public-domain declarations on the pages.
+CANDIDATES={
+    'nps':{'page':'https://npgallery.nps.gov/AssetDetail/6fc09aec-7fc2-47ed-b8cc-e1b10861dd3e','url':'https://npgallery.nps.gov/GetAsset/6fc09aec-7fc2-47ed-b8cc-e1b10861dd3e/proxyhires','credit':'NPS Video · Acadia B-Roll: Coastal Scenery','license':'Public domain','license_evidence':'Public domain:Full Granting Rights'},
+    'usgs':{'page':'https://www.usgs.gov/media/videos/wave-runup-during-tropical-storm-colin-madeira-beach-florida','url':'https://usgs-ocapsv2-public-input-media.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/atoms/video/runup-USGS-intro.mp4','credit':'USGS · St. Petersburg Coastal and Marine Science Center · 2016','license':'Public domain','license_evidence':'Sources/Usage: Public Domain.'},
+}
 def main():
     ROOT.mkdir(exist_ok=True)
-    r={'publish':False,'page':PAGE,'url':URL,'credit':'MGA Photography · Manly Beach, Sydney','license':'CC BY 3.0','license_url':'https://creativecommons.org/licenses/by/3.0/','scope':'Contextual sea waves only; not a measured interference experiment','review':'PENDING','errors':[]}
+    case=os.environ['MEDIA_CASE'];r={'publish':False,**CANDIDATES[case],'case':case,'scope':'Contextual sea waves only; not a measured interference experiment','review':'PENDING','errors':[]}
     temp=ROOT/'original.part'
     try:
-        with requests.get(URL,stream=True,timeout=(10,45),allow_redirects=False,headers={'User-Agent':'CoringaExplica/1.0 (private educational media review; github.com/Heitor2404/coringa-news)'}) as response:
+        with requests.get(r['url'],stream=True,timeout=(10,45),allow_redirects=False,headers={'User-Agent':'CoringaExplica/1.0 (private educational media review; github.com/Heitor2404/coringa-news)'}) as response:
             r['http']=response.status_code
+            if response.status_code==429:
+                r['retry_after']=response.headers.get('Retry-After');r['review']='RATE_LIMITED_NO_RETRY'
             response.raise_for_status()
             assert response.status_code==200
             n=0
@@ -22,7 +28,7 @@ def main():
                     n+=len(chunk)
                     if n>40_000_000:raise ValueError('SOURCE_SIZE_LIMIT')
                     f.write(chunk)
-        src=ROOT/'original.webm';temp.rename(src)
+        src=ROOT/'original.mp4';temp.rename(src)
         meta=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(src)]))
         v=next(s for s in meta['streams'] if s['codec_type']=='video');dur=float(meta['format']['duration'])
         assert 15<dur<120 and min(v['width'],v['height'])>=700

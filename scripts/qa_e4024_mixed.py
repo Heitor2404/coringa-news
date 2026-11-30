@@ -44,8 +44,13 @@ def main():
     p.pop('safe_area_profile',None)
     for s in p['shots']:
         if s['type']=='animation_clip':s['lead']='Interferência de ondas'
-        else:s.update(documentary_taiwan_typography_trial=True,documentary_clean_credit=True)
-    p.update(documentary_text_probe=True,preview=True,private_review_only=True)
+        else:s.update(documentary_taiwan_typography_trial=True,documentary_clean_credit={'placement':'POST_DESCRIPTION','private_only':True,'credit':s['source'],'context_label':'REGISTRO REAL · CONTEXTO'})
+    p.update(documentary_text_probe=True,documentary_media_preview=True,preview=True,private_review_only=True)
+    # Match E386/E387 exactly, including the contextual label and source credit.
+    for shot in p['shots']:
+        if shot['type']=='video':
+            credit=shot['documentary_clean_credit']
+            assert p['documentary_media_preview'] and credit['private_only'] and credit['placement']=='POST_DESCRIPTION' and credit['credit']==shot['source'] and credit['context_label']
     # Phrase windows are anchored to the animation; measured speech, not word timings.
     phrases=[('open','Ondas podem se encontrar.','encontrar.',0.12,3),('waves','Pulsos de mesmo sinal se somam.','somam.',3.6,7),('waves','Pulsos opostos podem se cancelar.','cancelar.',7.65,11),('return','No mar, tudo é mais complexo.','complexo.',11.08,14)]
     audio=np.zeros(round(14*SR),dtype='<i2');groups=[];report=[]

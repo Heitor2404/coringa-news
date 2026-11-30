@@ -3,7 +3,6 @@ import base64,hashlib,json,subprocess
 from pathlib import Path
 from PIL import Image,ImageDraw
 from scripts import qa_e4022_integrity as V
-from src.v3 import previa_telegram as T
 ROOT=Path('qa_e4022')
 def main():
     f=ROOT/'portrait.mp4';p=json.loads((ROOT/'props.json').read_text());e=json.loads((ROOT/'edit.json').read_text())
@@ -26,8 +25,7 @@ def main():
     q={'publish':False,'duration':p['duracao'],'frames':int(v['nb_frames']),'sha256':digest,'shots':len(p['shots']),'text_errors':errors,'technical_gate':not errors,'visual_approval':'PENDING','rights_review':'PENDING','voice_approval':'PENDING','scope':e['scope']}
     (ROOT/'qa.json').write_text(json.dumps(q,ensure_ascii=False,indent=2))
     assert not errors,'TEXT_GATE'
-    chat,_=T.chat_autorizado();actual=T._caber(f)
-    result=T._api('sendVideo',{'chat_id':chat,'caption':'CORINGA EXPLICA · AFEGANISTÃO · corte completo 64s · revisão privada · direitos e revisão humana pendentes · NÃO PUBLICAR','supports_streaming':'true','width':720,'height':1280},('video',actual))
-    assert isinstance(result,dict) and result.get('message_id') and result.get('video')
-    (ROOT/'delivery.json').write_text(json.dumps({'publish':False,'complete':True,'message_id':result['message_id'],'original_sha256':digest,'sent_sha256':hashlib.sha256(actual.read_bytes()).hexdigest()}))
+    # Technical integrity is not editorial approval. This rejected route
+    # must never send a film to the owner as if it were a qualified cut.
+    (ROOT/'delivery.json').write_text(json.dumps({'publish':False,'complete':False,'status':'BLOCKED_EDITORIAL_ROUTE_REJECTED','original_sha256':digest}))
 if __name__=='__main__':main()

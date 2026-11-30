@@ -576,12 +576,15 @@ const documentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
     return {...base,taiwanTrialBlocked:'PROTECTED_REGION'};
   return {...base,slots:TAIWAN_TEXT,safeTrialStatus:'E386_TAIWAN_UI_REVIEW_PENDING'};
 };
-const cleanAnimation=(s:FilmShot)=>s.type==='animation_clip'&&['E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE'].includes(s.animation_proof?.clean_layout||'');
+const cleanAnimation=(s:FilmShot)=>s.type==='animation_clip'&&['E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE'].includes(s.animation_proof?.clean_layout||'');
 const originalCleanAnimationLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:CLEAN_TEXT,media:[0,472.5,1080,1177.5],protected:[[0,472.5,1080,1177.5]],roiStatus:'OBSERVED',subtitleFont:60,safeTrialStatus:'E402_CLEAN_TAIWAN_PRIVATE'};
 const expandedCleanSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1360,905,1510],source:[66,1520,905,1580]};
 const expandedCleanLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:expandedCleanSlots,media:[0,450,1080,1350],protected:[[0,450,1080,1350]],roiStatus:'OBSERVED',subtitleFont:60,safeTrialStatus:'E402_EXPANDED_TAIWAN_PRIVATE'};
-const cleanAnimationLayout=(shot:FilmShot)=>shot.animation_proof?.clean_layout==='E402_EXPANDED_TAIWAN_PRIVATE'?expandedCleanLayout:originalCleanAnimationLayout;
-const taiwanText=(layout:DocLayout&{safeTrialStatus?:string})=>['E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E386_TAIWAN_UI_REVIEW_PENDING','E387_TAIWAN_CLEAN_PENDING','E388_TAIWAN_OVERLAY_PENDING','E3881_TAIWAN_FACT_PENDING','E3885_TAIWAN_CHART_PENDING'].includes(layout.safeTrialStatus||'');
+const referenceNative=(shot:FilmShot)=>shot.animation_proof?.clean_layout==='E402_REFERENCE_NATIVE_PRIVATE';
+const referenceNativeSlots:DocSlots={brand:[66,277.5,700,326],section:[66,370.5,1008,440],subtitle:[66,1419,996,1575],source:[66,1605,996,1650]};
+const referenceNativeLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:referenceNativeSlots,media:[0,0,1080,1920],protected:[[0,490,1080,1335]],roiStatus:'UNKNOWN_REVIEW',ordinaryOverlayReview:true,subtitleFont:61,safeTrialStatus:'E402_REFERENCE_NATIVE_PRIVATE'};
+const cleanAnimationLayout=(shot:FilmShot)=>referenceNative(shot)?referenceNativeLayout:shot.animation_proof?.clean_layout==='E402_EXPANDED_TAIWAN_PRIVATE'?expandedCleanLayout:originalCleanAnimationLayout;
+const taiwanText=(layout:DocLayout&{safeTrialStatus?:string})=>['E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE','E386_TAIWAN_UI_REVIEW_PENDING','E387_TAIWAN_CLEAN_PENDING','E388_TAIWAN_OVERLAY_PENDING','E3881_TAIWAN_FACT_PENDING','E3885_TAIWAN_CHART_PENDING'].includes(layout.safeTrialStatus||'');
 // E309: bracket the observed static detail, never shade or paint its pixels.
  // Project through the ACTUAL selected photo viewport, including crop fallback.
 const detailScreenBox=(shot:FilmShot,layout:DocLayout):number[]|null=>{
@@ -1218,9 +1221,9 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     // Registered clean clips reserve the exact Taiwan lanes. Old rasterized clips remain untouched.
     if(cleanAnimation(shot))return <AbsoluteFill style={{background:'#000'}}>
       <Body shot={shot} p={p} t={now-shot.start}/>
-      <div data-safe-role="brand" style={{...rectStyle(CLEAN_TEXT.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',fontSize:28,fontWeight:800,color:OFF_WHITE,letterSpacing:2.1}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div>
-      <div style={{position:'absolute',left:66,top:346,width:140,height:5,background:GOLD}}/>
-      <MeasuredDocText role="section" shot={shot} rect={cleanAnimationLayout(shot).slots.section} text={shot.lead.toUpperCase()} probe={textProbe} layoutOverride={cleanAnimationLayout(shot)}/>
+      <div data-safe-role="brand" style={{...rectStyle(cleanAnimationLayout(shot).slots.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',fontSize:referenceNative(shot)?45:28,fontWeight:800,color:OFF_WHITE,letterSpacing:referenceNative(shot)?0:2.1,textShadow:referenceNative(shot)?'0 2px 6px #000':undefined}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div>
+      <div style={{position:'absolute',left:66,top:referenceNative(shot)?345:346,width:referenceNative(shot)?180:140,height:5,background:GOLD}}/>
+      <MeasuredDocText role="section" shot={shot} rect={cleanAnimationLayout(shot).slots.section} text={referenceNative(shot)?shot.lead:shot.lead.toUpperCase()} probe={textProbe} layoutOverride={cleanAnimationLayout(shot)}/>
       <MeasuredDocText role="source" shot={shot} rect={cleanAnimationLayout(shot).slots.source} text={shot.source_display||''} probe={textProbe} layoutOverride={cleanAnimationLayout(shot)}/>
     </AbsoluteFill>;
     return <AbsoluteFill style={{background:'#08101A'}}><Body shot={shot} p={p} t={now-shot.start}/></AbsoluteFill>;

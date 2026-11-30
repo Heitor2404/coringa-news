@@ -1,7 +1,7 @@
 """Private source review only; not license approval or publication."""
 import base64,hashlib,json,os,subprocess
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit,urljoin
 from io import BytesIO
 import requests
 from bs4 import BeautifulSoup
@@ -12,18 +12,39 @@ CASES={
  'estudantes':('https://www.voanews.com/a/in-afghanistan-media-students-still-keen-to-learn-despite-taliban-restrictions-/7795895.html','VOA Afghan','2024-09-23','Afeganistão; formação jornalística'),
  'trabalho':('https://www.voanews.com/a/an-afghan-woman-seamstress-inspires-employment-amid-challenges/7225495.html','VOA Afghan','2023-08-15','Herat; oficina de costura e emprego feminino')
 }
-def download(url,hosts,limit,path=None):
-    assert urlsplit(url).scheme=='https' and urlsplit(url).hostname in hosts
-    with requests.get(url,headers={'User-Agent':'CoringaExplica/1.0 (private editorial source review)'},timeout=(10,45),stream=True,allow_redirects=False) as resp:
-        if resp.status_code!=200:raise ValueError('HTTP_'+str(resp.status_code))
-        n=0;mem=bytearray()
-        with (path.open('wb') if path else BytesIO()) as f:
-            for chunk in resp.iter_content(65536):
-                n+=len(chunk)
-                if n>limit:raise ValueError('SIZE_LIMIT')
-                f.write(chunk)
-            if not path:return f.getvalue()
-        return n
+def download(url,hosts,limit,path=None,receipt=None):
+    # Normal publisher CDN redirects, never retry access denials.
+    hops=[]
+    for attempt in range(4):
+        u=urlsplit(url)
+        permitted=u.hostname in hosts or (path is not None and (
+            u.hostname in ('voa-video.voanews.eu','voa-video.voanews.com','voa-video-ns.voanews.eu','voa-video-ced.akamaized.net')
+            or (u.hostname or '').endswith('.voanews.eu')))
+        if not (u.scheme=='https' and permitted and not u.username and not u.password and u.port in (None,443)):
+            raise ValueError('REDIRECT_HOST_NOT_APPROVED:'+str(u.hostname))
+        with requests.get(url,headers={'User-Agent':'CoringaExplica/1.0 (private editorial source review)'},timeout=(10,45),stream=True,allow_redirects=False) as resp:
+            hop={'url':url,'http':resp.status_code}
+            hops.append(hop)
+            if receipt is not None:receipt['download_hops']=hops
+            if resp.status_code in (301,302,303,307,308):
+                loc=resp.headers.get('Location')
+                if not loc:raise ValueError('REDIRECT_WITHOUT_LOCATION')
+                hop['location']=loc
+                url=urljoin(url,loc)
+                continue
+            if resp.status_code!=200:raise ValueError('HTTP_'+str(resp.status_code))
+            if path and 'text/html' in resp.headers.get('Content-Type','').lower():
+                raise ValueError('MEDIA_IS_HTML')
+            n=0
+            with (path.open('wb') if path else BytesIO()) as f:
+                for chunk in resp.iter_content(65536):
+                    n+=len(chunk)
+                    if n>limit:raise ValueError('SIZE_LIMIT')
+                    f.write(chunk)
+                if not path:return f.getvalue()
+            if receipt is not None:receipt['final_url']=url
+            return n
+    raise ValueError('REDIRECT_LIMIT')
 def main():
     case=os.environ['MEDIA_CASE'];page,credit,date,scope=CASES[case];ROOT.mkdir(exist_ok=True)
     r={'publish':False,'case':case,'page':page,'credit':credit,'date':date,'scope':scope,'rights':'REVIEW_PENDING_EXCLUSIVE_VOA_ONLY','terms':'https://www.voanews.com/p/5338.html','errors':[]}
@@ -34,7 +55,7 @@ def main():
         links=list(dict.fromkeys(a['href'] for a in soup.find_all('a',href=True) if '1080p' in a.get_text(' ',strip=True) and urlsplit(a['href']).hostname=='voa-video-ns.akamaized.net'))
         assert len(links)==1,'NO_UNIQUE_PUBLIC_1080_DOWNLOAD'
         url=links[0];r['url']=url
-        src=ROOT/'source.mp4';r['bytes']=download(url,{'voa-video-ns.akamaized.net'},90_000_000,src)
+        src=ROOT/'source.mp4';r['bytes']=download(url,{'voa-video-ns.akamaized.net'},90_000_000,src,r)
         meta=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(src)]))
         v=next(s for s in meta['streams'] if s['codec_type']=='video');dur=float(meta['format']['duration'])
         assert dur>10 and min(v['width'],v['height'])>=720

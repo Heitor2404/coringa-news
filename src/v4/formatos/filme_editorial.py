@@ -45,6 +45,14 @@ def recibo_documental_valido(asset:dict)->bool:
     if not valid_sha(asset.get('expected_sha256')) or d.get('sha256_origem')!=asset['expected_sha256']:return False
     receipt=d.get('recibo');url=d.get('url_adquirida')
     if not isinstance(receipt,dict) or receipt.get('direitos')!='PENDENTE_AUDITORIA_INDIVIDUAL':return False
+    if d.get('provedor')=='noaa_contextual_e402':
+        # Only the inspected, archived acquisition; no blanket NOAA allowlist.
+        return (asset.get('license')=='REVIEW_PENDING' and asset.get('media_type')=='video'
+                and asset.get('page')=='https://oceanexplorer.noaa.gov/ocean-fact/waves/'
+                and url=='https://oceanexplorer.noaa.gov/wp-content/uploads/2012/09/072121-highseas-1920x1080-1.mp4'
+                and asset.get('expected_sha256')=='e341bba65deafbf5857f7913af45cef74de2effe0e431323884e88f88574443b'
+                and d.get('bytes')==5548939 and receipt.get('review_run')==46509947770
+                and receipt.get('scope')=='CONTEXT_ONLY' and bool(asset.get('credit')))
     if d.get('provedor')=='pixabay_contextual':
         from .stock_contextual_e381 import receipt_valid
         return receipt_valid(asset)
@@ -690,6 +698,9 @@ def avaliar(plano: dict, *, fragmento_misto=False) -> dict:
                 falha('F-MIDIA-SEM-CATALOGO', cid, f'{mid} não consta na curadoria')
                 continue
             asset = plano['media'][mid]
+            if (asset.get('documentary_receipt') or {}).get('provedor')=='noaa_contextual_e402':
+                if not (privado and plano.get('publicar') is False and tipo=='video' and cena.get('evidence')=='representative' and not cena.get('literal_identity')):
+                    falha('F-NOAA-CONTEXTO-ESCOPO',cid,'NOAA contextual não comprova interferência')
             if (asset.get('documentary_receipt') or {}).get('provedor')=='pixabay_contextual':
                 from .stock_contextual_e381 import escopo,LABEL
                 needs=[n for n in plano.get('necessidades_direcao',[]) if n.get('id')==cid]

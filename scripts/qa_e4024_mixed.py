@@ -47,7 +47,7 @@ def main():
         else:s.update(documentary_taiwan_typography_trial=True,documentary_clean_credit=True)
     p.update(documentary_text_probe=True,preview=True,private_review_only=True)
     # Phrase windows are anchored to the animation; measured speech, not word timings.
-    phrases=[('open','Ondas podem se encontrar.','encontrar.',0.12,3),('waves','Pulsos iguais se somam.','somam.',3.6,7),('waves','Pulsos opostos podem se cancelar.','cancelar.',7.65,11),('return','No mar, tudo é mais complexo.','complexo.',11.08,14)]
+    phrases=[('open','Ondas podem se encontrar.','encontrar.',0.12,3),('waves','Pulsos de mesmo sinal se somam.','somam.',3.6,7),('waves','Pulsos opostos podem se cancelar.','cancelar.',7.65,11),('return','No mar, tudo é mais complexo.','complexo.',11.08,14)]
     audio=np.zeros(round(14*SR),dtype='<i2');groups=[];report=[]
     for i,(cid,txt,hl,lo,hi) in enumerate(phrases):
         wav=ROOT/f'phrase-{i}.wav';subprocess.run(['espeak-ng','-v','pt-br','-s','185','-w',str(wav),txt],check=True)

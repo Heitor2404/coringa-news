@@ -39,6 +39,12 @@ def rank(items,query,limit=5):
     if not q:return []
     def score(x):
         name=tokens(x['name']);tags=tokens(' '.join(x['tags']));desc=tokens(x['description'])
+        # Require all query tokens in identity/tag fields; do not promote a
+        # description-only mention or one-word match to a concrete model.
+        def aliases(xs):
+            return xs|({'wood'} if 'wooden' in xs else set())
+        name,tags=aliases(name),aliases(tags)
+        if not q.issubset(name|tags):return 0
         return 5*len(q&name)+3*len(q&tags)+len(q&desc)
     return sorted([x for x in items if score(x)>0],key=lambda x:(-score(x),x['id']))[:limit]
 def main():
@@ -53,5 +59,7 @@ def main():
     assert any(x['id']=='container-ship' for x in report['queries']['container ship']['tevy'])
     assert any(x['id']=='wind-turbine' for x in report['queries']['wind turbine']['tevy'])
     assert report['queries']['wood chair']['polyhaven']
+    assert not any(x['id']=='island_tree_01' for x in report['queries']['wind turbine']['polyhaven'])
+    assert not any(x['id']=='anthill' for x in report['queries']['wood chair']['tevy'])
     print('ASSET DISCOVERY:',report['counts'])
 if __name__=='__main__':main()

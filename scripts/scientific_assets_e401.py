@@ -27,6 +27,19 @@ def fetch(r):
             if len(raw)>r['max_bytes']:raise ValueError('DOWNLOAD_CAP')
     if not raw:raise ValueError('EMPTY')
     return bytes(raw)
+def validate_css(css):
+    # Permit only local class selectors and simple presentation properties.
+    # No imports, arbitrary selectors, escapes, external URLs or functions.
+    allowed={'fill','stroke','stroke-width','stroke-miterlimit','stroke-linecap','stroke-linejoin','stroke-opacity','fill-opacity','opacity','fill-rule','clip-rule','stroke-dasharray'}
+    remaining=css.strip()
+    while remaining:
+        m=re.match(r'((?:\.[A-Za-z_][\w-]*\s*,\s*)*\.[A-Za-z_][\w-]*)\s*\{([^{}]+)\}',remaining)
+        if not m:raise ValueError('SVG_CSS_SELECTOR')
+        for declaration in m.group(2).split(';'):
+            if not declaration.strip():continue
+            k,sep,v=declaration.partition(':')
+            if not sep or k.strip() not in allowed or not re.fullmatch(r'[#A-Za-z0-9.\s%,-]+',v.strip()):raise ValueError('SVG_CSS_PROPERTY')
+        remaining=remaining[m.end():].strip()
 def inspect(r,raw):
     valid_record(r)
     if len(raw)>r['max_bytes'] or not raw:raise ValueError('SIZE')
@@ -44,7 +57,8 @@ def inspect(r,raw):
         counts=Counter()
         for e in root.iter():
             name=e.tag.split('}')[-1];counts[name]+=1
-            if name.lower() in ('script','foreignobject','iframe','animate','set','animatetransform','animatemotion','style'):raise ValueError('SVG_ACTIVE_ELEMENT')
+            if name.lower() in ('script','foreignobject','iframe','animate','set','animatetransform','animatemotion'):raise ValueError('SVG_ACTIVE_ELEMENT')
+            if name=='style':validate_css(e.text or '')
             for k,v in e.attrib.items():
                 k=k.split('}')[-1].lower()
                 if k.startswith('on') or k in ('href','src') and not v.startswith('#'):raise ValueError('SVG_EXTERNAL_OR_ACTIVE')
@@ -79,14 +93,29 @@ def archive(r,raw,record):
         old=json.loads((Path(d)/m.name).read_text())
         if old['sha256']!=h or old['source']['url']!=r['url'] or old['publish'] is not False:raise ValueError('REPLAY_MANIFEST')
     return {'tag':tag,'replay_verified':True,'created':not exists}
+def cached_or_fetch(r):
+    pin=r.get('expected_sha256')
+    if not pin:return fetch(r),'origin'
+    if not re.fullmatch('[a-f0-9]{64}',pin):raise ValueError('PIN_FORMAT')
+    if gh('api','repos/'+COFRE,'--jq','.private and (.id == 1454059520)')!='true':raise ValueError('PRIVATE_COFRE')
+    tag='review-science-'+pin[:24]
+    release=json.loads(gh('release','view',tag,'--repo',COFRE,'--json','isDraft,assets'))
+    if release['isDraft'] is not True:raise ValueError('NOT_DRAFT')
+    name=r['id']+'.'+r['format'];manifest=r['id']+'-manifest.json'
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(['gh','release','download',tag,'--repo',COFRE,'--pattern',name,'--pattern',manifest,'--dir',d],check=True)
+        raw=(Path(d)/name).read_bytes();old=json.loads((Path(d)/manifest).read_text())
+        if digest(raw)!=pin or old['sha256']!=pin or old['source']['url']!=r['url'] or old['publish'] is not False:raise ValueError('PIN_REPLAY')
+    return raw,'private_cache'
 def main():
     ROOT.mkdir(exist_ok=True)
     c=json.loads(CAT.read_text());assert c['publish'] is False and len(c['assets'])<=6 and sum(r['max_bytes'] for r in c['assets'])<=c['total_cap']<=120_000_000
     report={'schema':'coringa.scientific.acquisition.v1','publish':False,'commercial_clearance':'pending','assets':[],'errors':[]}
     for r in c['assets']:
         try:
-            raw=fetch(r);p=inspect(r,raw)
+            raw,origin=cached_or_fetch(r);p=inspect(r,raw)
             rec={'publish':False,'source':r,'sha256':digest(raw),'bytes':len(raw),'inventory':p,'commercial_clearance':'pending','visual_approval':'PENDING'}
+            rec['acquisition_origin']=origin
             rec['archive']=archive(r,raw,rec)
             report['assets'].append(rec)
         except (ValueError,KeyError,TypeError,requests.RequestException,subprocess.SubprocessError,ET.ParseError) as e:

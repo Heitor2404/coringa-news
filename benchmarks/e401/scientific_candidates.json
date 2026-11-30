@@ -14,7 +14,8 @@
       "license_evidence": "https://humanatlas.io/3d-reference-library",
       "credit": "Human Reference Atlas / HuBMAP, 3D Reference Organ for Heart, Female v1.3; original authors to be confirmed from version metadata",
       "max_bytes": 20000000,
-      "rights_review": "pending_exact_version"
+      "rights_review": "pending_exact_version",
+      "expected_sha256": "98f66e46b149bfc3836592d9404c50290e21d302ec55c98813435e2d9847b1d9"
     },
     {
       "id": "bacterium",
@@ -42,7 +43,8 @@
       "credit": "Helicase 11 / Bioicons, neutrophil",
       "git_blob": "8913e30184fd1842f9dc72125381a6837620b60e",
       "max_bytes": 2000000,
-      "rights_review": "pending"
+      "rights_review": "pending",
+      "expected_sha256": "bb7863530395bf3fc52a23e2fb29df2d32ce5c965941a152ebcb0d8526cc793b"
     },
     {
       "id": "1bna",
@@ -55,7 +57,8 @@
       "license_evidence": "https://www.rcsb.org/pages/usage-policy",
       "credit": "wwPDB / RCSB PDB 1BNA; cite original structure publication",
       "max_bytes": 5000000,
-      "rights_review": "pending"
+      "rights_review": "pending",
+      "expected_sha256": "df42f1506792f191b957227b061360652adcf6f813eb69d9ec553067ea584670"
     },
     {
       "id": "1hho",
@@ -68,7 +71,8 @@
       "license_evidence": "https://www.rcsb.org/pages/usage-policy",
       "credit": "wwPDB / RCSB PDB 1HHO; cite original structure publication",
       "max_bytes": 5000000,
-      "rights_review": "pending"
+      "rights_review": "pending",
+      "expected_sha256": "f2d60a04ac027f55f20295790197fa31b290fe8ddaca6c1287ce373fcb040ed1"
     }
   ]
 }

@@ -4,7 +4,7 @@ import {MODELS as BASE,DETAIL as BASE_DETAIL,fitCamera,corners,center,project,W,
 export {corners,center,project,W,H,FPS,DURATION,type V3,type Bounds,type CaseId};
 // General shot grammar: recognizable context -> explanatory detail -> comparison -> settled overview.
 export const MODELS={...BASE,ship:{...BASE.ship,bounds:{min:[-2.85,-.60,-15],max:[2.5,4.55,15]} as Bounds,detail:{min:[-1.05,1.36,-4.85],max:[1.05,2.72,-2.65]} as Bounds},wind:{...BASE.wind,detail:{min:[.70,-.01,.16],max:[1.26,.48,.72]} as Bounds}};
-export const DETAIL={...BASE_DETAIL,ship:{...BASE_DETAIL.ship,measure:[[0,2.64,-4.61],[0,2.64,-3.39]] as [V3,V3]}};
+export const DETAIL={...BASE_DETAIL,ship:{...BASE_DETAIL.ship,measure:[[0,2.20,-4.61],[0,2.20,-3.39]] as [V3,V3]}};
 const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
 const mix3=(a:V3,b:V3,t:number)=>a.map((v,i)=>mix(v,b[i],t)) as V3;
 export const shotGrammar=(t:number)=>({detailWeight:cruise((t-.65)/2.35)*(1-cruise((t-4.15)/3.25)),detailOpacity:cruise((t-2.8)/.45)*(1-cruise((t-4.05)/.45)),measureOpacity:cruise((t-7.55)/.65)});

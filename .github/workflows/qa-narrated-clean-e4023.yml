@@ -1,0 +1,65 @@
+
+name: E402.3 - narracao medida de laboratorio
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-narrated-clean-e4023.yml','scripts/qa_e4023_narrated.py','scripts/qa_e4023_integrity.py','scripts/entregar_e4023.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  canonical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [dna, waves]
+    env:
+      MAP_CASE: ${{ matrix.case }}
+      REMOTION_CHROME: /usr/bin/google-chrome
+      CAIXA_MAX_CHAMADAS: '0'
+      CAIXA_TETO_USD: '0'
+      REMOTION_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Regressoes de politica e montagem
+        run: |
+          python -m pip install -q -r requirements.txt pytest pillow
+          python -m pytest -q tests/test_politica_animacao.py tests/test_ponte_animacao_editorial.py tests/test_referencias_e217.py tests/test_scientific_routing_e4014.py tests/test_clean_policy_e4022.py tests/test_clean_animation_e402.py
+          npm ci --prefix motor4 --no-audit --no-fund
+          ./motor4/node_modules/.bin/tsc -p motor4/remotion/tsconfig.json --noEmit
+      - name: Instalar sintetizador local
+        run: sudo apt-get update && sudo apt-get install -y espeak-ng
+      - name: Recuperar e vincular clipe autentico
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.qa_e4023_narrated
+      - name: Render no FilmeEditorial canonico
+        run: |
+          cd motor4
+          node scripts/qa_clean_compositor_e4022.mjs
+      - name: Comparar quadros reais e duracao
+        run: python -m scripts.qa_e4023_integrity
+      - name: Entregar nova prova privada
+        if: ${{ success() }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m scripts.entregar_e4023
+      - name: Preservar diagnostico privado
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          root=qa_e4022
+          if [[ -f "$root/portrait.mp4" ]]; then bash scripts/arquivar_cofre_review.sh "review-e4023-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/portrait.mp4"; fi
+          files=("$root"/*.json "$root"/*.jpg)
+          if (( ${#files[@]} )); then python scripts/espelhar_revisao_cofre.py "e4023-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi

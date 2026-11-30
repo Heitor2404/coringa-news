@@ -4,6 +4,7 @@ No new voice, network media acquisition, renderer, or public posting."""
 import hashlib,json,math,shutil,subprocess,wave
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
+from io import BytesIO
 from scripts import qa_clean_compositor_e4022 as Q
 from scripts.qa_e4024_mixed import acquire
 from src.v4.formatos import diretor_visual_e202 as D
@@ -28,8 +29,6 @@ def main():
     assets={};credits=[]
     for key,folder,digest in [
       ('write','afeganistao-publico-escrita-46528549408-1','97bc6e7cd1feeef2b2ff192993c118d3844b7125622962e85cccac5e88232d76'),
-      ('book','afeganistao-publico-livro-46528549408-1','05ad7e83b59a8a8387613c775b9f22d9382e1bc89d630ba658de961185166fbb'),
-      ('school','afeganistao-farah-46524006276-1','9e8bef7242c0d777bb091a2acd0cab1ce0a3a9158c321615016171acba83924d'),
       ('hospital','afeganistao-hospital-46527907027-1','e5c5e1a4e0b62c3bf8e3cc77377b06c50a9ae0ec340ad04781d26fb7803584c3')]:
         a=Q.read(folder,'acquisition.json');assert a['sha256']==digest and a['decode'] and not a['errors']
         p=acquire(folder,a['file'],digest,ROOT/'media'/key)
@@ -37,6 +36,17 @@ def main():
         if a['kind']=='video':assert a['dimensions']==[1080,1920] and a['portrait']
         assets[key]={**a,'asset':bind(p)}
         credits.append({'key':key,**a})
+    # Use only the two useful original reports. The journalism report has
+    # visible AFP/other third-party marks and is deliberately excluded.
+    for key,folder,digest in [
+      ('kabul','afeganistao-voa-escola-46531297764-1','d509d9fa166b16ffc67483e655e6aec03e91891f69179ebb0e6c5ba80f0b8e9a'),
+      ('herat','afeganistao-voa-trabalho-46531297764-1','6cf801ba86d9793ffd058d3b743b4194f4e7fcb55ca8468757a7b247a25a1b72')]:
+        a=Q.read(folder,'acquisition.json')
+        assert a['sha256']==digest and a['decode'] and not a['errors'] and a['dimensions']==[1920,1080]
+        p=acquire(folder,'source.mp4',digest,ROOT/'media'/key)
+        assert p.stat().st_size==a['bytes']
+        assets[key]={**a,'kind':'video','asset':bind(p),'local':str(p)}
+        credits.append({'key':key,**a,'usage':'Private draft only; original VOA attribution; individual window and trademark review pending'})
     shots=[];edit=[]
     def frame(t):return round(t*30)/30
     def add(key,end,lead,label,source_in=0):
@@ -47,6 +57,11 @@ def main():
         s={'id':f's{len(shots):02d}','start':start,'end':end,'type':kind,'asset':a['asset'],'source':src,'evidence':'representative','subject':a['scope'],'lead':lead,'headline':lead,'source_dimensions':a['dimensions'],'focus':[.5,.5],
         'documentary_taiwan_typography_trial':True,'documentary_overlay_trial':60,'documentary_clean_credit':{'placement':'POST_DESCRIPTION','private_only':True,'credit':src,'context_label':label}}
         if kind=='video':s['source_in_seconds']=source_in
+        if key in ('kabul','herat'):
+            assert label=='ARQUIVO 2023'
+            s['video_context_layout']='cena_integral'
+            s['documentary_integral_required']=True
+            s.pop('documentary_overlay_trial',None)
         else:s['photo_framing']='integral'
         shots.append(s);edit.append({'shot':s['id'],'asset':key,'start':start,'end':end,'scope':a['scope'],'source_sha256':a['sha256'],'source_in':source_in})
     def panel(key,end,lead,rows,url):
@@ -70,8 +85,9 @@ def main():
         credits.append({'key':key,**assets[key]})
         add(key,end,lead,'SÍNTESE')
     white='#F5F2EB';gold='#FFD21F';gray='#A9B4C0'
-    add('write',3.2,'Afeganistão','ILUSTRAÇÃO',0)
-    panel('hook',6.5,'Relatos de Balkh',[('BIBI',170,gold),('Nomes substituídos em registros médicos',67,white),('Relatos divulgados em 30/11/2026',34,gray)],NEWS)
+    panel('hook',3.2,'Relatos em Balkh',[('BIBI',170,gold),('Nomes de pacientes substituídos',67,white),('Afghanistan International · 30/11/2026',33,gray)],NEWS)
+    add('write',6.5,'Registros médicos','ILUSTRAÇÃO',0)
+    add('kabul',9.7,'Cabul','ARQUIVO 2023',50.5)
     # Use native atlas if its cartographic gate passes; textual location is an explicit fallback.
     try:
         from scripts import qa_documentario_geografia_e219 as G
@@ -89,19 +105,37 @@ def main():
         panel('location',12.93,'Localização',[('AFEGANISTÃO',77,white),('Balkh',150,gold),('Província no norte do país',54,gray)],NEWS)
     panel('meaning',16.47,'O que significa?',[('Bibi',170,gold),('Senhora ou avó',82,white)],NEWS)
     add('write',20.89,'Registros médicos','ILUSTRAÇÃO',3.2)
-    panel('uncertain',27.11,'Origem incerta',[('ORDEM VERBAL?',75,white),('OU DECISÃO DOS PROFISSIONAIS?',66,white),('Ainda não confirmada',43,gold)],NEWS)
+    panel('uncertain',27.11,'Origem incerta',[('ORIENTAÇÃO VERBAL?',75,white),('OU INICIATIVA DOS PROFISSIONAIS?',60,white),('Origem não confirmada',43,gold)],NEWS)
     panel('denial',30.19,'Resposta oficial',[('O Talibã nega',87,white),('ter emitido uma determinação oficial',58,gold)],NEWS)
     panel('risk',33.4,'Risco de identificação',[('PACIENTE A  →  BIBI',58,white),('PACIENTE B  →  BIBI',58,white),('Exemplo hipotético',38,gold)],NEWS)
     panel('risk2',36.59,'Risco de identificação',[('Mesmo termo',91,gold),('Identificação mais difícil',61,white),('Risco potencial, não erro comprovado',35,gray)],NEWS)
-    add('hospital',39.98,'Gardez, Paktia · 2009','ARQUIVO')
-    add('book',43.3,'Educação','ILUSTRAÇÃO',0)
+    add('herat',39.98,'Herat · Trabalho','ARQUIVO 2023',39.7)
+    add('kabul',43.3,'Cabul','ARQUIVO 2023',55.4)
+    add('kabul',46.5,'Educação · Cabul','ARQUIVO 2023',9.0)
     start=shots[-1]['end'];end=frame(50.03)
     claim={'schema':'coringa.motion.claim.private.v1','publish':False,'fixture':False,'title':'ENSINO SECUNDÁRIO','scope':'Meninas afegãs privadas de ensino secundário desde 2021 · UNESCO e UNICEF','source':{'url':EDU,'statement':'Mais de 2,6 milhões de meninas privadas de ensino secundário desde 2021','date':'2026-11-04'},'shape':'scalar','values':[{'label':'Meninas','value':2.6}],'unit':'milhões','relation':'lower'}
     shots.append({'id':'education-stat','start':start,'end':end,'type':'photo','graphic_original':True,'evidence':'explainer','source':'UNESCO e UNICEF','subject':claim['scope'],'lead':claim['title'],'headline':'Mais de 2,6 milhões de meninas','documentary_chart_trial':claim})
     edit.append({'shot':'education-stat','start':start,'end':end,'scope':claim['scope'],'source':EDU});credits.append({'key':'stat','source':claim['source']})
-    add('school',53.0,'Farah · 2010','ARQUIVO')
+    add('hospital',53.0,'Gardez, Paktia · 2009','ARQUIVO')
     panel('health',57.35,'Saúde das mulheres',[('Formação profissional',71,white),('Acesso ao atendimento',71,white),('Alerta da ONU Mulheres',43,gold)],UN)
-    panel('closing',total,'Balkh',[('Identidade',113,gold),('e acesso à saúde',84,white)],NEWS)
+    panel('closing',total,'Balkh',[('Identidade',113,gold),('e acesso à saúde',84,white),('Relatos locais · ordem oficial não confirmada',33,gray)],NEWS)
+    # Review exact cut windows, not just coarse source contact sheets.
+    samples=[]
+    for shot,record in zip(shots,edit,strict=True):
+        key=record.get('asset')
+        if key not in ('kabul','herat'):continue
+        t0=record['source_in'];span=record['end']-record['start']
+        for i in range(5):
+            t=t0+(span-.1)*i/4
+            im=Image.open(BytesIO(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',assets[key]['local'],'-frames:v','1','-f','image2pipe','-vcodec','png','-']))).convert('RGB')
+            im.thumbnail((320,180));samples.append((im,key,t))
+    sheet=Image.new('RGB',(1600,200*((len(samples)+4)//5)),'#111');draw=ImageDraw.Draw(sheet)
+    for i,(im,key,t) in enumerate(samples):
+        x=i%5*320;y=i//5*200;sheet.paste(im,(x,y));draw.text((x+4,y+181),f'{key} {t:.2f}s',fill='white')
+    jpg=ROOT/'voa-windows.jpg';sheet.save(jpg,quality=85)
+    import base64
+    write(ROOT/'voa-windows-envelope.json',{'mime':'image/jpeg','base64':base64.b64encode(jpg.read_bytes()).decode(),'review':'PENDING'})
+
     caps=[]
     for g in v['captions']:
         g=dict(g);g['words']=[dict(w) for w in g['words']]
@@ -115,5 +149,5 @@ def main():
     props=D.anexar_audio_documental({'duracao':total,'shots':shots,'preview':True,'private_review_only':True,'documentary_media_preview':True,'documentary_text_probe':True},voice,caps,PUBLIC,'PALAVRAS_MEDIDAS')
     write(ROOT/'props.json',props)
     write(ROOT/'credits.json',{'publish':False,'credits':credits,'news_sources':[NEWS,EDU,UN],'rights_review':'PENDING'})
-    write(ROOT/'edit.json',{'publish':False,'scope':'ASSISTED_EDITORIAL_REVIEW_NOT_PRODUCTION_GATE','duration':total,'voice_sha256':sha(audio),'shots':edit,'limitations':'Limited recent footage; only stock illustration and dated archive, explanatory text and native chart. No literal proof of the allegation.'})
+    write(ROOT/'edit.json',{'publish':False,'scope':'ASSISTED_EDITORIAL_REVIEW_NOT_PRODUCTION_GATE','duration':total,'voice_sha256':sha(audio),'shots':edit,'limitations':'VOA 2023 archive windows plus dated hospital archive, illustrative stock and sourced explanation. No literal record of 2026 allegation; individual clip provenance, logo use, and visual/audio approval pending.'})
 if __name__=='__main__':main()

@@ -47,7 +47,7 @@ def avaliar(shots, *, modo=None, privado=False, preview=True):
             if (e.get('status')!='CANDIDATO' or not e.get('reference_sha256')
                 or p.get('sha256')!=e.get('reference_sha256') or p.get('run')!=e.get('reference_run')
                 or p.get('frames')!=e.get('frames') or p.get('fps')!=e.get('fps')
-                or p.get('dimensions')!=e.get('dimensions') or p.get('publish') is not False
+                or p.get('dimensions')!=e.get('dimensions') or p.get('clean_layout')!=e.get('clean_layout') or p.get('publish') is not False
                 or p.get('viewport')!='INTEGRAL_SEM_CROP' or p.get('status')!='CANDIDATO'
                 or p.get('geometry_approval')!='PENDENTE' or p.get('midia_adequada') is not False
                 or s.get('evidence')!='explainer' or s.get('asset')!='animation_e213/'+str(p.get('sha256'))+'.mp4'

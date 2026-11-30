@@ -84,6 +84,34 @@
       "credit": "PDB 1BNA · representação simplificada · revisão privada",
       "source": "https://www.rcsb.org/structure/1BNA",
       "scope": "DNA dodecamer structural illustration only; baked subtitles; no global measured narration until clean export"
+    },
+    "clean_science_dna_e402": {
+      "status": "CANDIDATO",
+      "reference_run": 46502855759,
+      "reference_sha256": "cd415cbcb357613380e66dabb3c3231ee7bfd878331346288ff3f17b82fe5fcc",
+      "frames": 240,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "clean_layout": "E402_CLEAN_TAIWAN_PRIVATE",
+      "credit": "PDB 1BNA · estrutura simplificada",
+      "source": "https://www.rcsb.org/structure/1BNA"
+    },
+    "clean_science_waves_e402": {
+      "status": "CANDIDATO",
+      "reference_run": 46502855759,
+      "reference_sha256": "d05bef6f771f7652429f84282f03f0a573516994aa40ab5cfb22fdb1c15ac329",
+      "frames": 240,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "clean_layout": "E402_CLEAN_TAIWAN_PRIVATE",
+      "credit": "Modelo matemático · unidades ilustrativas",
+      "source": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves"
     }
   },
   "rules": [

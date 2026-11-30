@@ -36,7 +36,7 @@ def verificar(renderer, src):
     return {'schema':SCHEMA,'renderer':renderer,'sha256':digest,'run':entry['reference_run'],
             'frames':n,'fps':float(fps),'dimensions':entry['dimensions'],'duration_s':float(n/fps),
             'status':'CANDIDATO','publish':False,'viewport':'INTEGRAL_SEM_CROP',
-            'geometry_approval':'PENDENTE','source':entry['source']}
+            'geometry_approval':'PENDENTE','source':entry['source'],**({'clean_layout':entry['clean_layout']} if entry.get('clean_layout') else {})}
 
 def preparar(renderer,src,public_root,*,cid,acao,lacuna,motivo_lacuna,midia_adequada,start=0.):
     # A missing file is not a licence to use animation. This is a private

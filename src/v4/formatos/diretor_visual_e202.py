@@ -738,6 +738,8 @@ def anexar_audio_documental(props: dict, audio: str, grupos: list[dict], public_
     if props.get('animation_policy_mode')==PA.LEGACY:
         raise ValueError('E211-LEGADO-NAO-ENTRA-EM-DOCUMENTARIO')
     PA.exigir(props['shots'], modo=props.get('animation_policy_mode'), privado=True)
+    if any(s.get('type')=='animation_clip' and (s.get('animation_proof') or {}).get('clean_layout')!='E402_CLEAN_TAIWAN_PRIVATE' for s in props['shots']):
+        raise ValueError('E213-LEGENDA-NAO-RECERTIFICADA')
     if metodo not in ('PALAVRAS_MEDIDAS', 'FRASES_MEDIDAS_LAB'):
         raise ValueError('E207-METODO')
     if not isinstance(audio, str) or not re.fullmatch(r'e202/[0-9a-f]{64}\.wav', audio):

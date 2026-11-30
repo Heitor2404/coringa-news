@@ -23,7 +23,7 @@ export type FilmShot = {
   start: number;
   end: number;
   type: 'photo' | 'video' | 'comparison' | 'mechanism' | 'atlas_map' | 'cad_preview' | 'scene_graph' | 'animation_clip';
-  animation_proof?: {schema:string;renderer:string;sha256:string;run:number;frames:number;fps:number;dimensions:number[];duration_s:number;status:string;publish:boolean;viewport:string;geometry_approval:string;acao:string;lacuna:string;motivo_lacuna:string;midia_adequada:boolean};
+  animation_proof?: {clean_layout?:string;schema:string;renderer:string;sha256:string;run:number;frames:number;fps:number;dimensions:number[];duration_s:number;status:string;publish:boolean;viewport:string;geometry_approval:string;acao:string;lacuna:string;motivo_lacuna:string;midia_adequada:boolean};
   scene_graph?: SceneData | SceneDataV2;
   cad_source_roi?: [number,number,number,number]; // private E28 stage ROI
   cad_phrase_captions?: {start:number;end:number;text:string}[]; // measured phrase-level audio, private QA
@@ -102,7 +102,7 @@ export type FilmProps = {
   scene_narration_asset?: string;
   documentary_captions?: {start:number;end:number;words:{w:string;hl?:boolean}[]}[];
   animation_policy_mode?: 'EDITORIAL'|'LEGADO_REJEITADO_SOMENTE_QA';
-  documentary_caption_origin?: 'PALAVRAS_MEDIDAS'|'FRASES_MEDIDAS_LAB';
+  documentary_caption_origin?: 'PALAVRAS_MEDIDAS'|'FRASES_MEDIDAS_LAB'|'TEMPOS_EDITORIAIS_QA_SEM_VOZ';
   documentary_media_preview?: boolean; // silent private QA uses the same documentary composition
   documentary_text_probe?: boolean; // private browser measurement, not visual approval
 };
@@ -576,7 +576,9 @@ const documentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
     return {...base,taiwanTrialBlocked:'PROTECTED_REGION'};
   return {...base,slots:TAIWAN_TEXT,safeTrialStatus:'E386_TAIWAN_UI_REVIEW_PENDING'};
 };
-const taiwanText=(layout:DocLayout&{safeTrialStatus?:string})=>['E386_TAIWAN_UI_REVIEW_PENDING','E387_TAIWAN_CLEAN_PENDING','E388_TAIWAN_OVERLAY_PENDING','E3881_TAIWAN_FACT_PENDING','E3885_TAIWAN_CHART_PENDING'].includes(layout.safeTrialStatus||'');
+const cleanAnimation=(s:FilmShot)=>s.type==='animation_clip'&&s.animation_proof?.clean_layout==='E402_CLEAN_TAIWAN_PRIVATE';
+const cleanAnimationLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:CLEAN_TEXT,media:[0,472.5,1080,1177.5],protected:[[0,472.5,1080,1177.5]],roiStatus:'OBSERVED',subtitleFont:60,safeTrialStatus:'E402_CLEAN_TAIWAN_PRIVATE'};
+const taiwanText=(layout:DocLayout&{safeTrialStatus?:string})=>['E402_CLEAN_TAIWAN_PRIVATE','E386_TAIWAN_UI_REVIEW_PENDING','E387_TAIWAN_CLEAN_PENDING','E388_TAIWAN_OVERLAY_PENDING','E3881_TAIWAN_FACT_PENDING','E3885_TAIWAN_CHART_PENDING'].includes(layout.safeTrialStatus||'');
 // E309: bracket the observed static detail, never shade or paint its pixels.
  // Project through the ACTUAL selected photo viewport, including crop fallback.
 const detailScreenBox=(shot:FilmShot,layout:DocLayout):number[]|null=>{
@@ -1210,7 +1212,14 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     return <SceneGraphE201 data={shot.scene_graph} t={now-shot.start} duration={duration} headline={shot.headline} source={shot.source_display||shot.source}/>;
   }
   if(shot.type==='animation_clip') {
-    // Reproduce the verified full vertical clip, never crop or duplicate its baked labels.
+    // Registered clean clips reserve the exact Taiwan lanes. Old rasterized clips remain untouched.
+    if(cleanAnimation(shot))return <AbsoluteFill style={{background:'#000'}}>
+      <Body shot={shot} p={p} t={now-shot.start}/>
+      <div data-safe-role="brand" style={{...rectStyle(CLEAN_TEXT.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',fontSize:28,fontWeight:800,color:OFF_WHITE,letterSpacing:2.1}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div>
+      <div style={{position:'absolute',left:66,top:346,width:140,height:5,background:GOLD}}/>
+      <MeasuredDocText role="section" shot={shot} rect={CLEAN_TEXT.section} text={shot.lead.toUpperCase()} probe={textProbe} layoutOverride={cleanAnimationLayout}/>
+      <MeasuredDocText role="source" shot={shot} rect={CLEAN_TEXT.source} text={shot.source_display||''} probe={textProbe} layoutOverride={cleanAnimationLayout}/>
+    </AbsoluteFill>;
     return <AbsoluteFill style={{background:'#08101A'}}><Body shot={shot} p={p} t={now-shot.start}/></AbsoluteFill>;
   }
   if(shot.type==='atlas_map') {
@@ -1379,10 +1388,10 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     if(!key)continue;
     if(s.type==='animation_clip'){
       const p=s.animation_proof;
-      const candidates=animationPolicy.external_candidates as Record<string,{status:string;reference_sha256?:string;reference_run?:number;frames?:number;fps?:number;dimensions?:number[]}>;
+      const candidates=animationPolicy.external_candidates as Record<string,{status:string;reference_sha256?:string;reference_run?:number;frames?:number;fps?:number;dimensions?:number[];clean_layout?:string}>;
       const e=p?candidates[p.renderer]:undefined;
       if(!p||!e||e.status!=='CANDIDATO'||!e.frames||!e.fps||p.sha256!==e.reference_sha256||p.run!==e.reference_run||
-        p.frames!==e.frames||p.fps!==e.fps||p.dimensions?.join(',')!==e.dimensions?.join(',')||
+        p.frames!==e.frames||p.fps!==e.fps||p.dimensions?.join(',')!==e.dimensions?.join(',')||p.clean_layout!==e.clean_layout||
         p.publish!==false||p.viewport!=='INTEGRAL_SEM_CROP'||p.status!=='CANDIDATO'||p.geometry_approval!=='PENDENTE'||
         p.midia_adequada!==false||s.evidence!=='explainer'||s.asset!=='animation_e213/'+p.sha256+'.mp4'||
         !p.acao?.trim()||!p.lacuna?.trim()||!['BUSCA_SEM_REGISTRO_ADEQUADO','IMPOSSIVEL_FILMAR'].includes(p.motivo_lacuna)||
@@ -1402,8 +1411,11 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     throw new Error('E47-PRIVATE-AUDIO');
   if(scene_narration_asset&&(!preview||!private_review_only||cad_narration_asset||!/^e202\/[0-9a-f]{64}\.wav$/.test(scene_narration_asset)||(!documentary_captions?.length&&!shots.some(s=>s.type==='scene_graph'))))
     throw new Error('E202-PRIVATE-AUDIO');
-  if(documentary_captions?.length&&(!preview||!private_review_only||!scene_narration_asset||
-      !['PALAVRAS_MEDIDAS','FRASES_MEDIDAS_LAB'].includes(documentary_caption_origin||'')))
+  const silentCaptionQA=documentary_caption_origin==='TEMPOS_EDITORIAIS_QA_SEM_VOZ';
+  if(silentCaptionQA&&(!preview||!private_review_only||legacyQA||scene_narration_asset||cad_narration_asset||!shots.length||!shots.every(cleanAnimation)||!documentary_captions?.length))
+    throw new Error('E402-SILENT-CAPTION-QA');
+  if(documentary_captions?.length&&(!preview||!private_review_only||(!silentCaptionQA&&(!scene_narration_asset||
+      !['PALAVRAS_MEDIDAS','FRASES_MEDIDAS_LAB'].includes(documentary_caption_origin||'')))))
     throw new Error('E207-PRIVATE-CAPTIONS');
   const shot=shots.findIndex(s=>t>=s.start&&t<s.end);
   const docCap=shot>=0&&shots[shot].type!=='scene_graph'?documentary_captions?.find(g=>t>=g.start&&t<g.end):undefined;
@@ -1411,13 +1423,14 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     {cad_narration_asset&&<Audio src={staticFile(cad_narration_asset)}/>}
     {scene_narration_asset&&<Audio src={staticFile(scene_narration_asset)}/>}
     {shot>=0&&<FilmShotView shot={shots[shot]} total={duracao} index={shot} subtitleMode={subtitle_mode||Boolean(documentary_captions?.length&&shots[shot].type!=='scene_graph')} legacyVisualPreview={Boolean(preview&&private_review_only&&reference_style_preview)} portraitExperiment={Boolean(preview&&private_review_only&&portrait_experiment)} mediaFirst={Boolean(preview&&private_review_only&&(documentary_captions?.length||documentary_media_preview))} textProbe={documentary_text_probe}/>}
-    {docCap&&shots[shot].type==='animation_clip'&&(()=>{throw new Error('E213-LEGENDA-NAO-RECERTIFICADA')})()}
+    {docCap&&shots[shot].type==='animation_clip'&&!cleanAnimation(shots[shot])&&(()=>{throw new Error('E213-LEGENDA-NAO-RECERTIFICADA')})()}
+    {docCap&&cleanAnimation(shots[shot])&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={CLEAN_TEXT.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={cleanAnimationLayout}>{docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}</MeasuredDocText>
     {docCap&&realMedia(shots[shot])&&!shots[shot].documentary_causal_stage&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={detailZoomActive(shots[shot],t)?DETAIL_ZOOM_SLOTS.subtitle:pairActive(shots[shot],t)?DOC_MEDIA.subtitle:documentaryLayout(shots[shot]).slots.subtitle}
       text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={detailZoomActive(shots[shot],t)?detailZoomGeometry(shots[shot]).layout:pairActive(shots[shot],t)?pairLayout:undefined}>
       {docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}
     </MeasuredDocText>}
     {docCap&&(shots[shot].documentary_chart_trial||shots[shot].documentary_causal_stage)&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={CLEAN_TEXT.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={{mode:'STANDARD',slots:CLEAN_TEXT,media:[66,505,905,1170],protected:[],roiStatus:'OBSERVED',subtitleFont:60,safeTrialStatus:'E3885_TAIWAN_CHART_PENDING'}}>{docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}</MeasuredDocText>}
-    {docCap&&!shots[shot].documentary_chart_trial&&!realMedia(shots[shot])&&<div data-safe-role="subtitle" style={{...(shots[shot].type==='atlas_map'&&shots[shot].documentary_atlas_layout&&preview&&private_review_only?rectStyle(DOC_MEDIA.subtitle):safeSlot('subtitle')),display:'flex',alignItems:'center',
+    {docCap&&!cleanAnimation(shots[shot])&&!shots[shot].documentary_chart_trial&&!realMedia(shots[shot])&&<div data-safe-role="subtitle" style={{...(shots[shot].type==='atlas_map'&&shots[shot].documentary_atlas_layout&&preview&&private_review_only?rectStyle(DOC_MEDIA.subtitle):safeSlot('subtitle')),display:'flex',alignItems:'center',
         justifyContent:shots[shot].type==='atlas_map'&&shots[shot].documentary_atlas_layout&&preview&&private_review_only?'flex-start':'center',
         textAlign:shots[shot].type==='atlas_map'&&shots[shot].documentary_atlas_layout&&preview&&private_review_only?'left':'center',pointerEvents:'none'}}>
       <div style={{fontFamily:'Inter,Arial,sans-serif',fontWeight:900,fontSize:44,lineHeight:1.08,color:OFF_WHITE,

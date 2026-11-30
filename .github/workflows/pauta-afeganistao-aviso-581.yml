@@ -1,0 +1,45 @@
+name: PAUTA Afeganistao - aviso privado de bloqueio confirmado
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/pauta-afeganistao-aviso-581.yml']
+permissions:
+  contents: read
+concurrency:
+  group: afeganistao-aviso-581
+  cancel-in-progress: false
+jobs:
+  alert:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Confirmar bloqueio no cofre e enviar ao Telegram privado
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 -m pip install -q requests
+          python3 - <<'PY'
+          import json,base64,subprocess
+          from src.v3 import previa_telegram as T
+          root='repos/Heitor2404/coringa-cofre'
+          assert subprocess.check_output(['gh','api',root,'--jq','.private and (.id == 1454059520)'],text=True).strip()=='true'
+          data=json.loads(subprocess.check_output(['gh','api',root+'/contents/revisoes/afeganistao-canonico-46535166865-1/status.json?ref=revisao-privada'],text=True))
+          status=json.loads(base64.b64decode(data['content']))
+          assert status['blocked'] and not status['render_started'] and not status['delivery']
+          msg=('CORINGA EXPLICA · BLOQUEIO DE PRODUÇÃO\n'
+               'Documentário: mulheres no Afeganistão.\n'
+               'A execução das 20h20 corrigiu o mapa ATLAS, mas o fiscal editorial bloqueou 10 de 11 cenas: faltam mídias pertinentes, curadoria/direitos, ROI e progressão visual.\n'
+               'Não há renderização final em andamento nem MP4 aprovado. A voz e as mídias estão preservadas. Nenhuma publicação.\n'
+               'https://github.com/Heitor2404/coringa-news/actions/runs/46535166865')
+          try:
+              chat,_=T.chat_autorizado()
+              sent=T._api('sendMessage',{'chat_id':chat,'text':msg})
+              assert isinstance(sent,dict) and isinstance(sent.get('message_id'),int)
+          except Exception:
+              raise SystemExit('AVISO TELEGRAM NAO CONFIRMADO') from None
+          print('AVISO TELEGRAM CONFIRMADO message_id='+str(sent['message_id']))
+          PY

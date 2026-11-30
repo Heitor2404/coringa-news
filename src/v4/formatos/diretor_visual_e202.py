@@ -529,7 +529,7 @@ def revisar_cobertura_documental(necessidade, pesquisa, inspecionar, *, max_cand
 
 
 def selecionar_complemento(necessidade: dict, revisao: dict, referencias: list[dict],
-                            *, pesquisar_cad=False, getter_cad=None) -> dict:
+                            *, pesquisar_cad=False, getter_cad=None, provas_cientificas=None) -> dict:
     """E217: bridge documentary inspection -> existing evidence/solver route E40.
     Only a reviewed specific action can request CAD or a grounded schematic.
     Neither search metadata nor an LLM assertion constitutes verified motion.
@@ -558,6 +558,11 @@ def selecionar_complemento(necessidade: dict, revisao: dict, referencias: list[d
         consultas=revisao.get('consultas_executadas')
         if not isinstance(consultas,list) or not consultas or not all(isinstance(q,str) and q.strip() for q in consultas):
             raise ValueError('E217-SEM-BUSCA')
+    # E401.4: explicit opt-in for curator-reviewed scientific needs. Real media still wins.
+    # Do not fall through to a generic diagram after a scientific asset was rejected.
+    if provas_cientificas is not None and revisao.get('escopo_cientifico') is not None:
+        from src.v4.formatos.scientific_routing_e4014 import route
+        return {**base, **route(necessidade,revisao,provas_cientificas)}
     alvo=revisao.get('alvo_tecnico')
     if not isinstance(alvo,str) or not alvo.strip():
         raise ValueError('E217-ALVO')

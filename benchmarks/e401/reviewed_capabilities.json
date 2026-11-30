@@ -1,0 +1,89 @@
+{
+  "schema": "coringa.scientific.review.v1",
+  "publish": false,
+  "entries": [
+    {
+      "id": "heart",
+      "family": "anatomy",
+      "subjects": [
+        "human_heart"
+      ],
+      "capabilities": [
+        "identify_internal_chamber",
+        "identify_mitral_valve"
+      ],
+      "representation": "internal_volumes",
+      "status": "REJECTED_VISUAL",
+      "run": 46497879418,
+      "folder": "e401visual-heart-46497879418-1",
+      "sha": "debf082286e499c54eb605656423d9617d6326d3cb417b2e99b54c4d114b16b0",
+      "reason": "Volumes internos não representam coração externo nem função; material e composição reprovados.",
+      "replacement": [
+        "anatomical_surface",
+        "verified_cutaway",
+        "real_media"
+      ]
+    },
+    {
+      "id": "cell",
+      "family": "organic",
+      "subjects": [
+        "neutrophil"
+      ],
+      "capabilities": [
+        "illustrate_chemotaxis"
+      ],
+      "representation": "static_vector_translation",
+      "status": "REJECTED_VISUAL",
+      "run": 46497879418,
+      "folder": "e401visual-cell-46497879418-1",
+      "sha": "62b744a896702e0049d2dc376cf1faec52a8582d5db50f0eecc0a0c73c4562d2",
+      "reason": "Estilos incompatíveis, ausência de deformação e gradiente, sobreposição ambígua.",
+      "replacement": [
+        "matched_state_assets",
+        "real_microscopy"
+      ]
+    },
+    {
+      "id": "dna",
+      "family": "molecular",
+      "subjects": [
+        "dna_b_dodecamer"
+      ],
+      "capabilities": [
+        "show_double_helix",
+        "show_base_pair_positions"
+      ],
+      "representation": "coordinate_trace",
+      "status": "REVIEW_REQUIRED",
+      "run": 46499331005,
+      "folder": "e4013-dna-46499331005-1",
+      "sha": "add56a9d83cf179b83950207375ec915dde141d1ace09fd5b59ad479347cbc4b",
+      "reason": "Forma reconhecível; falta distinguir A–T e C–G, controlar sobreposição com títulos, revisar editorialmente.",
+      "replacement": [
+        "coordinate_trace",
+        "molecular_visualizer"
+      ]
+    },
+    {
+      "id": "waves",
+      "family": "physics",
+      "subjects": [
+        "linear_wave_pulses"
+      ],
+      "capabilities": [
+        "illustrate_superposition"
+      ],
+      "representation": "analytic_curves",
+      "status": "REVIEW_REQUIRED",
+      "run": 46499331005,
+      "folder": "e4013-waves-46499331005-1",
+      "sha": "dae0630a6425294d2ecfe933a0ae9b1293c8e650931b90b79c81154889530bfd",
+      "reason": "Soma verificada; falta contexto físico, rótulo deve dizer mesmo sinal (pulsos se deslocam em sentidos opostos), melhorar destaque do cancelamento.",
+      "replacement": [
+        "analytic_curves",
+        "physical_context"
+      ]
+    }
+  ]
+}

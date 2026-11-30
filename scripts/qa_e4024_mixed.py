@@ -45,6 +45,8 @@ def main():
     for s in p['shots']:
         if s['type']=='animation_clip':s['lead']='Interferência de ondas'
         else:s.update(documentary_taiwan_typography_trial=True,documentary_clean_credit={'placement':'POST_DESCRIPTION','private_only':True,'credit':s['source'],'context_label':'REGISTRO REAL · CONTEXTO'})
+    credits=[{'shot':s['id'],'credit':s.get('source_display') or s['source'],'source':s['source'],'placement':'POST_DESCRIPTION','evidence':s['evidence'],'rights_status':'REVIEW_PENDING'} for s in p['shots']]
+    (ROOT/'credits.json').write_text(json.dumps({'publish':False,'credits':credits,'media':plan['media'],'animation_source':entry},ensure_ascii=False,indent=2))
     p.update(documentary_text_probe=True,documentary_media_preview=True,preview=True,private_review_only=True)
     # Match E386/E387 exactly, including the contextual label and source credit.
     for shot in p['shots']:

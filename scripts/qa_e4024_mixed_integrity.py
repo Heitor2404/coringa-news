@@ -15,6 +15,10 @@ def visual():
     seen={x['text'] for x in rows if x['role']=='subtitle'}
     errs=[]
     if seen!=expected or any(not x['fits'] or x['evidenceCollision'] for x in rows if x['shot']=='waves'):errs.append('TEXT_FIT_OR_COVERAGE')
+    credits=json.loads((ROOT/'credits.json').read_text())
+    if {x['shot'] for x in credits['credits']}!={s['id'] for s in p['shots']} or any(x['role']=='source' for x in rows):errs.append('TAIWAN_CREDIT_CONTRACT')
+    if any(x['role']=='section' and x['rect']!=[66,370,1008,440] for x in rows):errs.append('TAIWAN_SECTION_GEOMETRY')
+    if any(x['role']=='subtitle' and (x['rect'][0]!=66 or x['rect'][2]!=905 or x['font']>63) for x in rows):errs.append('TAIWAN_SUBTITLE_GEOMETRY')
     sheet=Image.new('RGB',(810,1506),'#111');d=ImageDraw.Draw(sheet);diffs=[]
     times=[.4,2,3.4,5,6.6,7.4,9,10.6,12.5]
     for i,t in enumerate(times):

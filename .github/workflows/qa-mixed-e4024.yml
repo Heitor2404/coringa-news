@@ -3,7 +3,7 @@ name: E402.4 - fragmento documental integrado
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/qa-mixed-e4024.yml','scripts/qa_e4024_mixed.py','scripts/qa_e4024_mixed_integrity.py']
+    paths: ['.github/workflows/qa-mixed-e4024.yml']
   workflow_dispatch:
 permissions:
   contents: read

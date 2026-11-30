@@ -581,9 +581,12 @@ const originalCleanAnimationLayout:DocLayout&{safeTrialStatus:string}={mode:'STA
 const expandedCleanSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1360,905,1510],source:[66,1520,905,1580]};
 const expandedCleanLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:expandedCleanSlots,media:[0,450,1080,1350],protected:[[0,450,1080,1350]],roiStatus:'OBSERVED',subtitleFont:60,safeTrialStatus:'E402_EXPANDED_TAIWAN_PRIVATE'};
 const referenceNative=(shot:FilmShot)=>shot.animation_proof?.clean_layout==='E402_REFERENCE_NATIVE_PRIVATE';
-const referenceNativeSlots:DocSlots={brand:[66,277.5,700,326],section:[66,370.5,1008,440],subtitle:[66,1419,996,1575],source:[66,1605,996,1650]};
-const referenceNativeLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:referenceNativeSlots,media:[0,0,1080,1920],protected:[[0,490,1080,1335]],roiStatus:'UNKNOWN_REVIEW',ordinaryOverlayReview:true,subtitleFont:61,safeTrialStatus:'E402_REFERENCE_NATIVE_PRIVATE'};
+// E402: reuse Taiwan, never scale the native animation to make a text lane.
+// Lower fallback is only needed when the observed explanatory panel intersects the default caption.
+const referenceNativeSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1345,905,1495]};
+const referenceNativeLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:referenceNativeSlots,media:[0,0,1080,1920],protected:[[0,490,1080,1335]],roiStatus:'UNKNOWN_REVIEW',ordinaryOverlayReview:true,subtitleFont:60,safeTrialStatus:'E402_REFERENCE_NATIVE_PRIVATE'};
 const cleanAnimationLayout=(shot:FilmShot)=>referenceNative(shot)?referenceNativeLayout:shot.animation_proof?.clean_layout==='E402_EXPANDED_TAIWAN_PRIVATE'?expandedCleanLayout:originalCleanAnimationLayout;
+const TaiwanBrand:React.FC<{slots:DocSlots;overlay?:boolean}>=({slots,overlay=false})=><><div data-safe-role="brand" style={{...rectStyle(slots.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',fontSize:28,fontWeight:800,color:OFF_WHITE,letterSpacing:2.1,background:overlay?'rgba(4,11,20,.84)':'transparent'}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div><div style={{position:'absolute',left:slots.brand[0],top:slots.brand[3]+4,width:140,height:5,background:GOLD}}/></>;
 const taiwanText=(layout:DocLayout&{safeTrialStatus?:string})=>['E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE','E386_TAIWAN_UI_REVIEW_PENDING','E387_TAIWAN_CLEAN_PENDING','E388_TAIWAN_OVERLAY_PENDING','E3881_TAIWAN_FACT_PENDING','E3885_TAIWAN_CHART_PENDING'].includes(layout.safeTrialStatus||'');
 // E309: bracket the observed static detail, never shade or paint its pixels.
  // Project through the ACTUAL selected photo viewport, including crop fallback.
@@ -1203,12 +1206,7 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
         background:'linear-gradient(180deg,rgba(4,11,20,.16) 0%,transparent 35%,transparent 48%,rgba(4,11,20,.48) 65%,rgba(4,11,20,.10) 83%,transparent 100%)'}}/>}
       {reveal?(showStatic&&<ObservedDetail shot={detailShot} layout={layout} t={now-shot.start-reveal.at+.3} probe={textProbe}/>):<ObservedDetail shot={shot} layout={layout} t={now-shot.start} probe={textProbe}/>}
       {showStatic&&<div data-static-fact-reveal={reveal?.label} style={{display:'none'}}/>}
-      <div style={{...rectStyle(slots.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',
-        fontSize:taiwan?28:30,fontWeight:taiwan?800:850,color:OFF_WHITE,letterSpacing:taiwan?2.1:1,
-        background:brandOverlay?'rgba(4,11,20,.84)':'transparent'}}>
-        CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span>
-      </div>
-      <div style={{position:'absolute',left:slots.brand[0],top:slots.brand[3]+(taiwan?4:1),width:taiwan?140:130,height:taiwan?5:3,background:GOLD}}/>
+      {taiwan?<TaiwanBrand slots={slots} overlay={brandOverlay}/>:<><div style={{...rectStyle(slots.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',fontSize:30,fontWeight:850,color:OFF_WHITE,letterSpacing:1,background:brandOverlay?'rgba(4,11,20,.84)':'transparent'}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div><div style={{position:'absolute',left:slots.brand[0],top:slots.brand[3]+1,width:130,height:3,background:GOLD}}/></>}
       {motion&&fact?<AttributedStat value={fact.value} scope={fact.scope} elapsed={now-shot.start-fact.at} rect={taiwan?TAIWAN_STAT_RECT:[150,340,760,513]} taiwan={taiwan} probe={textProbe}/>:section&&<MeasuredDocText role="section" shot={shot} rect={slots.section} text={section} probe={textProbe}/>}
       {!clean&&!motion&&<MeasuredDocText role="source" shot={shot} rect={slots.source} text={showFact?credit+" · Dado: "+fact.authority+" · "+fact.scope:credit} probe={textProbe}/>}
     </AbsoluteFill>;
@@ -1221,10 +1219,9 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     // Registered clean clips reserve the exact Taiwan lanes. Old rasterized clips remain untouched.
     if(cleanAnimation(shot))return <AbsoluteFill style={{background:'#000'}}>
       <Body shot={shot} p={p} t={now-shot.start}/>
-      <div data-safe-role="brand" style={{...rectStyle(cleanAnimationLayout(shot).slots.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',fontSize:referenceNative(shot)?45:28,fontWeight:800,color:OFF_WHITE,letterSpacing:referenceNative(shot)?0:2.1,textShadow:referenceNative(shot)?'0 2px 6px #000':undefined}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div>
-      <div style={{position:'absolute',left:66,top:referenceNative(shot)?345:346,width:referenceNative(shot)?180:140,height:5,background:GOLD}}/>
-      <MeasuredDocText role="section" shot={shot} rect={cleanAnimationLayout(shot).slots.section} text={referenceNative(shot)?shot.lead:shot.lead.toUpperCase()} probe={textProbe} layoutOverride={cleanAnimationLayout(shot)}/>
-      <MeasuredDocText role="source" shot={shot} rect={cleanAnimationLayout(shot).slots.source} text={shot.source_display||''} probe={textProbe} layoutOverride={cleanAnimationLayout(shot)}/>
+      <TaiwanBrand slots={cleanAnimationLayout(shot).slots}/>
+      <MeasuredDocText role="section" shot={shot} rect={cleanAnimationLayout(shot).slots.section} text={shot.lead.toUpperCase()} probe={textProbe} layoutOverride={cleanAnimationLayout(shot)}/>
+      {!referenceNative(shot)&&<MeasuredDocText role="source" shot={shot} rect={cleanAnimationLayout(shot).slots.source} text={shot.source_display||''} probe={textProbe} layoutOverride={cleanAnimationLayout(shot)}/>}
     </AbsoluteFill>;
     return <AbsoluteFill style={{background:'#08101A'}}><Body shot={shot} p={p} t={now-shot.start}/></AbsoluteFill>;
   }

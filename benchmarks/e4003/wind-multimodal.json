@@ -1,0 +1,60 @@
+{
+  "schema": "coringa.multimodal.private.v1",
+  "publish": false,
+  "title": "TURBINA EÓLICA",
+  "facts": [
+    {
+      "id": "f1",
+      "text": "As pás integram o rotor.",
+      "source": "https://www.energy.gov/cmei/systems/how-do-wind-turbines-work"
+    },
+    {
+      "id": "f2",
+      "text": "A força aerodinâmica do vento movimenta o rotor.",
+      "source": "https://www.energy.gov/cmei/systems/how-do-wind-turbines-work"
+    },
+    {
+      "id": "f3",
+      "text": "A rotação aciona um gerador que converte energia mecânica em eletricidade.",
+      "source": "https://www.energy.gov/cmei/systems/how-do-wind-turbines-work"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "rotor",
+      "backend": "spatial_e4002",
+      "frames": 240,
+      "fact_ids": [
+        "f1",
+        "f2"
+      ],
+      "evidence": "illustrative",
+      "archive": {
+        "tag": "review-e4002-wind-46475429677-1",
+        "name": "portrait.mp4",
+        "sha256": "ea664bd95b48b4351441790be51d7741363b87879ef6010c46a47bce9134c6d3"
+      },
+      "narration": "As pás estão ligadas ao rotor. A força do vento faz o rotor girar."
+    },
+    {
+      "id": "conversion",
+      "backend": "motion_editorial",
+      "frames": 120,
+      "fact_ids": [
+        "f3"
+      ],
+      "evidence": "diagram",
+      "narration": "Essa rotação aciona um gerador, que transforma energia mecânica em eletricidade.",
+      "graphic": {
+        "kind": "causal_flow",
+        "eyebrow": "CONVERSÃO DE ENERGIA",
+        "stages": [
+          "Rotor em movimento",
+          "Gerador acionado",
+          "Eletricidade"
+        ]
+      },
+      "caption": "A rotação aciona um gerador."
+    }
+  ]
+}

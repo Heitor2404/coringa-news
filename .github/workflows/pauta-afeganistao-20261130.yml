@@ -2,7 +2,7 @@ name: PAUTA Afeganistao - midia vertical e voz
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/pauta-afeganistao-20261130.yml']
+    paths: ['docs/pautas/2026-11-30-afeganistao-voz.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,9 +40,10 @@ jobs:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
           shopt -s nullglob
-          files=(qa_afeganistao/*.json qa_afeganistao/contact.jpg)
+          files=(qa_afeganistao/*.json qa_afeganistao/*.jpg)
           if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "afeganistao-${MEDIA_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
   voice:
+    if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:

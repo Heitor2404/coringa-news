@@ -1,0 +1,346 @@
+{
+  "schema": "coringa.spatial.multicandidate.proof.v1",
+  "publish": false,
+  "cases": {
+    "wind": {
+      "schema": "coringa.spatial.narrative.proof.v1",
+      "publish": false,
+      "facts": [
+        {
+          "id": "f1",
+          "texto": "Uma turbina eólica horizontal geralmente possui três pás ligadas ao rotor.",
+          "fonte": "https://www.energy.gov/cmei/systems/how-do-wind-turbines-work"
+        },
+        {
+          "id": "f2",
+          "texto": "A força aerodinâmica do vento nas pás faz o rotor girar.",
+          "fonte": "https://www.energy.gov/cmei/systems/how-do-wind-turbines-work"
+        },
+        {
+          "id": "f3",
+          "texto": "A nacele abriga o gerador; a rotação do rotor aciona o gerador por transmissão direta ou por caixa de engrenagens, conforme o projeto.",
+          "fonte": "https://www.energy.gov/cmei/systems/how-do-wind-turbines-work"
+        }
+      ],
+      "request": {
+        "actors": {
+          "rotor": "wind_rotor"
+        },
+        "durations": [
+          2,
+          3,
+          3
+        ],
+        "scene": {
+          "beats": [
+            {
+              "fatos": [
+                "f1"
+              ],
+              "fala": "As três pás fazem parte do rotor.",
+              "etapa": "As pás estão ligadas ao rotor.",
+              "camera": {
+                "foco": "rotor",
+                "enquadramento": "geral",
+                "motivo": "Localizar o rotor no conjunto."
+              },
+              "acoes": [
+                {
+                  "verbo": "destacar",
+                  "alvo": "rotor",
+                  "inicio": 0,
+                  "fim": 1
+                }
+              ]
+            },
+            {
+              "fatos": [
+                "f2"
+              ],
+              "fala": "A força do vento nas pás faz o rotor girar.",
+              "etapa": "O vento faz o rotor girar.",
+              "camera": {
+                "foco": "rotor",
+                "enquadramento": "detalhe",
+                "motivo": "Mostrar a rotação das pás."
+              },
+              "acoes": [
+                {
+                  "verbo": "girar",
+                  "alvo": "rotor",
+                  "inicio": 0,
+                  "fim": 1,
+                  "de": 0,
+                  "para": 1.2
+                },
+                {
+                  "verbo": "destacar",
+                  "alvo": "rotor",
+                  "inicio": 0,
+                  "fim": 1
+                }
+              ]
+            },
+            {
+              "fatos": [
+                "f2",
+                "f3"
+              ],
+              "fala": "A rotação aciona o gerador, alojado na nacele.",
+              "etapa": "A rotação aciona o gerador.",
+              "camera": {
+                "foco": "rotor",
+                "enquadramento": "geral",
+                "motivo": "Relacionar rotação ao conjunto da turbina."
+              },
+              "acoes": [
+                {
+                  "verbo": "girar",
+                  "alvo": "rotor",
+                  "inicio": 0,
+                  "fim": 1,
+                  "de": 1.2,
+                  "para": 2.4
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "registry": {
+        "wind_rotor": {
+          "asset_sha256": "e8c204e92a0ce737fe8abca491befbd42bc454ea58f6adad13f69e7c017ef357",
+          "verified": true,
+          "evidence": "E397N run 46470113570; supplier GLB part roster and inspected rotor hierarchy; illustrative rotation previously rendered; runtime axis equivalence required",
+          "part": "rotor",
+          "fact_ids": [
+            "f1",
+            "f2",
+            "f3"
+          ],
+          "visual_capabilities": [
+            "destacar"
+          ],
+          "motion_capabilities": {
+            "girar": {
+              "verified": true,
+              "evidence": "E397N illustrative rotor rotation, not physical rate",
+              "space": "parent_local",
+              "unit": "radian",
+              "axis": [
+                0,
+                0,
+                1
+              ],
+              "min": 0,
+              "max": 6.283185307179586,
+              "max_rate": 0.44
+            }
+          },
+          "axis_evidence": {
+            "part": "rotor",
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "speed": 0.44,
+            "children": [
+              "blade_1",
+              "blade_2",
+              "blade_3"
+            ]
+          },
+          "view": [
+            0.35,
+            0.18
+          ],
+          "padding": 1.6,
+          "camera_detail": {
+            "part": "rotor_paint",
+            "padding": 2.6,
+            "evidence": "E397N close real aprovado; rotor_paint filho direto do rotor no inventário"
+          }
+        }
+      }
+    },
+    "ship": {
+      "facts": [
+        {
+          "id": "s1",
+          "texto": "Neste modelo ilustrativo, os contêineres aparecem organizados em fileiras sobre o convés.",
+          "fonte": "https://tevy.dev/models/container-ship"
+        },
+        {
+          "id": "s2",
+          "texto": "Neste modelo, os contêineres são representados em vários níveis.",
+          "fonte": "https://tevy.dev/models/container-ship"
+        }
+      ],
+      "request": {
+        "actors": {
+          "cargo": "container_group"
+        },
+        "durations": [
+          2,
+          3,
+          2
+        ],
+        "scene": {
+          "beats": [
+            {
+              "fatos": [
+                "s1"
+              ],
+              "fala": "Observe como a carga ocupa o convés.",
+              "etapa": "A carga ocupa o convés.",
+              "camera": {
+                "foco": "cargo",
+                "enquadramento": "geral",
+                "motivo": "Localizar o conjunto de carga."
+              },
+              "acoes": [
+                {
+                  "verbo": "destacar",
+                  "alvo": "cargo",
+                  "inicio": 0,
+                  "fim": 1
+                }
+              ]
+            },
+            {
+              "fatos": [
+                "s2"
+              ],
+              "fala": "Os contêineres aparecem empilhados em níveis.",
+              "etapa": "A carga ocupa vários níveis.",
+              "camera": {
+                "foco": "cargo",
+                "enquadramento": "detalhe",
+                "motivo": "Mostrar a disposição em níveis."
+              },
+              "acoes": [
+                {
+                  "verbo": "destacar",
+                  "alvo": "cargo",
+                  "inicio": 0,
+                  "fim": 1
+                }
+              ]
+            },
+            {
+              "fatos": [
+                "s1"
+              ],
+              "fala": "As fileiras ocupam o comprimento do convés.",
+              "etapa": "As fileiras ocupam o comprimento.",
+              "camera": {
+                "foco": "cargo",
+                "enquadramento": "geral",
+                "motivo": "Retornar à organização do conjunto."
+              },
+              "acoes": [
+                {
+                  "verbo": "destacar",
+                  "alvo": "cargo",
+                  "inicio": 0,
+                  "fim": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "registry": {
+        "container_group": {
+          "asset_sha256": "300fea5533700464ff9cc9d0ef8fb0a8e177033ea9be78ccd1d80a6ac8214d0d",
+          "verified": true,
+          "evidence": "E397N ship aprovado pelo proprietário, folha E397M e inventário real: containers e container_000 filho direto",
+          "part": "containers",
+          "fact_ids": [
+            "s1",
+            "s2"
+          ],
+          "visual_capabilities": [
+            "destacar"
+          ],
+          "motion_capabilities": {},
+          "view": [
+            0.52,
+            0.82
+          ],
+          "padding": 1.6,
+          "camera_detail": {
+            "part": "container_000",
+            "padding": 4.5,
+            "evidence": "E397N plano de detalhe e hierarquia do GLB"
+          }
+        }
+      }
+    }
+  },
+  "annotations": {
+    "wind": {
+      "asset_sha256": "e8c204e92a0ce737fe8abca491befbd42bc454ea58f6adad13f69e7c017ef357",
+      "items": [
+        {
+          "id": "rotation",
+          "kind": "rotation",
+          "part": "rotor",
+          "anchor": "rotor_paint",
+          "shot": 1,
+          "start_frame": 66,
+          "end_frame": 144,
+          "fact_id": "f2",
+          "label": "ROTAÇÃO",
+          "lane": "left",
+          "evidence": "Rotor e eixo validados E400.1/E400.2; sentido derivado da trilha angular, não RPM real."
+        },
+        {
+          "id": "nacelle",
+          "kind": "callout",
+          "part": "nacelle",
+          "anchor": "nacelle_paint",
+          "shot": 2,
+          "start_frame": 156,
+          "end_frame": 234,
+          "fact_id": "f3",
+          "label": "NACELE",
+          "lane": "right",
+          "evidence": "DOE: região que abriga gerador; inventário GLB mostra carcaça, não interior."
+        }
+      ]
+    },
+    "ship": {
+      "asset_sha256": "300fea5533700464ff9cc9d0ef8fb0a8e177033ea9be78ccd1d80a6ac8214d0d",
+      "items": [
+        {
+          "id": "rows",
+          "kind": "callout",
+          "part": "containers",
+          "anchor": "containers",
+          "shot": 0,
+          "start_frame": 6,
+          "end_frame": 54,
+          "fact_id": "s1",
+          "label": "FILEIRAS DE CARGA",
+          "lane": "left",
+          "evidence": "Organização visível no modelo E400.2, não quantidade factual."
+        },
+        {
+          "id": "stack",
+          "kind": "callout",
+          "part": "containers",
+          "anchor": "container_000",
+          "shot": 1,
+          "start_frame": 66,
+          "end_frame": 144,
+          "fact_id": "s2",
+          "label": "NÍVEIS DE CARGA",
+          "lane": "left",
+          "evidence": "Foco óptico no conjunto de carga, superfície visível validada por raio."
+        }
+      ]
+    }
+  }
+}

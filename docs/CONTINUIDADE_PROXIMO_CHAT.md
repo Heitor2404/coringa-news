@@ -1499,3 +1499,8 @@ Checkpoint E402.2: commit 2a012bdb0434c1285f48600968ce4f5ae8fe4095, run principa
 ## 556. E402.2 — correção sintática (30/11)
 
 Run 46504172543 terminal FAILURE ambos: 26 testes Python passaram; tsc TS1005 linha 1428 impediu render e Telegram. Causa confirmada no JSX da legenda clean: expressão condicional sem chave de fechamento. Corrigida exclusivamente a chave no commit 56d237f811db724cd94fa454f4587331cba719a7. Revalidação do novo commit pendente; não repetir run antigo (SHA anterior). Sem novos renders confirmados, sem avaliação visual, sem main/publicação/API paga/automação. Próximo verificar CI do commit corretivo, corrigir erros adicionais se houver e só então recuperar provas e avançar E402.3–4.
+
+
+## 557. E402.2 — revalidação do compositor (30/11)
+
+Correção JSX 56d237f já presente e regressões de compositor/ROI 46506043355, multitema Taiwan 46506043148, áreas seguras 46506043352 e legado 46506043156 aprovadas. Diretor de ação 46506043340 falhou por cache NASA ausente e origem anteriormente HTTP403, não por TS; não repetir requisição automaticamente nem mascarar pendência. O workflow E402.2 não observava o próprio FilmeEditorial.tsx; corrigidos gatilhos do compositor e módulos Python no commit cc0d9e2113207e433496a9e539e335806be855b6. Runs encontrados: 46507999404; consultar por head_sha desse commit. Não duplicar. Provas DNA/ondas ainda não confirmadas; sem avaliação visual, voz ou entrega nova comprovada. Próximo conferir jobs e cofre, depois E402.3–4. Sem main/publicação/API paga/automação.

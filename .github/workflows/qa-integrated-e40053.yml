@@ -1,0 +1,59 @@
+
+name: E400.5.3 - relacoes integradas em dois dominios
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-integrated-e40053.yml','benchmarks/e40053/diagrams.json','motor4/remotion/src/e40053-index.tsx','motor4/remotion/src/formatos/ExplanatoryRelationsE40053.tsx','motor4/remotion/src/formatos/SpatialRelationsE40053.ts','motor4/remotion/src/formatos/IntegratedDiagramE40053.tsx','motor4/scripts/qa_integrated_e40053.mjs','scripts/qa_integrated_e40053.py','scripts/entregar_integrated_e40053.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [alveolus, communicating]
+    env:
+      MAP_CASE: ${{ matrix.case }}
+      REMOTION_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+      CAIXA_MAX_CHAMADAS: '0'
+      CAIXA_TETO_USD: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Contratos e compilacao
+        run: |
+          python -m pip install -q -r requirements.txt pillow
+          python -m unittest scripts.test_relacoes_explicativas_e40052 scripts.test_anotacoes_espaciais_e40051 scripts.test_anotacoes_espaciais_e4004
+          cd motor4
+          npm ci --no-audit --no-fund
+          npx --no-install tsc -p remotion/tsconfig.json --noEmit
+      - name: Render prova integral
+        run: cd motor4 && node scripts/qa_integrated_e40053.mjs
+      - name: Fiscalizar todos os quadros
+        run: python -m scripts.qa_integrated_e40053
+      - name: Entregar video privado
+        if: ${{ always() && hashFiles('qa_integrated_e40053/qa.json') != '' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m scripts.entregar_integrated_e40053
+      - name: Preservar provas privadas
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          root=qa_integrated_e40053
+          if [[ -f "$root/portrait.mp4" ]]; then bash scripts/arquivar_cofre_review.sh "review-e40053-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/portrait.mp4"; fi
+          files=("$root"/*.json "$root"/*.jpg)
+          if (( ${#files[@]} )); then python scripts/espelhar_revisao_cofre.py "e40053-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi

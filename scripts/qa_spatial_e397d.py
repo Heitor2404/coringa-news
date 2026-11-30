@@ -44,6 +44,13 @@ def review():
     from src.v3 import previa_telegram as T
     chat,_=T.chat_autorizado()
     receipts=[]
+    # Check both images before sending either. Ignore title, footer and the dark contact shadow.
+    for look in ('original','clay'):
+        with Image.open(ROOT/(look+'.png')) as im:
+            crop=im.convert('RGB').crop((30,215,690,1060))
+            pixels=list(crop.getdata())
+            visible=sum(1 for r,g,b in pixels if max(r,g,b)>105 and (r+g+b)>260)
+            assert visible>2000,('E397D-NO-VISIBLE-MODEL',look,visible)
     for look in ('original','clay'):
         f=ROOT/(look+'.png')
         with Image.open(f) as im:

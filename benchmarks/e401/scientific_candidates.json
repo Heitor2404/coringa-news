@@ -29,7 +29,8 @@
       "credit": "Pauline Franz / Bioicons, generic bacterium",
       "git_blob": "8cdadcaf8b8ee65903d815fd3d6d1fe6ce16f158",
       "max_bytes": 2000000,
-      "rights_review": "pending"
+      "rights_review": "pending",
+      "expected_sha256": "2984b266eedfad88aed6701fb0f5d3d1a11dbbdc88326a0f160e170d32df21bf"
     },
     {
       "id": "neutrophil",

@@ -70,6 +70,20 @@
       ],
       "credit": "Ilustração própria · modelo didático P–V",
       "source": "Modelo didático do laboratório F10; não reprodução de máquina industrial"
+    },
+    "scientific_dna_e4013": {
+      "status": "CANDIDATO",
+      "reference_run": 46499331005,
+      "reference_sha256": "add56a9d83cf179b83950207375ec915dde141d1ace09fd5b59ad479347cbc4b",
+      "frames": 240,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "credit": "PDB 1BNA · representação simplificada · revisão privada",
+      "source": "https://www.rcsb.org/structure/1BNA",
+      "scope": "DNA dodecamer structural illustration only; baked subtitles; no global measured narration until clean export"
     }
   },
   "rules": [

@@ -1,0 +1,49 @@
+name: PAUTA Afeganistao - complementar cobertura documental
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/pauta-afeganistao-complemento.yml']
+permissions:
+  contents: read
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [servicos2026, contexto2024]
+    env:
+      MEDIA_CASE: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q requests beautifulsoup4 pillow
+      - run: python -m scripts.pauta_afeganistao_voa
+      - name: Preservar candidatos privados, sem liberar uso
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: bash scripts/arquivar_cofre_review.sh "review-afeganistao-voa-${MEDIA_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" qa_afeganistao_voa/source.mp4
+      - name: Preservar triagem e recibos
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_afeganistao_voa/*.json qa_afeganistao_voa/*.jpg)
+          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "afeganistao-voa-${MEDIA_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+
+  alert:
+    if: ${{ always() && (needs.media.result == 'failure' || needs.media.result == 'cancelled') }}
+    needs: media
+    permissions:
+      actions: read
+      contents: none
+    uses: ./.github/workflows/notificar-falha-documental.yml
+    with:
+      result: ${{ needs.media.result }}
+      job_name: media
+    secrets: inherit

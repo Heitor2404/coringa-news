@@ -2,7 +2,7 @@ name: E400.5 - preflight geometrico e enquadramento explicativo
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/qa-spatial-e4005.yml','benchmarks/e4005/**','scripts/*spatial_e4005.py','motor4/scripts/*e4005*','motor4/remotion/src/spatial-e4005.tsx','motor4/remotion/src/formatos/Spatial*E4005.ts']
+    paths: ['.github/workflows/qa-spatial-e4005.yml','benchmarks/e4005/**','scripts/*spatial_e4005.py','motor4/scripts/qa_spatial_e4005.mjs','motor4/scripts/spatial-e4005.test.cjs','motor4/remotion/src/spatial-e4005.tsx','motor4/remotion/src/formatos/Spatial*E4005.ts']
   workflow_dispatch:
 permissions:
   contents: read

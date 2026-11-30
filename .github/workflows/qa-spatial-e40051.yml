@@ -2,7 +2,7 @@ name: E400.5.1 - regiao de interesse e superficie verificada
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/qa-spatial-e40051.yml','benchmarks/e40051/**','scripts/*spatial_e40051*','scripts/test_anotacoes_espaciais_e40051.py','src/v4/formatos/anotacoes_espaciais_e40051.py','motor4/scripts/qa_spatial_e400511.mjs','motor4/remotion/src/spatial-e40051.tsx','motor4/remotion/src/formatos/SpatialAnnotationsE40051.ts']
+    paths: ['.github/workflows/qa-spatial-e40051.yml','benchmarks/e40051/**','scripts/*spatial_e40051*','scripts/test_anotacoes_espaciais_e40051.py','src/v4/formatos/anotacoes_espaciais_e40051.py','motor4/scripts/qa_spatial_e40051.mjs','motor4/remotion/src/spatial-e40051.tsx','motor4/remotion/src/formatos/SpatialAnnotationsE40051.ts']
   workflow_dispatch:
 permissions:
   contents: read

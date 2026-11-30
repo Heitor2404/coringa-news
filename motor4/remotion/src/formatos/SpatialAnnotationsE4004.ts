@@ -11,7 +11,7 @@ function under(node:Object3D,ancestor:Object3D){for(let n:Object3D|null=node;n;n
 export function visibleAnchor(root:Object3D,part:Object3D,anchor:Object3D,cam:PerspectiveCamera){
  const b=new Box3().setFromObject(anchor),c=b.getCenter(new Vector3()),s=b.getSize(new Vector3());if(b.isEmpty())return null;
  // First surface hit must belong to the declared semantic target. Fixed deterministic candidates.
- const offsets=[[0,0,0],[.25,0,0],[-.25,0,0],[0,.25,0],[0,-.25,0],[0,0,.25],[0,0,-.25]];
+ const offsets=[[0,0,0],[.25,0,0],[-.25,0,0],[0,.25,0],[0,-.25,0],[0,0,.25],[0,0,-.25],...[-.38,0,.38].flatMap(x=>[-.38,0,.38].flatMap(y=>[-.38,0,.38].map(z=>[x,y,z])))];
  const ray=new Raycaster();
  for(const o of offsets){const p=c.clone().add(new Vector3(o[0]*s.x,o[1]*s.y,o[2]*s.z));const dir=p.clone().sub(cam.position);if(dir.lengthSq()<1e-10)continue;ray.set(cam.position,dir.normalize());const hit=ray.intersectObject(root,true)[0];if(!hit||!under(hit.object,part))continue;const q=project(hit.point,cam);if(q&&q.x>=30&&q.x<=660&&q.y>=315&&q.y<=900)return {q,hit:hit.object.name};}
  return null;
@@ -30,27 +30,31 @@ export function paintAnnotation(host:SVGGElement,root:Object3D,cam:PerspectiveCa
  host.replaceChildren();const active=items.filter(a=>frame>=a.start_frame&&frame<a.end_frame);const rows=[];
  for(const a of active){
   const part=exactPart(root,a.part),anchor=exactPart(root,a.anchor),v=visibleAnchor(root,part,anchor,cam);
-  const row:{id:string;status:string;x?:number;y?:number;hit?:string;direction?:number;labelBox?:number[]}={id:a.id,status:'HIDDEN'};
-  rows.push(row);if(!v)continue;const {q,hit}=v;row.x=q.x;row.y=q.y;row.hit=hit;
+  const row:{id:string;status:string;reason?:string;x?:number;y?:number;hit?:string;direction?:number;labelBox?:number[]}={id:a.id,status:'HIDDEN'};
+  rows.push(row);if(!v){row.reason='NO_VISIBLE_TARGET_IN_SAFE_REGION';continue;}const {q,hit}=v;row.x=q.x;row.y=q.y;row.hit=hit;
   // A short leader on a reserved side. Labels do not enter the title or caption lanes.
-  const width=Math.max(110,a.label.length*13+26),x=a.lane==='left'?44:660-width,y=a.kind==='rotation'?365:Math.max(340,Math.min(820,q.y-88));
-  if(q.x>=x-12&&q.x<=x+width+12&&q.y>=y-12&&q.y<=y+50)continue;
-  row.labelBox=[x,y,width,42];
-  const endX=a.lane==='left'?x+width:x,endY=y+21;
+  const width=Math.max(126,a.label.length*15+30),height=46;
+  const y0=Math.max(340,Math.min(820,q.y-(a.kind==='rotation'?148:92)));
+  const positions=[a.lane,a.lane==='left'?'right':'left'].flatMap(lane=>[y0,Math.max(340,y0-65),Math.min(820,y0+110)].map(y=>({lane,y,x:lane==='left'?44:660-width})));
+  const pos=positions.find(p=>!(q.x>=p.x-15&&q.x<=p.x+width+15&&q.y>=p.y-15&&q.y<=p.y+height+15));
+  if(!pos){row.reason='NO_LABEL_POSITION';continue;}
+  const {x,y,lane}=pos;
+  row.labelBox=[x,y,width,height];
+  const endX=lane==='left'?x+width:x,endY=y+height/2;
   const g=svg('g',{});
   if(a.kind==='rotation'){
-   if(!a.axis||!part.parent||!a.sign)continue;
+   if(!a.axis||!part.parent||!a.sign){row.reason='NO_ROTATION_AXIS';continue;}
    const axis=new Vector3(...a.axis).applyQuaternion(part.parent.getWorldQuaternion(new Quaternion())).normalize();
-   const center=part.getWorldPosition(new Vector3()),p=project(center,cam),direction=rotationSign(axis,center,cam,a.sign);if(!p||!direction)continue;
-   const radius=64;if(p.x-radius<30||p.x+radius>680||p.y-radius<315||p.y+radius>910)continue;
+   const center=part.getWorldPosition(new Vector3()),p=project(center,cam),direction=rotationSign(axis,center,cam,a.sign);if(!p||!direction){row.reason='ROTATION_PLANE_EDGE_ON';continue;}
+   const radius=80;if(p.x-radius<30||p.x+radius>680||p.y-radius<315||p.y+radius>910){row.reason='ROTATION_OUTSIDE_SAFE_REGION';continue;}
    const angles=Array.from({length:25},(_,i)=>-.9+direction*i/24*2.35);
    const points=angles.map(t=>({x:p.x+radius*Math.cos(t),y:p.y+radius*Math.sin(t)}));
    const last=points.at(-1)!,prev=points.at(-2)!;const dx=last.x-prev.x,dy=last.y-prev.y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
    const d=points.map((p,i)=>(i?'L':'M')+' '+p.x+' '+p.y).join(' ');
-   g.append(svg('path',{d,fill:'none',stroke:'#101820','stroke-width':8,'stroke-linecap':'round'}),svg('path',{d,fill:'none',stroke:'#FFD21F','stroke-width':4,'stroke-linecap':'round'}),svg('polygon',{points:`${last.x},${last.y} ${last.x-13*ux+7*uy},${last.y-13*uy-7*ux} ${last.x-13*ux-7*uy},${last.y-13*uy+7*ux}`,fill:'#FFD21F'}));row.direction=direction;
+   g.append(svg('path',{d,fill:'none',stroke:'#101820','stroke-width':10,'stroke-linecap':'round'}),svg('path',{d,fill:'none',stroke:'#FFD21F','stroke-width':5,'stroke-linecap':'round'}),svg('polygon',{points:`${last.x},${last.y} ${last.x-13*ux+7*uy},${last.y-13*uy-7*ux} ${last.x-13*ux-7*uy},${last.y-13*uy+7*ux}`,fill:'#FFD21F'}));row.direction=direction;
   }
   const d=`M ${q.x} ${q.y} L ${endX} ${endY}`;
-  g.append(svg('path',{d,stroke:'#101820','stroke-width':5,fill:'none'}),svg('path',{d,stroke:'#FFD21F','stroke-width':2,fill:'none'}),svg('circle',{cx:q.x,cy:q.y,r:4,fill:'#FFD21F',stroke:'#111','stroke-width':1}),svg('rect',{x,y,width,height:42,rx:3,fill:'#101820','fill-opacity':.88}),svg('text',{x:x+12,y:y+27,fill:'#fff','font-size':20,'font-weight':800,'font-family':'Arial,sans-serif'},a.label));
+  g.append(svg('path',{d,stroke:'#101820','stroke-width':5,fill:'none'}),svg('path',{d,stroke:'#FFD21F','stroke-width':3,fill:'none'}),svg('circle',{cx:q.x,cy:q.y,r:4,fill:'#FFD21F',stroke:'#111','stroke-width':1}),svg('rect',{x,y,width,height,rx:3,fill:'#101820','fill-opacity':.88}),svg('text',{x:x+14,y:y+31,fill:'#fff','font-size':24,'font-weight':800,'font-family':'Arial,sans-serif'},a.label));
   host.append(g);row.status='VISIBLE';
  }
  console.log('E4004_FRAME '+JSON.stringify({frame,rows}));

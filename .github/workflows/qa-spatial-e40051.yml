@@ -1,0 +1,88 @@
+name: E400.5.1 - regiao de interesse e superficie verificada
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-spatial-e40051.yml','benchmarks/e40051/**','scripts/*spatial_e40051*','scripts/test_anotacoes_espaciais_e40051.py','src/v4/formatos/anotacoes_espaciais_e40051.py','motor4/scripts/qa_spatial_e400511.mjs','motor4/remotion/src/spatial-e40051.tsx','motor4/remotion/src/formatos/SpatialAnnotationsE40051.ts']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  narrative:
+    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [wind]
+    env:
+      MAP_CASE: ${{ matrix.case }}
+      REMOTION_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+      CAIXA_MAX_CHAMADAS: '0'
+      CAIXA_TETO_USD: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Testar selecao e preparar plano a partir de GLB real
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          python -m pip install -q -r requirements.txt pillow opencv-python-headless==4.11.0.86
+          python -m unittest scripts.test_anotacoes_espaciais_e40051 scripts.test_anotacoes_espaciais_e4004 scripts.test_ponte_espacial_e4002 scripts.test_ponte_espacial_e400 scripts.test_gramatica_espacial_e399
+          MAP_CASE=ship python -m scripts.qa_spatial_e397f
+          MAP_CASE=wind python -m scripts.qa_spatial_e397f
+          python -m scripts.preparar_spatial_e40051
+      - name: Compilar renderer e preparar decodificadores
+        run: |
+          cd motor4
+          npm ci --no-audit --no-fund
+          npx --no-install tsc -p remotion/tsconfig.json --noEmit
+          mkdir -p .qa-e4005
+          npx --no-install tsc remotion/src/formatos/SpatialDrawBoundsE4005.ts --target ES2022 --module commonjs --moduleResolution node --skipLibCheck --esModuleInterop --outDir .qa-e4005
+          printf '{"type":"commonjs"}' > .qa-e4005/package.json
+          node scripts/spatial-e4005.test.cjs "$PWD/.qa-e4005/SpatialDrawBoundsE4005.js"
+          mkdir -p public/e397f/basis
+          cp node_modules/three/examples/jsm/libs/basis/basis_transcoder.{js,wasm} public/e397f/basis/
+      - name: Renderizar roteiro com duracao e acoes compiladas
+        run: |
+          cd motor4
+          node scripts/qa_spatial_e40051.mjs
+          ffmpeg -v error -y -i ../qa_spatial_e40051/oversampled.mp4 -vf scale=720:1280:flags=lanczos -c:v libx264 -crf 18 -pix_fmt yuv420p ../qa_spatial_e40051/portrait.mp4
+      - name: Verificar video integral e pontos narrativos
+        run: python -m scripts.qa_spatial_e40051
+      - name: Entregar video privado
+        if: ${{ always() && hashFiles('qa_spatial_e40051/qa.json') != '' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m scripts.entregar_spatial_e40051
+      - name: Preservar provas privadas
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          root=qa_spatial_e40051
+          if [[ -f "$root/portrait.mp4" ]]; then bash scripts/arquivar_cofre_review.sh "review-e40051-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/portrait.mp4"; fi
+          if compgen -G "$root/preflight/*.png" > /dev/null; then python -m scripts.qa_spatial_e40051_contact; fi
+          files=("$root"/*.json "$root"/*.jpg)
+          if (( ${#files[@]} )); then python scripts/espelhar_revisao_cofre.py "e40051-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+  alert:
+    needs: narrative
+    if: ${{ always() && (needs.narrative.result == 'failure' || needs.narrative.result == 'cancelled') }}
+    permissions:
+      actions: read
+      contents: none
+    uses: ./.github/workflows/notificar-falha-documental.yml
+    with:
+      result: ${{ needs.narrative.result }}
+      job_name: narrative
+    secrets:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

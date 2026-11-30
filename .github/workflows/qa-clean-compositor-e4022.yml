@@ -3,7 +3,7 @@ name: E402.2 - camadas editoriais compartilhadas
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/qa-clean-compositor-e4022.yml','scripts/qa_clean_compositor_e4022.py','motor4/scripts/qa_clean_compositor_e4022.mjs','scripts/qa_e4022_integrity.py','scripts/entregar_e4022.py','tests/test_clean_policy_e4022.py']
+    paths: ['.github/workflows/qa-clean-compositor-e4022.yml','scripts/qa_clean_compositor_e4022.py','motor4/scripts/qa_clean_compositor_e4022.mjs','scripts/qa_e4022_integrity.py','scripts/entregar_e4022.py','tests/test_clean_policy_e4022.py','motor4/remotion/src/formatos/FilmeEditorial.tsx','src/v4/formatos/ponte_animacao_editorial.py','src/v4/formatos/politica_animacao.py','src/v4/formatos/filme_editorial.py']
   workflow_dispatch:
 permissions:
   contents: read

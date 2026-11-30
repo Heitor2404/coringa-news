@@ -1,4 +1,4 @@
-name: PAUTA Afeganistao - pausar corte antigo e curar registros reais
+name: PAUTA Afeganistao - adquirir arquivos reais VOA
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -6,22 +6,6 @@ on:
 permissions:
   contents: read
 jobs:
-  pause:
-    permissions:
-      actions: write
-      contents: read
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Cancelar exclusivamente o corte antigo solicitado
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -e
-          repo="$GITHUB_REPOSITORY"
-          run=46529931848
-          test "$(gh api "repos/$repo/actions/runs/$run" --jq .head_sha)" = "031fba53ea33a9541af34414d200f15c318deb18"
-          state="$(gh api "repos/$repo/actions/runs/$run" --jq .status)"
-          if [[ "$state" != completed ]]; then gh api --method POST "repos/$repo/actions/runs/$run/cancel"; fi
   media:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

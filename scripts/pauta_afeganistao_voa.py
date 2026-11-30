@@ -8,6 +8,8 @@ from bs4 import BeautifulSoup
 from PIL import Image,ImageDraw
 ROOT=Path('qa_afeganistao_voa')
 CASES={
+ 'servicos2026':('https://ir.voanews.com/a/voa-farsi-report-afghanistan-women/8170965.html','VOA Persian (autoria de cada tomada pendente)','2026-07-13','Afeganistão; redução de financiamento e serviços das organizações de mulheres; não é registro de Balkh'),
+ 'contexto2024':('https://www.voanews.com/a/afghan-girls-and-women-suffer-3-years-after-us-withdrawal/7763559.html','Anita Powell / VOA (autoria de cada tomada pendente)','2024-08-28','Restrições às mulheres após 2021; reportagem de contexto, não registro de Balkh'),
  'escola':('https://www.voanews.com/a/afghan-girls-cling-to-dreams-as-taliban-continue-education-ban/6930230.html','Nazar ul Islam / VOA','2023-01-23','Kabul; educação e restrições'),
  'estudantes':('https://www.voanews.com/a/in-afghanistan-media-students-still-keen-to-learn-despite-taliban-restrictions-/7795895.html','VOA Afghan','2024-09-23','Afeganistão; formação jornalística'),
  'trabalho':('https://www.voanews.com/a/an-afghan-woman-seamstress-inspires-employment-amid-challenges/7225495.html','VOA Afghan','2023-08-15','Herat; oficina de costura e emprego feminino')
@@ -49,7 +51,7 @@ def main():
     case=os.environ['MEDIA_CASE'];page,credit,date,scope=CASES[case];ROOT.mkdir(exist_ok=True)
     r={'publish':False,'case':case,'page':page,'credit':credit,'date':date,'scope':scope,'rights':'REVIEW_PENDING_EXCLUSIVE_VOA_ONLY','terms':'https://www.voanews.com/p/5338.html','errors':[]}
     try:
-        html=download(page,{'www.voanews.com'},6_000_000)
+        html=download(page,{'www.voanews.com','ir.voanews.com'},6_000_000)
         r['page_sha256']=hashlib.sha256(html).hexdigest()
         soup=BeautifulSoup(html,'html.parser')
         links=list(dict.fromkeys(a['href'] for a in soup.find_all('a',href=True) if '1080p' in a.get_text(' ',strip=True) and urlsplit(a['href']).hostname=='voa-video-ns.akamaized.net'))

@@ -72,13 +72,13 @@
         },
         {
           "mode": "detail",
-          "part": "rotor",
+          "part": "rotor_paint",
           "select": "rotor",
           "caption": "O vento faz girar as pás.",
           "yellow": "pás.",
           "yaw": 0.35,
           "elev": 0.18,
-          "padding": 1.2
+          "padding": 2.6
         }
       ]
     },
@@ -98,8 +98,8 @@
           "mode": "detail",
           "part": "bucket",
           "select": "bucket",
-          "caption": "A caçamba remove o material.",
-          "yellow": "caçamba",
+          "caption": "Caçamba dentada para escavar.",
+          "yellow": "Caçamba",
           "yaw": 0.82,
           "elev": 0.39,
           "padding": 1.8

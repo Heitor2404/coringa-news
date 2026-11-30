@@ -79,7 +79,7 @@ function Land({environment}:{environment:'field'|'worksite'}){
 function human(){
  const g=new Group(),mat=new MeshStandardMaterial({color:'#DAD5CA',roughness:.88,metalness:0});
  const ball=(p:number[],s:number[])=>{const m=new Mesh(new SphereGeometry(1,20,16),mat);m.position.set(p[0],p[1],p[2]);m.scale.set(s[0],s[1],s[2]);m.castShadow=true;g.add(m);};
- const limb=(a:number[],b:number[],r:number)=>{const p=new Vector3(...a),q=new Vector3(...b),d=q.clone().sub(p);const m=new Mesh(new CapsuleGeometry(r,d.length(),6,12),mat);m.position.copy(p.add(q).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new Vector3(0,1,0),d.normalize());m.castShadow=true;g.add(m);};
+ const limb=(a:number[],b:number[],r:number)=>{const p=new Vector3(a[0],a[1],a[2]),q=new Vector3(b[0],b[1],b[2]),d=q.clone().sub(p);const m=new Mesh(new CapsuleGeometry(r,d.length(),6,12),mat);m.position.copy(p.add(q).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new Vector3(0,1,0),d.normalize());m.castShadow=true;g.add(m);};
  ball([0,1.635,0],[.088,.115,.093]);limb([0,1.47,0],[0,1.55,0],.047);ball([0,1.28,0],[.166,.245,.095]);ball([0,1.04,0],[.135,.145,.09]);
  for(const side of [-1,1]){limb([side*.072,1.01,0],[side*.083,.55,0],.067);limb([side*.083,.55,0],[side*.085,.10,0],.045);ball([side*.085,.055,.05],[.052,.055,.112]);limb([side*.14,1.40,0],[side*.205,1.16,0],.046);limb([side*.205,1.16,0],[side*.211,.89,0],.036);ball([side*.211,.84,0],[.036,.063,.03]);}
  const b=new Box3().setFromObject(g);g.position.y=-b.min.y;return g;
@@ -99,6 +99,7 @@ function Asset({plan,measure}:{plan:ArtPlan;measure:React.RefObject<SVGPathEleme
  for(let i=0;i<72;i++){animate(motions,i*.20);wrapper.updateMatrixWorld(true);whole.union(new Box3().setFromObject(wrapper));}animate(motions,0);wrapper.updateMatrixWorld(true);if(plan.environment==='sea')whole.min.y=Math.max(0,whole.min.y);
  for(const beat of plan.beats){if(beat.part)exactPart(root,beat.part);if(beat.select)exactPart(root,beat.select);}
  const materials:MatBinding[]=[];root.traverse(o=>{if(o instanceof Mesh){o.castShadow=true;o.receiveShadow=true;const clone=(m:any)=>{const n=m.clone();if(n instanceof MeshStandardMaterial)materials.push({material:n,original:n.color.clone(),emissive:n.emissive.clone(),intensity:n.emissiveIntensity,node:o});return n;};o.material=Array.isArray(o.material)?o.material.map(clone):clone(o.material);}});
+ for(const beat of plan.beats){if(beat.select&&!materials.some(m=>isUnder(m.node,exactPart(root,beat.select!))))throw Error('E397L-SELECT-NO-MATERIAL '+beat.select);}
  const person=human(),height=new Box3().setFromObject(person).getSize(new Vector3()).y;person.scale.setScalar(factor*1.75/height);person.visible=false;
  setLoaded({wrapper,root,person,factor,whole,motions,materials});
  }).catch(e=>cancelRender(e instanceof Error?e:new Error(String(e))));return()=>{active=false;ktx.dispose();};},[plan,gl]);
@@ -110,7 +111,7 @@ function Asset({plan,measure}:{plan:ArtPlan;measure:React.RefObject<SVGPathEleme
  if(beat.mode==='detail'){const h=sz.multiplyScalar((beat.padding??1.6)*.5);h.x=Math.max(h.x,.25);h.y=Math.max(h.y,.25);h.z=Math.max(h.z,.25);box=new Box3(c.clone().sub(h),c.clone().add(h));}
  if(beat.mode==='scale'){
  // Feet use the same ground datum as the asset, not the component center.
- const ref=new Box3().setFromObject(person);person.position.set(pb.max.x+.55*factor,0,c.z);person.updateMatrixWorld(true);const first=new Box3().setFromObject(person);person.position.y-=first.min.y;person.updateMatrixWorld(true);
+ person.position.set(pb.max.x+.55*factor,0,c.z);person.updateMatrixWorld(true);const first=new Box3().setFromObject(person);person.position.y-=first.min.y;person.updateMatrixWorld(true);
  const p=new Box3().setFromObject(person);box=p.clone();box.expandByPoint(new Vector3(pb.max.x,0,c.z));box.expandByPoint(new Vector3(pb.min.x,Math.min(pb.max.y,2.2*factor),c.z));const size=box.getSize(new Vector3()),center=box.getCenter(new Vector3());size.multiplyScalar(.72);box=new Box3(center.clone().sub(size),center.clone().add(size));
  }
  }

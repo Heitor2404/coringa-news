@@ -37,6 +37,7 @@ jobs:
           python -m scripts.qa_spatial_e397f
           mkdir -p qa_spatial_e397l
           cp qa_spatial_e397f/*.json qa_spatial_e397l/
+          python -c "import json,os; from pathlib import Path; p=next(x for x in json.loads(Path('benchmarks/e397l/plans.json').read_text())['plans'] if x['id']==os.environ['MAP_CASE']); Path('qa_spatial_e397l/art-plan.json').write_text(json.dumps(p,indent=2,ensure_ascii=False))"
       - name: Compilar e preparar decodificadores locais
         run: |
           cd motor4

@@ -30,7 +30,8 @@ function DNA({data,frame,probe,clean=false,expanded=false}:{data:Data;frame:numb
     // complementary pair and turn broadside, rather than magnifying the entire helix.
     const u=focus?Math.min(1,(frame-144)/24):0,e=u*u*(3-2*u),pair=model.pairs[5];
     const axis=pair.b.clone().sub(pair.a),normal=new Vector3(axis.z,0,-axis.x).normalize();
-    if(normal.dot(direction)<0)normal.negate();
+    const startTheta=.45+144*.009;
+    if(normal.dot(new Vector3(Math.sin(startTheta),0,Math.cos(startTheta)))<0)normal.negate();
     const overview=Math.max(size.y/(2*Math.tan(35*Math.PI/360)) *1.18,size.x/(2*Math.tan(35*Math.PI/360))*stageH/W*1.2);
     const close=Math.max(3,axis.length()/(2*Math.tan(35*Math.PI/360)*(W/stageH)*.56));
     target=mid.clone().multiplyScalar(e);

@@ -112,6 +112,36 @@
       "clean_layout": "E402_CLEAN_TAIWAN_PRIVATE",
       "credit": "Modelo matemático · unidades ilustrativas",
       "source": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves"
+    },
+    "expanded_science_dna_e402": {
+      "status": "CANDIDATO",
+      "reference_run": 46511913316,
+      "reference_sha256": "6f9130f8014630c04bce2751a221d4c4cf17155e7da0911b2b7f01df2627cb45",
+      "frames": 240,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "clean_layout": "E402_EXPANDED_TAIWAN_PRIVATE",
+      "credit": "PDB 1BNA · estrutura simplificada",
+      "source": "https://www.rcsb.org/structure/1BNA",
+      "review_folder": "e402repair-dna-46511913316-1"
+    },
+    "expanded_science_waves_e402": {
+      "status": "CANDIDATO",
+      "reference_run": 46511107298,
+      "reference_sha256": "8d5171d05ee88a1a109d16265aabb5d63a8127b4889d6602adc4c64de29003ff",
+      "frames": 240,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "clean_layout": "E402_EXPANDED_TAIWAN_PRIVATE",
+      "credit": "Modelo matemático · unidades ilustrativas",
+      "source": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves",
+      "review_folder": "e402expanded-waves-46511107298-1"
     }
   },
   "rules": [

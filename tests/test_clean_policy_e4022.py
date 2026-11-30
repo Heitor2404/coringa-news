@@ -10,3 +10,11 @@ def test_clean_layout_bound_to_registry():
     s['animation_proof'].pop('clean_layout');assert not PA.avaliar([s],privado=True)['permitido']
     s=shot('scientific_dna_e4013');assert PA.avaliar([s],privado=True)['permitido']
     s['animation_proof']['clean_layout']='E402_CLEAN_TAIWAN_PRIVATE';assert not PA.avaliar([s],privado=True)['permitido']
+
+def test_expanded_layout_cannot_be_forged():
+    for key in ('expanded_science_dna_e402','expanded_science_waves_e402'):
+        s=shot(key)
+        assert PA.avaliar([s],privado=True)['permitido']
+        assert not PA.avaliar([s],privado=False)['permitido']
+        s['animation_proof']['clean_layout']='E402_CLEAN_TAIWAN_PRIVATE'
+        assert not PA.avaliar([s],privado=True)['permitido']

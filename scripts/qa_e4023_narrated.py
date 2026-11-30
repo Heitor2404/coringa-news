@@ -18,7 +18,7 @@ def main():
         wav=root/f'phrase-{i}.wav'
         subprocess.run(['espeak-ng','-v','pt-br','-s','185','-w',str(wav),txt],check=True)
         data,a,b=pcm(wav)
-        pos=round(lo*SR/30)+round(.08*SR)
+        pos=round(lo*SR/30)+round((.48 if os.environ.get('E402_EXPANDED')=='1' and case=='waves' else .08)*SR)
         assert pos+len(data)<=round(hi*SR/30),('E4023-FALA-NAO-CABE',txt)
         audio[pos:pos+len(data)]=data
         start,end=(pos+a)/SR,(pos+b)/SR

@@ -2,7 +2,7 @@
 import base64,json,subprocess,os
 from pathlib import Path
 from src.v4.formatos import ponte_animacao_editorial as B,politica_animacao as PA,complemento_integral_e314 as E
-from src.v4.formatos.clean_animation_e402 import validate_export
+from src.v4.formatos.clean_animation_e402 import validate_export,validate_expanded
 ROOT=Path('qa_e4022');PUBLIC=Path('motor4/remotion/public');COFRE='Heitor2404/coringa-cofre'
 def gh(*a):return subprocess.check_output(['gh',*a],text=True).strip()
 def read(folder,name):
@@ -11,10 +11,13 @@ def read(folder,name):
 def main():
     ROOT.mkdir(exist_ok=True);case=os.environ['MAP_CASE'];assert case in ('dna','waves')
     assert gh('api','repos/'+COFRE,'--jq','.private and (.id == 1454059520)')=='true'
-    key='clean_science_'+case+'_e402';entry=PA.POLICY['external_candidates'][key];run=entry['reference_run'];digest=entry['reference_sha256']
-    folder=f'e402clean-{case}-{run}-1';proof=read(folder,'clean-proof.json');qa=read(folder,'qa.json')
+    expanded=os.environ.get('E402_EXPANDED')=='1'
+    key=('expanded_science_' if expanded else 'clean_science_')+case+'_e402';entry=PA.POLICY['external_candidates'][key];run=entry['reference_run'];digest=entry['reference_sha256']
+    folder=entry['review_folder'] if expanded else f'e402clean-{case}-{run}-1';proof=read(folder,'expanded-proof.json' if expanded else 'clean-proof.json');qa=read(folder,'qa.json')
     assert qa['sha256']==digest and qa['technical_gate'] and qa['errors']==[]
-    layout=validate_export(proof,digest)
+    layout=validate_expanded(proof,digest) if expanded else validate_export(proof,digest)
+    if expanded:
+        receipt=read(folder,'delivery.json');assert receipt['complete'] and receipt['sha256']==digest
     tag='review-'+folder;assert json.loads(gh('release','view',tag,'--repo',COFRE,'--json','isDraft'))['isDraft'] is True
     target=Path('stage_documental/e4022')/case;target.mkdir(parents=True,exist_ok=True)
     subprocess.run(['gh','release','download',tag,'--repo',COFRE,'--pattern','portrait.mp4','--dir',str(target)],check=True)

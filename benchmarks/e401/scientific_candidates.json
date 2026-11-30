@@ -1,0 +1,74 @@
+{
+  "schema": "coringa.scientific.candidates.v1",
+  "publish": false,
+  "total_cap": 34000000,
+  "assets": [
+    {
+      "id": "heart-female",
+      "provider": "hra",
+      "version": "v1.3",
+      "format": "glb",
+      "url": "https://cdn.humanatlas.io/digital-objects/ref-organ/heart-female/v1.3/assets/3d-vh-f-heart.glb",
+      "source": "https://lod.humanatlas.io/ref-organ/heart-female/v1.3/",
+      "license": "CC-BY-4.0",
+      "license_evidence": "https://humanatlas.io/3d-reference-library",
+      "credit": "Human Reference Atlas / HuBMAP, 3D Reference Organ for Heart, Female v1.3; original authors to be confirmed from version metadata",
+      "max_bytes": 20000000,
+      "rights_review": "pending_exact_version"
+    },
+    {
+      "id": "bacterium",
+      "provider": "bioicons",
+      "version": "30f1dd71314bf99d22668318769e5f91834660ee",
+      "format": "svg",
+      "url": "https://raw.githubusercontent.com/duerrsimon/bioicons/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Microbiology/Pauline_Franz/generic-bacterium.svg",
+      "source": "https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/Microbiology/Pauline_Franz/generic-bacterium.svg",
+      "license": "CC0-1.0",
+      "license_evidence": "https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0/LICENSE",
+      "credit": "Pauline Franz / Bioicons, generic bacterium",
+      "git_blob": "8cdadcaf8b8ee65903d815fd3d6d1fe6ce16f158",
+      "max_bytes": 2000000,
+      "rights_review": "pending"
+    },
+    {
+      "id": "neutrophil",
+      "provider": "bioicons",
+      "version": "30f1dd71314bf99d22668318769e5f91834660ee",
+      "format": "svg",
+      "url": "https://raw.githubusercontent.com/duerrsimon/bioicons/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-by-4.0/Blood_Immunology/Helicase_11/neutrophil.svg",
+      "source": "https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-by-4.0/Blood_Immunology/Helicase_11/neutrophil.svg",
+      "license": "CC-BY-4.0",
+      "license_evidence": "https://github.com/duerrsimon/bioicons/blob/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-by-4.0/LICENSE",
+      "credit": "Helicase 11 / Bioicons, neutrophil",
+      "git_blob": "8913e30184fd1842f9dc72125381a6837620b60e",
+      "max_bytes": 2000000,
+      "rights_review": "pending"
+    },
+    {
+      "id": "1bna",
+      "provider": "rcsb",
+      "version": "accession:1BNA",
+      "format": "pdb",
+      "url": "https://files.rcsb.org/download/1BNA.pdb",
+      "source": "https://www.rcsb.org/structure/1BNA",
+      "license": "CC0-1.0",
+      "license_evidence": "https://www.rcsb.org/pages/usage-policy",
+      "credit": "wwPDB / RCSB PDB 1BNA; cite original structure publication",
+      "max_bytes": 5000000,
+      "rights_review": "pending"
+    },
+    {
+      "id": "1hho",
+      "provider": "rcsb",
+      "version": "accession:1HHO",
+      "format": "pdb",
+      "url": "https://files.rcsb.org/download/1HHO.pdb",
+      "source": "https://www.rcsb.org/structure/1HHO",
+      "license": "CC0-1.0",
+      "license_evidence": "https://www.rcsb.org/pages/usage-policy",
+      "credit": "wwPDB / RCSB PDB 1HHO; cite original structure publication",
+      "max_bytes": 5000000,
+      "rights_review": "pending"
+    }
+  ]
+}

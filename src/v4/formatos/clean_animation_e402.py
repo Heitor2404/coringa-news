@@ -1,0 +1,6 @@
+"""Validate a clean export before registering a private candidate. No auto-promotion."""
+import re
+def validate_export(proof,sha):
+    if (proof.get('schema')!='coringa.clean.visual.private.v1' or proof.get('publish') is not False or proof.get('technical_gate') is not True or proof.get('editorial_text_baked') is not False or proof.get('sha256')!=sha or not re.fullmatch('[a-f0-9]{64}',str(sha)) or proof.get('dimensions')!=[720,1280] or proof.get('fps')!=30 or proof.get('frames')!=240 or proof.get('stage')!=[0,315,720,785] or not isinstance(proof.get('reserved_lanes_max_rgb'),(int,float)) or not 0<=proof['reserved_lanes_max_rgb']<=8 or proof.get('visual_approval')!='PENDING'):
+        raise ValueError('E402-CLEAN-PROOF')
+    return {'layout':'E402_CLEAN_TAIWAN_PRIVATE','stage_1080':[0,472.5,1080,1177.5],'sha256':sha,'caption_lane':[66,1190,905,1340],'publish':False}

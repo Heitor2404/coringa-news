@@ -1,0 +1,34 @@
+name: E399 - contrato narrativo e movimentos universais
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-spatial-e399.yml','src/v4/formatos/gramatica_espacial_e399.py','scripts/test_gramatica_espacial_e399.py','motor4/remotion/src/formatos/SpatialTimelineE399.ts','motor4/scripts/spatial-e399.test.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Validar contrato Python e gerar plano sintetico
+        run: |
+          python -m unittest scripts.test_gramatica_espacial_e399
+          python -m unittest scripts.test_passaporte_espacial_e398
+          python -c "import json; from scripts.test_gramatica_espacial_e399 import fixture,compile_scene; from pathlib import Path; Path('motor4/e399-fixture.json').write_text(json.dumps(compile_scene(*fixture())))"
+      - name: Executar exatamente o plano Python em Three.js
+        run: |
+          cd motor4
+          npm ci --no-audit --no-fund
+          npx --no-install tsc -p remotion/tsconfig.json --noEmit
+          mkdir -p .qa-e399
+          npx --no-install tsc remotion/src/formatos/SpatialTimelineE399.ts --target ES2022 --module commonjs --moduleResolution node --skipLibCheck --esModuleInterop --outDir .qa-e399
+          printf '{"type":"commonjs"}' > .qa-e399/package.json
+          node scripts/spatial-e399.test.cjs "$PWD/.qa-e399/SpatialTimelineE399.js" "$PWD/e399-fixture.json"

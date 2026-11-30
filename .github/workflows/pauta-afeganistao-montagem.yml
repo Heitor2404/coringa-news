@@ -1,9 +1,6 @@
 
 name: PAUTA Afeganistao - montagem integral 64s Taiwan
 on:
-  push:
-    branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/pauta-afeganistao-montagem.yml','scripts/pauta_afeganistao_montagem.py','scripts/pauta_afeganistao_finalizar.py']
   workflow_dispatch:
 permissions:
   contents: read

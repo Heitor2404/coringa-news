@@ -47,7 +47,7 @@ jobs:
       - name: Fiscalizar prova integral
         run: python -m scripts.qa_exatas_e4013
       - name: Entregar video privado
-        if: ${{ always() && hashFiles('qa_exatas_e4013/qa.json') != '' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && success() }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

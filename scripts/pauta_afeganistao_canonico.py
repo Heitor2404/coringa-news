@@ -36,13 +36,18 @@ def main():
     write('recovered.json',recovered)
     # Restore native ATLAS from the same source and bridge used by E219/E390.
     # Map locates Balkh, not the hospital in the allegation. No fallback.
-    G.MAP=ROOT/'atlas';G.PUBLIC=PUBLIC
+    G.MAP=Path('stage_atlas/afeganistao_canonico');G.PUBLIC=PUBLIC
     start=round(v['tempos'][1][0]*30)/30;end=round(v['tempos'][1][1]*30)/30
-    ch={'title':'Balkh, norte do Afeganistão','atlas':{'roi':[51,23,81,49],'label':'Balkh','lonlat':[67.1,36.7],'raster':'bmng_asia_continente'}}
+    ch={'title':'Norte do Afeganistão','atlas':{'roi':[62,32,72,39.5],'label':'Balkh','lonlat':[67.1,36.7],'raster':'bmng_asia_continente'}}
     map_record={'status':'PENDING','start':start,'end':end}
     try:
-        mp,pr=G.mapclip(ch,end-start,documentary_layout=True)
-        assert not M.validar_comprovante({'local_source':str(mp),'atlas_proof':str(pr),'expected_sha256':sha(mp)})
+        p=G.mapplan(ch,end-start)
+        violations=[x for x in G.A.validar(p) if x['gravidade']=='erro']
+        write('map-preflight.json',{'roi':ch['atlas']['roi'],'errors':violations,'camera':G.A.camera_em(p['palco'],end-start-.05)})
+        if violations:raise ValueError('ATLAS original: '+json.dumps(violations,ensure_ascii=False))
+        mp,pr=G.mapclip(ch,end-start,plano_resolvido=p,documentary_layout=True)
+        problems=M.validar_comprovante({'local_source':str(mp),'atlas_proof':str(pr),'expected_sha256':sha(mp)})
+        if problems:raise ValueError('ATLAS comprovante: '+'; '.join(problems))
         map_record.update(status='AUTHENTICATED',clipe=str(mp),prova=str(pr),sha256=sha(mp))
         for i,t in enumerate([.5,(end-start)*.5,end-start-.2]):
             b=subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',str(mp),'-frames:v','1','-f','image2pipe','-vcodec','png','-'])
@@ -51,6 +56,7 @@ def main():
     except Exception as e:
         map_record.update(status='BLOCKED_NO_FALLBACK',error=type(e).__name__+': '+str(e)[:1200])
     write('map.json',map_record)
+    print('ATLAS',json.dumps(map_record,ensure_ascii=False),flush=True)
     # The actual speech, not the old slide plan, specifies the evidence obligations.
     # Pending slots are deliberately unresolved rather than relabeled as proven.
     rows=[
@@ -69,6 +75,7 @@ def main():
     contract={'versao':1,'id':'afeganistao-bibi-canonico','formato':'filme_editorial','tipo':'PRE_PRODUCAO_PRIVADA','titulo':'Por que mulheres afegãs estão sendo chamadas de Bibi?','duracao_planejada_s':dur,'base_narracao':{'motor':'gemini','voz':'Charon','fallback':'bloquear','arquivo_wav':str(wav),'sha256_wav':sha(wav),'texto_sha256':v['script_sha256']},'rubrica_editorial':{'mapa_evidencia_real_obrigatorio':True,'max_fracao_fotos_estaticas':.4,'min_videos_reais_independentes':2},'politica':{'publicar':False,'telegram':'NAO_ENVIAR_SE_BLOQUEADO'},'cenas':[]}
     catalog=B.catalogo()
     plan={'formato':'filme_editorial','tipo':'DOCUMENTARIO_PRIVADO','publicar':False,'titulo':contract['titulo'],'duracao':dur,'safe_area_profile':qa_area_segura.PERFIL,'narrador':{'motor':'gemini','voz':'Charon','fallback':'bloquear','sha256_voz':sha(wav),'aprovacao_humana':False},'contrato_integral':contract,'media':{},'shots':[]}
+    headlines={'opening':'Relatos sobre nomes em registros médicos','location':'Balkh, norte do Afeganistão','term':'O significado de Bibi','reports':'Relatos sobre receitas e registros médicos','uncertainty':'Origem da orientação não confirmada','denial':'Talibã nega determinação','risk':'Risco hipotético de confusão de identidade','context':'Restrições ao trabalho feminino','education':'Mais de 2,6 milhões de meninas sem ensino secundário','health':'Restrições à formação médica','payoff':'Identidade e acesso à saúde'}
     for cid,a,b,action,promise,typ,key,url,why in rows:
         m={'tipo':typ,'identidade':'explicativa' if typ in ('mechanism','atlas_map') else 'representativa','fonte_factual':url}
         if typ=='atlas_map':
@@ -77,7 +84,7 @@ def main():
             m['asset_id']='candidato:afeganistao:'+key
         contract['cenas'].append({'id':cid,'inicio':a,'fim':b,'acao':action,'promessa':promise,'midia':m,'estado':'ATLAS_AUTHENTICATED' if typ=='atlas_map' and map_record['status']=='AUTHENTICATED' else 'PENDENTE_REVISAO','lacuna':why})
         typ_en={'video':'video','atlas_map':'atlas_map','mechanism':'mechanism'}[typ]
-        shot={'id':cid,'start':a,'end':b,'type':typ_en,'headline':promise,'lead':cid,'subject':promise,'evidence':'explainer' if typ_en in ('atlas_map','mechanism') else 'representative','cues':[]}
+        shot={'id':cid,'start':a,'end':b,'type':typ_en,'headline':headlines[cid],'lead':headlines[cid],'subject':promise,'evidence':'explainer' if typ_en in ('atlas_map','mechanism') else 'representative','cues':[]}
         if typ=='atlas_map' and map_record['status']=='AUTHENTICATED':
             plan['media']['atlas']={'local_source':map_record['clipe'],'atlas_proof':map_record['prova'],'expected_sha256':map_record['sha256'],'media_type':'video','license':'Natural Earth PD','page':'https://www.naturalearthdata.com/','credit':'NASA Blue Marble / Natural Earth'}
             shot.update(asset='atlas',cues=[{'at':.5,'label':'Balkh'}])

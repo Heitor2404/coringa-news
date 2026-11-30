@@ -1,0 +1,91 @@
+name: E397PERF - benchmark de render 3D sem reduzir qualidade
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-spatial-perf.yml','motor4/remotion/src/spatial-perf-e397.tsx','scripts/qa_spatial_perf.py','scripts/entregar_spatial_perf.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MAP_CASE: excavator
+      REMOTION_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+      CAIXA_MAX_CHAMADAS: '0'
+      CAIXA_TETO_USD: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Preparar mesmo GLB e registrar recursos
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          python -m pip install -q -r requirements.txt numpy
+          python -m scripts.qa_spatial_e397f
+          mkdir -p qa_spatial_perf
+          python -c "import os,json; from pathlib import Path; Path('qa_spatial_perf/runner.json').write_text(json.dumps({'cpu_count':os.cpu_count(),'meminfo':Path('/proc/meminfo').read_text().splitlines()[:3],'gl':'swangle','gpu_devices':Path('/dev/dri').exists()}))"
+          cd motor4
+          npm ci --no-audit --no-fund
+          npx --no-install tsc -p remotion/tsconfig.json --noEmit
+          mkdir -p public/e397f/basis
+          cp node_modules/three/examples/jsm/libs/basis/basis_transcoder.{js,wasm} public/e397f/basis/
+      - name: Comparar mesmo trecho no mesmo runner
+        run: |
+          cd motor4
+          root=../qa_spatial_perf
+          printf '{}' > "$root/timing.json"
+          for variant in reference1 optimized1 optimized2; do
+            comp=reference
+            concurrency=1
+            if [[ "$variant" != reference1 ]]; then comp=optimized; fi
+            if [[ "$variant" == optimized2 ]]; then concurrency=2; fi
+            start=$(date +%s)
+            npx --no-install remotion render remotion/src/spatial-perf-e397.tsx "SpatialPerf-$comp" "$root/$variant-high.mp4" --frames=36-59 --scale=1.5 --codec=h264 --crf=17 --concurrency="$concurrency" --gl=swangle --log=error
+            ffmpeg -v error -y -i "$root/$variant-high.mp4" -vf scale=720:1280:flags=lanczos -c:v libx264 -crf 18 -pix_fmt yuv420p "$root/$variant.mp4"
+            elapsed=$(( $(date +%s) - start ))
+            python -c "import json,sys; from pathlib import Path; p=Path(sys.argv[1]); d=json.loads(p.read_text()); d[sys.argv[2]]=int(sys.argv[3]);p.write_text(json.dumps(d))" "$root/timing.json" "$variant" "$elapsed"
+          done
+      - name: Verificar equivalencia de quadros e tempo
+        run: python -m scripts.qa_spatial_perf
+      - name: Entregar amostras privadas
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m scripts.entregar_spatial_perf
+      - name: Preservar provas privadas
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          root=qa_spatial_perf
+          videos=()
+          for variant in reference1 optimized1 optimized2; do
+            if [[ -f "$root/$variant.mp4" ]]; then videos+=("$root/$variant.mp4"); fi
+          done
+          if (( ${#videos[@]} )); then bash scripts/arquivar_cofre_review.sh "review-e397perf-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${videos[@]}"; fi
+          files=("$root"/*.json)
+          if (( ${#files[@]} )); then python scripts/espelhar_revisao_cofre.py "e397perf-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+  alert:
+    needs: benchmark
+    if: ${{ always() && (needs.benchmark.result == 'failure' || needs.benchmark.result == 'cancelled') }}
+    permissions:
+      actions: read
+      contents: none
+    uses: ./.github/workflows/notificar-falha-documental.yml
+    with:
+      result: ${{ needs.benchmark.result }}
+      job_name: benchmark
+    secrets:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

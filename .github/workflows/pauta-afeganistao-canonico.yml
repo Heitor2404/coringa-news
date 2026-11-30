@@ -44,8 +44,9 @@ jobs:
         run: |
           shopt -s nullglob
           root=stage_documental/afeganistao_canonico
-          if [[ -f "$root/atlas/mapa.mp4" && -f "$root/atlas/comprovante_atlas.json" ]]; then
-            bash scripts/arquivar_cofre_review.sh "review-afeganistao-canonico-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/atlas/mapa.mp4" "$root/atlas/comprovante_atlas.json"
+          atlas=stage_atlas/afeganistao_canonico
+          if [[ -f "$atlas/mapa.mp4" && -f "$atlas/comprovante_atlas.json" ]]; then
+            bash scripts/arquivar_cofre_review.sh "review-afeganistao-canonico-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$atlas/mapa.mp4" "$atlas/comprovante_atlas.json"
           fi
           files=("$root"/*.json "$root"/*.jpg)
           if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "afeganistao-canonico-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi

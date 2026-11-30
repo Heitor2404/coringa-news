@@ -65,8 +65,8 @@ function Waves({frame,plan,probe,clean=false,expanded=false,hero=false}:{frame:n
  <path d={path('sum',end)+' L665 '+end+' L55 '+end+' Z'} fill="url(#wavefill)"/><path d={path('sum',end)} stroke={GOLD} strokeWidth="6" fill="none" strokeLinecap="round"/>
  <text x="360" y={hero?735:872} fill="#e5ecf2" fontSize={hero?30:25} fontWeight="800" textAnchor="middle">{w.destructive?'PULSOS DE SINAIS OPOSTOS':'PULSOS DE MESMO SINAL'}</text></svg>;
 }
-export const ScientificExact:React.FC<{plan:Plan;probe?:boolean;clean?:boolean;expanded?:boolean;hero?:boolean;heroEditorial?:boolean}>=({plan,probe=false,clean=false,expanded=false,hero=false,heroEditorial=false})=>{
- const frame=useCurrentFrame(),dna=plan.kind==='dna';
+export const ScientificExact:React.FC<{plan:Plan;probe?:boolean;clean?:boolean;expanded?:boolean;hero?:boolean;heroEditorial?:boolean;heroCaptions?:{start:number;end:number;words:{w:string;hl:boolean}[]}[]}>=({plan,probe=false,clean=false,expanded=false,hero=false,heroEditorial=false,heroCaptions})=>{
+ const frame=useCurrentFrame(),dna=plan.kind==='dna';const heroCap=heroCaptions?.find(g=>frame/30>=g.start&&frame/30<g.end);
  const text=dna?(frame<80?'Este trecho de DNA tem duas fitas.':frame<144?'As fitas se enrolam em dupla hélice.':'As bases formam pares complementares.'):(frame<120?'Pulsos de mesmo sinal se somam.':'Pulsos opostos podem se cancelar.');
  const word=dna?(frame<80?'duas':frame<144?'hélice.':'complementares.'):(frame<120?'somam.':'cancelar.');
  // E402: clean export reserves the shared compositor's title and caption lanes.
@@ -77,7 +77,7 @@ export const ScientificExact:React.FC<{plan:Plan;probe?:boolean;clean?:boolean;e
  {dna&&frame>=144&&<div style={{position:'absolute',left:34,top:182,fontSize:30,fontWeight:800,color:GOLD,background:'rgba(0,0,0,.85)',padding:'6px 12px'}}>PAR {plan.data!.pairs[5].a.base} – {plan.data!.pairs[5].b.base}</div>}
  </div>
  {heroEditorial&&<><div style={{position:'absolute',left:44,top:185,fontSize:30,fontWeight:900,textShadow:'0 2px 7px #000'}}>CORINGA <span style={{color:GOLD}}>EXPLICA</span></div><div style={{position:'absolute',left:44,top:230,width:120,height:4,background:GOLD}}/><div style={{position:'absolute',left:44,top:242,fontSize:27,fontWeight:900,padding:'7px 12px',borderLeft:'4px solid '+GOLD,background:'#14171B'}}>{plan.title}</div>
- <div style={{position:'absolute',left:44,top:1040,width:620,fontSize:41,fontWeight:900,lineHeight:1.1,letterSpacing:-.8,textShadow:'0 2px 7px #000'}}>{text.split(' ').map((w,i)=><span key={i} style={{color:w===word?GOLD:'#fff'}}>{w}{' '}</span>)}</div>
+ <div style={{position:'absolute',left:44,top:1040,width:620,fontSize:41,fontWeight:900,lineHeight:1.1,letterSpacing:-.8,textShadow:'0 2px 7px #000'}}>{(heroCaptions?(heroCap?.words??[]):text.split(' ').map(w=>({w,hl:w===word}))).map((w,i)=><span key={i} style={{color:w.hl?GOLD:'#fff'}}>{w.w}{' '}</span>)}</div>
  <div style={{position:'absolute',left:44,top:1150,fontSize:15,color:'#c5ced7'}}>{dna?'PDB 1BNA · ESTRUTURA SIMPLIFICADA':'MODELO MATEMÁTICO · UNIDADES ILUSTRATIVAS'}</div></>}
  </AbsoluteFill>;
  if(clean)return <AbsoluteFill style={{background:'#000',fontFamily:'Arial,sans-serif'}}>

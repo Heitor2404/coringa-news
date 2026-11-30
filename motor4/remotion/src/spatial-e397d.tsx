@@ -17,7 +17,7 @@ function StudioEnvironment(){
  return null;
 }
 function Asset({kind,look}:Props){
- const {gl,camera}=useThree();
+ const {gl,camera,scene}=useThree();
  const [handle]=useState(()=>delayRender('Loading validated local GLB'));
  const [model,setModel]=useState<Group|null>(null);
  useEffect(()=>{
@@ -47,8 +47,12 @@ function Asset({kind,look}:Props){
   const bounds:Bounds={min:b.min.toArray() as V3,max:b.max.toArray() as V3};
   const s=fitCamera(bounds,kind==='ship'?.42:.36,kind==='ship'?.64:.14,.83);
   camera.position.set(...s.position);camera.lookAt(...s.target);camera.updateMatrixWorld();(camera as PerspectiveCamera).updateProjectionMatrix();
-  continueRender(handle);
- },[model,camera,handle,kind]);
+  scene.updateMatrixWorld(true);
+  // ThreeCanvas is frame-driven: the async GLB load may finish after its initial seek.
+  // Explicitly render the committed scene before releasing Remotion's delay handle.
+  const id=requestAnimationFrame(()=>{scene.updateMatrixWorld(true);gl.render(scene,camera);continueRender(handle);});
+  return()=>cancelAnimationFrame(id);
+ },[model,camera,handle,kind,gl,scene]);
  return model?<primitive object={model}/>:null;
 }
 function Ground(){

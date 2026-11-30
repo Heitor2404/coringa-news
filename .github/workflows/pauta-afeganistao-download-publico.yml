@@ -1,0 +1,44 @@
+name: PAUTA Afeganistao - download publico vertical via navegador
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/pauta-afeganistao-download-publico.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pauta-afeganistao-20261130
+  cancel-in-progress: false
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [escrita, livro]
+    env:
+      MEDIA_CASE: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q requests beautifulsoup4 pillow playwright
+      - run: python -m scripts.pauta_afeganistao_download_publico
+      - name: Preservar original privado
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_afeganistao/source.*)
+          bash scripts/arquivar_cofre_review.sh "review-afeganistao-publico-${MEDIA_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+      - name: Relatorios e quadros para curadoria
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_afeganistao/*.json qa_afeganistao/*.jpg)
+          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "afeganistao-publico-${MEDIA_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi

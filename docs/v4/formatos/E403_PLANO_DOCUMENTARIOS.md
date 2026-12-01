@@ -34,3 +34,16 @@ Pistas independentes de mídia verificadas em páginas (bytes e conteúdo ainda 
 - Commons teve 429 na rodada anterior: não insistir nem contornar limite; planejar aquisição normal somente se permitido e com parada imediata em 429/403. Candidatos não equivalem a mídia selecionada.
 
 Próxima execução do piloto deve usar a mesma cobertura E254, seleção E314 registrada, camada Taiwan E403, sem roteiro forçado a cobrir exatamente 65s por repetição. Antes de gerar voz, fechar lacunas de mecanismo interno/gerador e cobertura de abertura; depois narração real medida e revisão audiovisual.
+
+
+## Controle de fontes e recuperação — evidência E403
+
+- Pexels 34159260: `46569900397`, compilação e 6 testes verdes, HTTP 403 no runner. Excluído da aquisição automática deste piloto. Não tentar CDN diretamente, trocar identidade ou repetir a solicitação para contornar a negativa.
+- Mixkit 51789: `46567738665`, página acessível mas link de download livre não descoberto; não usar preview.
+- USGS USWTDB: `46567738665`, 75 MB arquivados, conteúdo cartográfico de interface, reprovado para ação real e mecanismo. Não repetir aquisição.
+- USFWS Wind Power 1/2: https://www.fws.gov/NCTC-people-and-places-b-rolls — catálogo oficial declara MP4 e lista planos reais de turbinas, rotores e subestação, mas o player externo exige interação no download público. Acesso automatizado ao arquivo, resolução e direitos de cada tomada ainda não comprovados. Manter como candidato de importação assistida, sem insistir em endpoints não documentados. Não é cobertura confirmada.
+- Enquanto a aquisição eólica estiver pendente, aproveitar o acervo autenticado para preparar os demais episódios da E403 em paralelo, sem mudar a prioridade editorial ou renderizar lacunas.
+  - Ondas/NPS: original SHA `2fecba5664992fc6aa321c10fed6f735394a0cce4af6349bd59ef28a6f397f28`, cofre `e403-waves-nps-46521959374-1`, 37,64s, 1280x720. Folha real revista: espuma e costa rochosa em 6,753s e 27,012s; abertura/final têm títulos/logos; verificar intervalos contínuos e ROI antes de utilizar. Contexto de ondas costeiras, não prova de interferência.
+  - Ondas/USGS: original SHA `d7074d32ed5da11e0bab00fa815d5e767afd8f2718726e3bd95f83594e8ea346`, cofre `e403-waves-usgs-46521959374-1`, 28,73s, 1920x1080. Folha real revista: avanço/recuo da água em Madeira Beach (tempestade Colin, 2016) em 7,699–23,096s amostrados; contexto de runup, não comprova interferência ou causalidade. Preservar marca USGS. Ambos horizontais, não fingir prioridade vertical satisfeita. Nenhum intervalo aprovado a partir de amostras esparsas.
+
+A aquisição bloqueada não representa falha do renderizador. Resultado técnico de teste, disponibilidade da fonte e aprovação editorial devem permanecer estados distintos. Não promover relatório `SOURCE_EXCLUDED` a cobertura audiovisual ou sucesso de produção.

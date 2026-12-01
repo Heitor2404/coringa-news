@@ -1,6 +1,9 @@
 
-name: E400.5.3 - relacoes integradas em dois dominios
+name: E403 - exportacao limpa de relacoes causais reutilizaveis
 on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-integrated-e40053.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,9 +15,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [alveolus, communicating]
+        case: [induction]
     env:
       MAP_CASE: ${{ matrix.case }}
+      CLEAN_EDITORIAL: '1'
       REMOTION_CHROME: /usr/bin/google-chrome
       REMOTION_DISABLE_TELEMETRY: '1'
       CAIXA_MAX_CHAMADAS: '0'
@@ -38,12 +42,6 @@ jobs:
         run: cd motor4 && node scripts/qa_integrated_e40053.mjs
       - name: Fiscalizar todos os quadros
         run: python -m scripts.qa_integrated_e40053
-      - name: Entregar video privado
-        if: ${{ always() && hashFiles('qa_integrated_e40053/qa.json') != '' }}
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python -m scripts.entregar_integrated_e40053
       - name: Preservar provas privadas
         if: always()
         env:
@@ -51,6 +49,18 @@ jobs:
         run: |
           shopt -s nullglob
           root=qa_integrated_e40053
-          if [[ -f "$root/portrait.mp4" ]]; then bash scripts/arquivar_cofre_review.sh "review-e40053-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/portrait.mp4"; fi
+          if [[ -f "$root/clean-proof.json" && -f "$root/portrait.mp4" ]]; then bash scripts/arquivar_cofre_review.sh "review-e403-diagram-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/portrait.mp4"; fi
           files=("$root"/*.json "$root"/*.jpg)
-          if (( ${#files[@]} )); then python scripts/espelhar_revisao_cofre.py "e40053-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+          if (( ${#files[@]} )); then python scripts/espelhar_revisao_cofre.py "e403-diagram-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+
+  alert:
+    needs: proof
+    if: ${{ always() && (needs.proof.result == 'failure' || needs.proof.result == 'cancelled') }}
+    permissions:
+      actions: read
+      contents: none
+    uses: ./.github/workflows/notificar-falha-documental.yml
+    with:
+      result: ${{ needs.proof.result }}
+      job_name: E403-clean-diagram
+    secrets: inherit

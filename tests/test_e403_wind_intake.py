@@ -135,3 +135,22 @@ def test_default_variant_filter_remains_bounded():
     c={'tipo':'foto','url':'https://example.org/a.jpg','tamanho_declarado':26_000_001,
        'variantes':[{'url':'https://example.org/b.jpg','size':26_000_000}]}
     assert [v['url'] for v in variants(c)]==['https://example.org/b.jpg']
+
+
+@pytest.mark.parametrize('case,need',[('usgs_kilauea_caldera','aereo'),('usgs_kilauea_tephra','deposito')])
+def test_photo_uses_bounded_official_intake_and_actual_decode(case,need,tmp_path,monkeypatch):
+    import json
+    from PIL import Image
+    monkeypatch.setenv('MEDIA_CASE',case)
+    monkeypatch.setattr(W,'ROOT',tmp_path)
+    def fake(c,out,t,**kwargs):
+        assert c['tipo']=='foto' and c['fonte']=='usgs_pagina' and c['pagina']==c['source_id']
+        assert t.max_bytes==28_000_000 and kwargs['max_variantes']==1
+        p=out/'fixture.jpg';Image.new('RGB',(1000,800)).save(p)
+        c['recibo_usgs']={'licenca_declarada':'Public Domain'}
+        return {'width':1000,'height':800,'bytes':p.stat().st_size,'sha256':W.sha(p.read_bytes()),'duration_s':None},None,p
+    monkeypatch.setattr(W,'sample',fake)
+    W.main()
+    r=json.loads((tmp_path/'acquisition.json').read_text())
+    assert r['decode'] and r['media_type']=='photo' and r['need_id']==need and r['rights_status']=='REVIEW_PENDING'
+    assert (tmp_path/'original.jpg').is_file() and (tmp_path/'contact.jpg').is_file()

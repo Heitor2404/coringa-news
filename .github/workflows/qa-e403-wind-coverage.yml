@@ -1,4 +1,4 @@
-name: E403 - adquirir original USGS com limite individual comprovado
+name: E403 - adquirir evidencias oficiais distintas para o documentario
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        source: [usgs_kilauea_fountain]
+        source: [usgs_kilauea_caldera, usgs_kilauea_tephra]
     env:
       MEDIA_CASE: ${{ matrix.source }}
       CAIXA_MAX_CHAMADAS: '0'
@@ -46,10 +46,14 @@ jobs:
               assert r.get('decode') is True and not r['errors']
           PY
       - name: Preservar original privado se validado
-        if: ${{ success() && hashFiles('qa_e403_wind/original.mp4') != '' }}
+        if: ${{ success() && hashFiles('qa_e403_wind/original.*') != '' }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-        run: bash scripts/arquivar_cofre_review.sh "review-${REVIEW_ID}" qa_e403_wind/original.mp4
+        run: |
+          shopt -s nullglob
+          originals=(qa_e403_wind/original.*)
+          [[ ${#originals[@]} == 1 ]]
+          bash scripts/arquivar_cofre_review.sh "review-${REVIEW_ID}" "${originals[@]}"
       - name: Espelhar recibo e amostras
         if: always()
         env:

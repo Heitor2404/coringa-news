@@ -21,6 +21,13 @@ USGS_CREDITS={'usgs':'USGS Energy Resources Program',
               'usgs_kilauea_fountain':'USGS Hawaiian Volcano Observatory · M. Zoeller'}
 PAGES['usgs_kilauea_fountain']=('https://www.usgs.gov/media/videos/january-22-2025-kilauea-episode-5-lava-fountain-high-resolution-video',
                                None,'Historic January 22, 2025 eruption; lava fountain and vent context only')
+PHOTO_CASES={
+ 'usgs_kilauea_caldera':('https://www.usgs.gov/media/images/april-2-2025-aerial-overview-kilaueas-summit','Vista aérea de Halemaʻumaʻu após episódio 16; não prova movimento','aereo'),
+ 'usgs_kilauea_tephra':('https://www.usgs.gov/media/images/april-2-2025-aerial-view-eruptive-vents-and-tephra-deposit-kilaueas-summit','Depósito de tefra e respiradouros após episódio 16; não prova queda de fragmentos','deposito'),
+}
+for ident,(page,scope,need) in PHOTO_CASES.items():
+    PAGES[ident]=(page,None,scope)
+    USGS_CREDITS[ident]='USGS Hawaiian Volcano Observatory · K. Lynn'
 MEDIA_BYTE_CAPS={'usgs_kilauea_fountain':260_000_000} # HTTP 200, Content-Length 254720531, run 46576848375
 
 def sha(b):return hashlib.sha256(b).hexdigest()
@@ -118,7 +125,7 @@ def main():
     import os
     case=os.environ['MEDIA_CASE'];page,res,scope=PAGES[case]
     out=ROOT;out.mkdir(exist_ok=True)
-    file_cap=MEDIA_BYTE_CAPS.get(case,80_000_000)
+    file_cap=26_000_000 if case in PHOTO_CASES else MEDIA_BYTE_CAPS.get(case,80_000_000)
     t=Transporte(max_http=4,max_bytes=file_cap+2_000_000,max_wait=0)
     r={'publish':False,'page':page,'case':case,'scope':scope,'review':'PENDING','rights_status':'REVIEW_PENDING','errors':[],'file_byte_cap':file_cap}
     try:
@@ -127,6 +134,19 @@ def main():
             r['review']='SOURCE_EXCLUDED'
             r['network']=t.resumo()
             write(out/'acquisition.json',r)
+            return
+        if case in PHOTO_CASES:
+            c={'fonte':'usgs_pagina','tipo':'foto','pagina':page,'url':page,'source_id':page,'credito':USGS_CREDITS[case]}
+            a,_,p=sample(c,out,t,progressivo=True,max_variantes=1)
+            with Image.open(p) as im:
+                im.load();assert list(im.size)==[a['width'],a['height']]
+                preview=im.copy().convert('RGB');preview.thumbnail((1280,1280))
+                preview.save(out/'contact.jpg',quality=90)
+            original=out/('original'+p.suffix.lower())
+            p.rename(original)
+            r.update(a,receipt=c['recibo_usgs'],dimensions=[a['width'],a['height']],credit=c['credito'],
+                     license_declared='Public Domain',decode=True,media_type='photo',
+                     filename=original.name,need_id=PHOTO_CASES[case][2])
             return
         if case in USGS_CREDITS:
             c={'fonte':'usgs_pagina','tipo':'video','pagina':page,'url':page,'source_id':page,'credito':USGS_CREDITS[case]}
@@ -151,7 +171,7 @@ def main():
         r.update(decode=True,sample_times=times)
     except Exception as e:
         r['errors'].append(str(e)[:300])
-        (out/'original.mp4').unlink(missing_ok=True)
+        for original in out.glob('original.*'):original.unlink(missing_ok=True)
         r['review']='BLOCKED_NO_VALIDATED_BYTES'
         r['failure_class']=classify_failure(t.events,str(e))
     finally:

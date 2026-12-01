@@ -197,7 +197,39 @@
       "allowed_actions": [
         "Localizar o rotor, mostrar sua rotação e identificar a carcaça da nacele"
       ],
-      "model_sha256": "e8c204e92a0ce737fe8abca491befbd42bc454ea58f6adad13f69e7c017ef357"
+      "model_sha256": "e8c204e92a0ce737fe8abca491befbd42bc454ea58f6adad13f69e7c017ef357",
+      "explanatory_evidence": {
+        "schema": "coringa.animation.explanation.archive.v1",
+        "scope": "BAKED_SPATIAL_ANNOTATIONS",
+        "publish": false,
+        "clip_sha256": "3b00e847d9ffeeb82caa8f15b9eb42cf31db4a18f58d1e9691856fcdb5bb9ec7",
+        "model_sha256": "e8c204e92a0ce737fe8abca491befbd42bc454ea58f6adad13f69e7c017ef357",
+        "review_folder": "e403-spatial-clean-46563723421-1",
+        "report_blobs": {
+          "annotation-qa.json": "7e252087fcd47ade69f3ac4b4d00729b832b8abf",
+          "clean-proof.json": "b0c068a91cb9beb440b3164e43255e573c084952",
+          "pixel-comparison.json": "f0794d30ca60fda2c2bf08c95a339cdde5152aac"
+        },
+        "annotations": [
+          {
+            "id": "rotation",
+            "planned_frames": 78,
+            "visible_frames": 78,
+            "max_anchor_step_px": 2.540207671188947e-12
+          },
+          {
+            "id": "nacelle",
+            "planned_frames": 78,
+            "visible_frames": 78,
+            "max_anchor_step_px": 0.8526635259500904
+          }
+        ],
+        "annotation_bbox_max_y": 644,
+        "reference_pixel_samples": 9,
+        "reference_pixel_max_mean_rgb": 1.0072954911433172,
+        "voice_alignment": "PENDING",
+        "visual_approval": "PENDING"
+      }
     },
     "clean_shield_layers_e403": {
       "status": "CANDIDATO",

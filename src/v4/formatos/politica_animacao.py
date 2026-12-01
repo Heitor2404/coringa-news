@@ -88,6 +88,26 @@ def exigir_acao_canonica(renderer,acao):
         raise ValueError('E405-ANIMACAO-ACAO-NAO-REGISTRADA')
     return entry
 
+def evidencia_explicativa_registrada(proof):
+    """Pinned archived evidence of baked overlays, not a new render measurement."""
+    import copy,math,re
+    entry=exigir_acao_canonica(proof.get('renderer'),proof.get('acao'))
+    if proof.get('sha256')!=entry.get('reference_sha256') or proof.get('run')!=entry.get('reference_run') or proof.get('clean_layout')!=entry.get('clean_layout'):
+        raise ValueError('E405-ANIMACAO-EVIDENCIA-VINCULO')
+    record=entry.get('explanatory_evidence')
+    if record is None:return None
+    if (record.get('schema')!='coringa.animation.explanation.archive.v1' or record.get('publish') is not False or record.get('scope')!='BAKED_SPATIAL_ANNOTATIONS' or record.get('clip_sha256')!=proof['sha256'] or record.get('model_sha256')!=entry.get('model_sha256') or record.get('review_folder')!=entry.get('review_folder') or record.get('visual_approval')!='PENDING' or record.get('voice_alignment')!='PENDING'):
+        raise ValueError('E405-ANIMACAO-EVIDENCIA-ESCOPO')
+    refs=record.get('report_blobs') or {}
+    if set(refs)!={'annotation-qa.json','clean-proof.json','pixel-comparison.json'} or any(not re.fullmatch('[a-f0-9]{40}',str(v)) for v in refs.values()):
+        raise ValueError('E405-ANIMACAO-EVIDENCIA-RELATORIO')
+    rows=record.get('annotations') or []
+    if not rows or len({r.get('id') for r in rows})!=len(rows) or any(not r.get('id') or type(r.get('planned_frames')) is not int or not 0<r['planned_frames']<=entry['frames'] or r.get('visible_frames')!=r['planned_frames'] or type(r.get('max_anchor_step_px')) not in (int,float) or not math.isfinite(r['max_anchor_step_px']) or not 0<=r['max_anchor_step_px']<=35 for r in rows):
+        raise ValueError('E405-ANIMACAO-EVIDENCIA-COBERTURA')
+    if not 0<record.get('annotation_bbox_max_y',0)<=890 or record.get('reference_pixel_samples',0)<9 or not 0<=record.get('reference_pixel_max_mean_rgb',99)<=8:
+        raise ValueError('E405-ANIMACAO-EVIDENCIA-GEOMETRIA')
+    return copy.deepcopy(record)
+
 def decidir_complemento(*, midia_adequada: bool, acao: str, lacuna: str,
                          motivo_lacuna: str, renderer: str | None=None):
     """Routing only: caller must inspect media and establish the facts.

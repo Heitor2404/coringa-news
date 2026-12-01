@@ -209,6 +209,14 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,
                 credit_ok=(desired=='POST_DESCRIPTION' and not visible) or (desired=='ON_SCREEN' and visible)
                 add('CREDIT','PENDING' if credit_ok else 'FAIL','ANIMATION_CREDIT_REVIEW')
                 add('MOTION','PENDING','PHYSICS_TEMPORAL_STABILITY_AND_ACTION_REVIEW_REQUIRED')
+                from .politica_animacao import evidencia_explicativa_registrada
+                try:
+                    evidence=evidencia_explicativa_registrada(proof)
+                    if r.get('animation_renderer')!=proof.get('renderer') or r.get('animation_action')!=proof.get('acao') or r.get('explanatory_evidence')!=evidence:
+                        raise ValueError('E405-ANIMACAO-MANIFESTO-DIVERGENTE')
+                    add('EXPLANATORY_OVERLAY','PENDING','ARCHIVED_BAKED_OVERLAY_BOUND_CURRENT_PIXELS_AND_VOICE_PENDING' if evidence else 'NO_REGISTERED_OVERLAY_EVIDENCE',archived_reference=bool(evidence))
+                except (ValueError,TypeError,KeyError) as exc:
+                    add('EXPLANATORY_OVERLAY','FAIL',str(exc))
             add('ROI','PENDING','CLIP_PIXEL_REVIEW_REQUIRED')
         else:
             add('ROUTE','PENDING','SPECIALIZED_ROUTE_REQUIRES_OWN_PROOF',route=r.get('route'))

@@ -879,7 +879,9 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
                 raise ValueError('E403-ANIMACAO-SEM-CAMADA-LIMPA '+s['id'])
             PA.exigir_acao_canonica(proof.get('renderer'),proof.get('acao'))
             row.update(route='CLEAN_ANIMATION',placement=('POST_DESCRIPTION' if proof.get('clean_layout')=='E402_REFERENCE_NATIVE_PRIVATE' else 'ON_SCREEN'),credit=s.get('source_display') or s.get('source'),
-                       sha256=proof.get('sha256'),page=proof.get('source') or s.get('source') or row['page'])
+                       sha256=proof.get('sha256'),page=proof.get('source') or s.get('source') or row['page'],
+                       animation_renderer=proof.get('renderer'),animation_action=proof.get('acao'),
+                       explanatory_evidence=PA.evidencia_explicativa_registrada(proof))
         elif kind=='atlas_map':
             if s.get('documentary_atlas_layout') is not True:
                 raise ValueError('E403-ATLAS-SEM-LAYOUT-DOCUMENTAL '+s['id'])

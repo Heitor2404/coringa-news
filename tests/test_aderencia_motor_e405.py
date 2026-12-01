@@ -60,8 +60,10 @@ def test_specialized_map_and_animation_have_real_fiscal_obligations():
     assert A.fiscalizar_cenas(p,identity,[])['status']=='FAIL'
     p['shots'][0]['documentary_atlas_taiwan']=False
     assert A.fiscalizar_cenas(p,identity,q)['status']=='FAIL'
-    p['shots'][0].update(type='animation_clip',asset='animation_e213/'+h+'.mp4',animation_proof={'sha256':h,'clean_layout':'E402_REFERENCE_NATIVE_PRIVATE'})
-    identity['routes'][0].update(type='animation_clip',route='CLEAN_ANIMATION',placement='POST_DESCRIPTION')
+    from src.v4.formatos import politica_animacao as PA
+    key='reference_science_dna_e402';entry=PA.POLICY['external_candidates'][key];h=entry['reference_sha256'];action=entry['routing_actions'][0]
+    p['shots'][0].update(type='animation_clip',asset='animation_e213/'+h+'.mp4',animation_proof={'sha256':h,'clean_layout':entry['clean_layout'],'renderer':key,'acao':action,'run':entry['reference_run']})
+    identity['routes'][0].update(type='animation_clip',route='CLEAN_ANIMATION',placement='POST_DESCRIPTION',sha256=h,animation_renderer=key,animation_action=action,explanatory_evidence=None)
     q[0]['safeTrialStatus']='E402_REFERENCE_NATIVE_PRIVATE'
     assert A.fiscalizar_cenas(p,identity,q)['status']=='PENDING'
     q.append({**q[0],'role':'source'})
@@ -94,3 +96,17 @@ def test_plan_requires_registered_action_before_staging():
     assert 'ANIMATION_ACTION_NOT_REGISTERED:a' in A.validar_plano(p)['errors']
     p['shots'][0]['animation_proof']['acao']='Visualizar duas fitas e pares de bases'
     assert A.validar_plano(p)['ok']
+
+
+def test_archived_spatial_overlay_is_bound_but_never_approved():
+    from src.v4.formatos import politica_animacao as PA
+    key='clean_spatial_wind_e403';entry=PA.POLICY['external_candidates'][key];h=entry['reference_sha256'];action=entry['allowed_actions'][0]
+    proof={'sha256':h,'clean_layout':entry['clean_layout'],'renderer':key,'acao':action,'run':entry['reference_run']}
+    p={'preview':True,'private_review_only':True,'documentary_contract_version':A.VERSION,'shots':[{'id':'s','type':'animation_clip','start':0,'end':8,'asset':'animation_e213/'+h+'.mp4','animation_proof':proof}]}
+    r={'id':'s','type':'animation_clip','route':'CLEAN_ANIMATION','sha256':h,'placement':'POST_DESCRIPTION','animation_renderer':key,'animation_action':action,'explanatory_evidence':PA.evidencia_explicativa_registrada(proof)}
+    q=[{'shot':'s','role':'subtitle','safeTrialStatus':entry['clean_layout'],'fits':True,'font':60}]
+    assert A.fiscalizar_cenas(p,{'routes':[r]},q)['scenes'][0]['rules']['EXPLANATORY_OVERLAY']['status']=='PENDING'
+    for bad in ({**r,'explanatory_evidence':None},{**r,'animation_action':'interior do gerador'}):
+        assert A.fiscalizar_cenas(p,{'routes':[bad]},q)['status']=='FAIL'
+    proof['acao']='interior do gerador'
+    assert A.fiscalizar_cenas(p,{'routes':[r]},q)['status']=='FAIL'

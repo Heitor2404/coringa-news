@@ -63,43 +63,9 @@ def pexels(page,res,t,out):
     import re
     raw=t.get(page,{'www.pexels.com'},5_000_000)
     soup=BeautifulSoup(raw,'html.parser')
-    ident=re.search(r'-(\d+)/
-    import os
-    case=os.environ['MEDIA_CASE'];page,res,scope=PAGES[case]
-    out=ROOT;out.mkdir(exist_ok=True)
-    t=Transporte(max_http=4,max_bytes=82_000_000,max_wait=0)
-    r={'publish':False,'page':page,'case':case,'scope':scope,'review':'PENDING','rights_status':'REVIEW_PENDING','errors':[]}
-    try:
-        if case=='usgs':
-            c={'fonte':'usgs_pagina','tipo':'video','pagina':page,'url':page,'source_id':page,'credito':'USGS Energy Resources Program'}
-            a,_,p=sample(c,out,t,progressivo=True,max_variantes=1,min_video_px=700)
-            r.update(a,receipt=c['recibo_usgs'],dimensions=[a['width'],a['height']],credit=c['credito'],license_declared='Public Domain')
-        elif case.startswith('pexels_'):
-            p,a=pexels(page,res,t,out);r.update(a)
-        else:
-            p,a=mixkit(page,res,t,out);r.update(a)
-        w,h,d=probe(p)
-        subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(p),'-map','0:v:0','-f','null','-'],check=True)
-        # Preserve independent samples, with timestamps, not a guessed editorial window.
-        times=[round((d-.25)*i/11,3) for i in range(12)]
-        board=Image.new('RGB',(900,4*310),'#111');draw=ImageDraw.Draw(board)
-        for i,s in enumerate(times):
-            im=frame(p,s,width=640).convert('RGB');im.thumbnail((300,286))
-            x=i%3*300;y=i//3*310;board.paste(im,(x+(300-im.width)//2,y))
-            draw.text((x+5,y+289),f'{s:.2f}s',fill='white')
-        jpg=out/'contact.jpg';board.save(jpg,quality=86)
-        write(out/'contact-envelope.json',{'mime':'image/jpeg','base64':base64.b64encode(jpg.read_bytes()).decode()})
-        if p!=out/'original.mp4':p.rename(out/'original.mp4')
-        r.update(decode=True,sample_times=times)
-    except Exception as e:
-        r['errors'].append(str(e)[:300])
-        (out/'original.mp4').unlink(missing_ok=True)
-        r['review']='BLOCKED_NO_VALIDATED_BYTES'
-    finally:
-        r['network']=t.resumo();write(out/'acquisition.json',r)
-    if r['errors']:raise SystemExit('E403_MEDIA_BLOCKED: '+r['errors'][0])
-if __name__=='__main__':main()
-,page).group(1)
+    match=re.fullmatch(r'/video/[a-z0-9-]+-(\d+)/',urlsplit(page).path)
+    if not match:raise ValueError('PEXELS-ID')
+    ident=match.group(1)
     txt=soup.get_text(' ',strip=True)
     if 'Matthias Groeneveld' not in txt or not any('license' in (a.get('href') or '').lower() and 'free' in a.get_text(' ',strip=True).lower() for a in soup.find_all('a',href=True)):
         raise ValueError('PEXELS-CREDITO-LICENCA')

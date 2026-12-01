@@ -1,4 +1,4 @@
-name: E403 - consolidar cobertura e nova foto autenticada
+name: E403 - integrar registro de gases com fatos distintos e originais autenticados
 on:
   push:
     branches: [atlas-direcao-visual-20261118]

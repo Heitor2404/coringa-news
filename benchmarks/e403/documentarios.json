@@ -313,7 +313,7 @@
         {
           "id": "gas",
           "fatos": [
-            "fonte"
+            "gas_sul"
           ],
           "sujeito": "Respiradouro sul",
           "mostrar": "Mostrar a saída de gases do respiradouro sul em 22 de janeiro de 2025, sem confundir com a fonte norte",
@@ -408,7 +408,13 @@
         {
           "id": "fonte",
           "tipo": "fato_documental",
-          "descricao": "Em 22/01/2025 a fonte de lava do respiradouro norte estava ativa; o sul liberava gases.",
+          "descricao": "Em 22/01/2025 a fonte de lava do respiradouro norte estava ativa.",
+          "fonte": "https://www.usgs.gov/media/videos/january-22-2025-kilauea-episode-5-lava-fountain-high-resolution-video"
+        },
+        {
+          "id": "gas_sul",
+          "tipo": "fato_documental",
+          "descricao": "Em 22/01/2025 o respiradouro sul liberava gases enquanto a fonte norte estava ativa.",
           "fonte": "https://www.usgs.gov/media/videos/january-22-2025-kilauea-episode-5-lava-fountain-high-resolution-video"
         },
         {
@@ -446,7 +452,7 @@
         },
         {
           "title": "Duas aberturas",
-          "speech": "Naquele registro de janeiro, o respiradouro norte lançava lava, enquanto o respiradouro sul liberava gases. São aberturas diferentes, e suas atividades nem sempre coincidem.",
+          "speech": "Ao lado, o respiradouro sul liberava gases.",
           "needs": [
             "gas"
           ],

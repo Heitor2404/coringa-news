@@ -46,3 +46,22 @@ def test_review_proxy_authenticates_original_and_preserves_timeline(tmp_path):
     assert r['dimensions']==[640,360] and abs(r['duration_s']-2)<.1
     assert r['source_sha256']==sha(src)==h and r['sha256']==sha(tmp_path/r['filename'])
     assert r['purpose']=='REVIEW_ONLY' and not r['accepted'] and not r['publish']
+
+
+def test_split_fact_reauthenticates_same_pixels_not_unrelated_source():
+    from PIL import Image
+    from scripts.qa_e403_reviewed_coverage import rebind_split_fact
+    from src.v4.formatos.direcao_eventos import pacote_observacao
+    frames=[Image.new('RGB',(32,32),(i,0,0)) for i in (10,20,30)]
+    m={'expected_sha256':'a'*64,'duration_s':30}
+    pk=pacote_observacao(m,21,3.6,frames,fato_id='old',necessidade='gas')
+    need={'fatos':['new'],'mostrar':'gas'}
+    facts={'old':{'fonte':'https://example.org/a','descricao':'lava'},'new':{'fonte':'https://example.org/a','descricao':'gas'}}
+    config={'previous_fact_id':'old','fact_id':'new','scope_split_source':'https://example.org/a'}
+    receipt={'page':'https://example.org/a'}
+    r=rebind_split_fact(pk,frames,m,need,config,receipt,facts)
+    assert r['amostras']==pk['amostras'] and r['revisao_id']!=pk['revisao_id'] and r['fato_id']=='new'
+    with pytest.raises(ValueError,match='FACT-SPLIT-SOURCE'):
+        rebind_split_fact(pk,frames,m,need,config,{'page':'https://example.org/b'},facts)
+    with pytest.raises(ValueError,match='FACT-SPLIT-PIXELS'):
+        rebind_split_fact(pk,[frames[2],frames[1],frames[0]],m,need,config,receipt,facts)

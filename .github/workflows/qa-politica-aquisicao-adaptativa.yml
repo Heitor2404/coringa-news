@@ -1,4 +1,4 @@
-name: E404 - regressao de aquisicao e historico autenticado
+name: E404 - contabilidade de falhas e contrato de reserva cumulativa
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -33,7 +33,7 @@ jobs:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
           python -m pip install -q -r requirements.txt pytest pillow numpy beautifulsoup4
-          python -m pytest -q tests/test_historico_aquisicao_e404.py
+          python -m pytest -q tests/test_historico_aquisicao_e404.py tests/test_reserva_aquisicao_e404.py
           python -m scripts.qa_historico_aquisicao_e404 benchmarks/e403/kilauea-acquisition-history.json
       - name: Preservar diagnostico privado
         env:

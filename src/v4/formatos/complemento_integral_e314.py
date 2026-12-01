@@ -144,7 +144,7 @@ def selecionar_registrados(report, revisoes, fontes):
         eligible=[];rejected=[]
         for key,registered in PA.POLICY['external_candidates'].items():
             if (registered.get('status')!='CANDIDATO' or not registered.get('clean_layout')
-                    or n['mostrar'] not in registered.get('allowed_actions',[])):
+                    or n['mostrar'] not in registered.get('routing_actions',registered.get('allowed_actions',[]))):
                 continue
             digest=registered['reference_sha256']
             source=fontes.get(key)

@@ -948,6 +948,8 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
         policy=A.validar_plano(plano)
         (destino/'aderencia-plano.json').write_text(json.dumps(policy,ensure_ascii=False,indent=2),encoding='utf8')
         if not policy['ok']:raise ValueError('E405-PLANO '+json.dumps(policy['errors']))
+        if any(not item.get('local_source') or not item.get('expected_sha256') for item in plano['media'].values()):
+            raise ValueError('E405-MIDIA-LOCAL-AUTENTICADA-OBRIGATORIA')
     if downloader is None:
         def downloader(url: str) -> bytes:
             r=requests.get(url,timeout=90,headers={'User-Agent':'CoringaExplica/1.0 (license verification; contact via GitHub)'})
@@ -966,22 +968,27 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
             src = (Path.cwd() / source).resolve()
             if not src.is_relative_to(Path.cwd().resolve()) or not src.is_file():
                 raise ValueError(f'{mid}: arquivo de fixture não encontrado')
-            data = src.read_bytes()
+            # Hash local originals in bounded blocks, never load a 1GB video in RAM.
+            with src.open('rb') as f:sha=hashlib.file_digest(f,'sha256').hexdigest()
+            size=src.stat().st_size
+            data=None
         else:
             data=downloader(item['url'])
-        if not isinstance(data,bytes):
-            raise ValueError(f'{mid}: sem bytes válidos')
-        sha=hashlib.sha256(data).hexdigest()
+            if not isinstance(data,bytes):raise ValueError(f'{mid}: sem bytes válidos')
+            sha=hashlib.sha256(data).hexdigest();size=len(data)
         if item.get('expected_sha256') and item['expected_sha256']!=sha:
             raise ValueError(f'{mid}: hash da origem mudou — selecionar/curar novamente')
         receipt=item.get('documentary_receipt')
         if receipt is not None:
-            if not recibo_documental_valido(item) or len(data)!=receipt.get('bytes'):
+            if not recibo_documental_valido(item) or size!=receipt.get('bytes'):
                 raise ValueError(f'{mid}: recibo documental ou tamanho divergente')
             if receipt['provedor']=='archive_video':
                 variants=receipt['recibo']['variantes']
-                if not any(v.get('url')==receipt['url_adquirida'] and v.get('size')==len(data)
-                           and v.get('md5')==hashlib.md5(data).hexdigest() for v in variants if isinstance(v,dict)):
+                if source:
+                    with src.open('rb') as f:md5=hashlib.file_digest(f,'md5').hexdigest()
+                else:md5=hashlib.md5(data).hexdigest()
+                if not any(v.get('url')==receipt['url_adquirida'] and v.get('size')==size
+                           and v.get('md5')==md5 for v in variants if isinstance(v,dict)):
                     raise ValueError(f'{mid}: MD5 de arquivo Archive divergente')
         if item.get('media_type') == 'video':
             if not source:
@@ -1002,14 +1009,14 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
                 raise ValueError(f'{mid}: container de vídeo inválido')
         else:
             import io
-            with Image.open(io.BytesIO(data)) as img:
+            with Image.open(src if source else io.BytesIO(data)) as img:
                 if img.format not in ('JPEG','PNG','WEBP') or min(img.size)<600:
                     raise ValueError(f'{mid}: imagem inválida/pequena')
                 ext={ 'PNG': '.png', 'WEBP': '.webp', 'JPEG': '.jpg' }[img.format]
                 w,h=img.size
         out=assets_dir/f'{sha}{ext}'
-        if not out.exists():
-            out.write_bytes(data)  # preservar bytes idênticos, sem recomprimir
+        from .stage_bytes_e405 import preservar
+        preservar(out,sha,source=src if source else None,data=data)
         medias[mid]={'asset':f'film_editorial/{sha}{ext}','sha256':sha,
                      'width':w,'height':h,'credit':item['credit'],
                      'license':item['license'],'page':item['page']}

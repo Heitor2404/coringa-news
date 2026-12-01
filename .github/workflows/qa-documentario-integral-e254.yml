@@ -1,6 +1,11 @@
 name: E254 - documentario integral privado
 on:
   workflow_dispatch:
+    inputs:
+      acquisition_scope:
+        description: 'Escopo persistente existente e reconciliado (sem criar saldo)'
+        required: true
+        type: string
 permissions:
   contents: read
 env:
@@ -43,6 +48,9 @@ jobs:
           fi
       - name: Cobertura real das 18 necessidades
         env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          CORINGA_ACQUISITION_SCOPE: ${{ inputs.acquisition_scope }}
+          CORINGA_ACQUISITION_ATTEMPT: e254-${{ github.run_id }}-${{ github.run_attempt }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           CAIXA_MAX_CHAMADAS: '20'
@@ -58,6 +66,7 @@ jobs:
           root=stage_documental/e254
           if [[ -s "$root/revisao.json" ]]; then
             files=("$root/revisao.json" "$root"/revisao-*.jpg "$root"/checkpoints/*.zip)
+            if [[ -s "$root/reserva-aquisicao.json" ]]; then files+=("$root/reserva-aquisicao.json"); fi
             if [[ -s "$root/manifesto-revisoes.jsonl" ]]; then files+=("$root/manifesto-revisoes.jsonl"); fi
             if [[ -s qa_e254_checkpoints/descoberta.json ]]; then files+=(qa_e254_checkpoints/descoberta.json); fi
             bash scripts/arquivar_cofre_review.sh "review-e254-coverage-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"

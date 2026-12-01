@@ -457,14 +457,17 @@
       "implementation": [
         "src/v4/reserva_aquisicao.py",
         "src/v4/historico_aquisicao.py",
-        "scripts/reserva_cofre_e404.py"
+        "scripts/reserva_cofre_e404.py",
+        "scripts/orcamento_documental_e405.py",
+        "scripts/qa_revisao_documental_e247.py"
       ],
       "tests": [
         "tests/test_reserva_aquisicao_e404.py",
-        "tests/test_historico_aquisicao_e404.py"
+        "tests/test_historico_aquisicao_e404.py",
+        "tests/test_orcamento_documental_e405.py"
       ],
       "status": "PARCIAL",
-      "gap": "Provas 46691967582/46692573578; reserva ainda não acoplada ao E247 global, ranking diagnóstico.",
+      "gap": "Reserva obrigatória no E247 integral online, escopo existente, sem reset; contabiliza transporte de mídia, não metadados externos; integração real ainda pendente.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -478,14 +481,16 @@
       "implementation": [
         "src/v4/formatos/ponte_cobertura_filme.py",
         "src/v4/formatos/filme_editorial.py",
-        "src/v3/biblioteca.py"
+        "src/v3/biblioteca.py",
+        "src/v4/formatos/stage_bytes_e405.py"
       ],
       "tests": [
         "tests/test_e403_archive_receipts.py",
-        "tests/test_documentario_integral_e254.py"
+        "tests/test_documentario_integral_e254.py",
+        "tests/test_orcamento_documental_e405.py"
       ],
       "status": "PARCIAL",
-      "gap": "Provas autenticadas específicas; falha externa nunca vira aprovação.",
+      "gap": "Staging local canônico autenticado, streaming de hash/cópia e verificação de cache; rotas históricas e teste com arquivos reais grandes pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

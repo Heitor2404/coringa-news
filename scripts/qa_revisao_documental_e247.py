@@ -10,6 +10,10 @@ from src.v4.aquisicao_documental import Transporte
 from src.v4 import politica_aquisicao as PA
 
 def main():
+    from scripts.orcamento_documental_e405 import executar
+    return executar(sys.argv,_main)
+
+def _main(t):
     spec=E.read(sys.argv[1]);out=Path(sys.argv[2]);caseid=sys.argv[3]
     if spec.get('publish') is not False:raise ValueError('PRIVATE_ONLY')
     case=next(c for c in spec['cases'] if c['id']==caseid)
@@ -60,7 +64,7 @@ def main():
             n['exigir_legibilidade']=True
     if integral and not (replay or revisar_acervo):
         for n in tri:n['preferir_imersao_vertical']=True
-    t=Transporte(max_http=54 if integral else 14,max_bytes=PA.DOCUMENTARY_CAP if integral else PA.DISCOVERY_CAP,max_wait=30,max_elapsed=900)
+    # Transport is allocated by the shared budget wrapper before acquisition.
     adaptive='--adaptativa' in sys.argv[4:] or progressive
     multi='--multicenas' in sys.argv[4:]
     if multi and not adaptive:raise ValueError('E253-ADAPTATIVA')

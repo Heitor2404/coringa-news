@@ -365,14 +365,16 @@
       "implementation": [
         "src/v4/formatos/motion_intake_e3888.py",
         "src/v4/formatos/motion_postvoice_e3889.py",
-        "motor4/remotion/src/formatos/MotionEditorial.tsx"
+        "motor4/remotion/src/formatos/MotionEditorial.tsx",
+        "src/v4/formatos/aderencia_motor_e405.py",
+        "motor4/scripts/qa_clean_compositor_e4022.mjs"
       ],
       "tests": [
         "tests/test_motion_intake_e3888.py",
         "tests/test_motion_postvoice_e3889.py"
       ],
       "status": "PARCIAL",
-      "gap": "Corrigido bloqueio por estilo Taiwan; alternativa privada não promovida automaticamente.",
+      "gap": "Alternativa E3889 mantém filme original; manifesto separado 4c26588e e fiscal de claim/contexto/âncora e legenda renderizados df81890b; prova real atual, direitos, pixels e promoção controlada pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -489,15 +491,17 @@
         "src/v4/formatos/ponte_cobertura_filme.py",
         "src/v4/formatos/filme_editorial.py",
         "src/v3/biblioteca.py",
-        "src/v4/formatos/stage_bytes_e405.py"
+        "src/v4/formatos/stage_bytes_e405.py",
+        "scripts/evidencias_estaticas_e321.py"
       ],
       "tests": [
         "tests/test_e403_archive_receipts.py",
         "tests/test_documentario_integral_e254.py",
-        "tests/test_orcamento_documental_e405.py"
+        "tests/test_orcamento_documental_e405.py",
+        "tests/test_evidencias_estaticas_e321.py"
       ],
       "status": "PARCIAL",
-      "gap": "Staging local canônico autenticado, streaming de hash/cópia e verificação de cache; rotas históricas e teste com arquivos reais grandes pendentes.",
+      "gap": "Recuperação E321 por tag exata ou catálogo paginado (até 3000 releases), SHA/tamanho/draft preservados; teste offline aprovado, recuperação real antiga ainda pendente.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -513,10 +517,11 @@
         "scripts/qa_documentario_integral_e254.py"
       ],
       "tests": [
-        "tests/test_aderencia_motor_e405.py"
+        "tests/test_aderencia_motor_e405.py",
+        "tests/test_motion_postvoice_e3889.py"
       ],
       "status": "PARCIAL",
-      "gap": "Fiscal por cena inclui clipes limpos e ATLAS com probe e SHA; física, continuidade, ROI e rotas especiais permanecem pendentes.",
+      "gap": "Fiscal por cena inclui clipes limpos, ATLAS, destaque estático e gráfico alternativo com evidência vinculada; física, continuidade, pixels, ROI e demais rotas especiais pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

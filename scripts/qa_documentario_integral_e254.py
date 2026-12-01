@@ -45,6 +45,13 @@ def gate_sincronia(root,gate,sync,duration):
 
 def gate_direcao_short(root,gate,plan,*,phase):
     from src.v4.formatos.direcao_short_e306 import diagnosticar
+    from src.v4.formatos.aderencia_motor_e405 import validar_plano
+    policy=validar_plano(plan)
+    write(root/('aderencia-plano-'+phase+'.json'),policy)
+    if not policy['ok']:
+        (root/'props.json').unlink(missing_ok=True)
+        write(root/'integral.json',{**gate,'motivo':'E405-PLANO-NAO-CONFORME','pronto_para_tts':False,'pronto_para_render_privado':False,'publicar':False})
+        return False
     diagnostic=diagnosticar(plan)
     write(root/('direcao-short-'+phase+'.json'),diagnostic)
     if not diagnostic['pronto_para_analise_visual']:
@@ -116,6 +123,8 @@ def main():
     result=F.preparar(plan,root/'documental',PUBLIC)
     props=json.loads(Path(result['props']).read_text())
     props['private_review_only']=True
+    props['documentary_text_probe']=True
+    shutil.copyfile(root/'documental'/'identidade-documental.json',root/'identidade-documental.json')
     words=D.palavras_de_caps(caps);groups=[]
     contexto = {'titulo': case.get('tema'), 'narracao': {'fatos': case.get('fatos', [])}}
     words = LS.destacar_atlas(words, contexto, maximo=3)

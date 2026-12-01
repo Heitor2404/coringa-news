@@ -1,0 +1,101 @@
+"""Contract enforcement for the canonical private documentary route.
+Geometry and structural checks are not aesthetic, semantic or rights approval.
+Historical lab fixtures are not evidence of canonical execution.
+"""
+import math
+IDENTITY='TAIWAN_CURRENT_PRIVATE'
+VERSION='coringa.aderencia.e405.v1'
+CLEAN_LAYOUTS={'E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE'}
+# Declared licenses support a PRIVATE description-credit candidate; no grant
+# of commercial rights or removal of marks embedded in the original.
+DESCRIPTION_LICENSES={'CC0','Public domain','Natural Earth PD','CC BY 2.0','CC BY 3.0','CC BY 4.0','CC BY-SA 2.0','CC BY-SA 3.0','CC BY-SA 4.0'}
+def politica_credito(source,explicit=None):
+    if explicit=='ON_SCREEN':
+        return 'ON_SCREEN','EXPLICIT_ON_SCREEN_REVIEW'
+    if explicit=='POST_DESCRIPTION':
+        return 'POST_DESCRIPTION','EXPLICIT_PRIVATE_PERMISSION'
+    if source.get('license') in DESCRIPTION_LICENSES and source.get('page') and source.get('credit'):
+        return 'POST_DESCRIPTION','DECLARED_LICENSE_PRIVATE_REVIEW'
+    return 'ON_SCREEN','ATTRIBUTION_REQUIREMENT_UNRESOLVED'
+
+def aplicar_plano_canonico(plan,case):
+    if case.get('documentary_identity') not in (None,IDENTITY):
+        raise ValueError('E405-IDENTIDADE-DIVERGENTE')
+    plan['documentary_identity']=IDENTITY
+    plan['documentary_credit_placement']=case.get('documentary_credit_placement',{})
+    return plan
+
+def validar_plano(plan):
+    errors=[]
+    if plan.get('documentary_identity')!=IDENTITY:errors.append('IDENTITY_NOT_CANONICAL')
+    if plan.get('publicar') is not False or plan.get('tipo')!='PROVA_VISUAL_PRIVADA':errors.append('NOT_PRIVATE')
+    shots=plan.get('shots') or []
+    if not shots or len({s.get('id') for s in shots})!=len(shots) or any(not s.get('id') for s in shots):errors.append('MISSING_OR_DUPLICATE_SCENES')
+    for s in shots:
+        kind=s.get('type');sid=str(s.get('id'))
+        if kind not in ('photo','video','atlas_map','animation_clip'):errors.append('ROUTE_NOT_INTEGRATED:'+sid)
+        if kind=='animation_clip' and (s.get('animation_proof') or {}).get('clean_layout') not in CLEAN_LAYOUTS:errors.append('ANIMATION_NOT_CLEAN:'+sid)
+        if kind in ('photo','video') and not (plan.get('media') or {}).get(s.get('asset')):errors.append('SOURCE_MISSING:'+sid)
+    return {'schema':VERSION,'stage':'plan','ok':not errors,'errors':errors,'publish':False,'visual_approval':'PENDING'}
+
+def _area(r):
+    if not isinstance(r,(list,tuple)) or len(r)!=4 or any(type(x) not in (int,float) or not math.isfinite(x) for x in r):return None
+    if not (0<=r[0]<r[2]<=1080.001 and 0<=r[1]<r[3]<=1920.001):return None
+    return (r[2]-r[0])*(r[3]-r[1])
+
+def fiscalizar_cenas(props,identity,probes):
+    """Measured DOM geometry, not pixel/continuous semantic certification.
+    Missing proof stays PENDING or FAIL; never collapse to a green total.
+    """
+    shots=props.get('shots') or [];routes=identity.get('routes') or []
+    by_id={r.get('id'):r for r in routes};rows=[]
+    errors=[]
+    if not shots or len(by_id)!=len(routes) or set(by_id)!={s.get('id') for s in shots}:errors.append('IDENTITY_SCENE_BINDING')
+    if props.get('private_review_only') is not True or props.get('preview') is not True:errors.append('NOT_PRIVATE')
+    for s in shots:
+        sid=s.get('id');r=by_id.get(sid,{})
+        q=[p for p in probes if p.get('shot')==sid]
+        rules={}
+        def add(rule,status,reason,**evidence):rules[rule]={'status':status,'reason':reason,**evidence}
+        kind=s.get('type')
+        if r.get('type')!=kind:add('ROUTE','FAIL','TYPE_DIVERGENCE')
+        elif kind in ('photo','video') and r.get('route')=='TAIWAN_MEDIA':
+            add('ROUTE','PASS','CANONICAL_REAL_MEDIA')
+            subtitles=[x for x in q if x.get('role')=='subtitle']
+            allowed=('E386_TAIWAN_UI_REVIEW_PENDING','E387_TAIWAN_CLEAN_PENDING','E388_TAIWAN_OVERLAY_PENDING','E403_TAIWAN_PROTECTED_PENDING')
+            good=bool(q) and all(x.get('safeTrialStatus') in allowed and not x.get('taiwanTrialBlocked') for x in q)
+            add('TAIWAN','PASS' if good else 'FAIL','MEASURED_TAIWAN' if good else 'MISSING_OR_FALLBACK')
+            visible_source=any(x.get('role')=='source' for x in q)
+            placement=r.get('placement')
+            if placement=='POST_DESCRIPTION':
+                valid=bool(s.get('documentary_clean_credit')) and not visible_source and bool(r.get('credit')) and bool(r.get('page'))
+                add('CREDIT','PASS' if valid else 'FAIL','DESCRIPTION_WITH_FULL_MANIFEST' if valid else 'DUPLICATE_OR_MISSING_CREDIT')
+            elif placement=='ON_SCREEN':
+                add('CREDIT','PENDING','ATTRIBUTION_EXCEPTION_REVIEW',placement_reason=r.get('placement_reason'))
+            else:add('CREDIT','FAIL','PLACEMENT_MISSING')
+            dims=s.get('source_dimensions')
+            areas=[_area(x.get('media')) for x in q]
+            if isinstance(dims,(list,tuple)) and len(dims)==2 and all(type(x) in (int,float) and math.isfinite(x) and x>0 for x in dims) and dims[0]<dims[1]:
+                max_area=min(1080/dims[0],1920/dims[1])**2*dims[0]*dims[1]
+                if not areas or any(x is None for x in areas):add('PORTRAIT_FILL','FAIL','MEASUREMENTS_MISSING')
+                else:
+                    ratio=min(areas)/max_area
+                    add('PORTRAIT_FILL','PASS' if ratio>=.95 else 'FAIL','MAXIMUM_CONTAIN_RELATIVE',ratio=round(ratio,4),minimum=.95)
+            else:add('PORTRAIT_FILL','NA','NOT_NATIVE_PORTRAIT')
+            has_caption=any(c.get('start',0)<s.get('end',0) and c.get('end',0)>s.get('start',0) for c in props.get('documentary_captions',[]))
+            if has_caption and not subtitles:add('CAPTION','FAIL','MEASURED_CAPTION_MISSING')
+            elif subtitles:
+                ok=all(x.get('fits') is True and type(x.get('font')) in (int,float) and x['font']>=46 for x in subtitles)
+                add('CAPTION','PASS' if ok else 'FAIL','FONT_AND_FIT',minimum_font=46)
+            else:add('CAPTION','NA','NO_CAPTION_IN_PRIVATE_PROOF')
+            if not q or any(x.get('fits') is not True or x.get('evidenceCollision') is True for x in q):add('ROI','FAIL','MISSING_PROBE_OR_OBSERVED_COLLISION')
+            elif any(x.get('unknownEvidenceOverlay') is True for x in q):add('ROI','PENDING','UNKNOWN_OVERLAY_NEEDS_PIXEL_REVIEW')
+            else:add('ROI','PENDING','NO_MEASURED_COLLISION_NOT_SEMANTIC_APPROVAL')
+        else:
+            add('ROUTE','PENDING','SPECIALIZED_ROUTE_REQUIRES_OWN_PROOF',route=r.get('route'))
+            add('TAIWAN','PENDING','SPECIALIZED_IDENTITY_NOT_CERTIFIED')
+        rows.append({'id':sid,'kind':kind,'rules':rules})
+    states=[v['status'] for row in rows for v in row['rules'].values()]
+    return {'schema':VERSION,'stage':'measured_layout','scenes':rows,'errors':errors,
+            'status':'FAIL' if errors or 'FAIL' in states else 'PENDING' if 'PENDING' in states else 'MEASURED_PASS',
+            'publish':False,'visual_approval':'PENDING','continuous_pixel_review':False}

@@ -158,8 +158,9 @@ def test_e403_taiwan_handoff_preserves_media_and_requires_credit_permission():
     assert props==original
     assert out['documentary_media_preview'] is True
     assert out['shots'][0]['documentary_taiwan_typography_trial'] is True
-    assert 'documentary_clean_credit' not in out['shots'][0]
-    assert report['routes'][0]['placement']=='ON_SCREEN'
+    assert out['shots'][0]['documentary_clean_credit']['placement']=='POST_DESCRIPTION'
+    assert report['routes'][0]['placement']=='POST_DESCRIPTION'
+    assert report['routes'][0]['placement_reason']=='DECLARED_LICENSE_PRIVATE_REVIEW'
     assert report['visual_review']=='PENDING' and report['platform_safe_approval'] is False
     plan['documentary_credit_placement']={'source':'POST_DESCRIPTION'}
     out,report=aplicar_identidade_documental(props,plan)

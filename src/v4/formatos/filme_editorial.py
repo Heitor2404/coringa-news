@@ -835,12 +835,12 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
     """E403: one private editorial handoff, after F.preparar validated evidence.
     
     Apply existing Taiwan presentation without changing source, timing, crop,
-    narration or the animation policy. Credits move only with an explicit
-    per-asset permission; retain specialized evidence lanes.
+    narration or the animation policy. Use declared-license private credit
+    policy with explicit exceptions; retain specialized evidence lanes.
     This is a composition request, not artistic/platform approval.
     """
     from copy import deepcopy
-    from . import politica_animacao as PA
+    from . import politica_animacao as PA, aderencia_motor_e405 as A
     if (props.get('preview') is not True or props.get('private_review_only') is not True
             or plano.get('publicar') is not False or plano.get('tipo') != 'PROVA_VISUAL_PRIVADA'
             or props.get('animation_policy_mode') == PA.LEGACY):
@@ -887,7 +887,9 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
             else:
                 s['documentary_taiwan_typography_trial']=True
                 row['route']='TAIWAN_MEDIA'
-                if permissions.get(original.get('asset'))=='POST_DESCRIPTION':
+                placement,reason=A.politica_credito(source,permissions.get(original.get('asset')))
+                row['placement_reason']=reason
+                if placement=='POST_DESCRIPTION':
                     d={'placement':'POST_DESCRIPTION','private_only':True,'credit':credit}
                     if s.get('evidence')=='representative':
                         d['context_label']='CONTEXTO'
@@ -895,7 +897,7 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
                     s['documentary_overlay_trial']=60
                     row['placement']='POST_DESCRIPTION'
                 else:
-                    # No implicit permission to remove attribution.
+                    # Unknown attribution stays explicit and pending, never a license grant.
                     if s.get('documentary_clean_credit') or s.get('documentary_overlay_trial'):
                         raise ValueError('E403-ATRIBUICAO-SEM-PERMISSAO '+s['id'])
         elif kind=='photo' and s.get('documentary_chart_trial'):
@@ -1161,6 +1163,10 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
     if modo==PA.LEGACY:
         props['animation_policy_mode']=modo
     if plano.get('documentary_identity')=='TAIWAN_CURRENT_PRIVATE':
+        from . import aderencia_motor_e405 as A
+        policy=A.validar_plano(plano)
+        (destino/'aderencia-plano.json').write_text(json.dumps(policy,ensure_ascii=False,indent=2),encoding='utf8')
+        if not policy['ok']:raise ValueError('E405-PLANO '+json.dumps(policy['errors']))
         props,identity=aplicar_identidade_documental(props,plano)
         (destino/'identidade-documental.json').write_text(json.dumps(identity,ensure_ascii=False,indent=2),encoding='utf-8')
     (destino/'props.json').write_text(json.dumps(props,ensure_ascii=False,indent=2),encoding='utf-8')

@@ -27,6 +27,8 @@ PAGES['usgs_kilauea_flow']=('https://www.usgs.gov/media/videos/april-1-2025-kila
 USGS_CREDITS['usgs_kilauea_flow']='USGS Hawaiian Volcano Observatory · M. Patrick'
 PAGES['usgs_kilauea_timelapse']=('https://www.usgs.gov/media/videos/timelapse-video-episode-16-lava-fountaining',None,'Timelapse episode 16, accelerated time, fountain and cone spatter; not direct proof of crater-floor advance')
 USGS_CREDITS['usgs_kilauea_timelapse']='USGS Hawaiian Volcano Observatory'
+PAGES['usgs_kilauea_2018_front']=('https://www.usgs.gov/media/videos/kilauea-volcano-slow-moving-lava-flow',None,'20 May 2018 lower East Rift Zone slow lava front; historical distinct event, never April 2025 footage')
+USGS_CREDITS['usgs_kilauea_2018_front']='USGS Hawaiian Volcano Observatory / Volcano Hazards Program'
 PHOTO_CASES={
  'usgs_kilauea_thermal_pair':('https://www.usgs.gov/media/images/april-1-and-2-2025-thermal-maps-episode-16-summit-activity-kilauea','Comparacao termica de 1 e 2 de abril de 2025; preservar legenda, datas e escala; nao prova filmada de movimento','comparacao_termica'),
  'usgs_kilauea_solidified':('https://www.usgs.gov/media/images/january-24-2025-kilauea-summit-sampling','Amostragem de lava do episódio 5 já solidificada em 24/01/2025; não prova resfriamento em movimento','retorno'),
@@ -131,12 +133,13 @@ def classify_failure(events,error):
     if 'LICENCA' in error:return 'LICENSE_UNVERIFIED'
     if 'LIMITE_CONTENT_LENGTH' in error or 'LIMITE_BYTES' in error or 'LIMITE_DECLARADO_ANTES_HTTP' in error or any(x.get('resultado')=='LIMITE_CONTENT_LENGTH' for x in events):return 'FILE_SIZE_LIMIT'
     return 'ACQUISITION_ERROR'
-def main():
+def main(transport=None):
     import os
     case=os.environ['MEDIA_CASE'];page,res,scope=PAGES[case]
     out=ROOT;out.mkdir(exist_ok=True)
     file_cap=PA.PHOTO_CAP if case in PHOTO_CASES else PA.VIDEO_CAP
-    t=Transporte(max_http=4,max_bytes=file_cap+6_000_000,max_wait=0,max_elapsed=480)
+    t=transport if transport is not None else Transporte(max_http=4,max_bytes=file_cap+6_000_000,max_wait=0,max_elapsed=480)
+    if t.max_bytes!=file_cap+6_000_000:raise ValueError('E404-INTAKE-CAP')
     r={'publish':False,'page':page,'case':case,'scope':scope,'review':'PENDING','rights_status':'REVIEW_PENDING','errors':[],'file_byte_cap':file_cap}
     try:
         if case in SOURCE_EXCLUSIONS:

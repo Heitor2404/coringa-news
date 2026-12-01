@@ -73,3 +73,13 @@ def test_unconfirmed_or_wrong_delivery_never_retries(tmp_path,monkeypatch,result
     assert (tmp_path/'delivery-intent.json').is_file() and not (tmp_path/'delivery.json').exists()
     with pytest.raises(ValueError,match='INDETERMINADA'):D.entregar(tmp_path,'teste')
     assert len(calls)==1
+
+
+def test_canonical_historical_slideshow_never_resends_even_if_old_report_was_pending(tmp_path,monkeypatch):
+    fixture(tmp_path)
+    from src.v4.formatos.aderencia_motor_e405 import VERSION
+    p=tmp_path/'props.json';d=json.loads(p.read_text());d.update(documentary_contract_version=VERSION,shots=[{'id':'x','type':'photo','start':0,'end':75}]);p.write_text(json.dumps(d))
+    report=tmp_path/'aderencia-cenas.json';report.write_text(json.dumps({'schema':VERSION,'publish':False,'status':'PENDING'}))
+    q=tmp_path/'qa.json';a=json.loads(q.read_text());a.update(props_sha256=D.sha(p),adherence_sha256=D.sha(report),adherence_status='PENDING');q.write_text(json.dumps(a))
+    monkeypatch.setattr(D.T,'chat_autorizado',lambda:pytest.fail('bot called'))
+    with pytest.raises(ValueError,match='DIRECAO-INTEGRAL'):D.entregar(tmp_path,'reprovado')

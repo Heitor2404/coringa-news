@@ -1,8 +1,6 @@
 name: E405 - replay integral narrado privado sem nova voz
 on:
-  push:
-    branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/qa-e405-replay-integral.yml']
+  # Owner rejected exclusively photographic documentary; keep history only.
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +19,10 @@ jobs:
       REMOTION_CHROME: /usr/bin/google-chrome
       REMOTION_DISABLE_TELEMETRY: '1'
     steps:
+      - name: Bloqueio editorial E405 slideshow integral reprovado
+        run: |
+          echo 'SLIDESHOW_PASSIVO_INTEGRAL: prova desconsiderada, nao reenviar'
+          exit 1
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: ./.github/actions/setup-ffmpeg

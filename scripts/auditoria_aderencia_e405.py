@@ -45,6 +45,10 @@ def inspect():
             elif path==hold['known_legacy_route']:
                 classification='LEGACY_PRODUCTION_BRANCH_BLOCKED'
                 if "github.ref != 'refs/heads/atlas-direcao-visual-20261118'" not in body:errors.append('LEGACY_BRANCH_BYPASS')
+            elif path in ('.github/workflows/qa-e405-replay-integral.yml','.github/workflows/qa-replay-narrado-e304.yml'):
+                classification='REJECTED_PHOTO_ONLY_REPLAY_QUARANTINE'
+                steps=w.get('jobs',{}).get('replay',{}).get('steps',[])
+                if triggers!=['workflow_dispatch'] or not steps or 'SLIDESHOW_PASSIVO_INTEGRAL' not in steps[0].get('run','') or 'exit 1' not in steps[0].get('run',''):errors.append('PHOTO_REPLAY_BYPASS '+path)
             elif path=='.github/workflows/qa-atlas-localizacao-e219.yml':
                 classification='HISTORICAL_VISUAL_QUARANTINE_REGRESSION_ONLY'
                 steps=w.get('jobs',{}).get('map',{}).get('steps',[])

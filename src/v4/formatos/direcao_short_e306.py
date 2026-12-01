@@ -86,3 +86,43 @@ def tarefas_replanejamento(rows):
         'preservar_evidencia_visual':r['evidencia_visual'],'publicar':False,'autoriza_animacao':False}
         for r in rows if r['passive_photo'] and r['fatos'] and r['mostrar']]
     return tasks
+
+
+def direcao_integral(document, *, identity=None, chart_probes=None):
+    """No all-still documentary. No modality quotas or automatic approval.
+    At preflight an unrendered chart cannot rescue an all-photo plan.
+    At final review a chart needs temporal renderer evidence.
+    """
+    shots=document.get('shots') or []
+    def finite(x):return type(x) in (int,float) and math.isfinite(x)
+    duration=max([0.]+[float(x) for x in [document.get('duracao')]+[s.get('end') for s in shots] if finite(x)])
+    candidates=[];still=[]
+    routes={r.get('id'):r for r in (identity or {}).get('routes',[])}
+    for s in shots:
+        sid=s.get('id');kind=s.get('type')
+        a,b=s.get('start'),s.get('end')
+        if not finite(a) or not finite(b) or b<=a:continue
+        r=routes.get(sid,{})
+        if identity is None:
+            m=(document.get('media') or {}).get(s.get('asset'),{})
+            actual=(kind=='video' and m.get('media_type')=='video' and bool(m.get('expected_sha256')) or
+                    kind=='atlas_map' and bool(m.get('atlas_proof')) or
+                    kind=='animation_clip' and bool((s.get('animation_proof') or {}).get('sha256')))
+        else:
+            asset=s.get('asset') or ''
+            actual=(kind=='video' and r.get('type')==kind and r.get('route') in ('TAIWAN_MEDIA','PROTECTED_SPECIALIZED_LANE') and asset.endswith(('.mp4','.webm')) or
+                    kind=='atlas_map' and r.get('route')=='NATIVE_ATLAS' and s.get('documentary_atlas_taiwan') is True or
+                    kind=='animation_clip' and r.get('route')=='CLEAN_ANIMATION' and bool((s.get('animation_proof') or {}).get('sha256')))
+            if kind=='photo' and r.get('route')=='NATIVE_CHART_ALTERNATIVE':
+                q=[p for p in (chart_probes or []) if p.get('shot')==sid]
+                actual=bool(s.get('graphic_original') is True and s.get('documentary_chart_trial') and
+                            any(finite(p.get('progress')) and p['progress']<.5 for p in q) and
+                            any(finite(p.get('progress')) and p['progress']>=.99 for p in q))
+        if actual:candidates.append({'id':sid,'kind':kind})
+        else:still.append(sid)
+    full=duration>=60-1e-6
+    blocked=full and not candidates
+    return {'schema':'coringa.direction.integral.v1','publish':False,'full_documentary':full,
+            'duration_s':round(duration,3),'status':'FAIL' if blocked else 'PENDING' if full else 'NA',
+            'reason':'SLIDESHOW_PASSIVO_INTEGRAL' if blocked else 'EDITORIAL_REVIEW_REQUIRED' if full else 'FRAGMENT_ONLY',
+            'dynamic_candidates':candidates,'other_shots':still,'editorial_approval':False,'quota':None}

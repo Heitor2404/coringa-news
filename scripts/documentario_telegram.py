@@ -28,6 +28,9 @@ def validar(pasta):
         a=json.loads(report.read_text(encoding='utf8'))
         if a.get('schema')!=VERSION or a.get('publish') is not False or a.get('status') not in ('FAIL','PENDING','MEASURED_PASS') or qa.get('adherence_status')!=a['status']:
             raise ValueError('E405-ENTREGA-ADERENCIA-STATUS')
+        direction=a.get('direction') or {}
+        if direction.get('schema')!='coringa.direction.integral.v1' or direction.get('full_documentary') is not True or direction.get('status')!='PENDING' or not direction.get('dynamic_candidates'):
+            raise ValueError('E405-ENTREGA-DIRECAO-INTEGRAL')
     if qa.get('audio_status') is not None:
         a=pasta/'audio-final.json'
         if not a.is_file() or qa.get('audio_report_sha256')!=sha(a):raise ValueError('E405-AUDIO-HASH')

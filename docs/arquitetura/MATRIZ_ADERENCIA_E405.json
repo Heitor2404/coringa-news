@@ -116,22 +116,26 @@
     },
     {
       "id": "DIR-01",
-      "rule": "Prova pertinente por fato; ação no início; evitar slides",
+      "rule": "Prova pertinente por fato; ação no início; proibir documentário exclusivamente fotográfico sem quota de modalidade",
       "history": [
         577,
-        586
+        586,
+        655
       ],
       "implementation": [
         "src/v4/formatos/direcao_short_e306.py",
         "src/v4/formatos/gate_filme_completo.py",
-        "scripts/qa_documentario_integral_e254.py"
+        "scripts/qa_documentario_integral_e254.py",
+        "src/v4/formatos/aderencia_motor_e405.py",
+        "scripts/documentario_telegram.py"
       ],
       "tests": [
         "tests/test_direcao_short_e306.py",
-        "tests/test_gate_multitema_cobertura.py"
+        "tests/test_gate_multitema_cobertura.py",
+        "tests/test_documentario_telegram.py"
       ],
       "status": "PARCIAL",
-      "gap": "E254 tem gates; falta demonstrar que toda entrada passa pelo mesmo fluxo e gancho visual real.",
+      "gap": "Owner rejeitou geleiras run 46760586684/Telegram 851: desconsiderar editorial e homologação integral. Replay ignorava E306. Regra comum no plano/fiscal/entrega, quarentena dos replays fotográficos; candidato dinâmico não equivale a aprovação, revisão de pertinência e ritmo ainda obrigatória. CI pendente.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -673,7 +677,7 @@
         "tests/test_checkpoint_e259.py"
       ],
       "status": "PARCIAL",
-      "gap": "E285.1 46745991510 falhou 4 provas dependentes de checkpoints: cofre cresceu para 313 releases (200 recentes sem pacotes), E258 original está na quarta página de 100, fora de 300. Catálogo paginado de metadados até 1200, limite explícito, orçamento bytes/pacotes preservado, manifesto ilegível não esconde cópia antiga; CI real pendente. Futuro índice incremental se atingir limite; não afirmar reuso recuperado até prova de 9 IDs.",
+      "gap": "46760585834 SUCCESS, 2 pacotes recuperados e os 9 IDs exatos reaproveitados no replay e fluxo normal; igualdade Work confirmada. Limite 1200 monitorado; índice incremental futuro. Não é homologação editorial.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

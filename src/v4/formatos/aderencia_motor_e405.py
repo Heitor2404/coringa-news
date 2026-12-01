@@ -50,10 +50,13 @@ def validar_plano(plan):
                 proof=json.loads(Path(m['atlas_proof']).read_text(encoding='utf8'))
                 if proof.get('documentary_layout') is not True:errors.append('ATLAS_NOT_DOCUMENTARY:'+sid)
             except (KeyError,TypeError,ValueError,OSError):errors.append('ATLAS_PROOF_MISSING:'+sid)
+    from .direcao_short_e306 import direcao_integral
+    direction=direcao_integral(plan)
+    if direction['status']=='FAIL':errors.append(direction['reason'])
     from .paineis_documentais_e405 import validate
     try:validate(plan)
     except (ValueError,OSError,KeyError,TypeError) as e:errors.append('PANEL_CONTRACT:'+str(e)[:120])
-    return {'schema':VERSION,'stage':'plan','ok':not errors,'errors':errors,'publish':False,'visual_approval':'PENDING'}
+    return {'schema':VERSION,'stage':'plan','ok':not errors,'errors':errors,'direction':direction,'publish':False,'visual_approval':'PENDING'}
 
 def _area(r):
     if not isinstance(r,(list,tuple)) or len(r)!=4 or any(type(x) not in (int,float) or not math.isfinite(x) for x in r):return None
@@ -262,7 +265,10 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,
         status,reason=_static_reveal(s,r,[p for p in detail_probes if p.get('shot')==sid],q)
         add('STATIC_REVEAL',status,reason)
         rows.append({'id':sid,'kind':kind,'rules':rules})
+    from .direcao_short_e306 import direcao_integral
+    direction=direcao_integral(props,identity=identity,chart_probes=chart_probes)
+    if direction['status']=='FAIL':errors.append(direction['reason'])
     states=[v['status'] for row in rows for v in row['rules'].values()]
-    return {'schema':VERSION,'stage':'measured_layout','scenes':rows,'errors':errors,
+    return {'schema':VERSION,'stage':'measured_layout','scenes':rows,'errors':errors,'direction':direction,
             'status':'FAIL' if errors or 'FAIL' in states else 'PENDING' if 'PENDING' in states else 'MEASURED_PASS',
             'publish':False,'visual_approval':'PENDING','continuous_pixel_review':False}

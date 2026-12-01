@@ -10,7 +10,7 @@ from src.v3.biblioteca import restaurar_catalogo
 from src.v4.aquisicao_documental import Transporte
 
 def variants(c):
-    cap=26_000_000 if c['tipo']=='foto' else max_video_bytes
+    cap=26_000_000 if c['tipo']=='foto' else 80_000_000
     v=[{'url':c['url'],'size':c.get('tamanho_declarado'),'width':c.get('largura_declarada'),'height':c.get('altura_declarada')}]+c.get('variantes',[])
     seen=set()
     for x in v:
@@ -232,7 +232,7 @@ def sample(c,out,t,*,progressivo=False,max_variantes=None,min_video_px=360,max_v
             # Exact Wikimedia thumbnail host, only URLs already declared by the file API.
             hosts.add('thumb.wikimedia.org')
     else:raise ValueError('PAGINA_PENDENTE')
-    cap=26_000_000 if c['tipo']=='foto' else 80_000_000
+    cap=26_000_000 if c['tipo']=='foto' else max_video_bytes
     failures=[]
     if type(min_video_px) is not int or min_video_px<360:raise ValueError('VIDEO_MIN_PIXELS')
     ordered=choices if progressivo else choices[:3]

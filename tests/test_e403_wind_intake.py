@@ -125,3 +125,13 @@ def test_scoped_usgs_cap_reaches_transport(tmp_path,monkeypatch):
     monkeypatch.setattr(Q.E,'frame',lambda *a,**kw:None)
     a,_,p=Q.sample(c,tmp_path,Transport(),progressivo=True,max_variantes=1,max_video_bytes=260_000_000)
     assert p.is_file() and a['bytes']==7 and a['status']=='BYTES_VERIFIED_SEMANTICS_PENDING'
+
+
+def test_default_variant_filter_remains_bounded():
+    from scripts.qa_pesquisa_documental_e246 import variants
+    c={'tipo':'video','url':'https://example.org/a.mp4','tamanho_declarado':80_000_001,
+       'variantes':[{'url':'https://example.org/b.mp4','size':80_000_000}]}
+    assert [v['url'] for v in variants(c)]==['https://example.org/b.mp4']
+    c={'tipo':'foto','url':'https://example.org/a.jpg','tamanho_declarado':26_000_001,
+       'variantes':[{'url':'https://example.org/b.jpg','size':26_000_000}]}
+    assert [v['url'] for v in variants(c)]==['https://example.org/b.jpg']

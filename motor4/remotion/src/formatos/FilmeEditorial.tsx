@@ -1420,7 +1420,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     const d=s.documentary_clean_credit!;
     if(!preview||!private_review_only||!documentary_media_preview||!s.documentary_taiwan_typography_trial||
        !realMedia(s)||d.private_only!==true||d.placement!=='POST_DESCRIPTION'||!d.credit||
-       d.credit!==(s.source_display||s.source)||(s.documentary_reported_fact&&!s.documentary_fact_motion_trial)||s.documentary_static_reveal||s.documentary_comparison_panel||
+       d.credit!==(s.source_display||s.source)||(s.documentary_reported_fact&&!s.documentary_fact_motion_trial)||s.documentary_static_reveal?.detail_zoom||s.documentary_comparison_panel||
        (s.evidence==='representative'&&!d.context_label))
       throw new Error('E387-CREDIT-CONTRACT');
   }

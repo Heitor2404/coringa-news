@@ -189,3 +189,29 @@ def test_e403_taiwan_handoff_refuses_legacy_or_unbound_scene():
         aplicar_identidade_documental({**props,'shots':[]},plan)
     with pytest.raises(ValueError,match='ESCOPO'):
         aplicar_identidade_documental(props,{**plan,'publicar':True})
+
+
+def test_e405_reviewed_static_bracket_can_use_taiwan_without_duplicated_credit():
+    from src.v4.formatos.filme_editorial import aplicar_identidade_documental
+    h='a'*64
+    reveal={'at':1.,'label':'Observed region','bbox':[.2,.2,.4,.4],
+            'sha256':h,'revisao_id':'review','status':'PRIVATE_STATIC_REVEAL_PENDING'}
+    shot={'id':'photo','type':'photo','start':0.,'end':3.,'asset':'film_editorial/'+h+'.jpg',
+          'source':'Author','source_display':'Author','evidence':'representative',
+          'photo_framing':'integral','documentary_static_reveal':reveal}
+    plan={'tipo':'PROVA_VISUAL_PRIVADA','publicar':False,'shots':[{**shot,'asset':'source'}],
+          'media':{'source':{'credit':'Author','page':'https://example.org/source','license':'Public domain'}}}
+    props={'preview':True,'private_review_only':True,'shots':[shot]}
+    out,report=aplicar_identidade_documental(props,plan)
+    s=out['shots'][0]
+    assert s['documentary_static_reveal']==reveal and s['documentary_taiwan_typography_trial']
+    assert s['documentary_clean_credit']['placement']=='POST_DESCRIPTION'
+    assert report['routes'][0]['route']=='TAIWAN_MEDIA'
+    zoom={**shot,'documentary_static_reveal':{**reveal,'detail_zoom':True}}
+    out,report=aplicar_identidade_documental({**props,'shots':[zoom]},plan)
+    assert report['routes'][0]['route']=='PROTECTED_SPECIALIZED_LANE'
+    assert not out['shots'][0].get('documentary_clean_credit')
+    plan['media']['source']['attribution_on_screen_required']=True
+    out,report=aplicar_identidade_documental(props,plan)
+    assert report['routes'][0]['placement']=='ON_SCREEN'
+    assert not out['shots'][0].get('documentary_clean_credit')

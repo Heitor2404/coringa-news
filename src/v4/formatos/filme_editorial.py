@@ -862,7 +862,7 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
         kind=s['type']
         source=plano.get('media',{}).get(original.get('asset'),{})
         credit=s.get('source_display') or s.get('source')
-        special=bool(s.get('documentary_static_reveal') or s.get('documentary_comparison_panel')
+        special=bool((s.get('documentary_static_reveal') or {}).get('detail_zoom') or s.get('documentary_comparison_panel')
                      or s.get('documentary_reported_fact'))
         row={'id':s['id'],'type':kind,'credit':source.get('credit') or s.get('source'),
              'page':source.get('page'),'license':source.get('license'),

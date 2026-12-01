@@ -10,7 +10,7 @@ jobs:
   proof:
     if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       CAIXA_MAX_CHAMADAS: '0'
       CAIXA_TETO_USD: '0'
@@ -19,7 +19,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - uses: ./.github/actions/setup-ffmpeg
       - uses: actions/setup-python@v5
         with: {python-version: '3.13'}
       - uses: actions/setup-node@v4
@@ -28,7 +27,8 @@ jobs:
           python -m pip install -q -r requirements.txt beautifulsoup4 pytest
           npm ci --prefix motor4 --no-audit --no-fund
           node --experimental-strip-types motor4/scripts/test_static_map_caption_qa.mjs
-          python -m pytest -q tests/test_paineis_documentais_e405.py tests/test_aderencia_motor_e405.py
+          python -m pytest -q tests/test_paineis_documentais_e405.py tests/test_aderencia_motor_e405.py tests/test_fiscal_progressao.py
+      - uses: ./.github/actions/setup-ffmpeg
       - name: Restaurar fontes autênticas e aplicar compositor canônico
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}

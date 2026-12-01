@@ -24,7 +24,7 @@ def split(source,expected,cut,output):
         return rows
 
 def validate(plan):
-    groups={}
+    groups={};pairs=[]
     for mid,item in plan.get('media',{}).items():
         d=item.get('panel_derivation')
         if d is None:continue
@@ -50,6 +50,11 @@ def validate(plan):
                 with Image.open(d['path']) as panel:
                     expect=im.crop(tuple(d['box']))
                     if panel.size!=expect.size or ImageChops.difference(expect,panel.convert('RGB')).getbbox():raise ValueError('E405-PANEL-PIXELS')
+        if x['sha256']==y['sha256']:raise ValueError('E405-PANEL-IDENTICAL')
         shots=plan['shots'];idx=[[i for i,s in enumerate(shots) if s.get('asset')==mid] for mid,_,_ in group]
         if any(len(i)!=1 for i in idx) or idx[1][0]!=idx[0][0]+1:raise ValueError('E405-PANEL-ORDER')
-    return {'groups':len(groups),'publish':False,'semantic_review':'PENDING'}
+        first,second=(shots[i[0]] for i in idx)
+        if any(s.get('type')!='photo' or s.get('photo_framing')!='integral' or s.get('assetB') or s.get('photo_roi_candidate') or s.get('photo_crop_preview') for s in (first,second)):raise ValueError('E405-PANEL-SHOT')
+        if not first.get('id') or not second.get('id') or first['id']==second['id'] or not first.get('headline') or not second.get('headline') or first['headline']==second['headline']:raise ValueError('E405-PANEL-FACT')
+        pairs.append((group[0][0],group[1][0]))
+    return {'groups':len(groups),'pairs':pairs,'publish':False,'semantic_review':'PENDING'}

@@ -10,9 +10,17 @@ from collections import defaultdict
 
 
 def verificar(shots: list[dict], media: dict,
-              *, max_sem_novidade_s: float = 2.8) -> list[dict]:
+              *, max_sem_novidade_s: float = 2.8, private_plan: dict | None = None) -> list[dict]:
     erros = []
     visto = {}
+    pairs=set()
+    # Never trust an opt-out flag or caller-supplied pair: verify exact pixels,
+    # source identity and adjacency using the complete private plan.
+    if private_plan is not None and private_plan.get('shots')==shots and private_plan.get('media')==media:
+        from .paineis_documentais_e405 import validate
+        try:pairs=set(validate(private_plan)['pairs'])
+        except (ValueError,OSError,KeyError,TypeError) as e:
+            erros.append({'codigo':'F-PAINEL-DOCUMENTAL-INVALIDO','cena':'-','motivo':str(e)[:160]})
     for shot in shots:
         ident = str(shot.get("id") or "?")
         typ = shot.get("type")
@@ -47,7 +55,11 @@ def verificar(shots: list[dict], media: dict,
                 keys.append(("pagina",page))
             if len(sha)==64:
                 keys.append(("hash",sha))
-            key_antes=next((visto[x] for x in keys if x in visto),None)
+            hits=[(key,visto[key]) for key in keys if key in visto]
+            # Only waive the shared PAGE collision for the second exact panel.
+            # A repeated hash, third reuse or pre-existing page is still rejected.
+            hits=[(key,old) for key,old in hits if not (key[0]=='pagina' and (old[1],asset_id) in pairs)]
+            key_antes=hits[0][1][0] if hits else None
             if key_antes and typ=="photo":
                 erros.append({
                     "codigo":"F-FONTE-VISUAL-REPETIDA",
@@ -57,5 +69,5 @@ def verificar(shots: list[dict], media: dict,
                     "fonte_anterior":key_antes
                 })
             for key in keys:
-                visto.setdefault(key,ident)
+                visto.setdefault(key,(ident,asset_id))
     return erros

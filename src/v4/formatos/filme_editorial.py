@@ -812,7 +812,7 @@ def avaliar(plano: dict, *, fragmento_misto=False) -> dict:
             try:R322.validar(cena,origem,origem.get('expected_sha256'),private=privado and plano.get('publicar') is False)
             except (ValueError,TypeError,KeyError) as exc:falha('F-STATIC-REVEAL',str(cena.get('id')),str(exc))
     from src.v4.formatos import fiscal_progressao
-    for item in fiscal_progressao.verificar(cenas, plano.get('media') or {}):
+    for item in fiscal_progressao.verificar(cenas, plano.get('media') or {}, private_plan=plano if privado and plano.get('publicar') is False else None):
         falha(item['codigo'], item['cena'], item['motivo'])
     from src.v4.formatos import contrato_visual_comum
     comum = contrato_visual_comum.auditar(plano)

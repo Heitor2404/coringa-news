@@ -37,6 +37,11 @@ def inspect():
             elif path==hold['known_legacy_route']:
                 classification='LEGACY_PRODUCTION_BRANCH_BLOCKED'
                 if "github.ref != 'refs/heads/atlas-direcao-visual-20261118'" not in body:errors.append('LEGACY_BRANCH_BYPASS')
+            elif path=='.github/workflows/qa-atlas-localizacao-e219.yml':
+                classification='HISTORICAL_VISUAL_QUARANTINE_REGRESSION_ONLY'
+                steps=w.get('jobs',{}).get('map',{}).get('steps',[])
+                visual=[s for s in steps if s.get('name') in ('Render real de localizacao sem voz','Cifrar diagnostico e mapas privados') or str(s.get('uses','')).startswith('actions/upload-artifact@')]
+                if len(visual)!=3 or any(s.get('if')!='${{ false }}' for s in visual) or not any(s.get('name')=='Regressao da ponte' and not s.get('if') for s in steps):errors.append('E219_HISTORICAL_VISUAL_BYPASS '+path)
             elif path=='.github/workflows/qa-e405-cartografia-integrada.yml':classification='PRIVATE_GEOMETRY_PROOF'
             workflows.append({'path':path,'triggers':triggers,
                 'direct_render_signal':bool(re.search(r'remotion render|renderMedia|ffmpeg|render_.*\.py',body)),

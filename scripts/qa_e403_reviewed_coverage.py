@@ -123,9 +123,16 @@ def main():
     report={'publish':False,'case':case,'triagem':tri,'cobertura':rows}
     root=Path('qa_archive_review');root.mkdir(exist_ok=True)
     (root/'revisao.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
-    chosen,gate=P.preparar_cobertura(report,case)
+    atlas={}
+    if len(sys.argv)>2:
+        deliveries=json.loads(Path(sys.argv[2]).read_text())
+        atlas=deliveries['atlas']
+        check(not set(atlas)&set(candidates),'E403-ROUTES-CONFLICT')
+        (root/'entregas_verificadas.json').write_text(json.dumps({'atlas':atlas},ensure_ascii=False,indent=2))
+    chosen,gate=P.preparar_cobertura(report,case,atlas=atlas)
     (root/'coverage.json').write_text(json.dumps(gate,ensure_ascii=False,indent=2))
-    check(set(chosen)==set(candidates) and abs(gate['capacidade_s']-(3.6+3.8*len(config.get('photos',[]))))<.001 and not gate['pronto_para_tts'],'E403-COVERAGE '+str(gate['lacunas']))
+    expected=3.6+3.8*len(config.get('photos',[]))+sum(json.loads(Path(m['atlas_proof']).read_text())['duracao_s'] for m in atlas.values())
+    check(set(chosen)==set(candidates)|set(atlas) and abs(gate['capacidade_s']-expected)<.001 and not gate['pronto_para_tts'],'E403-COVERAGE '+str(gate['lacunas']))
     check(chosen[need['id']]['kind']=='video','E403-ROUTE')
     print('E403 AUTHENTICATED MULTIMEDIA COVERAGE',gate['capacidade_s'],flush=True)
 if __name__=='__main__':main()

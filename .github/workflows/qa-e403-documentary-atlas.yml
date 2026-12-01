@@ -1,4 +1,4 @@
-name: E403 - preparar mapa nativo para cobertura documental
+name: E403 - restaurar mapa nativo e integrar cobertura multimeios
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -22,14 +22,15 @@ jobs:
       - uses: ./.github/actions/setup-ffmpeg
       - uses: actions/setup-python@v5
         with: {python-version: '3.13', cache: pip}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
-      - name: Validar e preparar mapa nativo por necessidade
+      - name: Restaurar mapa autenticado e integrar foto video e ATLAS
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
           python -m pip install -q -r requirements.txt beautifulsoup4 pytest
-          npm ci --prefix motor4 --no-audit --no-fund
-          python -m pytest -q tests/test_atlas_multiscale_e237.py tests/test_ponte_mapa_atlas_filme.py
+          python -m pytest -q tests/test_atlas_multiscale_e237.py tests/test_ponte_mapa_atlas_filme.py tests/test_e403_archive_receipts.py tests/test_documentario_integral_e254.py
           python -m scripts.qa_e403_atlas_coverage benchmarks/e403/kilauea-atlas.json
+          python -m scripts.qa_e403_reviewed_coverage benchmarks/e403/kilauea-reviewed-opening.json qa_e403_atlas/entregas_verificadas.json
+          python -m scripts.qa_documentario_integral_e254 qa_archive_review --somente-preflight
       - name: Preservar entrega e certificado privados
         if: always()
         env:
@@ -38,16 +39,21 @@ jobs:
           shopt -s nullglob
           for d in qa_e403_atlas/*/; do
             [[ -s "$d/mapa.mp4" && -s "$d/comprovante_atlas.json" ]] || continue
+            [[ ! -f "$d/restored.json" ]] || continue
             ident=$(basename "$d")
             ident=${ident//_/-}
             bash scripts/arquivar_cofre_review.sh "review-e403-atlas-$ident-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$d/mapa.mp4" "$d/comprovante_atlas.json" "$d/planejamento.json"
           done
           files=(qa_e403_atlas/*.json)
           for d in qa_e403_atlas/*/; do
-            files+=("$d"/*.json)
+            files+=("$d"/*.json "$d"/mapa.mp4)
           done
           if (( ${#files[@]} )); then
             python -m scripts.espelhar_revisao_cofre "e403-atlas-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+          fi
+          combined=(qa_archive_review/*.json)
+          if (( ${#combined[@]} )); then
+            python -m scripts.espelhar_revisao_cofre "e403-combined-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${combined[@]}"
           fi
   alert:
     needs: atlas

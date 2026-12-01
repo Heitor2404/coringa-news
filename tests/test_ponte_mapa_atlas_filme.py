@@ -201,3 +201,21 @@ def test_documentary_map_layout_preserves_pixels_and_attribution():
     assert x<=a and y<=c and a+w<=r and c+h<=b
     with pytest.raises(ValueError,match='ESCOPO'):
         BR.layout_documental_privado({**p,'camadas':[{'componente':'atlas.geoPin'}]})
+
+
+def test_e403_stage_path_preserves_canonical_map_gate(tmp_path,monkeypatch):
+    from scripts.qa_e403_atlas_coverage import staging_path,validate_delivery
+    monkeypatch.chdir(tmp_path)
+    clip,proof=_prova(tmp_path,_film())
+    target=staging_path('kilauea_ilha_e403');target.mkdir(parents=True)
+    import shutil
+    shutil.copyfile(clip,target/'mapa.mp4');shutil.copyfile(proof,target/'comprovante_atlas.json')
+    media={'local_source':str(target/'mapa.mp4'),'atlas_proof':str(target/'comprovante_atlas.json'),
+           'expected_sha256':BR.sha256(clip)}
+    validate_delivery(media)
+    invalid=Path('qa_e403_atlas/mapa.mp4');invalid.parent.mkdir();shutil.copyfile(clip,invalid)
+    with pytest.raises(ValueError,match='staging'):
+        validate_delivery({**media,'local_source':str(invalid)})
+    with pytest.raises(ValueError,match='E403-ATLAS-ID'):staging_path('../escape')
+    (target/'mapa.mp4').write_bytes(b'alterado')
+    with pytest.raises(ValueError,match='SHA'):validate_delivery(media)

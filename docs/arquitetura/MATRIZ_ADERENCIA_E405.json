@@ -347,7 +347,10 @@
         "motor4/remotion/src/formatos/SpatialRelationsE40053.ts",
         "src/v4/formatos/revelacao_documental_e327.py",
         "src/v4/formatos/aderencia_motor_e405.py",
-        "motor4/remotion/src/formatos/FilmeEditorial.tsx"
+        "motor4/remotion/src/formatos/FilmeEditorial.tsx",
+        "src/v4/formatos/politica_animacao.py",
+        "motor4/remotion/src/formatos/animation-policy.json",
+        "src/v4/formatos/filme_editorial.py"
       ],
       "tests": [
         "scripts/test_anotacoes_espaciais_e40051.py",
@@ -356,7 +359,7 @@
         "tests/test_revelacao_documental_e327.py"
       ],
       "status": "PARCIAL",
-      "gap": "Destaque estático E327/E322 com fiscal E405 sem zoom demonstrado em prova focal 46727835928, validação técnica e Telegram; pixels, fala medida, demais modalidades e autonomia inédita pendentes.",
+      "gap": "E327/E322 destaque estático com fiscal demonstrado 46727835928; fe8f56ff vincula relatórios históricos reais de anotações 3D da turbina ao manifesto e fiscal canônicos, sem aprovação automática; CI, pixels atuais, fala e demais modalidades pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

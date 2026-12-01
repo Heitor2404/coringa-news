@@ -359,7 +359,7 @@
         "tests/test_revelacao_documental_e327.py"
       ],
       "status": "PARCIAL",
-      "gap": "E327/E322 destaque estático com fiscal demonstrado 46727835928; fe8f56ff vincula relatórios históricos reais de anotações 3D da turbina ao manifesto e fiscal canônicos, sem aprovação automática; CI, pixels atuais, fala e demais modalidades pendentes.",
+      "gap": "E327/E322 destaque estático com fiscal demonstrado 46727835928; fe8f56ff vincula relatórios históricos reais de anotações 3D da turbina ao manifesto e fiscal canônicos, sem aprovação automática; CI transversal e multitema SUCCESS; pixels atuais, fala e demais modalidades pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -383,7 +383,7 @@
         "tests/test_motion_postvoice_e3889.py"
       ],
       "status": "PARCIAL",
-      "gap": "Alternativa E3889 mantém filme original; manifesto separado 4c26588e e fiscal de claim/contexto/âncora e legenda renderizados df81890b; prova real atual, direitos, pixels e promoção controlada pendentes.",
+      "gap": "46734402735 prova focal real com fonte autenticada, âncora medida, manifesto e probes, 114 frames, Telegram 844 e seis quadros inspecionados; qualidade gráfica/área útil, direitos, audição, casos multitema e promoção controlada pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

@@ -88,3 +88,12 @@ def test_exact_draft_recovery_not_limited_to_latest_hundred():
         E.releases_exatas({tag},fetch=fetch,max_pages=1)
     with pytest.raises(ValueError,match='RELEASE'):
         E.releases_exatas({'../invalid'},fetch=fetch)
+
+
+def test_exact_release_family_is_explicit_for_archived_voice():
+    tag='review-e326-45870900796-1';row={'tag_name':tag,'draft':True}
+    with pytest.raises(ValueError,match='RELEASE'):
+        E.releases_exatas({tag},fetch=lambda _:row)
+    assert E.releases_exatas({tag},fetch=lambda _:row,familias=(326,))=={tag:row}
+    with pytest.raises(ValueError,match='FAMILIA'):
+        E.releases_exatas({tag},fetch=lambda _:row,familias=('326|320',))

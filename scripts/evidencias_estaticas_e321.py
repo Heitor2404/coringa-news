@@ -54,13 +54,15 @@ def shot_for(cut,m,words,chapter,start,end):
         R.validar(shot,m,m['expected_sha256'],private=True)
     return shot
 
-def releases_exatas(tags,*,fetch=None,max_pages=30):
+def releases_exatas(tags,*,fetch=None,max_pages=30,familias=(320,323)):
     """Resolve pinned private draft tags, never depend on a recent-only catalogue.
     Direct REST lookup first; drafts can be absent from that endpoint.
     Fallback scans bounded pages of 100, stopping when all tags are located.
     """
     fetch=fetch or api
-    if not tags or any(not re.fullmatch(r'review-e(?:320|323)-[0-9]+-[0-9]+',t) for t in tags):
+    if not familias or any(type(f) is not int or f<1 or f>9999 for f in familias):raise ValueError('E321-ESTATICO-FAMILIA')
+    pattern=r'review-e(?:'+'|'.join(map(str,familias))+r')-[0-9]+-[0-9]+'
+    if not tags or any(not re.fullmatch(pattern,t) for t in tags):
         raise ValueError('E321-ESTATICO-RELEASE')
     if type(max_pages) is not int or not 1<=max_pages<=30:raise ValueError('E321-ESTATICO-PAGINACAO')
     found={}

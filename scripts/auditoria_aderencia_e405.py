@@ -42,7 +42,7 @@ def inspect():
                 steps=w.get('jobs',{}).get('map',{}).get('steps',[])
                 visual=[s for s in steps if s.get('name') in ('Render real de localizacao sem voz','Cifrar diagnostico e mapas privados') or str(s.get('uses','')).startswith('actions/upload-artifact@')]
                 if len(visual)!=3 or any(s.get('if')!='${{ false }}' for s in visual) or not any(s.get('name')=='Regressao da ponte' and not s.get('if') for s in steps):errors.append('E219_HISTORICAL_VISUAL_BYPASS '+path)
-            elif path in ('.github/workflows/qa-e405-cartografia-integrada.yml','.github/workflows/qa-e405-explicacao.yml'):classification='PRIVATE_GEOMETRY_PROOF'
+            elif path in ('.github/workflows/qa-e405-cartografia-integrada.yml','.github/workflows/qa-e405-explicacao.yml','.github/workflows/qa-e405-motion.yml'):classification='PRIVATE_GEOMETRY_PROOF'
             workflows.append({'path':path,'triggers':triggers,
                 'direct_render_signal':bool(re.search(r'remotion render|renderMedia|ffmpeg|render_.*\.py',body)),
                 'telegram_signal':bool(re.search(r'TELEGRAM_BOT_TOKEN|documentario_telegram|sendVideo|previa_telegram',body)),

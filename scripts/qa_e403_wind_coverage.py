@@ -94,6 +94,8 @@ def main():
             c={'fonte':'usgs_pagina','tipo':'video','pagina':page,'url':page,'source_id':page,'credito':'USGS Energy Resources Program'}
             a,_,p=sample(c,out,t,progressivo=True,max_variantes=1,min_video_px=700)
             r.update(a,receipt=c['recibo_usgs'],dimensions=[a['width'],a['height']],credit=c['credito'],license_declared='Public Domain')
+        elif case.startswith('pexels_'):
+            p,a=pexels(page,res,t,out);r.update(a)
         else:
             p,a=mixkit(page,res,t,out);r.update(a)
         w,h,d=probe(p)

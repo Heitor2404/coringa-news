@@ -1,4 +1,4 @@
-name: E219 - mapa real isolado sem TTS
+name: E219 - regressao da ponte ATLAS (render historico em quarentena)
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -31,7 +31,10 @@ jobs:
           npm ci --prefix motor4 --no-audit --no-fund
       - name: Regressao da ponte
         run: python -m pytest -q tests/test_ponte_mapa_atlas_filme.py
+      # E405: historical renderer lacks documentary layout and private visual delivery.
+      # Preserve the regression; do not run old visual jobs until migrated.
       - name: Render real de localizacao sem voz
+        if: ${{ false }}
         run: |
           python - <<'PY'
           import json,subprocess
@@ -54,7 +57,7 @@ jobs:
               subprocess.run(['ffmpeg','-v','error','-i',str(clip),'-vf','fps=1,scale=270:480,tile=4x2','-frames:v','1',str(E.MAP/'contato.jpg')],check=True)
           PY
       - name: Cifrar diagnostico e mapas privados
-        if: always()
+        if: ${{ false }}
         run: |
           mkdir -p entrega stage_atlas/e219-isolated
           export GNUPGHOME=$(mktemp -d)
@@ -65,7 +68,7 @@ jobs:
           tar -czf /tmp/mapas.tgz stage_atlas/e219-isolated
           gpg --batch --yes --trust-model always --encrypt -r "$original" -o entrega/mapas.tgz.gpg /tmp/mapas.tgz
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ false }}
         with: {name: mapas-localizacao-cifrados, path: entrega/, retention-days: 7, if-no-files-found: error}
   avisar_falha:
     needs: map

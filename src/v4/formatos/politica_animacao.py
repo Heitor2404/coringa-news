@@ -108,6 +108,35 @@ def evidencia_explicativa_registrada(proof):
         raise ValueError('E405-ANIMACAO-EVIDENCIA-GEOMETRIA')
     return copy.deepcopy(record)
 
+def evidencia_fases_registrada(proof):
+    """Archived frame intervals; never assert measured speech or continuous pixels."""
+    import copy,re
+    entry=exigir_acao_canonica(proof.get('renderer'),proof.get('acao'))
+    if proof.get('sha256')!=entry.get('reference_sha256') or proof.get('run')!=entry.get('reference_run') or proof.get('clean_layout')!=entry.get('clean_layout'):
+        raise ValueError('E405-FASES-VINCULO')
+    record=entry.get('phase_evidence')
+    if record is None:return None
+    if (record.get('schema')!='coringa.animation.phases.archive.v1' or record.get('publish') is not False or
+        record.get('scope') not in ('STRUCTURAL_FOCUS','ANALYTIC_SUPERPOSITION','SCHEMATIC_SEQUENCE') or
+        record.get('clip_sha256')!=proof['sha256'] or record.get('reference_run')!=proof['run'] or
+        record.get('review_folder')!=entry.get('review_folder') or record.get('frames')!=entry['frames'] or
+        record.get('fps')!=entry['fps'] or proof.get('acao') not in (record.get('actions') or []) or
+        record.get('voice_alignment')!='PENDING' or record.get('visual_approval')!='PENDING'):
+        raise ValueError('E405-FASES-ESCOPO')
+    refs=record.get('report_blobs') or {}
+    if set(refs) not in ({'projection.json','qa.json','reference-proof.json'},{'projection.json','qa.json','clean-proof.json'}) or any(not re.fullmatch('[a-f0-9]{40}',str(v)) for v in refs.values()):
+        raise ValueError('E405-FASES-RELATORIOS')
+    phases=record.get('phases') or []
+    cursor=0;ids=set()
+    for phase in phases:
+        start=phase.get('start_frame');end=phase.get('end_frame_exclusive');sid=phase.get('id')
+        if (not isinstance(sid,str) or not sid or sid in ids or not isinstance(phase.get('label'),str) or not phase['label'].strip() or
+            type(start) is not int or type(end) is not int or start!=cursor or not start<end<=entry['frames']):
+            raise ValueError('E405-FASES-INTERVALO')
+        ids.add(sid);cursor=end
+    if len(phases)<2 or cursor!=entry['frames']:raise ValueError('E405-FASES-COBERTURA')
+    return copy.deepcopy(record)
+
 def decidir_complemento(*, midia_adequada: bool, acao: str, lacuna: str,
                          motivo_lacuna: str, renderer: str | None=None):
     """Routing only: caller must inspect media and establish the facts.

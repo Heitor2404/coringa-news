@@ -159,7 +159,41 @@
       "review_folder": "e402reference-dna-46516239102-1",
       "routing_actions": [
         "Visualizar duas fitas e pares de bases"
-      ]
+      ],
+      "phase_evidence": {
+        "schema": "coringa.animation.phases.archive.v1",
+        "publish": false,
+        "scope": "STRUCTURAL_FOCUS",
+        "clip_sha256": "6521da9b44c83c3196b4b8e411927d3fd4903391ef9c66fd7b2699bb4a282dab",
+        "review_folder": "e402reference-dna-46516239102-1",
+        "reference_run": 46516239102,
+        "frames": 240,
+        "fps": 30,
+        "actions": [
+          "Visualizar duas fitas e pares de bases"
+        ],
+        "report_blobs": {
+          "projection.json": "d09ffdd6f62573c8bef500fa411f7d91fd62ca7d",
+          "qa.json": "a3671b10883381a69a148357c96c12ba7e88de02",
+          "reference-proof.json": "ee5ea615d49c33bf59cffe144b4d667ed0c29262"
+        },
+        "phases": [
+          {
+            "id": "overview",
+            "start_frame": 0,
+            "end_frame_exclusive": 144,
+            "label": "Duas fitas e pares de bases"
+          },
+          {
+            "id": "focus",
+            "start_frame": 144,
+            "end_frame_exclusive": 240,
+            "label": "Destaque do par A–T"
+          }
+        ],
+        "voice_alignment": "PENDING",
+        "visual_approval": "PENDING"
+      }
     },
     "reference_science_waves_e402": {
       "status": "CANDIDATO",
@@ -178,7 +212,42 @@
       "routing_actions": [
         "Demonstrar a superposição de pulsos",
         "Demonstrar a soma de dois pulsos em modelo linear"
-      ]
+      ],
+      "phase_evidence": {
+        "schema": "coringa.animation.phases.archive.v1",
+        "publish": false,
+        "scope": "ANALYTIC_SUPERPOSITION",
+        "clip_sha256": "1a74aa79d83a1f247d57798a66c1326411349fd6fdcc1e8fd0e41dd61e1e05bf",
+        "review_folder": "e402reference-waves-46516239102-1",
+        "reference_run": 46516239102,
+        "frames": 240,
+        "fps": 30,
+        "actions": [
+          "Demonstrar a superposição de pulsos",
+          "Demonstrar a soma de dois pulsos em modelo linear"
+        ],
+        "report_blobs": {
+          "projection.json": "0093c0652c0ac385a5f7a5464aec44f3b4851750",
+          "qa.json": "727cb42f7681f67967844f36d5fe9cf97a111948",
+          "reference-proof.json": "e24dcdbf8146557a7cf59ced01d3790d9e2f84af"
+        },
+        "phases": [
+          {
+            "id": "same_sign",
+            "start_frame": 0,
+            "end_frame_exclusive": 120,
+            "label": "Pulsos de mesmo sinal"
+          },
+          {
+            "id": "opposite_sign",
+            "start_frame": 120,
+            "end_frame_exclusive": 240,
+            "label": "Pulsos de sinais opostos"
+          }
+        ],
+        "voice_alignment": "PENDING",
+        "visual_approval": "PENDING"
+      }
     },
     "clean_spatial_wind_e403": {
       "status": "CANDIDATO",
@@ -247,7 +316,53 @@
       "review_folder": "e403-diagram-shield-layers-46632474511-1",
       "allowed_actions": [
         "Explicar como sucessivos fluxos solidificados acumulam material, sem reconstruir perfil específico não medido"
-      ]
+      ],
+      "phase_evidence": {
+        "schema": "coringa.animation.phases.archive.v1",
+        "publish": false,
+        "scope": "SCHEMATIC_SEQUENCE",
+        "clip_sha256": "57d74b096ebe05048b6a6822d620c8f58239d28ba718de4739e1f0c4f7c805f3",
+        "review_folder": "e403-diagram-shield-layers-46632474511-1",
+        "reference_run": 46632474511,
+        "frames": 300,
+        "fps": 30,
+        "actions": [
+          "Explicar como sucessivos fluxos solidificados acumulam material, sem reconstruir perfil específico não medido"
+        ],
+        "report_blobs": {
+          "projection.json": "94191e317e3c20a44c99508d98a19733fb2c9497",
+          "qa.json": "d4b685d09872bed10047f750654b413b10922ce2",
+          "clean-proof.json": "d696723c5d55445c95a9238daf2cf1d6027ec2ab"
+        },
+        "phases": [
+          {
+            "id": "spread",
+            "start_frame": 0,
+            "end_frame_exclusive": 80,
+            "label": "Lava se espalha"
+          },
+          {
+            "id": "solid",
+            "start_frame": 80,
+            "end_frame_exclusive": 150,
+            "label": "Camada solidificada"
+          },
+          {
+            "id": "newflow",
+            "start_frame": 150,
+            "end_frame_exclusive": 225,
+            "label": "Novo fluxo de lava"
+          },
+          {
+            "id": "growth",
+            "start_frame": 225,
+            "end_frame_exclusive": 300,
+            "label": "Camadas acumuladas"
+          }
+        ],
+        "voice_alignment": "PENDING",
+        "visual_approval": "PENDING"
+      }
     }
   },
   "rules": [

@@ -72,8 +72,8 @@
         "motor4/remotion/tests/taiwan-max-integral-e405.test.mjs",
         "tests/test_motion_postvoice_e3889.py"
       ],
-      "status": "REPROVADO",
-      "gap": "Solver maximumIntegralStage compartilhado em mídia integral paisagem/quadrada e contexto chart, fiscal de escala máxima e testes multiformato (1ec95d2/436be5fa); prova visual nova pendente, ROI/crop e rotas especiais preservados.",
+      "status": "PROVA_LIMITADA",
+      "gap": "Provas focais 46736299284/46739925966 renderizadas e entregues; mapa integral 1080px e sem corte nas amostras. Regressão compartilhada aprovada, demais mídias/ROI/UI pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -152,7 +152,7 @@
         "tests/test_video_acao_real.py"
       ],
       "status": "PARCIAL",
-      "gap": "46701533145: 40 testes passaram; prova Curiosity bloqueada por cache ausente.",
+      "gap": "46739925958: testes passaram, cache exato NASA ausente; prova real bloqueada sem repetir HTTP403. Não confundir bloqueio externo com falha de seleção.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -362,7 +362,7 @@
         "tests/test_revelacao_documental_e327.py"
       ],
       "status": "PARCIAL",
-      "gap": "E327/E322 destaque estático com fiscal demonstrado 46727835928; fe8f56ff vincula relatórios históricos reais de anotações 3D da turbina ao manifesto e fiscal canônicos, sem aprovação automática; CI transversal e multitema SUCCESS; pixels atuais, fala e demais modalidades pendentes.",
+      "gap": "E327/E322 prova focal e turbina 3D com evidência arquivada; fases de DNA/ondas/camadas vinculadas ao manifesto e fiscal a partir de projeções completas. Voz atual e nova renderização integrada pendentes; não homologar por histórico.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -381,16 +381,18 @@
         "src/v4/formatos/aderencia_motor_e405.py",
         "motor4/scripts/qa_clean_compositor_e4022.mjs",
         "motor4/remotion/src/formatos/taiwanProtectedLayout.ts",
-        "motor4/remotion/src/formatos/FilmeEditorial.tsx"
+        "motor4/remotion/src/formatos/FilmeEditorial.tsx",
+        "motor4/remotion/src/formatos/chartPresentationE405.ts"
       ],
       "tests": [
         "tests/test_motion_intake_e3888.py",
         "tests/test_motion_postvoice_e3889.py",
         "motor4/remotion/tests/taiwan-max-integral-e405.test.mjs",
-        "tests/test_aderencia_motor_e405.py"
+        "tests/test_aderencia_motor_e405.py",
+        "motor4/remotion/tests/chart-presentation-e405.test.mjs"
       ],
-      "status": "PARCIAL",
-      "gap": "Prova §648 entregue; raiz do contexto reduzido (stage 665) corrigida via solver comum e gráfico proporcional ampliado; nova prova 46736299284 pendente; ritmo, direitos, audição e promoção ainda não homologados.",
+      "status": "PROVA_LIMITADA",
+      "gap": "46739925966 SUCCESS, 114 frames, Telegram 846; progressão 0→1, ink normalizado 90,3% largura/97,7% altura do SVG, seis quadros inspecionados, áudio medido mas não ouvido; somente área focal, demais tipos e promoção pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

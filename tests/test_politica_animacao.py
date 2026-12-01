@@ -61,3 +61,23 @@ def test_canonical_animation_action_is_not_inferred_from_clip_hash():
     assert P.exigir_acao_canonica('clean_spatial_wind_e403','Localizar o rotor, mostrar sua rotação e identificar a carcaça da nacele')
     for renderer,action in [('reference_science_dna_e402','Explicar replicação'),('reference_science_waves_e402','Demonstrar tsunami real'),('clean_science_dna_e402','Visualizar duas fitas e pares de bases'),('render_eclusa_hidraulica_2d.py','encher eclusa')]:
         with pytest.raises(ValueError,match='ACAO-NAO-REGISTRADA'):P.exigir_acao_canonica(renderer,action)
+
+
+@pytest.mark.parametrize('key',['reference_science_dna_e402','reference_science_waves_e402','clean_shield_layers_e403'])
+def test_registered_phases_cover_exact_clip_and_reject_corruption(key,monkeypatch):
+    import copy
+    entry=P.POLICY['external_candidates'][key]
+    proof={'renderer':key,'acao':(entry.get('routing_actions') or entry['allowed_actions'])[0],'sha256':entry['reference_sha256'],'run':entry['reference_run'],'clean_layout':entry['clean_layout']}
+    good=P.evidencia_fases_registrada(proof)
+    assert good['phases'][0]['start_frame']==0 and good['phases'][-1]['end_frame_exclusive']==entry['frames']
+    for change in ('gap','overlap','voice','sha','report'):
+        bad=copy.deepcopy(good)
+        if change=='gap':bad['phases'][1]['start_frame']+=1
+        if change=='overlap':bad['phases'][1]['start_frame']-=1
+        if change=='voice':bad['voice_alignment']='APPROVED'
+        if change=='sha':bad['clip_sha256']='0'*64
+        if change=='report':bad['report_blobs'].pop('qa.json')
+        monkeypatch.setitem(entry,'phase_evidence',bad)
+        with pytest.raises(ValueError,match='E405-FASES'):P.evidencia_fases_registrada(proof)
+    monkeypatch.setitem(entry,'phase_evidence',good)
+    with pytest.raises(ValueError,match='E405-FASES'):P.evidencia_fases_registrada({**proof,'run':0})

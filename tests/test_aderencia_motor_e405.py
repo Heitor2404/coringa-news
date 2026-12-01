@@ -62,8 +62,8 @@ def test_specialized_map_and_animation_have_real_fiscal_obligations():
     assert A.fiscalizar_cenas(p,identity,q)['status']=='FAIL'
     from src.v4.formatos import politica_animacao as PA
     key='reference_science_dna_e402';entry=PA.POLICY['external_candidates'][key];h=entry['reference_sha256'];action=entry['routing_actions'][0]
-    p['shots'][0].update(type='animation_clip',asset='animation_e213/'+h+'.mp4',animation_proof={'sha256':h,'clean_layout':entry['clean_layout'],'renderer':key,'acao':action,'run':entry['reference_run']})
-    identity['routes'][0].update(type='animation_clip',route='CLEAN_ANIMATION',placement='POST_DESCRIPTION',sha256=h,animation_renderer=key,animation_action=action,explanatory_evidence=None)
+    p['shots'][0].update(type='animation_clip',end=8,asset='animation_e213/'+h+'.mp4',animation_proof={'sha256':h,'clean_layout':entry['clean_layout'],'renderer':key,'acao':action,'run':entry['reference_run']})
+    identity['routes'][0].update(type='animation_clip',route='CLEAN_ANIMATION',placement='POST_DESCRIPTION',sha256=h,animation_renderer=key,animation_action=action,explanatory_evidence=None,phase_evidence=PA.evidencia_fases_registrada(p['shots'][0]['animation_proof']))
     q[0]['safeTrialStatus']='E402_REFERENCE_NATIVE_PRIVATE'
     assert A.fiscalizar_cenas(p,identity,q)['status']=='PENDING'
     q.append({**q[0],'role':'source'})
@@ -119,3 +119,22 @@ def test_landscape_integral_fiscal_rejects_old_miniature_even_when_text_fits():
     assert A.fiscalizar_cenas(p,i,q)['scenes'][0]['rules']['INTEGRAL_FILL']['status']=='PASS'
     q[0]['media']=[110,505,970,1170]
     assert A.fiscalizar_cenas(p,i,q)['scenes'][0]['rules']['INTEGRAL_FILL']['status']=='FAIL'
+
+
+@pytest.mark.parametrize('key',['reference_science_dna_e402','reference_science_waves_e402','clean_shield_layers_e403'])
+def test_archived_phases_bound_to_manifest_and_duration(key):
+    from src.v4.formatos import politica_animacao as PA
+    entry=PA.POLICY['external_candidates'][key];h=entry['reference_sha256'];action=(entry.get('routing_actions') or entry['allowed_actions'])[0]
+    proof={'sha256':h,'clean_layout':entry['clean_layout'],'renderer':key,'acao':action,'run':entry['reference_run']}
+    duration=entry['frames']/entry['fps']
+    p={'preview':True,'private_review_only':True,'documentary_contract_version':A.VERSION,'shots':[{'id':'s','type':'animation_clip','start':0,'end':duration,'asset':'animation_e213/'+h+'.mp4','animation_proof':proof}]}
+    placement='POST_DESCRIPTION' if entry['clean_layout']=='E402_REFERENCE_NATIVE_PRIVATE' else 'ON_SCREEN'
+    r={'id':'s','type':'animation_clip','route':'CLEAN_ANIMATION','sha256':h,'placement':placement,'animation_renderer':key,'animation_action':action,'explanatory_evidence':None,'phase_evidence':PA.evidencia_fases_registrada(proof)}
+    q=[{'shot':'s','role':'subtitle','safeTrialStatus':entry['clean_layout'],'fits':True,'font':60}]
+    if placement=='ON_SCREEN':q.append({**q[0],'role':'source'})
+    def rule():return A.fiscalizar_cenas(p,{'routes':[r]},q)['scenes'][0]['rules']['ACTION_PHASES']
+    assert rule()['status']=='PENDING' and rule()['archived_reference']
+    good=r['phase_evidence'];r['phase_evidence']=None
+    assert rule()['status']=='FAIL'
+    r['phase_evidence']=good;p['shots'][0]['end']-=.5
+    assert rule()['status']=='FAIL'

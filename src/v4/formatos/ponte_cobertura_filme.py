@@ -67,12 +67,14 @@ def duracao_minima_revisada(c,window,cap,framing=None):
     return cap if cap>=1.4 else None
 
 
-def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,minimo_s=60):
+def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60):
     if report.get('publish') is not False:raise ValueError('E254-PRIVADO')
     tri={n['id']:n for n in report['triagem']}
     rows={r['necessidade_id']:r for r in report['cobertura']}
     chosen={};issues=[];pages=set();hashes=set();video_ranges={};video_pages={}
     atlas=atlas or {};progressao=progressao or {};animacoes=animacoes or {}
+    decisoes_complemento=[]
+    if complementos_revisados is not None and not isinstance(complementos_revisados,list):raise ValueError('E403-CANDIDATOS')
     ids=[i for ch in case['chapters'] for i in ch['needs']]
     if len(ids)!=len(set(ids)) or set(ids)!=set(tri):raise ValueError('E254-NECESSIDADES')
     for i in ids:
@@ -91,6 +93,20 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,m
             hashes.add(m['expected_sha256'])
             chosen[i]={'need':n,'kind':'atlas_map','cap':round(span*30)/30,'min':round(span*30)/30,'atlas':m}
             continue
+        if complementos_revisados is not None:
+            from . import complemento_integral_e314 as E
+            decision,clip=E.selecionar_registrado(n,r,complementos_revisados)
+            decisoes_complemento.append({'id':i,**decision})
+            if clip is not None:
+                digest=clip['animation_proof']['sha256']
+                if digest in hashes:
+                    issues.append({'id':i,'motivo':'E314-REPETICAO'});continue
+                hashes.add(digest);span=clip['end']
+                chosen[i]={'need':n,'kind':'animation_clip','cap':span,'min':span,'clip':clip}
+                continue
+            if r.get('estado')=='LACUNA_PENDENTE' and i in animacoes:
+                # Never silently bypass the new selection after ambiguity/rejection.
+                issues.append({'id':i,'motivo':'E403-ENTREGA-EXPLICITA-CONCORRENTE'});continue
         if r.get('estado')=='LACUNA_PENDENTE' and i in animacoes:
             from . import complemento_integral_e314 as E
             try:
@@ -189,7 +205,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,m
     capacity=sum(x['cap'] for x in chosen.values())
     if capacity<minimo_s:issues.append({'id':'filme','motivo':'CAPACIDADE_MENOR_MINIMO','segundos':capacity,'minimo_s':minimo_s})
     from . import especificidade_movimento_e331 as M
-    return chosen,{'replanejamento_por_fato':M.fila([tri[i] for i in ids],issues),'pronto_para_tts':not issues,'total':len(ids),'cobertos':len(chosen),
+    return chosen,{'decisoes_complemento':decisoes_complemento,'replanejamento_por_fato':M.fila([tri[i] for i in ids],issues),'pronto_para_tts':not issues,'total':len(ids),'cobertos':len(chosen),
                   'capacidade_s':round(capacity,3),'lacunas':issues,'publicar':False}
 
 def credito_em_tela(credito):

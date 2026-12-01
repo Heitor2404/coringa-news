@@ -67,10 +67,59 @@ def duracao_minima_revisada(c,window,cap,framing=None):
     return cap if cap>=1.4 else None
 
 
+def diagnostico_direcao(case, tri, rows, chosen, issues, *, minimo_s=60):
+    """One trace of actual E254 decisions, not a second selector.
+    Expose where a verified clip is still missing and chapter timing constraints.
+    Word counts are estimates only; real measured voice remains authoritative."""
+    by_issue={}
+    for issue in issues:by_issue.setdefault(issue['id'],[]).append(issue['motivo'])
+    decisions=[];chapters=[]
+    for idx,ch in enumerate(case['chapters']):
+        ids=ch['needs']
+        cap=sum(chosen[i]['cap'] for i in ids if i in chosen)
+        minimum=sum(chosen[i]['min'] for i in ids if i in chosen)
+        words=len((ch.get('speech') or '').split())
+        chapters.append({'index':idx,'title':ch.get('title',''),'needs':ids,
+            'covered':sum(i in chosen for i in ids),'missing':[i for i in ids if i not in chosen],
+            'capacity_s':round(cap,3),'minimum_s':round(minimum,3),'speech_words':words,
+            'speech_estimate_s':[round(words/3,2),round(words/2,2)] if words else None,
+            'estimated_capacity_warning':bool(words and cap<words/3),
+            'measured_voice':False})
+        for i in ids:
+            n=tri[i];x=chosen.get(i);kind=x['kind'] if x else None
+            state=rows.get(i,{}).get('estado','SEM_COBERTURA')
+            if x:action='PRESERVAR_CANDIDATO_PRIVADO'
+            elif n.get('necessidade')=='territorio':action='VALIDAR_ATLAS'
+            elif n.get('necessidade')=='lacuna_explicativa' and state=='LACUNA_PENDENTE':
+                action='REVISAR_LACUNA_E_CATALOGO_E314'
+            elif n.get('evidencia_visual')=='movimento':action='BUSCAR_ACAO_EXATA_EM_OUTRO_INTERVALO_OU_FONTE'
+            else:action='REVISAR_REGISTRO_DO_FATO'
+            item={'id':i,'facts':n.get('fatos',[]),'need':n.get('mostrar'),'route':kind,
+                  'coverage_state':state,'next_action':action,'blockers':by_issue.get(i,[]),
+                  'capacity_s':round(x['cap'],3) if x else 0,'visual_approval':'PENDING',
+                  'publish':False}
+            if kind=='animation_clip':
+                item['renderer']=x['clip']['animation_proof'].get('renderer')
+            if kind=='video':
+                from . import amostragem_documental as AD
+                item['continuity']=AD.continuidade_janela((x['candidate'].get('exploracao_temporal') or {}).get('varredura_local'),
+                    x['window'].get('source_in_seconds'),x['cap'])
+            decisions.append(item)
+    capacity=sum(x['cap'] for x in chosen.values())
+    return {'schema':'coringa.director.coverage.private.v1','publish':False,'render_authorized':False,
+            'visual_approval':'PENDING','decisions':decisions,'chapters':chapters,
+            'verified_private_capacity_s':round(capacity,3),'minimum_film_s':minimo_s,
+            'capacity_deficit_s':round(max(0,minimo_s-capacity),3),
+            'missing_needs':sum(x['route'] is None for x in decisions),
+            'duration_estimate_only':True}
+
+
 def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60):
     if report.get('publish') is not False:raise ValueError('E254-PRIVADO')
     tri={n['id']:n for n in report['triagem']}
     rows={r['necessidade_id']:r for r in report['cobertura']}
+    if len(tri)!=len(report['triagem']) or len(rows)!=len(report['cobertura']) or not set(rows)<=set(tri):
+        raise ValueError('E254-COBERTURA-IDS')
     chosen={};issues=[];pages=set();hashes=set();video_ranges={};video_pages={}
     atlas=atlas or {};progressao=progressao or {};animacoes=animacoes or {}
     decisoes_complemento=[]
@@ -210,7 +259,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
     capacity=sum(x['cap'] for x in chosen.values())
     if capacity<minimo_s:issues.append({'id':'filme','motivo':'CAPACIDADE_MENOR_MINIMO','segundos':capacity,'minimo_s':minimo_s})
     from . import especificidade_movimento_e331 as M
-    return chosen,{'decisoes_complemento':decisoes_complemento,'replanejamento_por_fato':M.fila([tri[i] for i in ids],issues),'pronto_para_tts':not issues,'total':len(ids),'cobertos':len(chosen),
+    return chosen,{'diagnostico_direcao':diagnostico_direcao(case,tri,rows,chosen,issues,minimo_s=minimo_s),'decisoes_complemento':decisoes_complemento,'replanejamento_por_fato':M.fila([tri[i] for i in ids],issues),'pronto_para_tts':not issues,'total':len(ids),'cobertos':len(chosen),
                   'capacidade_s':round(capacity,3),'lacunas':issues,'publicar':False}
 
 def credito_em_tela(credito):

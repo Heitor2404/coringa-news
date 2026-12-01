@@ -16,9 +16,15 @@ def prever_tempos(case,chosen,*,minimo_s=60):
     frames={i:max(mins[i],min(caps[i],108)) for i in ids}
     target=math.ceil(minimo_s*30-1e-6)
     if sum(caps.values())<target:raise ValueError('E254-CAPACIDADE-PREFLIGHT')
-    # Only use remaining verified capacity, distributing across eligible cuts.
+    # Use the remaining authenticated capacity where the draft speech is longer.
+    # This is a scheduling heuristic, not measured narration or a new gate.
+    by_id={i:ch for ch in case['chapters'] for i in ch['needs']}
+    words={id(ch):len((ch.get('speech') or '').split()) for ch in case['chapters']}
+    def rank(i):
+        ch=by_id[i];w=words[id(ch)]
+        return ((sum(frames[j] for j in ch['needs'])/w if w else float('inf')),frames[i])
     while sum(frames.values())<target:
-        i=min((i for i in ids if frames[i]<caps[i]),key=lambda i:frames[i])
+        i=min((i for i in ids if frames[i]<caps[i]),key=rank)
         frames[i]+=1
     ends=[];total=0
     for ch in case['chapters']:
@@ -68,6 +74,7 @@ def main():
         candidates=list(packets.values())
     chosen,gate=P.preparar_cobertura(report,case,atlas=entregas.get('atlas'),progressao=entregas.get('progressao'),animacoes=entregas.get('animacoes'),complementos_revisados=candidates)
     write(root/'integral.json',{**gate,'pronto_para_render_privado':False,'publicar':False})
+    write(root/'direcao-cobertura.json',gate['diagnostico_direcao'])
     if not gate['pronto_para_tts']:
         print('E254 COBERTURA INSUFICIENTE',gate,flush=True);return
     # Test the existing structural gate before spending TTS.

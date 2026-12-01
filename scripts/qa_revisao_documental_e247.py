@@ -350,6 +350,11 @@ def main():
                 return {'estado':'FALHA_VISAO','motivo':'TODAS_RESPOSTAS_INVALIDAS'}
             return {'estado':'INSUFICIENTE','motivo':'SEM_JANELA_PERTINENTE_NAS_AMOSTRAS'}
         span=min(3.8,meta['duration_s']-.15)
+        from src.v4.formatos import amostragem_documental as AD
+        scan=AD.varrer(p,meta['duration_s'],largura_origem=meta['width'],altura_origem=meta['height']) if n['evidencia_visual']=='movimento' else None
+        if scan:
+            c['exploracao_temporal']={'varredura_local':{k:v for k,v in scan.items() if k!='pares'}}
+            c['exploracao_temporal']['varredura_local']['tempos_cortes']=[q['t'] for q in scan['pares'] if q.get('corte') or q.get('corte_inferido')]
         starts=E.windows(m,span,review_technical=True)
         a=starts[0][0] if starts else 0.
         # Short sources are sampled from their actual start, not a fixed 2s offset.
@@ -361,6 +366,7 @@ def main():
         c['janelas']=[]
         for a in (positions[:1] if adaptive else positions):
             if calls>=budget:break
+            if n['evidencia_visual']=='movimento' and not AD.janela_acao_admissivel(c.get('exploracao_temporal'),a,span):continue
             frames=[E.frame(p,a+span*f,width=min(960,meta['width'])) for f in (0,.5,.9)]
             pack=DE.pacote_observacao(m,a,span,frames,fato_id=n['fatos'][0],necessidade=n['mostrar'],fracoes=(0,.5,.9))
             pack['diagnostico_tecnico']=DE.diagnosticar_janela(frames)

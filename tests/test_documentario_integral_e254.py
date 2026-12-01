@@ -157,3 +157,42 @@ def test_e403_coverage_selects_without_claiming_complete_film(monkeypatch):
     assert chosen['n']['kind']=='animation_clip' and gate['capacidade_s']==8.
     assert gate['decisoes_complemento'][0]['decisao']=='COMPLEMENTO_PRIVADO_VERIFICADO'
     assert gate['pronto_para_tts'] is False
+
+
+def test_e403_trace_keeps_routes_separate_and_reports_capacity():
+    needs=[{'id':'geo','necessidade':'territorio','mostrar':'mapa','fatos':['g']},
+           {'id':'action','necessidade':'registro','mostrar':'giro','fatos':['a'],'evidencia_visual':'movimento'},
+           {'id':'mechanism','necessidade':'lacuna_explicativa','mostrar':'mecanismo','fatos':['m']}]
+    report={'publish':False,'triagem':needs,'cobertura':[{'necessidade_id':'geo','estado':'DELEGAR_ATLAS'},
+             {'necessidade_id':'action','estado':'LACUNA_PENDENTE'},{'necessidade_id':'mechanism','estado':'LACUNA_PENDENTE'}]}
+    case={'chapters':[{'title':'A','needs':['geo','action'],'speech':'um dois tres quatro'},
+                      {'title':'B','needs':['mechanism'],'speech':'cinco seis sete'}]}
+    chosen,gate=P.preparar_cobertura(report,case)
+    d=gate['diagnostico_direcao']
+    assert not chosen and d['capacity_deficit_s']==60 and d['missing_needs']==3
+    assert [x['next_action'] for x in d['decisions']]==['VALIDAR_ATLAS','BUSCAR_ACAO_EXATA_EM_OUTRO_INTERVALO_OU_FONTE','REVISAR_LACUNA_E_CATALOGO_E314']
+    assert d['chapters'][0]['estimated_capacity_warning'] and not d['render_authorized']
+    import pytest
+    with pytest.raises(ValueError,match='COBERTURA-IDS'):
+        P.preparar_cobertura({**report,'cobertura':report['cobertura']*2},case)
+
+
+def test_e403_preflight_extra_frames_prefer_longer_speech():
+    from scripts.qa_documentario_integral_e254 import prever_tempos
+    ids=[str(i) for i in range(16)]
+    case={'chapters':[{'needs':ids[:8],'speech':'um '*20},{'needs':ids[8:],'speech':'dois '*100}]}
+    chosen={i:{'min':1.4,'cap':3.8} for i in ids}
+    ends=prever_tempos(case,chosen)
+    assert ends[-1]==1800 and ends[0]<900
+
+
+def test_e403_trace_preserves_verified_clip_not_artistic_approval(monkeypatch):
+    from src.v4.formatos import complemento_integral_e314 as E
+    need={'id':'n','necessidade':'lacuna_explicativa','mostrar':'ação','fatos':['f'],'lacuna':'modelo'}
+    monkeypatch.setattr(E,'entrega',lambda n,r,p:{'end':8.,'animation_proof':{'sha256':'a'*64,'clean_layout':'E402_REFERENCE_NATIVE_PRIVATE','renderer':'registered'}})
+    case={'chapters':[{'needs':['n'],'speech':'um dois'}]}
+    report={'publish':False,'triagem':[need],'cobertura':[{'necessidade_id':'n','estado':'LACUNA_PENDENTE'}]}
+    chosen,gate=P.preparar_cobertura(report,case,complementos_revisados=[{'necessidade_id':'n','renderer':'registered','revisao_id':'review'}])
+    d=gate['diagnostico_direcao']
+    assert d['decisions'][0]['route']=='animation_clip' and d['decisions'][0]['renderer']=='registered'
+    assert d['capacity_deficit_s']==52 and d['visual_approval']=='PENDING' and not gate['pronto_para_tts']

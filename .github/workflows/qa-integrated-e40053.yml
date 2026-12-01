@@ -1,5 +1,5 @@
 
-name: E403 - progressao de camadas em diagrama causal reutilizavel
+name: E403 - recuperar prova de camadas com identificador privado valido
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -31,6 +31,11 @@ jobs:
         with: {python-version: '3.13'}
       - uses: actions/setup-node@v4
         with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Validar identificador privado antes do render
+        run: |
+          python -m unittest scripts.test_review_id
+          ident=$(python -c 'import os; from scripts.review_id import review_id; print(review_id("e403-diagram",os.environ["MAP_CASE"],os.environ["GITHUB_RUN_ID"],os.environ["GITHUB_RUN_ATTEMPT"]))')
+          echo "REVIEW_ID=$ident" >> "$GITHUB_ENV"
       - name: Contratos e compilacao
         run: |
           python -m pip install -q -r requirements.txt pillow
@@ -54,20 +59,42 @@ jobs:
           from src.v3 import previa_telegram as T
           d=Path('qa_integrated_e40053')
           chat,_=T.chat_autorizado()
-          r=T._api('sendVideo',{'chat_id':chat,'caption':'CORINGA · E403 · esquema causal de camadas vulcânicas, sem escala, prova muda sem identidade, revisão pendente.','supports_streaming':'true'},('video',T._caber(d/'portrait.mp4')))
+          r=T._api('sendVideo',{'chat_id':chat,'caption':'CORINGA · E403 · esquema causal de camadas vulcânicas, sem escala, prova muda sem identidade, recuperação de arquivamento, revisão pendente.','supports_streaming':'true'},('video',T._caber(d/'portrait.mp4')))
           if not isinstance(r,dict) or not r.get('message_id'):raise SystemExit('Entrega privada nao confirmada')
           (d/'delivery.json').write_text(json.dumps({'publish':False,'message_id':r['message_id'],'status':'DELIVERED'}))
           PY
-      - name: Preservar provas privadas
-        if: always()
+      - name: Arquivar original privado e comprovantes
+        if: ${{ always() && hashFiles('qa_integrated_e40053/clean-proof.json') != '' && env.REVIEW_ID != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          root=qa_integrated_e40053
+          files=("$root/portrait.mp4" "$root/qa.json" "$root/clean-proof.json" "$root/projection.json" "$root/portrait-contact.jpg")
+          [[ ! -s "$root/delivery.json" ]] || files+=("$root/delivery.json")
+          bash scripts/arquivar_cofre_review.sh "review-${REVIEW_ID}" "${files[@]}"
+      - name: Espelhar provas independentemente do arquivo integral
+        if: ${{ always() && env.REVIEW_ID != '' }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
           shopt -s nullglob
           root=qa_integrated_e40053
-          if [[ -f "$root/clean-proof.json" && -f "$root/portrait.mp4" ]]; then bash scripts/arquivar_cofre_review.sh "review-e403-diagram-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/portrait.mp4"; fi
           files=("$root"/*.json "$root"/*.jpg)
-          if (( ${#files[@]} )); then python scripts/espelhar_revisao_cofre.py "e403-diagram-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "${REVIEW_ID}" "${files[@]}"; fi
+      - name: Cifrar recuperacao se houver falha
+        if: ${{ failure() && hashFiles('qa_integrated_e40053/portrait.mp4') != '' }}
+        run: |
+          mkdir -p entrega
+          export GNUPGHOME=$(mktemp -d)
+          trap 'rm -rf "$GNUPGHOME"' EXIT
+          gpg --batch --quiet --import .github/piloto/chave_publica.asc
+          original=$(gpg --list-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')
+          test -n "$original"
+          tar -czf "$RUNNER_TEMP/diagram-review.tgz" qa_integrated_e40053
+          gpg --batch --yes --trust-model always --encrypt -r "$original" -o entrega/diagram-review.tgz.gpg "$RUNNER_TEMP/diagram-review.tgz"
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() && hashFiles('entrega/diagram-review.tgz.gpg') != '' }}
+        with: {name: diagram-review-cifrado, path: entrega/diagram-review.tgz.gpg, retention-days: 7, if-no-files-found: error}
 
   alert:
     needs: proof

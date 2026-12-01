@@ -831,6 +831,85 @@ def avaliar(plano: dict, *, fragmento_misto=False) -> dict:
                                 else 'NAO_FOI_AVALIADO')}
 
 
+def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]:
+    """E403: one private editorial handoff, after F.preparar validated evidence.
+    
+    Apply existing Taiwan presentation without changing source, timing, crop,
+    narration or the animation policy. Credits move only with an explicit
+    per-asset permission; retain specialized evidence lanes.
+    This is a composition request, not artistic/platform approval.
+    """
+    from copy import deepcopy
+    from . import politica_animacao as PA
+    if (props.get('preview') is not True or props.get('private_review_only') is not True
+            or plano.get('publicar') is not False or plano.get('tipo') != 'PROVA_VISUAL_PRIVADA'
+            or props.get('animation_policy_mode') == PA.LEGACY):
+        raise ValueError('E403-IDENTIDADE-ESCOPO')
+    result=deepcopy(props)
+    originals={s['id']:s for s in plano['shots']}
+    permissions=plano.get('documentary_credit_placement') or {}
+    if not isinstance(permissions,dict) or any(
+            k not in plano.get('media',{}) or v not in ('ON_SCREEN','POST_DESCRIPTION')
+            for k,v in permissions.items()):
+        raise ValueError('E403-ATRIBUICAO')
+    rows=[]
+    if set(originals)!={s['id'] for s in result['shots']} or len(originals)!=len(result['shots']):
+        raise ValueError('E403-IDENTIDADE-CENAS')
+    for s in result['shots']:
+        original=originals[s['id']]
+        if (s.get('start'),s.get('end'),s.get('type'))!=(original.get('start'),original.get('end'),original.get('type')):
+            raise ValueError('E403-IDENTIDADE-TEMPO')
+        kind=s['type']
+        source=plano.get('media',{}).get(original.get('asset'),{})
+        credit=s.get('source_display') or s.get('source')
+        special=bool(s.get('documentary_static_reveal') or s.get('documentary_comparison_panel')
+                     or s.get('documentary_reported_fact'))
+        row={'id':s['id'],'type':kind,'credit':source.get('credit') or s.get('source'),
+             'page':source.get('page'),'license':source.get('license'),
+             'rights_status':source.get('rights_status','NAO_DECLARADO_NO_CONTRATO'),
+             'placement':'ON_SCREEN','visual_review':'PENDING'}
+        if kind=='animation_clip':
+            proof=s.get('animation_proof') or {}
+            if proof.get('clean_layout') not in ('E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE'):
+                raise ValueError('E403-ANIMACAO-SEM-CAMADA-LIMPA '+s['id'])
+            row.update(route='CLEAN_ANIMATION',placement='POST_DESCRIPTION',
+                       sha256=proof.get('sha256'),page=proof.get('referencia') or row['page'])
+        elif kind=='atlas_map':
+            if s.get('documentary_atlas_layout') is not True:
+                raise ValueError('E403-ATLAS-SEM-LAYOUT-DOCUMENTAL '+s['id'])
+            row['route']='NATIVE_ATLAS'
+        elif kind in ('photo','video') and not s.get('graphic_original'):
+            if not credit or not source.get('page') or not source.get('credit'):
+                raise ValueError('E403-ATRIBUICAO '+s['id'])
+            result['documentary_media_preview']=True
+            if special:
+                row['route']='PROTECTED_SPECIALIZED_LANE'
+            else:
+                s['documentary_taiwan_typography_trial']=True
+                row['route']='TAIWAN_MEDIA'
+                if permissions.get(original.get('asset'))=='POST_DESCRIPTION':
+                    d={'placement':'POST_DESCRIPTION','private_only':True,'credit':credit}
+                    if s.get('evidence')=='representative':
+                        d['context_label']='CONTEXTO'
+                    s['documentary_clean_credit']=d
+                    s['documentary_overlay_trial']=60
+                    row['placement']='POST_DESCRIPTION'
+                else:
+                    # No implicit permission to remove attribution.
+                    if s.get('documentary_clean_credit') or s.get('documentary_overlay_trial'):
+                        raise ValueError('E403-ATRIBUICAO-SEM-PERMISSAO '+s['id'])
+        elif kind=='photo' and s.get('documentary_chart_trial'):
+            row['route']='NATIVE_CHART'
+        else:
+            # Existing capability remains available to its own reviewed route,
+            # but cannot silently become a uniform E403 composition.
+            raise ValueError('E403-ROTA-NAO-INTEGRADA '+s['id']+' '+kind)
+        rows.append(row)
+    PA.exigir(result['shots'],modo=result.get('animation_policy_mode'),privado=True)
+    return result,{'publish':False,'status':'PREPARED_NOT_VISUALLY_APPROVED','routes':rows,
+                   'visual_review':'PENDING','platform_safe_approval':False}
+
+
 def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, fragmento_misto=False) -> dict:
     import requests
     check = avaliar(plano,fragmento_misto=fragmento_misto)
@@ -1081,6 +1160,9 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
         props['documentary_media_preview']=True
     if modo==PA.LEGACY:
         props['animation_policy_mode']=modo
+    if plano.get('documentary_identity')=='TAIWAN_CURRENT_PRIVATE':
+        props,identity=aplicar_identidade_documental(props,plano)
+        (destino/'identidade-documental.json').write_text(json.dumps(identity,ensure_ascii=False,indent=2),encoding='utf-8')
     (destino/'props.json').write_text(json.dumps(props,ensure_ascii=False,indent=2),encoding='utf-8')
     (destino/'midias.json').write_text(json.dumps(relatorio,ensure_ascii=False,indent=2),encoding='utf-8')
     return {'pronto':True,'shots':len(shots),'midias':len(medias),'props':str(destino/'props.json')}

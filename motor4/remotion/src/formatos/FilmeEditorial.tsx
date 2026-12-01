@@ -105,7 +105,7 @@ export type FilmProps = {
   scene_narration_asset?: string;
   documentary_captions?: {start:number;end:number;words:{w:string;hl?:boolean}[]}[];
   animation_policy_mode?: 'EDITORIAL'|'LEGADO_REJEITADO_SOMENTE_QA';
-  documentary_caption_origin?: 'PALAVRAS_MEDIDAS'|'FRASES_MEDIDAS_LAB'|'TEMPOS_EDITORIAIS_QA_SEM_VOZ'|'TEMPOS_EDITORIAIS_QA_MAPAS_SEM_VOZ';
+  documentary_caption_origin?: 'PALAVRAS_MEDIDAS'|'FRASES_MEDIDAS_LAB'|'TEMPOS_EDITORIAIS_QA_SEM_VOZ'|'TEMPOS_EDITORIAIS_QA_MAPAS_SEM_VOZ'|'TEMPOS_EDITORIAIS_QA_CARTOGRAFIA_E405';
   documentary_media_preview?: boolean; // silent private QA uses the same documentary composition
   documentary_text_probe?: boolean; // private browser measurement, not visual approval
   documentary_contract_version?: string;
@@ -556,6 +556,16 @@ const documentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
   }
   if(shot.documentary_reported_fact||shot.documentary_static_reveal?.detail_zoom||shot.documentary_comparison_panel)
     return {...base,taiwanTrialBlocked:'SPECIALIZED_LANE'};
+  // For reviewed integral landscape stills, try full source width before
+  // allowing text over unobserved image content. No crop or aspect distortion.
+  if(cleanCredit(shot)&&shot.type==='photo'&&shot.photo_framing==='integral'&&!shot.photo_crop_preview&&shot.source_dimensions){
+    const [w,h]=shot.source_dimensions;
+    if(w>h&&h>0){
+      const stage=[0,450,1080,450+1080*h/w];
+      const slots=protectedTaiwanSlots([stage],false);
+      if(slots)return {...base,mode:'CENTERED_INTEGRAL',slots,media:stage,protected:[stage],roiStatus:'FULL_SOURCE_PROTECTED',centeredStage:stage,centeredFit:'contain',separateStage:undefined,subtitleFont:60,safeTrialStatus:'E403_TAIWAN_PROTECTED_PENDING'};
+    }
+  }
   if(cleanCredit(shot)&&shot.documentary_overlay_trial){
     // No geometry change. A whole-image protection envelope is not an
     // observed critical ROI. Preserve observed boxes and flag unknown action.
@@ -1463,7 +1473,9 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     throw new Error('E402-SILENT-CAPTION-QA');
   if(silentMapQA&&!staticMapCaptionQA({preview,private_review_only,legacyQA,scene_narration_asset,cad_narration_asset,documentary_media_preview,documentary_text_probe,shots,documentary_captions}))
     throw new Error('E403-SILENT-MAP-CAPTION-QA');
-  const silentCaptionQA=silentAnimationQA||silentMapQA;
+  const silentCartoQA=documentary_caption_origin==='TEMPOS_EDITORIAIS_QA_CARTOGRAFIA_E405';
+  if(silentCartoQA&&(documentary_contract_version!=='coringa.aderencia.e405.v1'||!staticMapCaptionQA({preview,private_review_only,legacyQA,scene_narration_asset,cad_narration_asset,documentary_media_preview,documentary_text_probe,shots,documentary_captions,allowCanonicalAtlas:true})))throw Error('E405-SILENT-CARTOGRAPHY-QA');
+  const silentCaptionQA=silentAnimationQA||silentMapQA||silentCartoQA;
   if(documentary_captions?.length&&(!preview||!private_review_only||(!silentCaptionQA&&(!scene_narration_asset||
       !['PALAVRAS_MEDIDAS','FRASES_MEDIDAS_LAB'].includes(documentary_caption_origin||'')))))
     throw new Error('E207-PRIVATE-CAPTIONS');

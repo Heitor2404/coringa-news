@@ -61,14 +61,16 @@
       "implementation": [
         "motor4/remotion/src/formatos/FilmeEditorial.tsx",
         "src/v4/formatos/imersao_documental_e328.py",
-        "src/v4/formatos/aderencia_motor_e405.py"
+        "src/v4/formatos/aderencia_motor_e405.py",
+        "src/v4/formatos/paineis_documentais_e405.py"
       ],
       "tests": [
         "tests/test_aderencia_motor_e405.py",
-        "tests/test_imersao_e328.py"
+        "tests/test_imersao_e328.py",
+        "tests/test_paineis_documentais_e405.py"
       ],
       "status": "REPROVADO",
-      "gap": "Prova 46696295567 reprovada; densos em quarentena, não aprovar crop cego.",
+      "gap": "Prova densa anterior reprovada; referência empilhada pode usar partição exata e sequencial revisada, sem perda de pixels no conjunto; layout integral tenta largura máxima antes de overlay. Nova prova pendente.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

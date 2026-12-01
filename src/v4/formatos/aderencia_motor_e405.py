@@ -45,6 +45,9 @@ def validar_plano(plan):
                 proof=json.loads(Path(m['atlas_proof']).read_text(encoding='utf8'))
                 if proof.get('documentary_layout') is not True:errors.append('ATLAS_NOT_DOCUMENTARY:'+sid)
             except (KeyError,TypeError,ValueError,OSError):errors.append('ATLAS_PROOF_MISSING:'+sid)
+    from .paineis_documentais_e405 import validate
+    try:validate(plan)
+    except (ValueError,OSError,KeyError,TypeError) as e:errors.append('PANEL_CONTRACT:'+str(e)[:120])
     return {'schema':VERSION,'stage':'plan','ok':not errors,'errors':errors,'publish':False,'visual_approval':'PENDING'}
 
 def _area(r):

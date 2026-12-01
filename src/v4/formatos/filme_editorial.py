@@ -868,6 +868,8 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
              'page':source.get('page'),'license':source.get('license'),
              'rights_status':source.get('rights_status','NAO_DECLARADO_NO_CONTRATO'),
              'placement':'ON_SCREEN','visual_review':'PENDING'}
+        if source.get('panel_derivation') is not None:
+            row['panel_derivation']=source['panel_derivation']
         if kind=='animation_clip':
             proof=s.get('animation_proof') or {}
             if proof.get('clean_layout') not in ('E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE'):

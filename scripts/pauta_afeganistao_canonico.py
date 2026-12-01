@@ -1,7 +1,7 @@
 """Actual canonical reconnection for the Afghanistan episode.
 Restores assets, renders its native map, and runs the existing editorial gates.
 Unresolved evidence/rights stays blocked. No new compositor or TTS."""
-import json,hashlib,shutil,subprocess,base64,math
+import json,hashlib,shutil,subprocess,base64,math,os
 from pathlib import Path
 from io import BytesIO
 from PIL import Image,ImageDraw
@@ -41,11 +41,21 @@ def main():
     ch={'title':'Norte do Afeganistão','atlas':{'roi':[62,32,72,39.5],'label':'Balkh','lonlat':[67.1,36.7],'raster':'bmng_asia_continente'}}
     map_record={'status':'PENDING','start':start,'end':end}
     try:
-        p=G.mapplan(ch,end-start)
-        violations=[x for x in G.A.validar(p) if x['gravidade']=='erro']
-        write('map-preflight.json',{'roi':ch['atlas']['roi'],'errors':violations,'camera':G.A.camera_em(p['palco'],end-start-.05)})
-        if violations:raise ValueError('ATLAS original: '+json.dumps(violations,ensure_ascii=False))
-        mp,pr=G.mapclip(ch,end-start,plano_resolvido=p,documentary_layout=True)
+        if os.environ.get('AFEGANISTAO_FULL_REQUEST')=='1':
+            folder='afeganistao-canonico-46535166865-1'
+            receipt=Q.read(folder,'map.json')
+            assert receipt['status']=='AUTHENTICATED'
+            digest='67dfdbae086506ab94a731d567d24b732aee2d47438adb6b34ffe896b5d2330b'
+            assert receipt['sha256']==digest
+            mp=acquire(folder,'mapa.mp4',digest,G.MAP)
+            subprocess.run(['gh','release','download','review-'+folder,'--repo',Q.COFRE,'--pattern','comprovante_atlas.json','--dir',str(G.MAP)],check=True)
+            pr=G.MAP/'comprovante_atlas.json'
+        else:
+            p=G.mapplan(ch,end-start)
+            violations=[x for x in G.A.validar(p) if x['gravidade']=='erro']
+            write('map-preflight.json',{'roi':ch['atlas']['roi'],'errors':violations,'camera':G.A.camera_em(p['palco'],end-start-.05)})
+            if violations:raise ValueError('ATLAS original: '+json.dumps(violations,ensure_ascii=False))
+            mp,pr=G.mapclip(ch,end-start,plano_resolvido=p,documentary_layout=True)
         problems=M.validar_comprovante({'local_source':str(mp),'atlas_proof':str(pr),'expected_sha256':sha(mp)})
         if problems:raise ValueError('ATLAS comprovante: '+'; '.join(problems))
         map_record.update(status='AUTHENTICATED',clipe=str(mp),prova=str(pr),sha256=sha(mp))
@@ -99,4 +109,24 @@ def main():
     # Do not certify readiness on the basis of a passing map or recovered sources.
     write('status.json',{'publish':False,'map':map_record['status'],'integral_ready':gate['pronto_para_render'],'film_ready':check['pronto'],'blocked':not(gate['pronto_para_render'] and check['pronto']),'render_started':False,'delivery':False,'existing_routes':['E219/ATLAS','gate_filme_completo','F.avaliar','ponte_biblioteca'],'missing_evidence':[{'scene':x[0],'reason':x[-1]} for x in rows if x[0]!='location']})
     if map_record['status']!='AUTHENTICATED':raise SystemExit('ATLAS_BLOCKED_NO_FALLBACK')
+    if os.environ.get('AFEGANISTAO_FULL_REQUEST')=='1':
+        # Full request, not another map-only proof. Both unchanged production
+        # gates must pass before preparing the actual master timeline.
+        if not (gate['pronto_para_render'] and check['pronto']):
+            raise SystemExit('FILME_COMPLETO_BLOQUEADO: '+str(gate['cenas_com_bloqueios_locais'])+' cenas; consultar relatórios')
+        from src.v4.formatos import diretor_visual_e202 as D
+        out=Path('qa_e4022');out.mkdir(exist_ok=True)
+        result=F.preparar(plan,out,PUBLIC)
+        props=json.loads(Path(result['props']).read_text())
+        caps=[]
+        for group in v['captions']:
+            g={**group,'words':[dict(w) for w in group['words']]}
+            if caps and g['start']<caps[-1]['end']:caps[-1]['end']=g['start']
+            if not any(w.get('hl') for w in g['words']):max(g['words'],key=lambda w:len(w['w']))['hl']=True
+            caps.append(g)
+        voice='e202/'+sha(wav)+'.wav';(PUBLIC/'e202').mkdir(exist_ok=True);shutil.copyfile(wav,PUBLIC/voice)
+        props=D.anexar_audio_documental(props,voice,caps,PUBLIC,'PALAVRAS_MEDIDAS')
+        props['documentary_text_probe']=True
+        (out/'props.json').write_text(json.dumps(props,ensure_ascii=False,indent=2))
+        write('status.json',{'publish':False,'blocked':False,'render_started':False,'ready_for_full_render':True,'delivery':False,'duration':dur})
 if __name__=='__main__':main()

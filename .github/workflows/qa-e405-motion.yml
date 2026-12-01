@@ -1,4 +1,4 @@
-name: E405 - prova focal motion com ocupacao maxima compartilhada
+name: E405 - prova focal motion com progressao e geometria interna
 on:
   push:
     branches: [atlas-direcao-visual-20261118]

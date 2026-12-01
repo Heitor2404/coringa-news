@@ -122,7 +122,7 @@ def _chart_alternative(s,r,measurements,contexts,q,props):
         t=m.get('at')
         return type(t) in (int,float) and math.isfinite(t) and 0<=t<span+.001
     for m in contexts:
-        if not valid_time(m) or m['at']>at+.13 or m.get('asset')!=context.get('asset') or m.get('kind')!=context.get('kind') or not _area(m.get('media')) or any(abs(a-b)>.01 for a,b in zip(m['media'],expected_media)):
+        if not valid_time(m) or m['at']>at+.25 or m.get('asset')!=context.get('asset') or m.get('kind')!=context.get('kind') or not _area(m.get('media')) or any(abs(a-b)>.01 for a,b in zip(m['media'],expected_media)):
             return 'FAIL','CHART_CONTEXT_PROBE_BINDING'
     if not any(m['at']<at and m.get('opacity')==1 for m in contexts):return 'FAIL','CHART_CONTEXT_NOT_ESTABLISHED'
     for m in measurements:
@@ -130,6 +130,20 @@ def _chart_alternative(s,r,measurements,contexts,q,props):
         if not valid_time(m) or m['at']<at-.001 or m.get('claim')!=claim or m.get('relation')!=s.get('documentary_chart_relation') or m.get('fit') is not True or m.get('rect')!=expected_chart or type(opacity) not in (int,float) or not 0<opacity<=1:
             return 'FAIL','CHART_RENDER_DIVERGENCE'
     if not any(m.get('opacity')>=.99 for m in measurements):return 'FAIL','CHART_NOT_FULLY_REVEALED'
+    # Geometry of real SVG ink, not host size or pixel coverage. Conservative
+    # floor catches gross miniaturization; a pass does not certify optimal art.
+    for m in measurements:
+        ink=m.get('ink');progress=m.get('progress')
+        if not isinstance(ink,list) or len(ink)!=4 or any(type(v) not in (int,float) or not math.isfinite(v) for v in ink) or type(progress) not in (float,int) or not math.isfinite(progress) or not 0<=progress<=1:
+            return 'FAIL','CHART_INK_OR_PROGRESS_MISSING'
+        x,y,width,height=ink
+        if x<-.01 or y<-.01 or width<=0 or height<=0 or x+width>1.01 or y+height>1.01:
+            return 'FAIL','CHART_INK_OUTSIDE_VIEWBOX'
+    final=[m for m in measurements if m['opacity']>=.99 and m['progress']>=.99]
+    if not final or not any(m['progress']<.5 for m in measurements):
+        return 'FAIL','CHART_PROGRESS_NOT_OBSERVED'
+    if any(m['ink'][2]<.5 or m['ink'][3]<.35 for m in final):
+        return 'FAIL','CHART_INK_UNDERSIZED'
     if not q or any(m.get('safeTrialStatus')!='E3885_TAIWAN_CHART_PENDING' or m.get('role')!='subtitle' or m.get('fits') is not True or m.get('evidenceCollision') is True or type(m.get('font')) not in (int,float) or m['font']<46 for m in q):
         return 'FAIL','CHART_TAIWAN_CAPTION'
     return 'PENDING','CHART_MEASURED_PIXEL_AND_ATTRIBUTION_REVIEW_REQUIRED'

@@ -1,4 +1,5 @@
 import {SourceStageView} from './SourceStageE389';
+import {chartPresentation} from './chartPresentationE405';
 import {protectedTaiwanSlots,denseReferenceStage,maximumIntegralStage,maximumChartLayout} from './taiwanProtectedLayout';
 import {validateSourceStage} from './SourceStageCoreE389';
 /** FILME EDITORIAL — compositor visual-first independente do ATLAS de cartões.
@@ -1201,14 +1202,15 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     const contextRect=adaptive?.context??[0,505,1080,1170];
     const elapsed=shot.documentary_chart_anchor?now-shot.start-shot.documentary_chart_anchor.at:0;
     const sequential=Boolean(shot.documentary_chart_relation&&shot.documentary_chart_context);
-    const contextOpacity=sequential?Math.max(0,Math.min(1,1-elapsed/.12)):elapsed<0?1:0;
-    const fade=sequential?Math.max(0,Math.min(1,(elapsed-.12)/.12)):elapsed>=0?1:0;
+    const presentation=adaptive&&shot.documentary_chart_anchor?chartPresentation(elapsed,Math.max(1.4,duration-shot.documentary_chart_anchor.at)):null;
+    const contextOpacity=presentation?.contextOpacity??(sequential?Math.max(0,Math.min(1,1-elapsed/.12)):elapsed<0?1:0);
+    const fade=presentation?.fade??(sequential?Math.max(0,Math.min(1,(elapsed-.12)/.12)):elapsed>=0?1:0);
     return <AbsoluteFill data-layout-review="E3883_TAIWAN_CHART_PENDING" style={{background:'#000',overflow:'hidden',fontFamily:'Inter,Arial,sans-serif'}}>
       <div style={{...rectStyle(CLEAN_TEXT.brand),display:'flex',alignItems:'center',fontSize:28,fontWeight:800,color:OFF_WHITE,letterSpacing:2.1}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div>
       <div style={{position:'absolute',left:66,top:346,width:140,height:5,background:GOLD}}/>
       <div style={{position:'absolute',left:66,top:adaptive?370:410,maxWidth:adaptive?942:839,fontSize:39,fontWeight:900,color:OFF_WHITE,borderLeft:'6px solid '+GOLD,padding:'9px 16px',background:'#161616',lineHeight:1.1}}>{claim.title}</div>
       {contextOpacity>0? <div style={{position:'absolute',inset:0,opacity:contextOpacity,pointerEvents:'none'}}>{(shot.documentary_chart_context?(()=>{const c=shot.documentary_chart_context;if(textProbe)console.log('E38851_CONTEXT '+JSON.stringify({shot:shot.id,asset:c.asset,kind:c.kind,opacity:contextOpacity,at:now-shot.start,media:contextRect}));return <div style={{...rectStyle(contextRect),overflow:'hidden'}}>{c.kind==='video'?<Sequence from={Math.round(shot.start*fps)}><OffthreadVideo src={staticFile(c.asset)} muted startFrom={Math.round(c.sourceIn*fps)} style={{width:'100%',height:'100%',objectFit:'contain'}}/></Sequence>:<Img src={staticFile(c.asset)} style={{width:'100%',height:'100%',objectFit:'contain'}}/>}</div>})():<div style={{position:'absolute',left:66,top:715,width:839,color:OFF_WHITE,fontSize:49,fontWeight:700,lineHeight:1.16}}>{claim.scope}</div>)}</div>:null}
-      {fade>0&&<EditorialChart claim={claim} p={shot.documentary_chart_anchor?Math.max(0,Math.min(1,elapsed/Math.min(1.5,shot.end-shot.start-shot.documentary_chart_anchor.at))):p} relation={shot.documentary_chart_relation} opacity={fade} probe={textProbe} sceneId={shot.id} sceneTime={now-shot.start} rect={adaptive?.chart}/>}
+      {fade>0&&<AbsoluteFill style={{opacity:fade,pointerEvents:'none'}}>{presentation&&<div style={{position:'absolute',left:0,top:450,width:1080,height:898,background:'#000'}}/>}<EditorialChart claim={claim} p={presentation?.progress??(shot.documentary_chart_anchor?Math.max(0,Math.min(1,elapsed/Math.min(1.5,shot.end-shot.start-shot.documentary_chart_anchor.at))):p)} relation={shot.documentary_chart_relation} opacity={fade} layered probe={textProbe} sceneId={shot.id} sceneTime={now-shot.start} rect={adaptive?.chart}/></AbsoluteFill>}
       
       {!subtitleMode&&<div style={{...rectStyle(adaptive?.slots.subtitle??CLEAN_TEXT.subtitle),display:'flex',alignItems:'center',fontSize:60,lineHeight:1.08,fontWeight:900,color:OFF_WHITE,letterSpacing:-1.5}}>{shot.headline}</div>}
     </AbsoluteFill>;

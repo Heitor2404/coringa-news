@@ -5,6 +5,7 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {progresso} from './TempoVisualE200';
+import {chartEase} from './chartPresentationE405';
 import {selectChart,num,qualifier,valueText,areaRelation,areaSideLabel,type AreaRelation,type Claim} from './MotionChartCoreE3883';
 
 export type MotionEditorialData =
@@ -121,9 +122,9 @@ export const AttributedStat:React.FC<{value:string;scope:string;elapsed:number;r
  * Actual values remain fixed. Animation reveals known geometry, not measurements.
  */
 const CW=839, CH=540;
-const ease=(p:number,at:number,len:number)=>1-(1-Math.max(0,Math.min(1,(p-at)/len)))**3;
+const ease=chartEase;
 const fitFont=(s:string,n:number,w:number)=>Math.min(n,Math.floor(w/(Math.max(1,s.length)*.59)));
-export const EditorialChart:React.FC<{claim:Claim;p:number;probe?:boolean;relation?:AreaRelation;opacity?:number;sceneId?:string;sceneTime?:number;rect?:readonly number[]}>=({claim:c,p,probe,relation,opacity=1,sceneId,sceneTime,rect=[66,505,905,1170]})=>{
+export const EditorialChart:React.FC<{claim:Claim;p:number;probe?:boolean;relation?:AreaRelation;opacity?:number;sceneId?:string;sceneTime?:number;rect?:readonly number[];layered?:boolean}>=({claim:c,p,probe,relation,opacity=1,sceneId,sceneTime,rect=[66,505,905,1170],layered=false})=>{
  const k=selectChart(c),v=c.values,q=qualifier(c),value=valueText(c);
  const shared=relation?areaRelation(c,relation):undefined;
  const ref=React.useRef<HTMLDivElement>(null);
@@ -145,14 +146,14 @@ export const EditorialChart:React.FC<{claim:Claim;p:number;probe?:boolean;relati
    const boxes=Array.from(svg.querySelectorAll<SVGRectElement>('[data-area-box]')).map(e=>({role:e.dataset.areaBox,x:Number(e.getAttribute('x')),y:Number(e.getAttribute('y')),w:Number(e.getAttribute('width')),h:Number(e.getAttribute('height'))}));
    const fit=rows.every(r=>r.fit)&&contentHeight<=host.clientHeight+1&&scale>0;
    console.log('E3883_CHART '+JSON.stringify({kind:k,title:c.title,fixture:c.fixture,fit,rows,ink:{x:ink.x,y:ink.y,w:ink.width,h:ink.height},rect:Array.from(rect),contentHeight,boxes,relation:relation?.role,opacity}));
-   if(sceneId)console.log('E405_CHART '+JSON.stringify({shot:sceneId,at:sceneTime,claim:c,relation:relation??null,fit,rect:Array.from(rect),opacity}));
+   if(sceneId)console.log('E405_CHART '+JSON.stringify({shot:sceneId,at:sceneTime,claim:c,relation:relation??null,fit,rect:Array.from(rect),opacity,progress:p,ink:[ink.x/CW,ink.y/CH,ink.width/CW,ink.height/CH]}));
  },[c,k,probe,p,relation,opacity,sceneId,sceneTime,rect]);
  const t=(s:string,x:number,y:number,n:number,w:number,fill=WHITE,anchor:'start'|'middle'|'end'='start',weight=800)=>
    <text data-chart-text x={x} y={y} fontSize={fitFont(s,n,w)} fill={fill} textAnchor={anchor} fontWeight={weight}>{s}</text>;
  const main=(s:string,y=125,n=136)=>t(s,CW/2,y,n,CW-24,GOLD,'middle',900);
- const a=ease(p,.02,.28),b=ease(p,.14,.34);
+ const a=ease(p,0,.55),b=ease(p,.12,.66);
  const track=(x:number,y:number,w:number,h:number)=> <rect x={x} y={y} width={w} height={h} rx="7" fill="#292929"/>;
- return <div ref={ref} data-editorial-chart={k} style={{position:'absolute',left:rect[0],top:rect[1],width,height,opacity,color:WHITE,fontFamily:'Inter,Arial,sans-serif',overflow:'hidden'}}>
+ return <div ref={ref} data-editorial-chart={k} style={{position:'absolute',left:rect[0],top:rect[1],width,height,opacity:layered?1:opacity,color:WHITE,fontFamily:'Inter,Arial,sans-serif',overflow:'hidden'}}>
   <svg width={width} height={CH*scaleFactor} viewBox={`0 0 ${CW} ${CH}`} style={{display:'block'}}>
    <g data-chart-ink>
    {k==='range'&&(()=>{
@@ -205,22 +206,22 @@ export const EditorialChart:React.FC<{claim:Claim;p:number;probe?:boolean;relati
       </>;
    })()}
    {k==='area'&&!shared&&(()=>{
-      const side=Math.sqrt(v[0].value),size=350,x=36,y=178,scale=size/side;
+      const side=Math.sqrt(v[0].value),size=380,x=36,y=155,scale=size/side;
       return <>
-       {main(value,137,130)}
+       {main(value,125,130)}
        <rect x={x} y={y} width={size} height={size} fill={GOLD} fillOpacity={.13+.25*b} stroke={GOLD} strokeWidth="5"/>
-       {side<=10&&Array.from({length:Math.floor(side)},(_,j)=><path key={j} d={`M ${x+(j+1)*scale} ${y} V ${y+size} M ${x} ${y+(j+1)*scale} H ${x+size}`} stroke={GOLD} strokeOpacity=".5" strokeWidth="2"/>)}
+       {side<=10&&Array.from({length:Math.floor(side)},(_,j)=><path key={j} d={`M ${x+(j+1)*scale} ${y} V ${y+size} M ${x} ${y+(j+1)*scale} H ${x+size}`} stroke={GOLD} strokeOpacity={.12+.38*ease(p,.12+j*.035,.52)} strokeWidth="2"/>)}
        {/* Leave clearance under numeric descenders; the square border already encodes its extent. */}
-       {t('ÁREA EQUIVALENTE',438,244,34,380)}
-       {t(areaSideLabel(v[0].value),438,310,55,380,GOLD)}
-       {t('de cada lado',438,358,39,380)}
-       {t('Quadrado ilustrativo',438,445,31,380)}
-       {t('Não é um mapa',438,486,31,380)}
+       {t('ÁREA EQUIVALENTE',450,244,34,353)}
+       <g opacity={.55+.45*ease(p,.38,.42)}>{t(areaSideLabel(v[0].value),450,310,55,353,GOLD)}
+       {t('de cada lado',450,358,39,353)}</g>
+       {t('Quadrado ilustrativo',450,445,31,353)}
+       {t('Não é um mapa',450,486,31,353)}
       </>;
    })()}
    {k==='bars'&&v.map((item,j)=>{
      const gap=v.length===2?235:172,y=24+j*gap,w=775,ratio=item.value/Math.max(...v.map(z=>z.value));
-     const draw=ease(p,.04+j*.12,.32);
+     const draw=ease(p,.04+j*.12,.56);
      return <g key={j}>
       {t(item.label,32,y+51,53,510)}
       {t(q+num(item.value)+' '+c.unit,807,y+51,57,258,GOLD,'end',900)}
@@ -232,9 +233,9 @@ export const EditorialChart:React.FC<{claim:Claim;p:number;probe?:boolean;relati
       const ev=c.events!,spacing=ev.length===2?235:164;
       return <>
        <path d={`M66 66 V${66+(ev.length-1)*spacing}`} stroke="#414141" strokeWidth="5"/>
-       <path d={`M66 66 V${66+(ev.length-1)*spacing*ease(p,.06,.58)}`} stroke={GOLD} strokeWidth="7"/>
+       <path d={`M66 66 V${66+(ev.length-1)*spacing*ease(p,.06,.80)}`} stroke={GOLD} strokeWidth="7"/>
        {ev.map((e,j)=>{
-        const y=66+j*spacing,show=ease(p,.02+j*.18,.22);
+        const y=66+j*spacing,show=ease(p,.02+j*.18,.46);
         return <g key={e.date} opacity={.38+.62*show}>
          <circle cx="66" cy={y} r="22" fill="#000" stroke={GOLD} strokeWidth="6"/>
          <circle cx="66" cy={y} r="10" fill={GOLD}/>

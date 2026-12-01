@@ -104,19 +104,21 @@ def test_motion_alternative_requires_measured_chart_and_context(tmp_path):
     manifest=identidade_alternativa(props,alt,identity,report)
     s=alt['shots'][0];context=s['documentary_chart_context']
     q=[{'shot':'n','role':'subtitle','safeTrialStatus':'E3885_TAIWAN_CHART_PENDING','fits':True,'font':60}]
-    chart={'shot':'n','at':1.1,'claim':s['documentary_chart_trial'],'relation':None,'fit':True,'rect':[36,450,1044,1248],'opacity':1}
+    chart={'shot':'n','at':1.1,'claim':s['documentary_chart_trial'],'relation':None,'fit':True,'rect':[36,450,1044,1248],'opacity':1,'progress':1,'ink':[.04,.04,.92,.9]}
     ctx={'shot':'n','at':.2,'asset':context['asset'],'kind':context['kind'],'opacity':1,'media':[0,450,1080,450+1080*2550/3300]}
     def check(charts,contexts):
-        return fiscalizar_cenas(alt,manifest,q,[],charts,contexts)['status']
+        return fiscalizar_cenas(alt,manifest,q,[],([{**chart,'at':.95,'progress':.1}]+charts) if charts else [],contexts)['status']
     assert check([chart],[ctx])=='PENDING'
     assert check([],[ctx])=='FAIL'
     assert check([chart],[])=='FAIL'
     for delta in ({'at':.1},{'fit':False},{'claim':{}},{'opacity':.1},{'shot':'unknown'}):
         assert check([{**chart,**delta}],[ctx])=='FAIL'
     assert check([chart],[{**ctx,'asset':'other'}])=='FAIL'
-    assert check([chart],[{**ctx,'at':.8}])=='FAIL'
+    assert check([chart],[{**ctx,'at':1.0}])=='FAIL'
     assert check([chart],[{**ctx,'media':[110,505,970,1170]}])=='FAIL'
     assert check([{**chart,'rect':[66,505,905,1170]}],[ctx])=='FAIL'
+    for delta in ({'ink':[.2,.2,.2,.2]},{'ink':[.5,0,.9,.8]},{'ink':None},{'progress':.5}):
+        assert check([{**chart,**delta}],[ctx])=='FAIL'
 
 def test_portrait_context_is_preserved_and_undersized_probe_rejected(tmp_path):
     from src.v4.formatos.aderencia_motor_e405 import VERSION,maximum_integral_rect

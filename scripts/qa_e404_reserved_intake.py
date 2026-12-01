@@ -4,7 +4,6 @@ A fresh QA scope is not migration of incomplete historical production accounting
 import json,os,sys
 from pathlib import Path
 from scripts.reserva_cofre_e404 import Store,run_reserved
-from scripts import qa_e403_wind_coverage as W
 from src.v4 import reserva_aquisicao as R,politica_aquisicao as PA
 from src.v4.aquisicao_documental import Transporte
 
@@ -19,6 +18,8 @@ def main():
         (root/'reservation.json').write_text(json.dumps({'publish':False,'scope':scope,'state':s,'totals':t,'branch_commit':v,'production_enabled':False,'scope_only_new_origin_attempts':True},indent=2))
         assert len(s['attempts'])==2 and all(a['status']=='SETTLED' for a in s['attempts'].values()) and not t['blocked'],t
         return
+    # Media dependencies are needed only by acquisition jobs, not ledger operations.
+    from scripts import qa_e403_wind_coverage as W
     case=os.environ['MEDIA_CASE']
     assert case in ('usgs_kilauea_timelapse','usgs_kilauea_2018_front')
     base=PA.VIDEO_CAP+6_000_000

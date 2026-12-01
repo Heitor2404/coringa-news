@@ -1,4 +1,4 @@
-name: E403 - integrar cartografia estatica com escopo factual
+name: E403 - corrigir contrato de legenda cartografica privada
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -30,6 +30,7 @@ jobs:
         run: |
           python -m pip install -q -r requirements.txt beautifulsoup4 pytest
           npm ci --prefix motor4 --no-audit --no-fund
+          node --experimental-strip-types motor4/scripts/test_static_map_caption_qa.mjs
           python -m pytest -q tests/test_atlas_multiscale_e237.py tests/test_ponte_mapa_atlas_filme.py tests/test_e403_archive_receipts.py tests/test_documentario_integral_e254.py
           python -m scripts.qa_e403_atlas_coverage benchmarks/e403/kilauea-atlas.json
           python -m scripts.qa_e403_reviewed_coverage benchmarks/e403/kilauea-reviewed-opening.json qa_e403_atlas/entregas_verificadas.json
@@ -41,7 +42,7 @@ jobs:
       - name: Fiscalizar composicao e preservar evidencia
         run: python -m scripts.qa_e403_cartographic_bridge --finish
       - name: Enviar prova Taiwan privada
-        if: ${{ always() && hashFiles('qa_e4022/portrait.mp4') != '' }}
+        if: ${{ success() && hashFiles('qa_e4022/portrait.mp4') != '' && hashFiles('qa_e4022/qa.json') != '' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

@@ -1,4 +1,4 @@
-name: E404 - piloto de aquisicao real com reserva persistente
+name: E404 - corrigir inicializacao isolada e validar reserva real
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -20,6 +20,7 @@ jobs:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
           pip install -q -r requirements.txt pillow
+          python -c 'import sys; import scripts.qa_e404_reserved_intake; assert "scripts.qa_e403_wind_coverage" not in sys.modules and "bs4" not in sys.modules'
           python -m scripts.qa_e404_reserved_intake --init
   media:
     needs: initialize

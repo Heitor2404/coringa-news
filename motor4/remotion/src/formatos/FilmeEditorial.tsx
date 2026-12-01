@@ -102,10 +102,12 @@ export type FilmProps = {
   scene_narration_asset?: string;
   documentary_captions?: {start:number;end:number;words:{w:string;hl?:boolean}[]}[];
   animation_policy_mode?: 'EDITORIAL'|'LEGADO_REJEITADO_SOMENTE_QA';
-  documentary_caption_origin?: 'PALAVRAS_MEDIDAS'|'FRASES_MEDIDAS_LAB'|'TEMPOS_EDITORIAIS_QA_SEM_VOZ';
+  documentary_caption_origin?: 'PALAVRAS_MEDIDAS'|'FRASES_MEDIDAS_LAB'|'TEMPOS_EDITORIAIS_QA_SEM_VOZ'|'TEMPOS_EDITORIAIS_QA_MAPAS_SEM_VOZ';
   documentary_media_preview?: boolean; // silent private QA uses the same documentary composition
   documentary_text_probe?: boolean; // private browser measurement, not visual approval
 };
+
+import {staticMapCaptionQA} from './staticMapCaptionQA';
 
 const W = 1080, H = 1920;
 const OFF_WHITE = '#F5F2EB', GOLD = '#FFD21F';
@@ -1415,9 +1417,13 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     throw new Error('E47-PRIVATE-AUDIO');
   if(scene_narration_asset&&(!preview||!private_review_only||cad_narration_asset||!/^e202\/[0-9a-f]{64}\.wav$/.test(scene_narration_asset)||(!documentary_captions?.length&&!shots.some(s=>s.type==='scene_graph'))))
     throw new Error('E202-PRIVATE-AUDIO');
-  const silentCaptionQA=documentary_caption_origin==='TEMPOS_EDITORIAIS_QA_SEM_VOZ';
-  if(silentCaptionQA&&(!preview||!private_review_only||legacyQA||scene_narration_asset||cad_narration_asset||!shots.length||!shots.every(cleanAnimation)||!documentary_captions?.length))
+  const silentAnimationQA=documentary_caption_origin==='TEMPOS_EDITORIAIS_QA_SEM_VOZ';
+  const silentMapQA=documentary_caption_origin==='TEMPOS_EDITORIAIS_QA_MAPAS_SEM_VOZ';
+  if(silentAnimationQA&&(!preview||!private_review_only||legacyQA||scene_narration_asset||cad_narration_asset||!shots.length||!shots.every(cleanAnimation)||!documentary_captions?.length))
     throw new Error('E402-SILENT-CAPTION-QA');
+  if(silentMapQA&&!staticMapCaptionQA({preview,private_review_only,legacyQA,scene_narration_asset,cad_narration_asset,documentary_media_preview,documentary_text_probe,shots,documentary_captions}))
+    throw new Error('E403-SILENT-MAP-CAPTION-QA');
+  const silentCaptionQA=silentAnimationQA||silentMapQA;
   if(documentary_captions?.length&&(!preview||!private_review_only||(!silentCaptionQA&&(!scene_narration_asset||
       !['PALAVRAS_MEDIDAS','FRASES_MEDIDAS_LAB'].includes(documentary_caption_origin||'')))))
     throw new Error('E207-PRIVATE-CAPTIONS');

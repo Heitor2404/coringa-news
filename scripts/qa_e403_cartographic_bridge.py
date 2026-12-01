@@ -88,7 +88,7 @@ def prepare():
     p=json.loads(Path(result['props']).read_text())
     p['documentary_text_probe']=True
     p['documentary_captions']=[{'start':i*3.8,'end':(i+1)*3.8,'words':[{'w':w,'hl':w==m['keyword']} for w in m['caption'].split()]} for i,m in enumerate(spec['maps'])]
-    p['documentary_caption_origin']='TEMPOS_EDITORIAIS_QA_SEM_VOZ'
+    p['documentary_caption_origin']='TEMPOS_EDITORIAIS_QA_MAPAS_SEM_VOZ'
     assert all(s['type']=='photo' and s['photo_framing']=='integral' and not s.get('photo_crop_preview') for s in p['shots'])
     write(ROOT/'props.json',p);write(ROOT/'cartographic-plan.json',plan)
     print('E403 CARTOGRAPHIC COVERAGE',gate['capacidade_s'],flush=True)

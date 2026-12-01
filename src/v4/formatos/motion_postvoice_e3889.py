@@ -107,3 +107,44 @@ def preparar_alternativa(case,plan,props,words,sync,public_root):
     # Render remains a separate workflow/proof. No automatic replacement of
     # canonical props or approval of rights/publication.
     return alternative,report
+
+def identidade_alternativa(props,alternative,identity,report):
+    """Bind an optional motion candidate to a separate attribution manifest.
+    No render authorization or alteration of the canonical film/manifest.
+    """
+    from .aderencia_motor_e405 import VERSION
+    if props.get('documentary_contract_version')!=VERSION or props.get('preview') is not True or props.get('private_review_only') is not True or report.get('publish') is not False or report.get('render_authorized') is not False:
+        raise ValueError('E405-MOTION-PRIVATE')
+    if {k:v for k,v in props.items() if k!='shots'}!={k:v for k,v in alternative.items() if k!='shots'}:
+        raise ValueError('E405-MOTION-FILM-DIVERGENCE')
+    before=props['shots'];after=alternative['shots'];routes=identity['routes']
+    ids=[s['id'] for s in before]
+    if identity.get('publish') is not False or len(set(ids))!=len(ids) or [s['id'] for s in after]!=ids or len(routes)!=len(ids) or {r['id'] for r in routes}!=set(ids):
+        raise ValueError('E405-MOTION-SCENE-BINDING')
+    byid={r['id']:r for r in routes}
+    selected=report.get('alternative_scenes') or []
+    if not selected or len(set(selected))!=len(selected) or set(selected)!={a['id'] for b,a in zip(before,after) if b!=a}:
+        raise ValueError('E405-MOTION-CHANGE-BINDING')
+    receipts={r['need_id']:r for r in report.get('rows',[]) if r.get('status')=='PRIVATE_ALTERNATIVE'}
+    if set(receipts)!=set(selected):raise ValueError('E405-MOTION-RECEIPT-BINDING')
+    result=[]
+    for b,a in zip(before,after):
+        sid=b['id'];row=copy.deepcopy(byid[sid])
+        if row.get('type')!=b['type']:raise ValueError('E405-MOTION-TYPE')
+        if sid in selected:
+            c=a.get('documentary_chart_context') or {};claim=a.get('documentary_chart_trial') or {};anchor=a.get('documentary_chart_anchor');receipt=receipts[sid]
+            h=c.get('sha256');src=claim.get('source') or {}
+            if (row.get('route')!='TAIWAN_MEDIA' or row.get('placement')!='POST_DESCRIPTION' or not row.get('credit') or not row.get('page') or
+                b.get('evidence')!='representative' or b.get('type') not in ('photo','video') or
+                (a.get('start'),a.get('end'))!=(b['start'],b['end']) or a.get('type')!='photo' or a.get('graphic_original') is not True or a.get('evidence')!='explainer' or a.get('asset') or
+                not isinstance(h,str) or not re.fullmatch('[a-f0-9]{64}',h) or c.get('asset')!=b.get('asset') or c.get('kind')!=b.get('type') or
+                c.get('asset')!='film_editorial/'+h+('.jpg' if b['type']=='photo' else '.mp4') or
+                h!=receipt.get('source_sha256') or src.get('url')!=receipt.get('source_url') or not src.get('url') or anchor!=receipt.get('anchor') or not anchor or claim.get('publish') is not False or c.get('publish') is not False):
+                raise ValueError('E405-MOTION-SOURCE-OR-TIMING '+sid)
+            row.update(type='photo',route='NATIVE_CHART_ALTERNATIVE',placement='CHART_SOURCE_AND_DESCRIPTION_REVIEW_PENDING',
+                       chart_claim=copy.deepcopy(claim),chart_anchor=copy.deepcopy(anchor),chart_context=copy.deepcopy(c),
+                       chart_relation=copy.deepcopy(a.get('documentary_chart_relation')),context_sha256=h,
+                       quantitative_source=src['url'],visual_review='PENDING')
+        result.append(row)
+    return {'publish':False,'status':'PREPARED_NOT_VISUALLY_APPROVED','routes':result,
+            'visual_review':'PENDING','platform_safe_approval':False,'render_authorized':False,'canonical_unchanged':True}

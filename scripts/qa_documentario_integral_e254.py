@@ -67,6 +67,7 @@ def main():
     # A retry cannot inherit ready-to-render props from an earlier run.
     (root/'props.json').unlink(missing_ok=True)
     (root/'motion-alternative-props.json').unlink(missing_ok=True)
+    (root/'motion-alternative-identity.json').unlink(missing_ok=True)
     (root/'motion-postvoice.json').unlink(missing_ok=True)
     case=report['case']
     evidence=root/'entregas_verificadas.json'
@@ -145,10 +146,18 @@ def main():
     # Optional, separate candidate artifact after authenticated voice alignment.
     # Never replace canonical props or change the existing readiness gate.
     if plan.get('motion_claims') and case.get('motion_private_alternatives') is not False:
-        from src.v4.formatos.motion_postvoice_e3889 import preparar_alternativa
+        from src.v4.formatos.motion_postvoice_e3889 import preparar_alternativa,identidade_alternativa
         alternative,motion_report=preparar_alternativa(case,plan,props,words,sync,PUBLIC)
+        if alternative is not None:
+            identity=json.loads((root/'identidade-documental.json').read_text())
+            try:
+                manifest=identidade_alternativa(props,alternative,identity,motion_report)
+            except (ValueError,KeyError,TypeError) as e:
+                motion_report.update(alternative_rejected=True,reason=str(e),render_authorized=False)
+            else:
+                write(root/'motion-alternative-identity.json',manifest)
+                write(root/'motion-alternative-props.json',alternative)
         write(root/'motion-postvoice.json',motion_report)
-        if alternative is not None:write(root/'motion-alternative-props.json',alternative)
     write(root/'props.json',props)
     write(root/'integral.json',{**gate,'pronto_para_render_privado':True,'duracao_voz':duration,'sincronia_medida_ok':True,'publicar':False})
 if __name__=='__main__':main()

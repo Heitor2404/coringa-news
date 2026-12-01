@@ -67,3 +67,27 @@ def test_canonical_taiwan_style_does_not_block_contextual_chart(tmp_path):
     assert preparar_alternativa(c,p,props,w,{'ok':True},tmp_path)[0] is not None
     s['documentary_roi_points']=[{'at':0,'bbox':[0,0,1,1]}]
     assert preparar_alternativa(c,p,props,w,{'ok':True},tmp_path)[0] is None
+
+
+def test_motion_candidate_has_separate_source_bound_manifest(tmp_path):
+    import pytest
+    from src.v4.formatos.aderencia_motor_e405 import VERSION
+    from src.v4.formatos.motion_postvoice_e3889 import identidade_alternativa
+    c,p,props,w=fixture(tmp_path)
+    props['documentary_contract_version']=VERSION
+    identity={'publish':False,'routes':[{'id':'n','type':'video','route':'TAIWAN_MEDIA',
+        'placement':'POST_DESCRIPTION','credit':'Fixture','page':'https://example.org/context'}]}
+    alt,report=preparar_alternativa(c,p,props,w,{'ok':True},tmp_path)
+    original=copy.deepcopy(identity);before=copy.deepcopy(props)
+    manifest=identidade_alternativa(props,alt,identity,report)
+    row=manifest['routes'][0]
+    assert row['route']=='NATIVE_CHART_ALTERNATIVE' and row['type']=='photo'
+    assert row['context_sha256']==alt['shots'][0]['documentary_chart_context']['sha256']
+    assert row['quantitative_source']==alt['shots'][0]['documentary_chart_trial']['source']['url']
+    assert not manifest['render_authorized'] and identity==original and props==before
+    bad=copy.deepcopy(alt);bad['shots'][0]['end']=3.9
+    with pytest.raises(ValueError,match='SOURCE-OR-TIMING'):identidade_alternativa(props,bad,identity,report)
+    bad=copy.deepcopy(alt);bad['documentary_captions']=[]
+    with pytest.raises(ValueError,match='FILM-DIVERGENCE'):identidade_alternativa(props,bad,identity,report)
+    identity['routes'][0]['placement']='ON_SCREEN'
+    with pytest.raises(ValueError,match='SOURCE-OR-TIMING'):identidade_alternativa(props,alt,identity,report)

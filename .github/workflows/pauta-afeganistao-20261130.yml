@@ -1,8 +1,5 @@
 name: PAUTA Afeganistao - midia vertical e voz
 on:
-  push:
-    branches: [atlas-direcao-visual-20261118]
-    paths: ['docs/pautas/2026-11-30-afeganistao-voz.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,7 +7,14 @@ concurrency:
   group: pauta-afeganistao-20261130
   cancel-in-progress: false
 jobs:
+  audit_hold:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo 'E405 - Pauta histórica suspensa; migrar pelo contrato canônico depois da consolidação.'
+          exit 1
   media:
+    if: ${{ false }} # E405 historical route retained, intentionally disabled
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
@@ -43,7 +47,7 @@ jobs:
           files=(qa_afeganistao/*.json qa_afeganistao/*.jpg)
           if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "afeganistao-${MEDIA_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
   voice:
-    if: ${{ github.event_name == 'push' }}
+    if: ${{ false }} # E405 historical route retained, intentionally disabled
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:

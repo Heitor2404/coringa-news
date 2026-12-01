@@ -1,12 +1,17 @@
 name: PAUTA Afeganistao - complementar cobertura documental
 on:
-  push:
-    branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/pauta-afeganistao-complemento.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  audit_hold:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo 'E405 - Pauta histórica suspensa; migrar pelo contrato canônico depois da consolidação.'
+          exit 1
   media:
+    if: ${{ false }} # E405 historical route retained, intentionally disabled
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -37,7 +42,7 @@ jobs:
           if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "afeganistao-voa-${MEDIA_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
 
   alert:
-    if: ${{ always() && (needs.media.result == 'failure' || needs.media.result == 'cancelled') }}
+    if: ${{ false }} # E405 historical route retained, intentionally disabled
     needs: media
     permissions:
       actions: read

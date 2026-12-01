@@ -1,0 +1,28 @@
+{
+  "schema": "coringa.consolidation.hold.v1",
+  "production_hold": true,
+  "publication_allowed": false,
+  "scope": "atlas-direcao-visual-20261118",
+  "canonical_route": ".github/workflows/qa-documentario-integral-e254.yml",
+  "historical_episode_workflows": [
+    ".github/workflows/pauta-afeganistao-20261130.yml",
+    ".github/workflows/pauta-afeganistao-aviso-581.yml",
+    ".github/workflows/pauta-afeganistao-canonico.yml",
+    ".github/workflows/pauta-afeganistao-complemento.yml",
+    ".github/workflows/pauta-afeganistao-corte-real.yml",
+    ".github/workflows/pauta-afeganistao-curadoria-real.yml",
+    ".github/workflows/pauta-afeganistao-download-publico.yml",
+    ".github/workflows/pauta-afeganistao-filme-completo.yml",
+    ".github/workflows/pauta-afeganistao-montagem.yml",
+    ".github/workflows/pauta-afeganistao-resgate.yml"
+  ],
+  "reason": "Audit and explicit owner hold. No new episode or TTS until documented consolidation; private no-voice regression proofs allowed.",
+  "known_legacy_route": ".github/workflows/gerar-videos.yml",
+  "release_conditions": [
+    "Complete rule matrix with real integrated evidence",
+    "Verified audiovisual quality across modalities",
+    "Rights and voice review",
+    "Explicit owner authorization before production release"
+  ],
+  "global_certification": false
+}

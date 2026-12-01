@@ -1,13 +1,17 @@
 name: PAUTA Afeganistao - reconectar rota documental canonica
 on:
-  push:
-    branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/pauta-afeganistao-canonico.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  audit_hold:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo 'E405 - Pauta histórica suspensa; migrar pelo contrato canônico depois da consolidação.'
+          exit 1
   canonical:
+    if: ${{ false }} # E405 historical route retained, intentionally disabled
     runs-on: ubuntu-24.04
     timeout-minutes: 28
     env:

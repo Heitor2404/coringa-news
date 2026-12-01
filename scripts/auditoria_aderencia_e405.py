@@ -17,17 +17,32 @@ def inspect():
             if not (ROOT/p).is_file():errors.append('MISSING '+p)
         if r['global_approval'] or r['canonical_execution_proven']:errors.append('UNSUPPORTED_APPROVAL '+r['id'])
     if m['rule_count']!=len(ids) or m['audit_complete'] or m['publish']:errors.append('MATRIX_SCOPE')
+    hold=json.loads((ROOT/'docs/arquitetura/PORTAO_CONSOLIDACAO_E405.json').read_text(encoding='utf8'))
+    if hold.get('schema')!='coringa.consolidation.hold.v1' or hold.get('production_hold') is not True or hold.get('publication_allowed') is not False:errors.append('HOLD_CONTRACT')
     workflows=[]
     for p in sorted((ROOT/'.github/workflows').glob('*.y*ml')):
         try:
             w=yaml.safe_load(p.read_text(encoding='utf8'));on=w.get('on',w.get(True,{}))
             triggers=list(on) if isinstance(on,(dict,list)) else [on] if isinstance(on,str) else []
             body=p.read_text(encoding='utf8')
-            workflows.append({'path':str(p.relative_to(ROOT)),'triggers':triggers,
+            path=str(p.relative_to(ROOT))
+            classification='STATIC_SIGNAL_ONLY_REVIEW_REQUIRED'
+            if path in hold['historical_episode_workflows']:
+                classification='HISTORICAL_QUARANTINE'
+                jobs=w.get('jobs',{})
+                if triggers!=['workflow_dispatch'] or 'audit_hold' not in jobs or any(j.get('if')!='${{ false }}' for key,j in jobs.items() if key!='audit_hold'):errors.append('HISTORICAL_ROUTE_BYPASS '+path)
+            elif path==hold['canonical_route']:
+                classification='CANONICAL_PRODUCTION_ON_HOLD'
+                if 'production_hold == false and .global_certification == true' not in body:errors.append('CANONICAL_HOLD_BYPASS')
+            elif path==hold['known_legacy_route']:
+                classification='LEGACY_PRODUCTION_BRANCH_BLOCKED'
+                if "github.ref != 'refs/heads/atlas-direcao-visual-20261118'" not in body:errors.append('LEGACY_BRANCH_BYPASS')
+            elif path=='.github/workflows/qa-e405-cartografia-integrada.yml':classification='PRIVATE_GEOMETRY_PROOF'
+            workflows.append({'path':path,'triggers':triggers,
                 'direct_render_signal':bool(re.search(r'remotion render|renderMedia|ffmpeg|render_.*\.py',body)),
                 'telegram_signal':bool(re.search(r'TELEGRAM_BOT_TOKEN|documentario_telegram|sendVideo|previa_telegram',body)),
                 'canonical_signal':bool(re.search(r'qa_documentario_integral_e254|aderencia_motor_e405|filme_editorial',body)),
-                'classification':'STATIC_SIGNAL_ONLY_REVIEW_REQUIRED'})
+                'classification':classification})
         except Exception as e:errors.append('YAML '+p.name+' '+type(e).__name__)
     return {'schema':'coringa.audit.inventory.e405.v1','rule_count':len(ids),'workflows':workflows,
             'errors':errors,'publish':False,'audit_complete':False,'execution_verified':False}

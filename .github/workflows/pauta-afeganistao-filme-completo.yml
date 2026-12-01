@@ -1,13 +1,17 @@
 name: PAUTA Afeganistao - filme completo 64s (preflight, render e revisao)
 on:
-  push:
-    branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/pauta-afeganistao-filme-completo.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  audit_hold:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo 'E405 - Pauta histórica suspensa; migrar pelo contrato canônico depois da consolidação.'
+          exit 1
   filme:
+    if: ${{ false }} # E405 historical route retained, intentionally disabled
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -82,7 +86,7 @@ jobs:
           files=(stage_documental/afeganistao_canonico/*.json stage_documental/afeganistao_canonico/*.jpg qa_e4022/*.json qa_e4022/*.jpg)
           if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "afeganistao-completo-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
   alert:
-    if: ${{ always() && (needs.filme.result == 'failure' || needs.filme.result == 'cancelled') }}
+    if: ${{ false }} # E405 historical route retained, intentionally disabled
     needs: filme
     permissions:
       actions: read

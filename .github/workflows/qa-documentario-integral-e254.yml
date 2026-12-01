@@ -21,6 +21,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
+      - name: Portão de consolidação antes de rede, voz ou segredos
+        run: jq -e '.production_hold == false and .global_certification == true' docs/arquitetura/PORTAO_CONSOLIDACAO_E405.json
       - uses: actions/setup-python@v5
         with: {python-version: '3.13', cache: pip}
       - uses: actions/setup-node@v4

@@ -1,4 +1,4 @@
-name: E403 - cobertura real por download publico declarado
+name: E403 - validar bloqueio conhecido sem rede e recibo privado
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -28,12 +28,28 @@ jobs:
         run: |
           pip install -q -r requirements.txt beautifulsoup4 pillow numpy pytest
           python -m py_compile scripts/qa_e403_wind_coverage.py
-          python -m pytest -q tests/test_e403_wind_intake.py
+          python -m pytest -q tests/test_e403_wind_intake.py tests/test_espelho_cofre_e254.py
+          ident=$(python -c 'import os; from scripts.qa_e403_wind_coverage import review_id; print(review_id(os.environ["MEDIA_CASE"],os.environ["GITHUB_RUN_ID"],os.environ["GITHUB_RUN_ATTEMPT"]))')
+          echo "REVIEW_ID=$ident" >> "$GITHUB_ENV"
           python -m scripts.qa_e403_wind_coverage
+      - name: Confirmar estado do recibo
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path('qa_e403_wind/acquisition.json')
+          r=json.loads(p.read_text())
+          if r['review']=='SOURCE_EXCLUDED':
+              assert r['network']['http']==0 and not Path('qa_e403_wind/original.mp4').exists()
+              print('FONTE EXCLUIDA COM RECIBO: '+r['source_exclusion']['reason'])
+          else:
+              assert r.get('decode') is True and not r['errors']
+          PY
       - name: Preservar original privado se validado
+        if: ${{ success() && hashFiles('qa_e403_wind/original.mp4') != '' }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-        run: bash scripts/arquivar_cofre_review.sh "review-e403-wind-${MEDIA_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" qa_e403_wind/original.mp4
+        run: bash scripts/arquivar_cofre_review.sh "review-${REVIEW_ID}" qa_e403_wind/original.mp4
       - name: Espelhar recibo e amostras
         if: always()
         env:
@@ -41,7 +57,7 @@ jobs:
         run: |
           shopt -s nullglob
           files=(qa_e403_wind/*.json qa_e403_wind/*.jpg)
-          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "e403-wind-${MEDIA_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "${REVIEW_ID}" "${files[@]}"; fi
   alert:
     needs: media
     if: ${{ always() && (needs.media.result == 'failure' || needs.media.result == 'cancelled') }}

@@ -1,4 +1,4 @@
-name: E403 - diretor seleciona complemento real autenticado
+name: E403 - diretor seleciona complemento e recupera reserva revisada
 on:
   push:
     branches: [atlas-direcao-visual-20261118]

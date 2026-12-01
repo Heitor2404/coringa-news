@@ -196,3 +196,38 @@ def test_e403_trace_preserves_verified_clip_not_artistic_approval(monkeypatch):
     d=gate['diagnostico_direcao']
     assert d['decisions'][0]['route']=='animation_clip' and d['decisions'][0]['renderer']=='registered'
     assert d['capacity_deficit_s']==52 and d['visual_approval']=='PENDING' and not gate['pronto_para_tts']
+
+
+def test_e403_fallback_only_after_primary_failure(tmp_path,monkeypatch):
+    from pathlib import Path
+    from src.v3.pacote_biblioteca import sha
+    monkeypatch.chdir(tmp_path)
+    src=Path('stage_documental/backup.jpg');src.parent.mkdir();src.write_bytes(b'fixture')
+    need={'id':'n','necessidade':'registro','mostrar':'objeto','fatos':['f'],'exigir_evidencia_direta':True,'evidencia_visual':'estatica'}
+    decision={'estado':'PERTINENTE_PRIVADO','necessidade_id':'n','revisao_id':'r','publicar':False,'direitos_aprovados':False}
+    candidate={'fonte':'commons','source_id':'backup','tipo':'foto','pagina':'https://commons.wikimedia.org/wiki/File:Backup.jpg',
+               'credito':'Author','licenca':'CC0','local_source':str(src),'aquisicao':{'sha256':sha(src),'width':800,'height':1000},'decisao':decision}
+    primary={**candidate,'source_id':'primary','local_source':'stage_documental/missing.jpg'}
+    report={'publish':False,'triagem':[need],'cobertura':[{'necessidade_id':'n','estado':'CANDIDATO_PRIVADO_REVISADO',
+        'selecionado':['commons','primary'],'rodadas':[{'pesquisa':{'candidatos':[primary,candidate]}}]}]}
+    case={'chapters':[{'needs':['n']}]}
+    calls=[]
+    monkeypatch.setattr(P,'revalidar_reserva',lambda n,c:calls.append(c['source_id']) or True)
+    chosen,gate=P.preparar_cobertura(report,case,minimo_s=1.4)
+    assert chosen['n']['candidate']['source_id']=='backup' and gate['pronto_para_tts']
+    assert calls==['backup'] and gate['tentativas_registro'][0]['fallback_used']
+    assert gate['tentativas_registro'][0]['attempts'][0]['reasons'][0]['motivo']=='REVISAO_OU_BYTES_SEM_VINCULO'
+    monkeypatch.setattr(P,'revalidar_reserva',lambda n,c:False)
+    chosen,gate=P.preparar_cobertura(report,case,minimo_s=1.4)
+    assert not chosen and not gate['pronto_para_tts']
+
+
+def test_e403_fallback_rejects_unbound_review(tmp_path,monkeypatch):
+    from pathlib import Path
+    from src.v3.pacote_biblioteca import sha
+    monkeypatch.chdir(tmp_path)
+    src=Path('stage_documental/x.jpg');src.parent.mkdir();src.write_bytes(b'fixture')
+    n={'id':'n','mostrar':'exact','fatos':['f']}
+    c={'tipo':'foto','local_source':str(src),'aquisicao':{'sha256':sha(src)},'decisao':{'necessidade_id':'n','revisao_id':'r'},
+       'revisao':{'mostrar':'other'}}
+    assert P.revalidar_reserva(n,c) is False

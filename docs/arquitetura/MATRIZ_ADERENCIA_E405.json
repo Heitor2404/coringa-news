@@ -228,7 +228,7 @@
         "tests/test_cartografia_global_e396g.py"
       ],
       "status": "PARCIAL",
-      "gap": "Exportação documental agora usa perfil §505 E396G inferior direito (17895dc6), preserva geografia e atribuições; prova real, UI, legibilidade e migração de clipes baked antigos pendentes.",
+      "gap": "Exportação documental usa perfil §505 inferior direito; prova focal em workflow qa-e405-explicacao.yml ainda pendente, não altera clipes antigos. UI/legibilidade pós-compressão pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -338,14 +338,19 @@
         "src/v4/formatos/anotacoes_espaciais_e40051.py",
         "src/v4/formatos/relacoes_explicativas_e40052.py",
         "motor4/remotion/src/formatos/SpatialAnnotationsE40051.ts",
-        "motor4/remotion/src/formatos/SpatialRelationsE40053.ts"
+        "motor4/remotion/src/formatos/SpatialRelationsE40053.ts",
+        "src/v4/formatos/revelacao_documental_e327.py",
+        "src/v4/formatos/aderencia_motor_e405.py",
+        "motor4/remotion/src/formatos/FilmeEditorial.tsx"
       ],
       "tests": [
         "scripts/test_anotacoes_espaciais_e40051.py",
-        "scripts/test_relacoes_explicativas_e40052.py"
+        "scripts/test_relacoes_explicativas_e40052.py",
+        "tests/test_aderencia_motor_e405.py",
+        "tests/test_revelacao_documental_e327.py"
       ],
       "status": "PARCIAL",
-      "gap": "Contratos espaciais existentes; destaque estático E322 sem zoom agora compatível com handoff Taiwan (b57d9bd2). Seleção factual automática, fiscal E309, prova visual e integração das demais modalidades pendentes.",
+      "gap": "E327 já seleciona detalhe estático de revisão factual na rota geral; c256a23f liga evidência do renderer ao fiscal E405 (sem zoom). Prova visual real, sincronização à fala e integração de outras modalidades pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

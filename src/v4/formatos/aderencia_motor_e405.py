@@ -182,6 +182,12 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,
                     ratio=min(areas)/max_area
                     add('PORTRAIT_FILL','PASS' if ratio>=.95 else 'FAIL','MAXIMUM_CONTAIN_RELATIVE',ratio=round(ratio,4),minimum=.95)
             else:add('PORTRAIT_FILL','NA','NOT_NATIVE_PORTRAIT')
+            expected=maximum_integral_rect(dims)
+            integral=(kind=='photo' and s.get('photo_framing')=='integral' and not s.get('photo_crop_preview') and not (s.get('documentary_static_reveal') or {}).get('detail_zoom') and not s.get('documentary_comparison_panel')) or (kind=='video' and (s.get('documentary_integral_required') or s.get('video_context_layout')=='quadro_integral') and not s.get('documentary_reported_fact'))
+            if props.get('documentary_contract_version')==VERSION and placement=='POST_DESCRIPTION' and integral and expected:
+                ok=bool(q) and all(_area(x.get('media')) and all(abs(a-b)<=.1 for a,b in zip(x['media'],expected)) for x in q)
+                add('INTEGRAL_FILL','PASS' if ok else 'FAIL','MAXIMUM_PROTECTED_CONTAIN' if ok else 'UNDERSIZED_OR_DIVERGENT_INTEGRAL_MEDIA',expected=expected)
+            else:add('INTEGRAL_FILL','NA','OTHER_PROTECTED_OR_SPECIALIZED_ROUTE')
             has_caption=any(c.get('start',0)<s.get('end',0) and c.get('end',0)>s.get('start',0) for c in props.get('documentary_captions',[]))
             if has_caption and not subtitles:add('CAPTION','FAIL','MEASURED_CAPTION_MISSING')
             elif subtitles:

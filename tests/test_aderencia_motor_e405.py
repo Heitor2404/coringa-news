@@ -110,3 +110,12 @@ def test_archived_spatial_overlay_is_bound_but_never_approved():
         assert A.fiscalizar_cenas(p,{'routes':[bad]},q)['status']=='FAIL'
     proof['acao']='interior do gerador'
     assert A.fiscalizar_cenas(p,{'routes':[r]},q)['status']=='FAIL'
+
+
+def test_landscape_integral_fiscal_rejects_old_miniature_even_when_text_fits():
+    p,i,q=fixture();p['documentary_contract_version']=A.VERSION
+    p['shots'][0].update(source_dimensions=[3300,2550],photo_framing='integral')
+    q[0].update(media=A.maximum_integral_rect([3300,2550]),safeTrialStatus='E403_TAIWAN_PROTECTED_PENDING')
+    assert A.fiscalizar_cenas(p,i,q)['scenes'][0]['rules']['INTEGRAL_FILL']['status']=='PASS'
+    q[0]['media']=[110,505,970,1170]
+    assert A.fiscalizar_cenas(p,i,q)['scenes'][0]['rules']['INTEGRAL_FILL']['status']=='FAIL'

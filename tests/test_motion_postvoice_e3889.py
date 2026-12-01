@@ -115,6 +115,8 @@ def test_motion_alternative_requires_measured_chart_and_context(tmp_path):
         assert check([{**chart,**delta}],[ctx])=='FAIL'
     assert check([chart],[{**ctx,'asset':'other'}])=='FAIL'
     assert check([chart],[{**ctx,'at':.8}])=='FAIL'
+    assert check([chart],[{**ctx,'media':[110,505,970,1170]}])=='FAIL'
+    assert check([{**chart,'rect':[66,505,905,1170]}],[ctx])=='FAIL'
 
 def test_portrait_context_is_preserved_and_undersized_probe_rejected(tmp_path):
     from src.v4.formatos.aderencia_motor_e405 import VERSION,maximum_integral_rect

@@ -560,7 +560,7 @@ const documentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
   // allowing text over unobserved image content. No crop or aspect distortion.
   if(cleanCredit(shot)&&!shot.photo_crop_preview&&shot.source_dimensions&&((shot.type==='photo'&&shot.photo_framing==='integral')||(shot.type==='video'&&base.centeredFit==='contain'))){
     const [w,h]=shot.source_dimensions;
-    if(w>h&&h>0){
+    if(w>=h&&h>0){
       const chosen=maximumIntegralStage([w,h],false);
       if(chosen)return {...base,mode:'CENTERED_INTEGRAL',slots:chosen.slots,media:chosen.media,protected:[Array.from(chosen.media)],roiStatus:'FULL_SOURCE_PROTECTED',centeredStage:chosen.stage,centeredFit:'contain',separateStage:undefined,subtitleFont:60,safeTrialStatus:'E403_TAIWAN_PROTECTED_PENDING'};
     }

@@ -20,6 +20,8 @@ on:
       - '.github/workflows/qa-atlas-localizacao-e219.yml'
       - '.github/workflows/qa-aderencia-e405.yml'
       - 'src/v4/formatos/aderencia_motor_e405.py'
+      - 'motor4/remotion/src/formatos/taiwanProtectedLayout.ts'
+      - 'motor4/remotion/tests/taiwan-max-integral-e405.test.mjs'
       - 'src/v4/formatos/politica_animacao.py'
       - 'src/v4/formatos/complemento_integral_e314.py'
       - 'src/v4/formatos/ponte_cobertura_filme.py'
@@ -38,6 +40,10 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: '3.13'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Geometria maxima compartilhada (sem render)
+        run: node --experimental-strip-types --test motor4/remotion/tests/taiwan-max-integral-e405.test.mjs
       - run: python -m pip install -q pytest pyyaml requests pillow numpy cryptography beautifulsoup4
       - name: Inventario de contratos e workflows (sem executar workflows)
         run: python -m scripts.auditoria_aderencia_e405 auditoria-e405.json

@@ -1,6 +1,7 @@
 """Rehydrate an assisted review from exact original pixels and run canonical E254.
 No provider vision, TTS, origin downloads, new render or publication."""
-import copy,hashlib,json
+import copy,hashlib,json,io
+from PIL import Image
 from pathlib import Path
 from scripts import qa_clean_compositor_e4022 as Q
 from scripts.qa_e4024_mixed import acquire
@@ -44,6 +45,32 @@ def bind_review(need,config,review,receipt,src):
     candidate.update(decisao=decision,selecao_janela=selection,janelas=[{'pacote':pk,'decisao':decision}])
     return candidate
 
+def bind_photo(need,config,receipt,src):
+    check(config.get('publish') is False and receipt.get('publish') is False,'E403-PHOTO-PRIVATE')
+    h=config['sha256']
+    check(need['id']==config['need_id']==receipt['need_id'] and need['mostrar']==config['mostrar'] and need['fatos']==config['fatos'] and need['evidencia_visual']=='estatica','E403-PHOTO-SCOPE')
+    check(receipt['sha256']==h and receipt['decode'] is True and not receipt['errors'] and receipt['media_type']=='photo','E403-PHOTO-RECEIPT')
+    check(src.stat().st_size==receipt['bytes'] and P.sha(src)==h,'E403-PHOTO-ORIGINAL')
+    with Image.open(src) as im:
+        im.load()
+        check(list(im.size)==receipt['dimensions'],'E403-PHOTO-DIMENSIONS')
+        # Reproduce the inspected JPEG, using the exact intake operation.
+        preview=im.copy().convert('RGB');preview.thumbnail((1280,1280))
+        buf=io.BytesIO();preview.save(buf,format='JPEG',quality=90)
+        raw=buf.getvalue()
+        check(hashlib.sha1(('blob '+str(len(raw))).encode()+bytes(1)+raw).hexdigest()==config['contact_blob'],'E403-PHOTO-CONTACT')
+        # Canonical review binds the decoded original thumbnail, not the JPEG
+        # compression artifacts. No crop or motion authorization.
+        q=R.revisar_foto({'expected_sha256':h},preview,need,lambda prompt,images:copy.deepcopy(config['response']))
+    q.update(provedor='inspecao_assistida_foto',chamadas_logicas=0,contact_blob=config['contact_blob'])
+    a={k:receipt[k] for k in ('sha256','bytes','width','height','duration_s','url_adquirida')}
+    candidate={'fonte':'usgs_pagina','source_id':receipt['page'],'url':receipt['page'],'pagina':receipt['page'],'tipo':'foto',
+        'credito':receipt['credit'],'licenca':'Public domain','recibo_usgs':receipt['receipt'],'aquisicao':a,'local_source':str(src),'revisao':q}
+    decision=R.decidir(need,candidate,q,tipo='foto')
+    check(decision['estado']=='PERTINENTE_PRIVADO','E403-PHOTO-SEMANTIC '+str(decision))
+    candidate['decisao']=decision
+    return candidate
+
 def main():
     import sys
     config=json.loads(Path(sys.argv[1]).read_text())
@@ -56,9 +83,18 @@ def main():
     review=Q.read(config['review_folder'],config['packet_name'])
     src=acquire(config['asset_folder'],'original.mp4',config['sha256'],Path('stage_documental/e403-reviewed')/config['need_id'])
     candidate=bind_review(need,config,review,receipt,src)
+    candidates={need['id']:candidate}
+    for photo in config.get('photos',[]):
+        n=next(n for n in tri if n['id']==photo['need_id'])
+        check(n['id'] not in candidates,'E403-DUPLICATE-NEED')
+        receipt=Q.read(photo['asset_folder'],'acquisition.json')
+        check(receipt['filename'] in ('original.jpg','original.png','original.webp'),'E403-PHOTO-FILENAME')
+        src=acquire(photo['asset_folder'],receipt['filename'],photo['sha256'],Path('stage_documental/e403-reviewed')/n['id'])
+        candidates[n['id']]=bind_photo(n,photo,receipt,src)
     rows=[]
     for n in tri:
-        if n['id']==need['id']:
+        if n['id'] in candidates:
+            candidate=candidates[n['id']]
             rows.append({'necessidade_id':n['id'],'estado':'CANDIDATO_PRIVADO_REVISADO','selecionado':[candidate['fonte'],candidate['source_id']],'rodadas':[{'pesquisa':{'candidatos':[candidate]}}]})
         else:rows.append({'necessidade_id':n['id'],'estado':'DELEGAR_ATLAS' if n['necessidade']=='territorio' else 'LACUNA_PENDENTE'})
     report={'publish':False,'case':case,'triagem':tri,'cobertura':rows}
@@ -66,7 +102,7 @@ def main():
     (root/'revisao.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
     chosen,gate=P.preparar_cobertura(report,case)
     (root/'coverage.json').write_text(json.dumps(gate,ensure_ascii=False,indent=2))
-    check(set(chosen)=={need['id']} and abs(gate['capacidade_s']-3.6)<.001 and not gate['pronto_para_tts'],'E403-COVERAGE '+str(gate['lacunas']))
+    check(set(chosen)==set(candidates) and abs(gate['capacidade_s']-(3.6+3.8*len(config.get('photos',[]))))<.001 and not gate['pronto_para_tts'],'E403-COVERAGE '+str(gate['lacunas']))
     check(chosen[need['id']]['kind']=='video','E403-ROUTE')
-    print('E403 AUTHENTICATED OPENING COVERAGE',gate['capacidade_s'],flush=True)
+    print('E403 AUTHENTICATED MULTIMEDIA COVERAGE',gate['capacidade_s'],flush=True)
 if __name__=='__main__':main()

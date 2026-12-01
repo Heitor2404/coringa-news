@@ -57,5 +57,65 @@
   },
   "framing": "SOURCE_INTEGRAL_ONLY",
   "continuous_playback_reviewed": false,
-  "visual_approval": "PENDING"
+  "visual_approval": "PENDING",
+  "photos": [
+    {
+      "need_id": "aereo",
+      "asset_folder": "e403-media-usgs-kilauea-caldera-46580340693-1",
+      "sha256": "a68ce98a15cb0fbc1b7c4048789cc730828021ff6dfe48d78c04985772384a02",
+      "contact_blob": "735203ae9522736de01cd8ceb2475679968951b7",
+      "response": {
+        "veredito": "pertinente",
+        "natureza_visual": "registro_compativel",
+        "inspecao": "Vista aérea oblíqua: bordas elevadas à esquerda e à direita cercam o piso escuro; fraturas no primeiro plano e plumas ao fundo. Identificação e data vêm da legenda oficial, não da aparência.",
+        "evidencia_direta": {
+          "classe": "direta",
+          "detalhe": "Paredes da cratera e piso interno coberto por superfícies de lava escura são discerníveis.",
+          "escala": "xy_0_1000",
+          "bbox": {
+            "esquerda": 40,
+            "topo": 115,
+            "direita": 960,
+            "base": 560
+          }
+        }
+      },
+      "mostrar": "Vista aérea real do interior de Halemaʻumaʻu com bordas discerníveis",
+      "fatos": [
+        "local"
+      ],
+      "publish": false,
+      "review_origin": "ASSISTED_CONTACT_PHOTO_INSPECTION",
+      "visual_approval": "PENDING"
+    },
+    {
+      "need_id": "deposito",
+      "asset_folder": "e403-media-usgs-kilauea-tephra-46580340693-1",
+      "sha256": "64ec864b5a2f1d1d87c85884200fb2abe5ab2dce1e7e7d8445d282a5e5dbe4f4",
+      "contact_blob": "a6751fe76e745dfaef8abce154a640625d133c3a",
+      "response": {
+        "veredito": "pertinente",
+        "natureza_visual": "registro_compativel",
+        "inspecao": "Vista aérea oblíqua com dois respiradouros fumegantes à direita e estrada no canto inferior esquerdo, cujo trajeto desaparece sob depósito escuro. A legenda USGS identifica tefra e estrada soterrada em 2 de abril; a foto não demonstra queda ou velocidade de partículas.",
+        "evidencia_direta": {
+          "classe": "direta",
+          "detalhe": "Depósito escuro cobrindo trecho da estrada e região ao redor dos respiradouros, identificado pela legenda USGS.",
+          "escala": "xy_0_1000",
+          "bbox": {
+            "esquerda": 20,
+            "topo": 110,
+            "direita": 880,
+            "base": 950
+          }
+        }
+      },
+      "mostrar": "Mostrar tefra depositada perto dos respiradouros, com data identificada",
+      "fatos": [
+        "fluxo"
+      ],
+      "publish": false,
+      "review_origin": "ASSISTED_CONTACT_PHOTO_INSPECTION",
+      "visual_approval": "PENDING"
+    }
+  ]
 }

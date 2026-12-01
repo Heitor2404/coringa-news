@@ -1,4 +1,4 @@
-name: E403 - revisar janelas do acervo autenticado
+name: E403 - integrar registros em video e foto ao diretor
 on:
   push:
     branches: [atlas-direcao-visual-20261118]

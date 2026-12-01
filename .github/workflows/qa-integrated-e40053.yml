@@ -1,5 +1,5 @@
 
-name: E403 - exportacao limpa de relacoes causais reutilizaveis
+name: E403 - progressao de camadas em diagrama causal reutilizavel
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [induction]
+        case: [shield_layers]
     env:
       MAP_CASE: ${{ matrix.case }}
       CLEAN_EDITORIAL: '1'
@@ -42,6 +42,22 @@ jobs:
         run: cd motor4 && node scripts/qa_integrated_e40053.mjs
       - name: Fiscalizar todos os quadros
         run: python -m scripts.qa_integrated_e40053
+      - name: Enviar prova visual privada
+        if: ${{ always() && hashFiles('qa_integrated_e40053/portrait.mp4') != '' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from src.v3 import previa_telegram as T
+          d=Path('qa_integrated_e40053')
+          chat,_=T.chat_autorizado()
+          r=T._api('sendVideo',{'chat_id':chat,'caption':'CORINGA · E403 · esquema causal de camadas vulcânicas, sem escala, prova muda sem identidade, revisão pendente.','supports_streaming':'true'},('video',T._caber(d/'portrait.mp4')))
+          if not isinstance(r,dict) or not r.get('message_id'):raise SystemExit('Entrega privada nao confirmada')
+          (d/'delivery.json').write_text(json.dumps({'publish':False,'message_id':r['message_id'],'status':'DELIVERED'}))
+          PY
       - name: Preservar provas privadas
         if: always()
         env:

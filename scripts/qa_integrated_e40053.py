@@ -26,6 +26,6 @@ def main():
  if clean:
   assert max(lanes)<=8,('EDITORIAL_LANE_PIXELS',max(lanes))
   import base64
-  (ROOT/'clean-proof.json').write_text(json.dumps({'schema':'coringa.clean.diagram.private.v1','publish':False,'technical_gate':True,'editorial_text_baked':False,'sha256':hashlib.sha256(f.read_bytes()).hexdigest(),'dimensions':[720,1280],'frames':d['duration'],'fps':30,'geometry':{'canvas':[0,0,720,1280],'stage':[36,320,664,910],'reserved_lanes_max_rgb':max(lanes)},'visual_approval':'PENDING','source':d['source'],'limitations':'Nine sampled pixel lanes; all-frame label geometry. Qualitative schematic, not measured voltage or literal equipment.'},indent=2))
+  (ROOT/'clean-proof.json').write_text(json.dumps({'schema':'coringa.clean.diagram.private.v1','publish':False,'technical_gate':True,'editorial_text_baked':False,'sha256':hashlib.sha256(f.read_bytes()).hexdigest(),'dimensions':[720,1280],'frames':d['duration'],'fps':30,'geometry':{'canvas':[0,0,720,1280],'stage':[36,320,664,910],'reserved_lanes_max_rgb':max(lanes)},'visual_approval':'PENDING','source':d['source'],'limitations':'Nine sampled pixel lanes; all-frame label geometry. Qualitative authored schematic, not a measured profile, speed, voltage or literal reconstruction.'},indent=2))
   (ROOT/'contact-envelope.json').write_text(json.dumps({'mime':'image/jpeg','base64':base64.b64encode((ROOT/'portrait-contact.jpg').read_bytes()).decode()}))
 if __name__=='__main__':main()

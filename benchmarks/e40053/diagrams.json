@@ -597,5 +597,233 @@
         "keyword": "variação"
       }
     ]
+  },
+  {
+    "id": "shield_layers",
+    "title": "Como um vulcão em escudo cresce",
+    "duration": 300,
+    "publish": false,
+    "source": {
+      "shield": "https://www.usgs.gov/gip/volc/types.html",
+      "kilauea": "https://www.usgs.gov/volcanoes/kilauea/science/geology-and-history-kilauea"
+    },
+    "shapes": [
+      {
+        "id": "ground",
+        "d": "M48 790 H652 V858 H48 Z",
+        "fill": "#29323A",
+        "stroke": "#76828B",
+        "width": 2
+      },
+      {
+        "id": "oldshield",
+        "d": "M48 790 Q135 761 210 731 Q292 703 350 695 Q408 703 490 731 Q565 761 652 790 Z",
+        "fill": "#41464B",
+        "stroke": "#9CA0A3",
+        "width": 3
+      },
+      {
+        "id": "layerone",
+        "d": "M48 790 Q150 738 218 700 Q295 665 350 650 Q405 665 482 700 Q550 738 652 790 Q560 767 490 731 Q408 703 350 695 Q292 703 210 731 Q135 761 48 790 Z",
+        "fill": "#D46435",
+        "stroke": "#F0AB5F",
+        "width": 2,
+        "reveal": {
+          "start": 0,
+          "end": 80,
+          "mode": "center-out",
+          "center": 350
+        }
+      },
+      {
+        "id": "coolone",
+        "d": "M48 790 Q150 738 218 700 Q295 665 350 650 Q405 665 482 700 Q550 738 652 790 Q560 767 490 731 Q408 703 350 695 Q292 703 210 731 Q135 761 48 790 Z",
+        "fill": "#796150",
+        "stroke": "#AC8D73",
+        "width": 2,
+        "reveal": {
+          "start": 80,
+          "end": 130,
+          "mode": "fade"
+        }
+      },
+      {
+        "id": "layertwo",
+        "d": "M48 790 Q155 722 229 669 Q296 624 350 610 Q404 624 471 669 Q545 722 652 790 Q550 738 482 700 Q405 665 350 650 Q295 665 218 700 Q150 738 48 790 Z",
+        "fill": "#D46435",
+        "stroke": "#F0AB5F",
+        "width": 2,
+        "reveal": {
+          "start": 150,
+          "end": 225,
+          "mode": "center-out",
+          "center": 350
+        }
+      },
+      {
+        "id": "cooltwo",
+        "d": "M48 790 Q155 722 229 669 Q296 624 350 610 Q404 624 471 669 Q545 722 652 790 Q550 738 482 700 Q405 665 350 650 Q295 665 218 700 Q150 738 48 790 Z",
+        "fill": "#A28368",
+        "stroke": "#C4A58A",
+        "width": 2,
+        "reveal": {
+          "start": 225,
+          "end": 260,
+          "mode": "fade"
+        }
+      },
+      {
+        "id": "scope",
+        "d": "M350 879 h1",
+        "fill": "#0000",
+        "label": {
+          "text": "ESQUEMA · SEM ESCALA",
+          "at": [
+            350,
+            887
+          ]
+        }
+      }
+    ],
+    "relations": [
+      {
+        "id": "spread",
+        "kind": "flow",
+        "label": "Lava se espalha",
+        "points": [
+          [
+            350,
+            650
+          ],
+          [
+            281,
+            674
+          ],
+          [
+            218,
+            700
+          ],
+          [
+            150,
+            738
+          ]
+        ],
+        "labelAt": [
+          350,
+          535
+        ],
+        "start": 0,
+        "end": 80,
+        "fact": "shield",
+        "color": "#FFCF75",
+        "representation": "schematic"
+      },
+      {
+        "id": "solid",
+        "kind": "relation",
+        "label": "Camada solidificada",
+        "points": [
+          [
+            350,
+            556
+          ],
+          [
+            350,
+            675
+          ]
+        ],
+        "labelAt": [
+          350,
+          535
+        ],
+        "start": 80,
+        "end": 150,
+        "fact": "shield",
+        "color": "#E8C6A6",
+        "representation": "schematic"
+      },
+      {
+        "id": "newflow",
+        "kind": "flow",
+        "label": "Novo fluxo de lava",
+        "points": [
+          [
+            350,
+            610
+          ],
+          [
+            404,
+            624
+          ],
+          [
+            471,
+            669
+          ],
+          [
+            545,
+            722
+          ]
+        ],
+        "labelAt": [
+          350,
+          535
+        ],
+        "start": 150,
+        "end": 225,
+        "fact": "shield",
+        "color": "#FFCF75",
+        "representation": "schematic"
+      },
+      {
+        "id": "growth",
+        "kind": "relation",
+        "label": "Camadas acumuladas",
+        "points": [
+          [
+            350,
+            556
+          ],
+          [
+            350,
+            638
+          ]
+        ],
+        "labelAt": [
+          350,
+          535
+        ],
+        "start": 225,
+        "end": 300,
+        "fact": "kilauea",
+        "color": "#FFD21F",
+        "representation": "schematic"
+      }
+    ],
+    "captions": [
+      {
+        "start": 0,
+        "end": 80,
+        "text": "A lava se espalha sobre a superfície.",
+        "keyword": "lava"
+      },
+      {
+        "start": 80,
+        "end": 150,
+        "text": "O material esfria e se solidifica.",
+        "keyword": "solidifica."
+      },
+      {
+        "start": 150,
+        "end": 225,
+        "text": "Outras erupções acrescentam novos fluxos.",
+        "keyword": "fluxos."
+      },
+      {
+        "start": 225,
+        "end": 300,
+        "text": "O acúmulo constrói um relevo amplo.",
+        "keyword": "amplo."
+      }
+    ]
   }
 ]

@@ -131,3 +131,30 @@ def test_portrait_context_is_preserved_and_undersized_probe_rejected(tmp_path):
         assert abs((a[2]-a[0])/(a[3]-a[1])-dims[0]/dims[1])<1e-8
         assert a[2]-a[0]>=1079.99 or a[3]-a[1]>=897.99
         assert a[3]<=1348.001
+
+
+def test_contextual_transition_preserves_reviewed_progression_and_requires_real_alternative():
+    import pytest
+    from src.v4.formatos.motion_postvoice_e3889 import contexto_de_revelacao,confirmar_marco_alternativo
+    from src.v4.formatos.fiscal_progressao import verificar
+    h='a'*64
+    media={'expected_sha256':h,'width':3300,'height':2550}
+    shot={'id':'n','type':'photo','asset':'m','start':0.,'end':3.8,'photo_framing':'integral','lead':'CONTEXTO',
+          'cues':[{'at':.2,'label':'CONTEXTO'},{'at':1.6,'label':'ÁREA MEDIDA'}],
+          'static_fact_reveal':{'schema':'coringa.static.reveal.private.v1','publicar':False,'shot':'n','sha256':h,
+              'review_ref':'fixture-reviewed','observation':'Synthetic fixture for verifying a reviewed factual milestone only.',
+              'at':1.6,'label':'ÁREA MEDIDA','bbox':[.2,.2,.5,.5]}}
+    before=copy.deepcopy(shot)
+    context,old=contexto_de_revelacao(shot,media)
+    assert shot==before and 'static_fact_reveal' not in context and context['cues']==before['cues']
+    assert verificar([context],{'m':media})==[]
+    bad=copy.deepcopy(context);bad['cues']=bad['cues'][:1]
+    assert verificar([bad],{'m':media})[0]['codigo']=='F-SEM-PROGRESSAO-INFORMACIONAL'
+    alt={'shots':[{'id':'n','start':0.,'end':3.8,'graphic_original':True,'documentary_chart_trial':{'shape':'area'},
+                   'documentary_chart_anchor':{'at':1.57},'documentary_chart_context':{'sha256':h}}]}
+    report={'alternative_scenes':['n']}
+    assert confirmar_marco_alternativo(context,old,alt,report)['status']=='BOUND_NOT_RENDERED'
+    with pytest.raises(ValueError,match='MARCO-AUSENTE'):confirmar_marco_alternativo(context,old,alt,{'alternative_scenes':[]})
+    with pytest.raises(ValueError,match='MARCO-DIVERGENTE'):confirmar_marco_alternativo(bad,old,alt,report)
+    alt['shots'][0]['documentary_chart_anchor']['at']=.4
+    with pytest.raises(ValueError,match='MARCO-DIVERGENTE'):confirmar_marco_alternativo(context,old,alt,report)

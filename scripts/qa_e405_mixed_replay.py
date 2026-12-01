@@ -10,7 +10,7 @@ from scripts.qa_e403_atlas_coverage import restore_map
 from scripts.audio_integral_e405 import master
 from src.v4.formatos import filme_editorial as F,aderencia_motor_e405 as A,ponte_mapa_atlas as M,legenda_sync as LS,diretor_visual_e202 as D
 from src.v4.formatos.motion_intake_e3888 import integrar
-from src.v4.formatos.motion_postvoice_e3889 import preparar_alternativa,identidade_alternativa
+from src.v4.formatos.motion_postvoice_e3889 import preparar_alternativa,identidade_alternativa,contexto_de_revelacao,confirmar_marco_alternativo
 from src.v4.formatos.stage_bytes_e405 import digest,preservar
 ROOT=Path('qa_e405_mixed')
 PUBLIC=Path('motor4/remotion/public')
@@ -57,10 +57,10 @@ def restore():
     # Explicit private alternative to old zoom-in: preserve the entire exact USGS
     # map as contextual evidence before the reviewed quantitative animation.
     shot=next(s for s in plan['shots'] if s['id']=='c6-0')
-    old_reveal=shot.pop('static_fact_reveal')
-    assert old_reveal['sha256']==plan['media'][shot['asset']]['expected_sha256']
+    context,old_reveal=contexto_de_revelacao(shot,plan['media'][shot['asset']])
+    plan['shots']=[context if x['id']==shot['id'] else x for x in plan['shots']]
+    shot=context
     write('chart-replan.json',{'publish':False,'previous_reveal':old_reveal,'scope':'retain full source, present verified area as a separate native chart; not a new factual claim'})
-    shot['cues']=[shot['cues'][0]]
     policy=A.validar_plano(plan);write('aderencia-plano.json',policy);assert policy['ok']
     write('plano.json',plan)
     prep=F.preparar(plan,ROOT/'documental',PUBLIC)
@@ -92,6 +92,7 @@ def restore():
     plan['necessidades_direcao']=[need.copy()];plan=integrar(case,plan)
     alt,report=preparar_alternativa(case,plan,props,words,sync,PUBLIC);write('motion-postvoice.json',report)
     assert alt is not None and report['alternative_scenes']==[sid],report
+    write('motion-milestone.json',confirmar_marco_alternativo(shot,old_reveal,alt,report))
     write('identidade-documental.json',identidade_alternativa(props,alt,identity,report))
     write('props.json',alt);write('plano.json',plan)
     print('E405 MIXED READY',alt['duracao'],len(alt['shots']),flush=True)

@@ -152,3 +152,37 @@ def identidade_alternativa(props,alternative,identity,report):
         result.append(row)
     return {'publish':False,'status':'PREPARED_NOT_VISUALLY_APPROVED','routes':result,
             'visual_review':'PENDING','platform_safe_approval':False,'render_authorized':False,'canonical_unchanged':True}
+
+
+def contexto_de_revelacao(shot,media):
+    """Preserve a reviewed informational milestone during staging.
+    A staged context is NOT a render authorization or a motion proof.
+    The original static detail stays protected in its original storyboard.
+    Only an independently reviewed, measured alternative can be rendered.
+    """
+    from .progressao_estatica_e322 import validar
+    reveal=validar(shot,media,media.get('expected_sha256'),private=True)
+    if not reveal:raise ValueError('E405-MOTION-MARCO-REVISAO')
+    context=copy.deepcopy(shot)
+    original=context.pop('static_fact_reveal')
+    # The factual cue is not the renderer-specific detail zoom. Preserve it
+    # for the ordinary duration/progression fiscal; never invent a new cue.
+    return context,original
+
+def confirmar_marco_alternativo(context,original,alternative,report):
+    """Require the actual separately generated motion alternative at the cue.
+    No render if the reviewed fact was not selected or if timing drifted.
+    """
+    sid=context['id']
+    hits=[s for s in alternative.get('shots',[]) if s.get('id')==sid]
+    if len(hits)!=1 or report.get('alternative_scenes') is None or sid not in report['alternative_scenes']:
+        raise ValueError('E405-MOTION-MARCO-AUSENTE')
+    chart=hits[0];anchor=(chart.get('documentary_chart_anchor') or {}).get('at')
+    source=chart.get('documentary_chart_context') or {}
+    if (chart.get('graphic_original') is not True or not chart.get('documentary_chart_trial') or
+        source.get('sha256')!=original.get('sha256') or
+        (chart.get('start'),chart.get('end'))!=(context['start'],context['end']) or
+        not realnum(anchor) or abs(anchor-original['at'])>.15+1e-6 or
+        not any(c.get('at')==original['at'] and c.get('label')==original['label'] for c in context.get('cues',[]))):
+        raise ValueError('E405-MOTION-MARCO-DIVERGENTE')
+    return {'publish':False,'scene':sid,'reviewed_at':original['at'],'measured_at':anchor,'source_sha256':source['sha256'],'status':'BOUND_NOT_RENDERED'}

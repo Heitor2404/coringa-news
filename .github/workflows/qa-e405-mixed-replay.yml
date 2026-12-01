@@ -2,7 +2,7 @@ name: E405 - prova integral multimodal Kilauea 2018
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/qa-e405-mixed-replay.yml']
+    paths: ['.github/workflows/qa-e405-mixed-replay.yml','scripts/qa_e405_mixed_replay.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,14 +31,16 @@ jobs:
       - run: |
           python -m pip install -q -r requirements.txt pytest beautifulsoup4
           npm ci --prefix motor4 --no-audit --no-fund
-          python -m pytest -q tests/test_filme_editorial.py tests/test_operacao_integral_e405.py tests/test_documentario_telegram.py tests/test_checkpoint_e259.py
+          python -m pytest -q tests/test_filme_editorial.py tests/test_operacao_integral_e405.py tests/test_documentario_telegram.py tests/test_checkpoint_e259.py tests/test_motion_postvoice_e3889.py
           ./motor4/node_modules/.bin/tsc -p motor4/remotion/tsconfig.json --noEmit
       - name: Restaurar filme anterior, originais e voz existente
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: python -m scripts.qa_e405_mixed_replay
       - name: Render pelo compositor atual com probes reais
-        run: cd motor4 && node scripts/qa_clean_compositor_e4022.mjs ../qa_e405_mixed filme.mp4 0.5
+        run: |
+          jq -e '.status == "BOUND_NOT_RENDERED" and .publish == false' qa_e405_mixed/motion-milestone.json
+          cd motor4 && node scripts/qa_clean_compositor_e4022.mjs ../qa_e405_mixed filme.mp4 0.5
       - name: Fiscalizar filme completo e audio
         run: |
           python -m scripts.audio_integral_e405 qa_e405_mixed/filme.mp4 qa_e405_mixed/audio-final.json

@@ -873,7 +873,7 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
             if proof.get('clean_layout') not in ('E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE'):
                 raise ValueError('E403-ANIMACAO-SEM-CAMADA-LIMPA '+s['id'])
             row.update(route='CLEAN_ANIMATION',placement='POST_DESCRIPTION',
-                       sha256=proof.get('sha256'),page=proof.get('referencia') or row['page'])
+                       sha256=proof.get('sha256'),page=proof.get('source') or s.get('source') or row['page'])
         elif kind=='atlas_map':
             if s.get('documentary_atlas_layout') is not True:
                 raise ValueError('E403-ATLAS-SEM-LAYOUT-DOCUMENTAL '+s['id'])

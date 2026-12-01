@@ -53,22 +53,31 @@ def entregar(pasta,titulo):
         prior=json.loads(receipt.read_text(encoding='utf8'))
         if prior.get('video_sha256')==sha(video) and prior.get('props_sha256')==qa['props_sha256'] and prior.get('adherence_sha256')==qa.get('adherence_sha256') and prior.get('message_id') and prior.get('enviado') is True:return prior
         raise ValueError('E405-RECIBO-DIVERGENTE')
+    intent=pasta/'delivery-intent.json'
+    if intent.exists():raise ValueError('E405-ENTREGA-INDETERMINADA: reconciliar com Telegram antes de reenviar')
     label='REPROVADA NO FISCAL E405' if status=='FAIL' else 'AGUARDANDO REVISÃO HUMANA'
     # All failures from the bot are sanitized: requests exceptions may contain its token.
     try:
         chat,info=T.chat_autorizado()
         envio=T._caber(video)
         verificar_video(envio,dur)
+        # Exclusive durable local intent prevents concurrent/retry duplicate sends.
+        # A crash after API acceptance stays indeterminate, not safe to resend.
+        with intent.open('x',encoding='utf8') as pending:
+            json.dump({'publish':False,'status':'SEND_UNCONFIRMED','video_sha256':sha(video),'props_sha256':qa['props_sha256'],'sent_sha256':sha(envio)},pending)
+            pending.flush()
+            import os
+            os.fsync(pending.fileno())
         result=T._api('sendVideo',{'chat_id':chat,'caption':
             ('CORINGA EXPLICA · PRÉVIA PRIVADA\n'+titulo+
              f'\n{dur:.1f}s · narrado\n{label} · NÃO PUBLICADO')[:1000],
-            'supports_streaming':'true'},('video',envio))
-        if not isinstance(result,dict) or not result.get('message_id'):
+            'supports_streaming':'true'},('video',envio),retry_ambiguous=False)
+        if not isinstance(result,dict) or not result.get('message_id') or not result.get('video') or result.get('animation'):
             raise RuntimeError('Telegram sem recibo')
     except Exception:
         raise RuntimeError('E223-TELEGRAM: entrega privada não confirmada; consultar bot e configuração') from None
     r={'enviado':True,'publicado':False,'duracao':dur,'recomprimido':envio!=video,
-       'message_id':result['message_id'],'video_sha256':sha(video),'props_sha256':qa['props_sha256'],
+       'message_id':result['message_id'],'telegram_type':'video','video_sha256':sha(video),'props_sha256':qa['props_sha256'],
        'sent_sha256':sha(envio),'adherence_status':status,'adherence_sha256':qa.get('adherence_sha256')}
     tmp=receipt.with_suffix('.tmp');tmp.write_text(json.dumps(r,ensure_ascii=False),encoding='utf8');tmp.replace(receipt)
     return r

@@ -155,6 +155,7 @@ jobs:
           if [[ "${{ steps.render.outputs.verificado }}" == true ]]; then
             files=("$root/filme.mp4" "$root/qa.json" "$root/props.json" "$root/aderencia-cenas.json" "$root/identidade-documental.json")
             if [[ -f "$root/delivery.json" ]]; then files+=("$root/delivery.json"); fi
+            if [[ -f "$root/delivery-intent.json" ]]; then files+=("$root/delivery-intent.json"); fi
             bash scripts/arquivar_cofre_review.sh "review-e254-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
           fi
       - name: Reportar reprovação sem ocultar a prévia entregue

@@ -3,8 +3,8 @@
   "baseline": "fd16610066cb4a82030835086a2dd83e8e8ae90e",
   "publish": false,
   "audit_complete": false,
-  "rule_count": 28,
-  "scope": "Regras consolidadas selecionadas do histórico; não inventário exaustivo de todas decisões antigas.",
+  "rule_count": 36,
+  "scope": "36 regras agrupadas do histórico e manual; inventário ampliado, sem alegação de exaustividade. Memória histórica e capacidades inventariadas separadamente.",
   "rules": [
     {
       "id": "VIS-01",
@@ -581,7 +581,7 @@
         "tests/test_documentario_telegram.py"
       ],
       "status": "PARCIAL",
-      "gap": "Corrigido contrato E254; teste real Telegram e migração histórica pendentes; crash entre API e recibo pode duplicar.",
+      "gap": "E254 exige recibo de vídeo, não animation, intenção local atômica antes do envio e bloqueia reenvio ambíguo; falta persistência remota antes da API e reconciliação de falha entre entrega e recibo.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -603,6 +603,192 @@
       ],
       "status": "PARCIAL",
       "gap": "Contrato privado; workflow histórico e outras entradas ainda não certificadas.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "FACT-01",
+      "rule": "Identidade do referente, época, fonte e natureza real versus sintética; nunca trocar contexto por prova",
+      "history": [
+        370,
+        390,
+        444,
+        447
+      ],
+      "implementation": [
+        "src/v4/formatos/cobertura_documental.py",
+        "src/v4/formatos/ponte_cobertura_filme.py"
+      ],
+      "tests": [
+        "tests/test_cobertura_documental_e253.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Revalidar em fatos de episódios inéditos; não basta hash.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "DIR-05",
+      "rule": "Comparação e revelação com relação factual, preservar contexto e consequência",
+      "history": [
+        379,
+        381,
+        382,
+        389,
+        398
+      ],
+      "implementation": [
+        "src/v4/formatos/comparacao_documental_e311.py",
+        "src/v4/formatos/fonte_relacionada_e317.py",
+        "src/v4/formatos/revelacao_documental_e327.py"
+      ],
+      "tests": [
+        "tests/test_comparacao_e311.py",
+        "tests/test_fonte_relacionada_e317.py",
+        "tests/test_revelacao_documental_e327.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Provar montagem integrada e sem falsa causalidade.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "ACQ-05",
+      "rule": "Varredura temporal limitada, fila justa, negativas por fato, reuso sem duplicação de visão",
+      "history": [
+        310,
+        317,
+        405,
+        407,
+        430
+      ],
+      "implementation": [
+        "src/v4/formatos/amostragem_documental.py",
+        "src/v4/formatos/recuperacao_cache_e333.py"
+      ],
+      "tests": [
+        "tests/test_varredura_limites_e284.py",
+        "tests/test_recuperacao_cache_e333.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Revalidar contrato de reuso e limites no fluxo canônico.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "ACQ-06",
+      "rule": "Fontes culturais, científicas, públicas e stock com pertinência antes do download",
+      "history": [
+        420,
+        423,
+        429,
+        433,
+        439,
+        444,
+        446
+      ],
+      "implementation": [
+        "src/v4/fontes_publicas_e354.py",
+        "src/v4/fontes_cientificas.py",
+        "src/v4/fontes_culturais_e366.py",
+        "src/v4/pretriagem_documental.py"
+      ],
+      "tests": [
+        "tests/test_fontes_publicas_e354.py",
+        "tests/test_fontes_cientificas_e252.py",
+        "tests/test_fontes_culturais_e366.py",
+        "tests/test_pretriagem_e269.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Disponibilidade, direitos e pertinência atuais variam por fonte; não ativar adaptadores obsoletos.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "COST-01",
+      "rule": "Orçamento de visão separado, persistente e cumulativo; reserva antes de chamada, sem reset",
+      "history": [
+        475,
+        612,
+        631,
+        636
+      ],
+      "implementation": [
+        "src/v4/orcamento_visao.py",
+        "scripts/qa_documentario_integral_e254.py"
+      ],
+      "tests": [
+        "tests/test_orcamento_visao_e284.py",
+        "tests/test_orcamento_documental_e405.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Workflow integral E254 ainda declara teto de 20 chamadas; provar vínculo com autorização persistente de visão e TTS, não confundir com orçamento de bytes.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "AUD-03",
+      "rule": "Master final, normalização de loudness, pico verdadeiro após AAC, decodificação e conferência de voz",
+      "history": [
+        346,
+        348,
+        418
+      ],
+      "implementation": [
+        "scripts/qa_documentario_integral_e254.py",
+        "scripts/documentario_telegram.py"
+      ],
+      "tests": [
+        "tests/test_documentario_telegram.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "E254 checa duração/presença de áudio mas falta prova explícita do loudness e true peak do MP4 final; ERR-016/023/049.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "QA-03",
+      "rule": "Memória de engenharia, regressão dos erros históricos e estados de prova explícitos",
+      "history": [
+        334,
+        336,
+        401,
+        475,
+        634
+      ],
+      "implementation": [
+        "src/v3/memoria.py",
+        "scripts/estado_prova.sh",
+        "scripts/resumo_provas.py",
+        "scripts/auditoria_aderencia_e405.py"
+      ],
+      "tests": [
+        "tests/test_v3_memoria.py",
+        "tests/test_contrato_validacao_e284.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Inventário histórico não prova execução de cada teste nem vigência em rota nova; separar legado e canônico.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "OPS-01",
+      "rule": "Entrada parametrizada por tema e artefato/release rastreável, sem rota de laboratório como produção",
+      "history": [
+        577,
+        586,
+        634,
+        639
+      ],
+      "implementation": [
+        ".github/workflows/qa-documentario-integral-e254.yml",
+        "docs/arquitetura/PLANO_MULTIMOTORES.md"
+      ],
+      "tests": [
+        "tests/test_documentario_integral_e254.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "E254 ainda fixa benchmark gelo_paisagem; seletor multitema, freeze/rollback e reprodução runner limpo pendentes; multimotores futuros fora deste ciclo.",
       "canonical_execution_proven": false,
       "global_approval": false
     }

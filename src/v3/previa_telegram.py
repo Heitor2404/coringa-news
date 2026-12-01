@@ -24,7 +24,7 @@ class EnvioRecusado(RuntimeError):
     pass
 
 
-def _api(metodo: str, data: dict, arquivo=None, tok: str | None = None):
+def _api(metodo: str, data: dict, arquivo=None, tok: str | None = None, *, retry_ambiguous=True):
     tok = tok or os.environ['TELEGRAM_BOT_TOKEN']
     for tentativa in range(3):
         try:
@@ -38,11 +38,13 @@ def _api(metodo: str, data: dict, arquivo=None, tok: str | None = None):
             if r.status_code == 429:
                 time.sleep(int((r.json().get('parameters') or {}).get('retry_after', 10)) + 1)
                 continue
-            if r.status_code >= 500 and tentativa < 2:      # falha passageira do Telegram (502 na execução V4 43956541084)
+            if r.status_code >= 500 and tentativa < 2 and retry_ambiguous:      # falha passageira do Telegram (502 na execução V4 43956541084)
                 time.sleep(15 * (tentativa + 1))
                 continue
             raise EnvioRecusado(f'{metodo}: {r.status_code} {r.text[:150]}')
         except requests.RequestException as e:
+            if not retry_ambiguous:
+                raise EnvioRecusado(f'{metodo}: transporte sem confirmação; não repetir automaticamente') from None
             if tentativa == 2:
                 raise EnvioRecusado(f'{metodo}: {str(e)[:150]}')
             time.sleep(5)

@@ -19,6 +19,13 @@ def inspect():
     if m['rule_count']!=len(ids) or m['audit_complete'] or m['publish']:errors.append('MATRIX_SCOPE')
     hold=json.loads((ROOT/'docs/arquitetura/PORTAO_CONSOLIDACAO_E405.json').read_text(encoding='utf8'))
     if hold.get('schema')!='coringa.consolidation.hold.v1' or hold.get('production_hold') is not True or hold.get('publication_allowed') is not False:errors.append('HOLD_CONTRACT')
+    # The register is a separate source: every historical error is inventoried,
+    # never automatically treated as current approval or a mandatory legacy render.
+    from src.v3 import memoria
+    errors.extend('MEMORY '+x for x in memoria.problemas_registro())
+    records=memoria.erros()
+    historical=[{'id':e['id'],'title':e['titulo'],'status':e['estado'],'severity':e['gravidade'],'tests':e.get('testes',[]),
+                 'canonical_revalidated':False} for e in records]
     workflows=[]
     for p in sorted((ROOT/'.github/workflows').glob('*.y*ml')):
         try:
@@ -50,7 +57,7 @@ def inspect():
                 'classification':classification})
         except Exception as e:errors.append('YAML '+p.name+' '+type(e).__name__)
     return {'schema':'coringa.audit.inventory.e405.v1','rule_count':len(ids),'workflows':workflows,
-            'errors':errors,'publish':False,'audit_complete':False,'execution_verified':False}
+            'errors':errors,'historical_errors':historical,'historical_error_count':len(historical),'publish':False,'audit_complete':False,'execution_verified':False}
 def main():
     result=inspect()
     Path(sys.argv[1]).write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf8')

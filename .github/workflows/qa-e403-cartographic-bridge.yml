@@ -1,8 +1,6 @@
 name: E403 - identidade Taiwan em geometria protegida
 on:
-  push:
-    branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/qa-e403-cartographic-bridge.yml']
+  # E405: rejected dense-map proof retained for history; no automatic render.
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +15,8 @@ jobs:
       CORINGA_CHROME: /usr/bin/google-chrome
       REMOTION_DISABLE_TELEMETRY: '1'
     steps:
+      - name: Bloqueio editorial E405 da prova reprovada
+        run: echo 'E405: prova densa reprovada; usar nova geometria validada antes de reexecutar' && exit 1
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: ./.github/actions/setup-ffmpeg

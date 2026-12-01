@@ -88,7 +88,7 @@ jobs:
           assert any(s['codec_type']=='audio' for s in q['streams'])
           v=next(s for s in q['streams'] if s['codec_type']=='video')
           assert (v['width'],v['height'])==(540,960) and abs(float(q['format']['duration'])-p['duracao'])<.15
-          (root/'qa.json').write_text(json.dumps({'duration':p['duracao'],'shots':len(p['shots']),'types':sorted(set(s['type'] for s in p['shots'])),'sha256':hashlib.sha256((root/'filme.mp4').read_bytes()).hexdigest(),'publish':False,'visual_approval':'PENDING','voice_approval':'PENDING'},indent=2))
+          (root/'qa.json').write_text(json.dumps({'duration':p['duracao'],'shots':len(p['shots']),'types':sorted(set(s['type'] for s in p['shots'])),'sha256':hashlib.sha256((root/'filme.mp4').read_bytes()).hexdigest(),'video_sha256':hashlib.sha256((root/'filme.mp4').read_bytes()).hexdigest(),'props_sha256':hashlib.sha256((root/'props.json').read_bytes()).hexdigest(),'publish':False,'visual_approval':'PENDING','voice_approval':'PENDING'},indent=2))
           PY
           python - <<'PY'
           import json
@@ -97,6 +97,10 @@ jobs:
           root=Path('stage_documental/e254')
           q=fiscalizar_cenas(*[json.loads((root/n).read_text()) for n in ('props.json','identidade-documental.json','text-probe.json')])
           (root/'aderencia-cenas.json').write_text(json.dumps(q,ensure_ascii=False,indent=2))
+          import hashlib
+          qa=json.loads((root/'qa.json').read_text())
+          qa.update(adherence_status=q['status'],adherence_sha256=hashlib.sha256((root/'aderencia-cenas.json').read_bytes()).hexdigest())
+          (root/'qa.json').write_text(json.dumps(qa,indent=2))
           print('E405 layout status:',q['status'],'private only, no editorial approval')
           PY
           ffmpeg -v error -y -i "$root/filme.mp4" -vf "fps=1/4,scale=216:384,tile=5x5" -frames:v 1 "$root/contato.jpg"
@@ -137,8 +141,13 @@ jobs:
         run: |
           root=stage_documental/e254
           if [[ "${{ steps.render.outputs.verificado }}" == true ]]; then
-            bash scripts/arquivar_cofre_review.sh "review-e254-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/filme.mp4" "$root/qa.json"
+            files=("$root/filme.mp4" "$root/qa.json" "$root/props.json" "$root/aderencia-cenas.json" "$root/identidade-documental.json")
+            if [[ -f "$root/delivery.json" ]]; then files+=("$root/delivery.json"); fi
+            bash scripts/arquivar_cofre_review.sh "review-e254-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
           fi
+      - name: Reportar reprovação sem ocultar a prévia entregue
+        if: ${{ !cancelled() && steps.render.outputs.verificado == 'true' }}
+        run: jq -e '.adherence_status != "FAIL"' stage_documental/e254/qa.json
   avisar_falha:
     needs: documentary
     if: ${{ always() && (needs.documentary.result == 'failure' || needs.documentary.result == 'cancelled') }}

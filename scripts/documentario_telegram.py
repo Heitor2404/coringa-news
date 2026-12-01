@@ -2,10 +2,13 @@
 No publication; no alternative destination; no secret or Telegram response logged.
 """
 from __future__ import annotations
-import argparse,json,math,subprocess
+import argparse,json,math,subprocess,hashlib
 from pathlib import Path
 from src.v3 import previa_telegram as T
 from src.v4.formatos import politica_animacao as P
+
+def sha(p):
+    with Path(p).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 
 def validar(pasta):
     pasta=Path(pasta)
@@ -17,6 +20,14 @@ def validar(pasta):
         or p.get('preview') is not True):
         raise ValueError('E223-ESCOPO-PRIVADO')
     P.validar_entrega_privada(props,video,qa)
+    if p.get('documentary_contract_version'):
+        from src.v4.formatos.aderencia_motor_e405 import VERSION
+        report=pasta/'aderencia-cenas.json'
+        if p['documentary_contract_version']!=VERSION or not report.is_file() or qa.get('adherence_sha256')!=sha(report):
+            raise ValueError('E405-ENTREGA-ADERENCIA-HASH')
+        a=json.loads(report.read_text(encoding='utf8'))
+        if a.get('schema')!=VERSION or a.get('publish') is not False or a.get('status') not in ('FAIL','PENDING','MEASURED_PASS') or qa.get('adherence_status')!=a['status']:
+            raise ValueError('E405-ENTREGA-ADERENCIA-STATUS')
     dur=float(qa['duration'])
     if not math.isfinite(dur) or dur<60 or abs(float(p['duracao'])-dur)>.1:
         raise ValueError('E223-DURACAO')
@@ -33,7 +44,16 @@ def verificar_video(video,dur):
         raise ValueError('E223-MP4-DIVERGENTE')
 
 def entregar(pasta,titulo):
+    pasta=Path(pasta)
     video,dur=validar(pasta)
+    qa=json.loads((pasta/'qa.json').read_text(encoding='utf8'))
+    status=qa.get('adherence_status')
+    receipt=pasta/'delivery.json'
+    if receipt.is_file():
+        prior=json.loads(receipt.read_text(encoding='utf8'))
+        if prior.get('video_sha256')==sha(video) and prior.get('props_sha256')==qa['props_sha256'] and prior.get('adherence_sha256')==qa.get('adherence_sha256') and prior.get('message_id') and prior.get('enviado') is True:return prior
+        raise ValueError('E405-RECIBO-DIVERGENTE')
+    label='REPROVADA NO FISCAL E405' if status=='FAIL' else 'AGUARDANDO REVISÃO HUMANA'
     # All failures from the bot are sanitized: requests exceptions may contain its token.
     try:
         chat,info=T.chat_autorizado()
@@ -41,13 +61,17 @@ def entregar(pasta,titulo):
         verificar_video(envio,dur)
         result=T._api('sendVideo',{'chat_id':chat,'caption':
             ('CORINGA EXPLICA · PRÉVIA PRIVADA\n'+titulo+
-             f'\n{dur:.1f}s · narrado\nAGUARDANDO REVISÃO HUMANA · NÃO PUBLICADO')[:1000],
+             f'\n{dur:.1f}s · narrado\n{label} · NÃO PUBLICADO')[:1000],
             'supports_streaming':'true'},('video',envio))
         if not isinstance(result,dict) or not result.get('message_id'):
             raise RuntimeError('Telegram sem recibo')
     except Exception:
         raise RuntimeError('E223-TELEGRAM: entrega privada não confirmada; consultar bot e configuração') from None
-    return {'enviado':True,'publicado':False,'duracao':dur,'recomprimido':envio!=video}
+    r={'enviado':True,'publicado':False,'duracao':dur,'recomprimido':envio!=video,
+       'message_id':result['message_id'],'video_sha256':sha(video),'props_sha256':qa['props_sha256'],
+       'sent_sha256':sha(envio),'adherence_status':status,'adherence_sha256':qa.get('adherence_sha256')}
+    tmp=receipt.with_suffix('.tmp');tmp.write_text(json.dumps(r,ensure_ascii=False),encoding='utf8');tmp.replace(receipt)
+    return r
 
 def main():
     a=argparse.ArgumentParser()

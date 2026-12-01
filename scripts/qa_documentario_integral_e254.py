@@ -144,7 +144,7 @@ def main():
     props=D.anexar_audio_documental(props,asset,groups,PUBLIC,'PALAVRAS_MEDIDAS')
     # Optional, separate candidate artifact after authenticated voice alignment.
     # Never replace canonical props or change the existing readiness gate.
-    if case.get('motion_private_alternatives') is True:
+    if plan.get('motion_claims') and case.get('motion_private_alternatives') is not False:
         from src.v4.formatos.motion_postvoice_e3889 import preparar_alternativa
         alternative,motion_report=preparar_alternativa(case,plan,props,words,sync,PUBLIC)
         write(root/'motion-postvoice.json',motion_report)

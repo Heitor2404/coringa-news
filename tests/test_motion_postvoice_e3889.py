@@ -57,3 +57,13 @@ def test_timing_guard(tmp_path):
     c,p,props,w=fixture(tmp_path)
     w=[{'w':'VINTE','s':.1,'e':.2},{'w':'QUILOMETROS','s':.2,'e':.3}]
     assert preparar_alternativa(c,p,props,w,{'ok':True},tmp_path)[0] is None
+
+
+def test_canonical_taiwan_style_does_not_block_contextual_chart(tmp_path):
+    c,p,props,w=fixture(tmp_path)
+    s=props['shots'][0]
+    s.update(documentary_taiwan_typography_trial=True,documentary_clean_credit={'placement':'POST_DESCRIPTION'},documentary_overlay_trial=60)
+    c.pop('motion_private_alternatives')
+    assert preparar_alternativa(c,p,props,w,{'ok':True},tmp_path)[0] is not None
+    s['documentary_roi_points']=[{'at':0,'bbox':[0,0,1,1]}]
+    assert preparar_alternativa(c,p,props,w,{'ok':True},tmp_path)[0] is None

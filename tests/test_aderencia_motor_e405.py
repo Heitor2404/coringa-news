@@ -35,3 +35,17 @@ def test_missing_probe_and_specialized_route_not_approved():
 def test_plan_refuses_unclean_animation():
     p={'documentary_identity':A.IDENTITY,'publicar':False,'tipo':'PROVA_VISUAL_PRIVADA','shots':[{'id':'a','type':'animation_clip'}]}
     assert 'ANIMATION_NOT_CLEAN:a' in A.validar_plano(p)['errors']
+
+
+def test_required_visual_attribution_overrides_explicit_description():
+    s={'license':'CC BY 4.0','credit':'Author','page':'https://example.org','attribution_on_screen_required':True}
+    assert A.politica_credito(s,'POST_DESCRIPTION')==('ON_SCREEN','SOURCE_REQUIRES_VISIBLE_ATTRIBUTION')
+def test_old_map_blocked_before_voice(tmp_path):
+    f=tmp_path/'proof.json';f.write_text('{"documentary_layout":false}')
+    p={'documentary_identity':A.IDENTITY,'publicar':False,'tipo':'PROVA_VISUAL_PRIVADA','shots':[{'id':'m','type':'atlas_map','asset':'m'}],'media':{'m':{'atlas_proof':str(f)}}}
+    assert 'ATLAS_NOT_DOCUMENTARY:m' in A.validar_plano(p)['errors']
+    f.write_text('{"documentary_layout":true}')
+    assert A.validar_plano(p)['ok']
+def test_unbound_probe_rejected():
+    p,i,q=fixture();q.append({**q[0],'shot':'unknown'})
+    assert A.fiscalizar_cenas(p,i,q)['status']=='FAIL'

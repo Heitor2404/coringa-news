@@ -43,7 +43,7 @@ def measured_anchor(shot,review,words,caps):
 
 def preparar_alternativa(case,plan,props,words,sync,public_root):
     report={'schema':'coringa.motion.postvoice.private.v1','publish':False,'canonical_unchanged':True,'render_authorized':False,'rows':[]}
-    if case.get('motion_private_alternatives') is not True or not plan.get('motion_claims'):return None,report
+    if case.get('motion_private_alternatives') is False or not plan.get('motion_claims'):return None,report
     root=Path(public_root).resolve()
     if plan.get('publicar') is not False or any(props.get(k) is not True for k in ('preview','private_review_only','documentary_media_preview')) or props.get('documentary_caption_origin')!='PALAVRAS_MEDIDAS' or sync.get('ok') is not True or not verified_asset(root,props.get('scene_narration_asset')):
         report['reason']='PRIVATE_AUDIO_OR_SYNC_REQUIRED';return None,report
@@ -62,7 +62,11 @@ def preparar_alternativa(case,plan,props,words,sync,public_root):
         s=original.get(nid,{});before=declared.get(nid,{});n=needs.get(nid,{})
         # Reject any existing special factual lane, observed detail, crop or
         # indispensable evidence. This route is deliberately contextual only.
-        if n.get('exigir_evidencia_direta') is not False or s.get('evidence')!='representative' or before.get('evidence')!='representative' or s.get('type') not in ('photo','video') or any(k in s for k in ('video_framing','photo_roi_candidate','progressao_visual','motion_graphic')) or any(k.startswith('documentary_') and k not in ('documentary_composition_v2',) for k in s):
+        # Styling flags from the canonical Taiwan handoff are not factual ROIs.
+        # Do not whitelist observed geometry or unknown future documentary flags.
+        styling={'documentary_composition_v2','documentary_taiwan_typography_trial','documentary_clean_credit','documentary_overlay_trial'}
+        canonical_style=s.get('documentary_taiwan_typography_trial') is True
+        if (canonical_style and not s.get('documentary_clean_credit')) or n.get('exigir_evidencia_direta') is not False or s.get('evidence')!='representative' or before.get('evidence')!='representative' or s.get('type') not in ('photo','video') or any(k in s for k in ('video_framing','photo_roi_candidate','photo_crop_preview','framing_positions','progressao_visual','motion_graphic')) or any(k.startswith('documentary_') and k not in styling for k in s):
             row['reason']='PROTECT_EXISTING_EVIDENCE_OR_LAYOUT';continue
         if not all(realnum(s.get(k)) and s.get(k)==before.get(k) for k in ('start','end')) or s['end']-s['start']<3.5:
             row['reason']='SCENE_TIMING';continue

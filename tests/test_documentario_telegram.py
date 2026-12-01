@@ -39,3 +39,22 @@ def test_bot_failure_redacted(tmp_path,monkeypatch):
     monkeypatch.setattr(D.T,'chat_autorizado',fail)
     with pytest.raises(RuntimeError,match='E223-TELEGRAM') as exc:D.entregar(tmp_path,'teste')
     assert 'secret-value' not in str(exc.value)
+
+
+def test_receipt_retry_does_not_resend(tmp_path,monkeypatch):
+    v=fixture(tmp_path)
+    monkeypatch.setattr(D,'verificar_video',lambda *a:None)
+    monkeypatch.setattr(D.T,'chat_autorizado',lambda:('123',{}))
+    monkeypatch.setattr(D.T,'_caber',lambda p:p)
+    calls=[]
+    def api(*args):calls.append(args);return {'message_id':9}
+    monkeypatch.setattr(D.T,'_api',api)
+    r=D.entregar(tmp_path,'teste')
+    assert r['message_id']==9 and D.entregar(tmp_path,'teste')==r and len(calls)==1
+
+def test_canonical_requires_bound_adherence(tmp_path,monkeypatch):
+    fixture(tmp_path)
+    from src.v4.formatos.aderencia_motor_e405 import VERSION
+    p=tmp_path/'props.json';d=json.loads(p.read_text());d['documentary_contract_version']=VERSION;p.write_text(json.dumps(d))
+    q=tmp_path/'qa.json';a=json.loads(q.read_text());a['props_sha256']=D.sha(p);q.write_text(json.dumps(a))
+    with pytest.raises(ValueError,match='ADERENCIA-HASH'):D.validar(tmp_path)

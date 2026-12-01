@@ -914,9 +914,12 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
 
 def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, fragmento_misto=False) -> dict:
     import requests
-    check = avaliar(plano,fragmento_misto=fragmento_misto)
     destino=Path(destino)
     destino.mkdir(parents=True,exist_ok=True)
+    # A rejected retry must never expose renderable props from a prior attempt.
+    for name in ('props.json','identidade-documental.json','aderencia-plano.json'):
+        (destino/name).unlink(missing_ok=True)
+    check = avaliar(plano,fragmento_misto=fragmento_misto)
     (destino/'contrato.json').write_text(json.dumps(check,ensure_ascii=False,indent=2),encoding='utf-8')
     if not check['pronto']:
         raise ValueError('pré-produção reprovada: '+json.dumps(check['bloqueios'],ensure_ascii=False))
@@ -940,6 +943,11 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
     gate=PA.avaliar(rotas,modo=modo,privado=privado)
     (destino/'politica_animacao.json').write_text(json.dumps(gate,ensure_ascii=False,indent=2),encoding='utf8')
     PA.exigir(rotas,modo=modo,privado=privado)
+    if plano.get('documentary_identity')=='TAIWAN_CURRENT_PRIVATE':
+        from . import aderencia_motor_e405 as A
+        policy=A.validar_plano(plano)
+        (destino/'aderencia-plano.json').write_text(json.dumps(policy,ensure_ascii=False,indent=2),encoding='utf8')
+        if not policy['ok']:raise ValueError('E405-PLANO '+json.dumps(policy['errors']))
     if downloader is None:
         def downloader(url: str) -> bytes:
             r=requests.get(url,timeout=90,headers={'User-Agent':'CoringaExplica/1.0 (license verification; contact via GitHub)'})
@@ -1164,10 +1172,8 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
         props['animation_policy_mode']=modo
     if plano.get('documentary_identity')=='TAIWAN_CURRENT_PRIVATE':
         from . import aderencia_motor_e405 as A
-        policy=A.validar_plano(plano)
-        (destino/'aderencia-plano.json').write_text(json.dumps(policy,ensure_ascii=False,indent=2),encoding='utf8')
-        if not policy['ok']:raise ValueError('E405-PLANO '+json.dumps(policy['errors']))
         props,identity=aplicar_identidade_documental(props,plano)
+        props['documentary_contract_version']=A.VERSION
         (destino/'identidade-documental.json').write_text(json.dumps(identity,ensure_ascii=False,indent=2),encoding='utf-8')
     (destino/'props.json').write_text(json.dumps(props,ensure_ascii=False,indent=2),encoding='utf-8')
     (destino/'midias.json').write_text(json.dumps(relatorio,ensure_ascii=False,indent=2),encoding='utf-8')

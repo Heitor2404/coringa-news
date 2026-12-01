@@ -2,7 +2,8 @@
 Geometry and structural checks are not aesthetic, semantic or rights approval.
 Historical lab fixtures are not evidence of canonical execution.
 """
-import math
+import math,json
+from pathlib import Path
 IDENTITY='TAIWAN_CURRENT_PRIVATE'
 VERSION='coringa.aderencia.e405.v1'
 CLEAN_LAYOUTS={'E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE'}
@@ -10,6 +11,8 @@ CLEAN_LAYOUTS={'E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_
 # of commercial rights or removal of marks embedded in the original.
 DESCRIPTION_LICENSES={'CC0','Public domain','Natural Earth PD','CC BY 2.0','CC BY 3.0','CC BY 4.0','CC BY-SA 2.0','CC BY-SA 3.0','CC BY-SA 4.0'}
 def politica_credito(source,explicit=None):
+    if source.get('attribution_on_screen_required') is True:
+        return 'ON_SCREEN','SOURCE_REQUIRES_VISIBLE_ATTRIBUTION'
     if explicit=='ON_SCREEN':
         return 'ON_SCREEN','EXPLICIT_ON_SCREEN_REVIEW'
     if explicit=='POST_DESCRIPTION':
@@ -35,7 +38,13 @@ def validar_plano(plan):
         kind=s.get('type');sid=str(s.get('id'))
         if kind not in ('photo','video','atlas_map','animation_clip'):errors.append('ROUTE_NOT_INTEGRATED:'+sid)
         if kind=='animation_clip' and (s.get('animation_proof') or {}).get('clean_layout') not in CLEAN_LAYOUTS:errors.append('ANIMATION_NOT_CLEAN:'+sid)
-        if kind in ('photo','video') and not (plan.get('media') or {}).get(s.get('asset')):errors.append('SOURCE_MISSING:'+sid)
+        if kind in ('photo','video','atlas_map') and not (plan.get('media') or {}).get(s.get('asset')):errors.append('SOURCE_MISSING:'+sid)
+        if kind=='atlas_map':
+            m=(plan.get('media') or {}).get(s.get('asset')) or {}
+            try:
+                proof=json.loads(Path(m['atlas_proof']).read_text(encoding='utf8'))
+                if proof.get('documentary_layout') is not True:errors.append('ATLAS_NOT_DOCUMENTARY:'+sid)
+            except (KeyError,TypeError,ValueError,OSError):errors.append('ATLAS_PROOF_MISSING:'+sid)
     return {'schema':VERSION,'stage':'plan','ok':not errors,'errors':errors,'publish':False,'visual_approval':'PENDING'}
 
 def _area(r):
@@ -50,7 +59,8 @@ def fiscalizar_cenas(props,identity,probes):
     shots=props.get('shots') or [];routes=identity.get('routes') or []
     by_id={r.get('id'):r for r in routes};rows=[]
     errors=[]
-    if not shots or len(by_id)!=len(routes) or set(by_id)!={s.get('id') for s in shots}:errors.append('IDENTITY_SCENE_BINDING')
+    if not shots or len(by_id)!=len(routes) or len({s.get('id') for s in shots})!=len(shots) or set(by_id)!={s.get('id') for s in shots}:errors.append('IDENTITY_SCENE_BINDING')
+    if any(p.get('shot') not in by_id for p in probes):errors.append('UNBOUND_PROBE')
     if props.get('private_review_only') is not True or props.get('preview') is not True:errors.append('NOT_PRIVATE')
     for s in shots:
         sid=s.get('id');r=by_id.get(sid,{})

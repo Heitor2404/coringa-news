@@ -193,7 +193,23 @@ def test_e279_full_progressive_path_selects_preview_then_reviews_distinct_bytes(
             b=jpeg((640,480),'blue') if url==thumb else jpeg((1200,900),'green')
             self.bytes+=len(b);return b
         def resumo(self):return {'http':self.http,'bytes':self.bytes}
-    monkeypatch.setattr(E247,'Transporte',Transport)
+    # E405 moved transport creation to the persistent budget wrapper.
+    # Exercise the actual wrapper, with an isolated synthetic CAS ledger.
+    import copy
+    from scripts import orcamento_documental_e405 as Budget
+    from src.v4 import reserva_aquisicao as R
+    class Store:
+        def __init__(self):self.state=R.initial('fixture-scope',600_000_000,0,history_complete=True);self.rev=0
+        def read(self):return copy.deepcopy(self.state),self.rev
+        def cas(self,revision,state):
+            assert revision==self.rev
+            self.state=copy.deepcopy(state);self.rev+=1
+    store=Store()
+    monkeypatch.setattr(Budget,'Transporte',Transport)
+    monkeypatch.setattr(Budget.Store,'connect',lambda *args:store)
+    for key,value in {'CORINGA_ACQUISITION_SCOPE':'fixture-scope','CORINGA_ACQUISITION_ATTEMPT':'fixture-attempt','GH_TOKEN':'synthetic-test-only'}.items():
+        monkeypatch.setenv(key,value)
+    monkeypatch.delenv('CORINGA_AUTORIZACAO_VISAO',raising=False)
     calls=[]
     def model(prompt,images,**kw):
         assert images and all(isinstance(x,bytes) and x.startswith(bytes.fromhex('ffd8')) for x in images)
@@ -210,6 +226,10 @@ def test_e279_full_progressive_path_selects_preview_then_reviews_distinct_bytes(
     report=json.loads((out/'revisao.json').read_text())
     obs=json.loads((out/'observacoes-previas.json').read_text())
     assert downloads==[thumb,original] and len(calls)==2, obs.get('status')
+    if integral:
+        receipt=json.loads((out/'reserva-aquisicao.json').read_text())
+        assert receipt['entry']['outcome']=='SUCCESS' and receipt['totals']['spent_bytes']==report['rede_aquisicao']['bytes']
+    else:assert not (out/'reserva-aquisicao.json').exists()
     assert ('foto',True) in widths
     assert report['visao_chamadas_logicas']==report['visao_limite']==2
     row=report['cobertura'][0]

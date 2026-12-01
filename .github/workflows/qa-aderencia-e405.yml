@@ -13,6 +13,7 @@ on:
       - 'src/v3/memoria.py'
       - 'src/v3/previa_telegram.py'
       - 'tests/test_documentario_telegram.py'
+      - 'tests/test_pretriagem_e269.py'
       - 'scripts/evidencias_estaticas_e321.py'
       - 'tests/test_evidencias_estaticas_e321.py'
       - 'src/v4/formatos/paineis_documentais_e405.py'

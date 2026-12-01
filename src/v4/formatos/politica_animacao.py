@@ -45,6 +45,7 @@ def avaliar(shots, *, modo=None, privado=False, preview=True):
             p=s.get('animation_proof') or {}
             e=POLICY['external_candidates'].get(p.get('renderer'),{})
             if (e.get('status')!='CANDIDATO' or not e.get('reference_sha256')
+                or (e.get('allowed_actions') is not None and p.get('acao') not in e['allowed_actions'])
                 or p.get('sha256')!=e.get('reference_sha256') or p.get('run')!=e.get('reference_run')
                 or p.get('frames')!=e.get('frames') or p.get('fps')!=e.get('fps')
                 or p.get('dimensions')!=e.get('dimensions') or p.get('clean_layout')!=e.get('clean_layout') or p.get('publish') is not False

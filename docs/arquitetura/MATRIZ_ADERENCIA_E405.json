@@ -228,7 +228,7 @@
         "tests/test_cartografia_global_e396g.py"
       ],
       "status": "PARCIAL",
-      "gap": "Exportação documental usa perfil §505 inferior direito; prova focal em workflow qa-e405-explicacao.yml ainda pendente, não altera clipes antigos. UI/legibilidade pós-compressão pendentes.",
+      "gap": "Prova focal nativa E405 46727835928 renderizada, fiscal/entrega/portão aprovados; posição e legibilidade em pixels/UI ainda exigem inspeção, clipes antigos não alterados.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -350,7 +350,7 @@
         "tests/test_revelacao_documental_e327.py"
       ],
       "status": "PARCIAL",
-      "gap": "E327 já seleciona detalhe estático de revisão factual na rota geral; c256a23f liga evidência do renderer ao fiscal E405 (sem zoom). Prova visual real, sincronização à fala e integração de outras modalidades pendentes.",
+      "gap": "Destaque estático E327/E322 com fiscal E405 sem zoom demonstrado em prova focal 46727835928, validação técnica e Telegram; pixels, fala medida, demais modalidades e autonomia inédita pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

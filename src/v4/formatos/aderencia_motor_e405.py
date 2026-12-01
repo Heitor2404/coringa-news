@@ -88,7 +88,39 @@ def _static_reveal(shot,route,measurements,text_rows):
             return 'FAIL','STATIC_REVEAL_REGION_PROJECTION'
     return 'PENDING','STATIC_REVEAL_MEASURED_PIXEL_REVIEW_REQUIRED'
 
-def fiscalizar_cenas(props,identity,probes,detail_probes=None):
+def _chart_alternative(s,r,measurements,contexts,q,props):
+    """Source-bound native chart candidate; no semantic or pixel approval."""
+    claim=s.get('documentary_chart_trial');anchor=s.get('documentary_chart_anchor');context=s.get('documentary_chart_context')
+    if not all(isinstance(x,dict) for x in (claim,anchor,context)) or any(x.get('publish') is not False for x in (claim,anchor,context)):
+        return 'FAIL','CHART_CONTRACT'
+    if (s.get('type')!='photo' or s.get('graphic_original') is not True or s.get('asset') or s.get('evidence')!='explainer'
+        or r.get('chart_claim')!=claim or r.get('chart_anchor')!=anchor or r.get('chart_context')!=context or r.get('chart_relation')!=s.get('documentary_chart_relation')
+        or r.get('context_sha256')!=context.get('sha256') or r.get('quantitative_source')!=(claim.get('source') or {}).get('url')
+        or not r.get('credit') or not r.get('page') or r.get('placement')!='CHART_SOURCE_AND_DESCRIPTION_REVIEW_PENDING'):
+        return 'FAIL','CHART_MANIFEST_DIVERGENCE'
+    at=anchor.get('at');span=s['end']-s['start']
+    if props.get('documentary_caption_origin')!='PALAVRAS_MEDIDAS' or not props.get('scene_narration_asset') or type(at) not in (float,int) or not math.isfinite(at) or not .35<=at<=span-1.4+1e-6:
+        return 'FAIL','CHART_MEASURED_ANCHOR'
+    if not any(g.get('start',0)<=s['start']+at+.034 and g.get('end',0)>s['start']+at and any(w.get('w')==anchor.get('word') for w in g.get('words',[])) for g in props.get('documentary_captions',[])):
+        return 'FAIL','CHART_CAPTION_ANCHOR'
+    if not measurements or not contexts:return 'FAIL','CHART_OR_CONTEXT_PROBE_MISSING'
+    def valid_time(m):
+        t=m.get('at')
+        return type(t) in (int,float) and math.isfinite(t) and 0<=t<span+.001
+    for m in contexts:
+        if not valid_time(m) or m['at']>at+.13 or m.get('asset')!=context.get('asset') or m.get('kind')!=context.get('kind'):
+            return 'FAIL','CHART_CONTEXT_PROBE_BINDING'
+    if not any(m['at']<at and m.get('opacity')==1 for m in contexts):return 'FAIL','CHART_CONTEXT_NOT_ESTABLISHED'
+    for m in measurements:
+        opacity=m.get('opacity')
+        if not valid_time(m) or m['at']<at-.001 or m.get('claim')!=claim or m.get('relation')!=s.get('documentary_chart_relation') or m.get('fit') is not True or m.get('rect')!=[66,505,905,1170] or type(opacity) not in (int,float) or not 0<opacity<=1:
+            return 'FAIL','CHART_RENDER_DIVERGENCE'
+    if not any(m.get('opacity')>=.99 for m in measurements):return 'FAIL','CHART_NOT_FULLY_REVEALED'
+    if not q or any(m.get('safeTrialStatus')!='E3885_TAIWAN_CHART_PENDING' or m.get('role')!='subtitle' or m.get('fits') is not True or m.get('evidenceCollision') is True or type(m.get('font')) not in (int,float) or m['font']<46 for m in q):
+        return 'FAIL','CHART_TAIWAN_CAPTION'
+    return 'PENDING','CHART_MEASURED_PIXEL_AND_ATTRIBUTION_REVIEW_REQUIRED'
+
+def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,context_probes=None):
     """Measured DOM geometry, not pixel/continuous semantic certification.
     Missing proof stays PENDING or FAIL; never collapse to a green total.
     """
@@ -96,6 +128,8 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None):
     by_id={r.get('id'):r for r in routes};rows=[]
     errors=[]
     detail_probes=detail_probes or []
+    chart_probes=chart_probes or [];context_probes=context_probes or []
+    if any(by_id.get(p.get('shot'),{}).get('route')!='NATIVE_CHART_ALTERNATIVE' for p in chart_probes+context_probes):errors.append('UNBOUND_CHART_PROBE')
     if any(p.get('shot') not in by_id for p in detail_probes):errors.append('UNBOUND_DETAIL_PROBE')
     if not shots or len(by_id)!=len(routes) or len({s.get('id') for s in shots})!=len(shots) or set(by_id)!={s.get('id') for s in shots}:errors.append('IDENTITY_SCENE_BINDING')
     if any(p.get('shot') not in by_id for p in probes):errors.append('UNBOUND_PROBE')
@@ -107,6 +141,10 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None):
         def add(rule,status,reason,**evidence):rules[rule]={'status':status,'reason':reason,**evidence}
         kind=s.get('type')
         if r.get('type')!=kind:add('ROUTE','FAIL','TYPE_DIVERGENCE')
+        elif r.get('route')=='NATIVE_CHART_ALTERNATIVE':
+            status,reason=_chart_alternative(s,r,[x for x in chart_probes if x.get('shot')==sid],[x for x in context_probes if x.get('shot')==sid],q,props)
+            add('CHART',status,reason)
+            add('ROUTE','PENDING' if status=='PENDING' else 'FAIL','PRIVATE_ALTERNATIVE_NOT_CANONICAL')
         elif kind in ('photo','video') and r.get('route')=='TAIWAN_MEDIA':
             add('ROUTE','PASS','CANONICAL_REAL_MEDIA')
             subtitles=[x for x in q if x.get('role')=='subtitle']

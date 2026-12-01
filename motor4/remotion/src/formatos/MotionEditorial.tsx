@@ -123,7 +123,7 @@ export const AttributedStat:React.FC<{value:string;scope:string;elapsed:number;r
 const CW=839, CH=540;
 const ease=(p:number,at:number,len:number)=>1-(1-Math.max(0,Math.min(1,(p-at)/len)))**3;
 const fitFont=(s:string,n:number,w:number)=>Math.min(n,Math.floor(w/(Math.max(1,s.length)*.59)));
-export const EditorialChart:React.FC<{claim:Claim;p:number;probe?:boolean;relation?:AreaRelation;opacity?:number}>=({claim:c,p,probe,relation,opacity=1})=>{
+export const EditorialChart:React.FC<{claim:Claim;p:number;probe?:boolean;relation?:AreaRelation;opacity?:number;sceneId?:string;sceneTime?:number}>=({claim:c,p,probe,relation,opacity=1,sceneId,sceneTime})=>{
  const k=selectChart(c),v=c.values,q=qualifier(c),value=valueText(c);
  const shared=relation?areaRelation(c,relation):undefined;
  const ref=React.useRef<HTMLDivElement>(null);
@@ -142,8 +142,10 @@ export const EditorialChart:React.FC<{claim:Claim;p:number;probe?:boolean;relati
    const ink=svg.querySelector<SVGGElement>('[data-chart-ink]')!.getBBox();
    const contentHeight=host.scrollHeight;
    const boxes=Array.from(svg.querySelectorAll<SVGRectElement>('[data-area-box]')).map(e=>({role:e.dataset.areaBox,x:Number(e.getAttribute('x')),y:Number(e.getAttribute('y')),w:Number(e.getAttribute('width')),h:Number(e.getAttribute('height'))}));
-   console.log('E3883_CHART '+JSON.stringify({kind:k,title:c.title,fixture:c.fixture,fit:rows.every(r=>r.fit)&&contentHeight<=host.clientHeight+1&&scale>0,rows,ink:{x:ink.x,y:ink.y,w:ink.width,h:ink.height},rect:[66,505,905,1170],contentHeight,boxes,relation:relation?.role,opacity}));
- },[c,k,probe,p,relation,opacity]);
+   const fit=rows.every(r=>r.fit)&&contentHeight<=host.clientHeight+1&&scale>0;
+   console.log('E3883_CHART '+JSON.stringify({kind:k,title:c.title,fixture:c.fixture,fit,rows,ink:{x:ink.x,y:ink.y,w:ink.width,h:ink.height},rect:[66,505,905,1170],contentHeight,boxes,relation:relation?.role,opacity}));
+   if(sceneId)console.log('E405_CHART '+JSON.stringify({shot:sceneId,at:sceneTime,claim:c,relation:relation??null,fit,rect:[66,505,905,1170],opacity}));
+ },[c,k,probe,p,relation,opacity,sceneId,sceneTime]);
  const t=(s:string,x:number,y:number,n:number,w:number,fill=WHITE,anchor:'start'|'middle'|'end'='start',weight=800)=>
    <text data-chart-text x={x} y={y} fontSize={fitFont(s,n,w)} fill={fill} textAnchor={anchor} fontWeight={weight}>{s}</text>;
  const main=(s:string,y=125,n=136)=>t(s,CW/2,y,n,CW-24,GOLD,'middle',900);

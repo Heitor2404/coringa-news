@@ -90,6 +90,9 @@ def prepare():
     p['documentary_captions']=[{'start':i*3.8,'end':(i+1)*3.8,'words':[{'w':w,'hl':w==m['keyword']} for w in m['caption'].split()]} for i,m in enumerate(spec['maps'])]
     p['documentary_caption_origin']='TEMPOS_EDITORIAIS_QA_MAPAS_SEM_VOZ'
     assert all(s['type']=='photo' and s['photo_framing']=='integral' and not s.get('photo_crop_preview') for s in p['shots'])
+    # Explicit private protection for dense official reference maps: keep all
+    # labels and pixels, reflow only when the existing viewport cannot fit text.
+    for shot in p['shots']:shot['documentary_dense_reference']=True
     write(ROOT/'props.json',p);write(ROOT/'cartographic-plan.json',plan)
     print('E403 CARTOGRAPHIC COVERAGE',gate['capacidade_s'],flush=True)
 def finish():
@@ -99,11 +102,15 @@ def finish():
     subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(f),'-f','null','-'],check=True)
     expected={' '.join(w['w'] for w in c['words']) for c in p['documentary_captions']}
     assert {r['text'] for r in rows if r['role']=='subtitle'}==expected
-    assert all(r['fits'] and not r['evidenceCollision'] for r in rows)
+    assert all(r['fits'] and not r['evidenceCollision'] and not r['unknownEvidenceOverlay'] for r in rows),rows
+    assert {r['shot'] for r in rows if r['role']=='subtitle'}=={'caldeira','comparacao_termica'}
+    assert all(r['safeTrialStatus'] in ('E403_TAIWAN_PROTECTED_PENDING','E403_TAIWAN_DENSE_REFLOW_PENDING') and r['taiwanTrialBlocked'] is None for r in rows),rows
+    assert all(r['roiStatus']=='FULL_SOURCE_PROTECTED' and r['centeredFit']=='contain' for r in rows)
+    assert all(r['font']>=46 for r in rows if r['role']=='subtitle')
     sheet=Image.new('RGB',(810,1004),'#111');draw=ImageDraw.Draw(sheet)
     for i,t in enumerate((.5,1.8,3.4,4.3,5.6,7.1)):
         im=V.frame(f,t);im.thumbnail((270,480));x=i%3*270;y=i//3*502;sheet.paste(im,(x,y));draw.text((x+4,y+480),str(t),fill='white')
     sheet.save(ROOT/'portrait-contact.jpg',quality=90)
-    write(ROOT/'qa.json',{'publish':False,'technical_gate':True,'frames':228,'sha256':P.sha(f),'visual_approval':'PENDING','scope':'static maps only, no motion or voice claim'})
+    write(ROOT/'qa.json',{'publish':False,'technical_gate':True,'frames':228,'sha256':P.sha(f),'visual_approval':'PENDING','scope':'static maps only, no motion or voice claim','taiwan_protected_geometry':True})
 if __name__=='__main__':
     finish() if '--finish' in sys.argv else prepare()

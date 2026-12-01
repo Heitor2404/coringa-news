@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: e405-explicacao-privada
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   proof:
     if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
@@ -37,7 +37,7 @@ jobs:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: python -m scripts.qa_e405_explicacao stage
       - name: Render ATLAS nativo com credito novo
-        run: cd motor4 && node scripts/qa_e405_native_map.mjs ../qa_e405_explicacao/native
+        run: cd motor4 && node scripts/qa_e405_native_map.mjs ../stage_atlas/e405-explain
       - name: Preparar compositor canonico
         run: python -m scripts.qa_e405_explicacao prepare
       - name: Render prova muda
@@ -57,7 +57,7 @@ jobs:
           shopt -s nullglob
           d=qa_e405_explicacao
           if [[ -s "$d/portrait.mp4" ]]; then bash scripts/arquivar_cofre_review.sh "review-e405-explain-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$d/portrait.mp4"; fi
-          files=("$d"/*.json "$d"/*.jpg "$d"/native/*.json)
+          files=("$d"/*.json "$d"/*.jpg stage_atlas/e405-explain/*.json)
           if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "e405-explain-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
       - name: Portao de conformidade
         run: jq -e '.technical_gate == true' qa_e405_explicacao/qa.json

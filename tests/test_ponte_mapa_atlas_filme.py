@@ -226,3 +226,8 @@ def test_e403_stage_path_preserves_canonical_map_gate(tmp_path,monkeypatch):
     with pytest.raises(ValueError,match='E403-ATLAS-ID'):staging_path('../escape')
     (target/'mapa.mp4').write_bytes(b'alterado')
     with pytest.raises(ValueError,match='SHA'):validate_delivery(media)
+
+
+def test_e405_focal_map_uses_authorized_staging():
+    from scripts.qa_e405_explicacao import MAP
+    assert not MAP.is_absolute() and MAP.parts[0]=='stage_atlas' and '..' not in MAP.parts

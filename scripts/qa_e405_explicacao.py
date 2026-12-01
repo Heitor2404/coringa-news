@@ -8,7 +8,7 @@ from scripts import qa_documentario_geografia_e219 as E,qa_clean_compositor_e402
 from src.v4.formatos import filme_editorial as F,aderencia_motor_e405 as A,ponte_mapa_atlas as M
 from src.v4.formatos.stage_bytes_e405 import digest
 ROOT=Path('qa_e405_explicacao')
-MAP=ROOT/'native'
+MAP=Path('stage_atlas/e405-explain')
 def read(path):return json.loads(Path(path).read_text())
 def write(name,data):(ROOT/name).write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf8')
 def stage():

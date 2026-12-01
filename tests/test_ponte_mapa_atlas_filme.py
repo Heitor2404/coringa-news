@@ -235,3 +235,12 @@ def test_e405_focal_map_uses_authorized_staging():
     assert isinstance(node.value,ast.Call) and isinstance(node.value.func,ast.Name) and node.value.func.id=='Path'
     path=Path(ast.literal_eval(node.value.args[0]))
     assert not path.is_absolute() and path.parts[0]=='stage_atlas' and '..' not in path.parts
+
+
+def test_native_bridge_creates_nested_staging_from_clean_checkout(tmp_path):
+    p=_atlas();a,d=_primeiro_intervalo(p)
+    dest=tmp_path/'stage_atlas'/'e405-explain'
+    assert not dest.parent.exists()
+    result=BR.preparar(p,a,d,dest,tmp_path/'public')
+    assert (dest/'preparo_atlas.json').is_file()
+    assert result['frame_fim_inclusivo']>=result['frame_inicio']

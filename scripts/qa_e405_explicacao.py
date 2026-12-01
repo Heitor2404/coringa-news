@@ -12,7 +12,8 @@ MAP=Path('stage_atlas/e405-explain')
 def read(path):return json.loads(Path(path).read_text())
 def write(name,data):(ROOT/name).write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf8')
 def stage():
-    ROOT.mkdir(exist_ok=True);MAP.mkdir(exist_ok=True)
+    ROOT.mkdir(parents=True,exist_ok=True)
+    # The native bridge creates its complete staging tree atomically before writing props.
     ch=next(c for c in read('benchmarks/e219/kilauea_2018.json')['chapters'] if 'atlas' in c)
     p=E.mapplan(ch,5.5)
     prep=M.preparar(p,0,5.5,MAP,Q.PUBLIC,documentary_layout=True)

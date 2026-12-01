@@ -1,4 +1,4 @@
-name: E405 - regressao focal de credito ATLAS e destaque factual (restore exato)
+name: E405 - regressao focal de credito ATLAS e destaque factual (staging limpo)
 on:
   push:
     branches: [atlas-direcao-visual-20261118]

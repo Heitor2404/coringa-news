@@ -267,7 +267,7 @@
         "tests/test_documentario_integral_e254.py"
       ],
       "status": "PARCIAL",
-      "gap": "E314/E254 e handoff canônico exigem ação exata registrada e lacuna revisada (717d2dbb); DNA, ondas, turbina e camadas são escopos limitados, sem descoberta arbitrária. CI pendente.",
+      "gap": "E314/E254 e handoff canônico exigem ação exata registrada e lacuna revisada (717d2dbb); DNA, ondas, turbina e camadas são escopos limitados, sem descoberta arbitrária. CI transversal e multitema SUCCESS; pixels e autonomia pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -291,7 +291,7 @@
         "tests/test_documentario_integral_e254.py"
       ],
       "status": "PARCIAL",
-      "gap": "Escopo registrado obrigatório em seleção manual/automática, handoff Taiwan e renderer canônico (717d2dbb); laboratórios históricos isolados, CI e demais caminhos de entrada pendentes.",
+      "gap": "Escopo registrado obrigatório em seleção manual/automática, handoff Taiwan e renderer canônico (717d2dbb); laboratórios históricos isolados, CI transversal e multitema SUCCESS; demais entradas e pixels pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

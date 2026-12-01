@@ -30,3 +30,19 @@ def test_photo_contact_reproduces_both_encoding_stages(tmp_path):
     assert git_blob(raw)!=git_blob(src.read_bytes())
     with Image.open(io.BytesIO(raw)) as decoded:
         assert decoded.width==1080 and decoded.height<853
+
+
+def test_review_proxy_authenticates_original_and_preserves_timeline(tmp_path):
+    import pytest,subprocess,shutil
+    from scripts.qa_e403_archive_review import make_proxy
+    from src.v3.pacote_biblioteca import sha
+    if not shutil.which('ffmpeg') or not shutil.which('ffprobe'):pytest.skip('ffmpeg not installed')
+    src=tmp_path/'source.mp4'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=size=960x540:rate=30',
+                    '-t','2','-c:v','libx264','-pix_fmt','yuv420p',str(src)],check=True)
+    h=sha(src)
+    with pytest.raises(ValueError,match='PROXY_SOURCE'):make_proxy(src,'fixture',2,'a'*64,tmp_path)
+    r=make_proxy(src,'fixture',2,h,tmp_path)
+    assert r['dimensions']==[640,360] and abs(r['duration_s']-2)<.1
+    assert r['source_sha256']==sha(src)==h and r['sha256']==sha(tmp_path/r['filename'])
+    assert r['purpose']=='REVIEW_ONLY' and not r['accepted'] and not r['publish']

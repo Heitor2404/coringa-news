@@ -1,4 +1,4 @@
-name: E403 - diagnosticar capacidade futura sem promover candidatos
+name: E403 - revisar gases e fluxo reais com proxies autenticados
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -28,8 +28,7 @@ jobs:
           python -m pytest -q tests/test_e403_archive_receipts.py tests/test_e403_temporal_selection.py tests/test_documentario_integral_e254.py tests/test_cobertura_documental_e253.py tests/test_varredura_temporal_e283.py
           python -m py_compile scripts/qa_e403_archive_review.py
           python -m py_compile scripts/qa_e403_reviewed_coverage.py
-          python -m scripts.qa_e403_reviewed_coverage benchmarks/e403/kilauea-reviewed-opening.json
-          python -m scripts.qa_documentario_integral_e254 qa_archive_review --somente-preflight
+          python -m scripts.qa_e403_archive_review benchmarks/e403/kilauea-flow-gas-review.json
       - name: Preserve private review samples
         if: always()
         env:
@@ -38,6 +37,13 @@ jobs:
           shopt -s nullglob
           files=(qa_archive_review/*.json qa_archive_review/*.jpg)
           if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "e403-archive-review-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+      - name: Preservar proxies apenas para revisao privada
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: e403-review-proxies-private
+          path: qa_archive_review/*-review-proxy.mp4
+          retention-days: 7
   alert:
     needs: review
     if: ${{ always() && (needs.review.result == 'failure' || needs.review.result == 'cancelled') }}

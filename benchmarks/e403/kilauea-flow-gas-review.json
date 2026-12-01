@@ -1,0 +1,64 @@
+{
+  "publish": false,
+  "scope": "Distinct gas and April flow obligations; candidate windows only, no acceptance. Reject camera motion as proof of flow.",
+  "assets": [
+    {
+      "id": "usgs-kilauea-fountain",
+      "folder": "e403-media-usgs-kilauea-fountain-46577642881-1",
+      "filename": "original.mp4",
+      "sha256": "1f24e2de4fdc9475b961188a412bba764c0bbeadff0345f3107a22bcf501a6cc",
+      "review_proxy": true,
+      "windows": [
+        {
+          "id": "gas-a",
+          "start": 11,
+          "duration": 3.6,
+          "fact_id": "fonte",
+          "need": "Mostrar a saída de gases do respiradouro sul em 22 de janeiro de 2025, sem confundir com a fonte norte",
+          "need_id": "gas"
+        },
+        {
+          "id": "gas-b",
+          "start": 21,
+          "duration": 3.6,
+          "fact_id": "fonte",
+          "need": "Mostrar a saída de gases do respiradouro sul em 22 de janeiro de 2025, sem confundir com a fonte norte",
+          "need_id": "gas"
+        }
+      ]
+    },
+    {
+      "id": "usgs-kilauea-flow",
+      "folder": "e403-media-usgs-kilauea-flow-46582956294-1",
+      "filename": "original.mp4",
+      "sha256": "39445c4177a928f3fdf94144344bcad3beb15b167df405759acf05ce00045598",
+      "review_proxy": true,
+      "windows": [
+        {
+          "id": "flow-a",
+          "start": 10,
+          "duration": 3.6,
+          "fact_id": "fluxo",
+          "need": "Mostrar lava saindo da fonte e avançando pelo piso em 1 de abril de 2025",
+          "need_id": "escoamento"
+        },
+        {
+          "id": "flow-b",
+          "start": 29,
+          "duration": 3.6,
+          "fact_id": "fluxo",
+          "need": "Mostrar lava saindo da fonte e avançando pelo piso em 1 de abril de 2025",
+          "need_id": "escoamento"
+        },
+        {
+          "id": "flow-c",
+          "start": 48,
+          "duration": 3.6,
+          "fact_id": "fluxo",
+          "need": "Mostrar lava saindo da fonte e avançando pelo piso em 1 de abril de 2025",
+          "need_id": "escoamento"
+        }
+      ]
+    }
+  ]
+}

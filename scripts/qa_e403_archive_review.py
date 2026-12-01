@@ -1,6 +1,6 @@
 """Replay archived originals to generate reviewable, action-bound observation packets.
 Generic data-driven intake for private evidence; no origin requests or acceptance."""
-import base64,hashlib,json,math,subprocess,sys
+import base64,hashlib,json,math,subprocess,sys,re
 from pathlib import Path
 from PIL import Image,ImageDraw
 from scripts import qa_clean_compositor_e4022 as Q
@@ -24,12 +24,35 @@ def compact_scan(scan):
     return {k:scan[k] for k in ('modo','fps','planos','transicoes','maior_lacuna_s','duracao_varrida_s')} | {
         'tempos_cortes':[q['t'] for q in scan['pares'] if q.get('corte') or q.get('corte_inferido')]}
 
+def make_proxy(src,asset_id,duration,source_sha,root):
+    """Review derivative only. Keep source timeline and aspect, no audio or crop."""
+    from src.v3.pacote_biblioteca import sha
+    if not re.fullmatch(r'[a-z0-9-]{1,80}',asset_id) or not 0<duration<=180:
+        raise ValueError('ARCHIVE_PROXY_SCOPE')
+    if sha(src)!=source_sha:raise ValueError('ARCHIVE_PROXY_SOURCE')
+    dest=root/(asset_id+'-review-proxy.mp4')
+    if dest.exists():raise ValueError('ARCHIVE_PROXY_EXISTS')
+    try:
+        subprocess.run(['ffmpeg','-v','error','-xerror','-n','-i',str(src),
+                        '-map','0:v:0','-an','-vf','scale=640:640:force_original_aspect_ratio=decrease:force_divisible_by=2',
+                        '-c:v','libx264','-preset','veryfast','-crf','26','-pix_fmt','yuv420p','-movflags','+faststart',str(dest)],
+                        check=True,timeout=180)
+        w,h,d=probe(dest)
+        if max(w,h)>640 or abs(d-duration)>.12 or dest.stat().st_size>30_000_000:
+            raise ValueError('ARCHIVE_PROXY_FORMAT')
+        subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(dest),'-map','0:v:0','-f','null','-'],check=True,timeout=60)
+        return {'filename':dest.name,'source_sha256':source_sha,'sha256':sha(dest),'bytes':dest.stat().st_size,
+                'dimensions':[w,h],'duration_s':d,'purpose':'REVIEW_ONLY','accepted':False,'publish':False}
+    except Exception:
+        dest.unlink(missing_ok=True)
+        raise
+
 def main():
     spec=json.loads(Path(sys.argv[1]).read_text())
     if spec.get('publish') is not False:raise ValueError('ARCHIVE_PRIVATE_ONLY')
     ROOT.mkdir(exist_ok=True)
     if Q.gh('api','repos/'+Q.COFRE,'--jq','.private and (.id == 1454059520)')!='true':raise ValueError('ARCHIVE_PRIVATE_REPO')
-    assets=[];ids=set();checks=[]
+    assets=[];ids=set();checks=[];proxies=[]
     for a in spec['assets']:
         receipt=Q.read(a['folder'],'acquisition.json')
         assert receipt['sha256']==a['sha256'] and receipt['decode'] is True and not receipt['errors'] and receipt.get('publish') is False
@@ -41,6 +64,7 @@ def main():
         scan=A.varrer(p,d,largura_origem=w,altura_origem=h)
         if not scan:raise ValueError('ARCHIVE_SCAN_UNAVAILABLE')
         temporal=compact_scan(scan)
+        if a.get('review_proxy') is True:proxies.append(make_proxy(p,a['id'],d,a['sha256'],ROOT))
         for win in a['windows']:
             cid=win['id'];s=win['start'];span=win['duration']
             if cid in ids or not 1.4<=span<=8 or s<0 or s+span>d:raise ValueError('ARCHIVE_WINDOW')
@@ -68,5 +92,5 @@ def main():
             write(ROOT/(cid+'-envelope.json'),{'mime':'image/jpeg','base64':base64.b64encode(jpg.read_bytes()).decode()})
             write(ROOT/(cid+'-packet.json'),{'publish':False,'asset_id':a['id'],'page':receipt['page'],'credit':receipt['credit'],'license':license,'rights_status':'REVIEW_PENDING','packet':packet,'continuity':continuity,'temporal_scan':temporal,'need_id':win.get('need_id'),'acquisition_sha256':a['sha256'],'diagnostic':diagnostic,'dense_sample_times':dense,'continuous_playback_reviewed':False,'accepted':False})
         assets.append({'id':a['id'],'sha256':a['sha256'],'dimensions':[w,h],'duration_s':d,'windows':len(a['windows'])})
-    write(ROOT/'summary.json',{'publish':False,'assets':assets,'windows':len(ids),'origin_http':0,'accepted_windows':0,'continuity_checks':checks,'status':'PENDING_SEMANTIC_REVIEW'})
+    write(ROOT/'summary.json',{'publish':False,'assets':assets,'windows':len(ids),'origin_http':0,'accepted_windows':0,'continuity_checks':checks,'review_proxies':proxies,'status':'PENDING_SEMANTIC_REVIEW'})
 if __name__=='__main__':main()

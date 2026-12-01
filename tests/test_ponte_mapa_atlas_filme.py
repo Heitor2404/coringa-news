@@ -196,6 +196,7 @@ def test_documentary_map_layout_preserves_pixels_and_attribution():
     q=BR.layout_documental_privado(p)
     assert p==old and q['palco']==p['palco'] and q['rasters']==p['rasters']
     assert q['creditos']['datasets']==p['creditos']['datasets']
+    assert q['camadas']==[] and p['camadas']
     x,y,r,b=carregar()['universal']
     a,c,w,h=q['creditos']['caixa']
     assert x<=a and y<=c and a+w<=r and c+h<=b

@@ -104,9 +104,9 @@ def verificar_plano(atlas: dict, start: float, dur: float) -> dict:
 
 
 def layout_documental_privado(props):
-    """Reflow only the native map's single-title localization proof.
-    No post-render crop; preserve attribution, all map pixels and camera.
-    Other map compositions keep their own layout and require separate review.
+    """Clean native localization export: the final Taiwan compositor owns
+    editorial title and subtitles. Keep geographic pixels, labels,
+    scale, camera and attribution. Other map compositions require review.
     """
     import copy
     from .qa_area_segura import carregar
@@ -120,8 +120,9 @@ def layout_documental_privado(props):
     q['creditos']['px']=18
     q['creditos']['linha']=20
     q['seguro']={'esq':x,'topo':y+240,'base':bottom-200,'direita':[], 'dir_max':right}
-    for l in q['camadas']:
-        l['caixa']={'x':x+10,'y':y+10,'w':right-x-20,'h':195}
+    # Only editorial title/payoff layers were admitted above; geographic
+    # labels are native PalcoMapa props, not these editorial layers.
+    q['camadas']=[]
     return q
 
 
@@ -155,7 +156,9 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
        "inicio_s":start,"duracao_s":dur,
        "frame_inicio":int(round(start*30)),"frame_fim_inclusivo":int(round((start+dur)*30))-1,
        "quadro_alvo":[1080,1920],"fps":30,
-       "mapeamento":proof,"documentary_layout":bool(documentary_layout),"status":"PREPARADO_NAO_RENDERIZADO",
+       "mapeamento":proof,"documentary_layout":bool(documentary_layout),
+       "editorial_title_baked":False if documentary_layout else None,
+       "status":"PREPARADO_NAO_RENDERIZADO",
        "aprovacao_humana":"PENDENTE","publicado":False}
     jwrite(pasta/"preparo_atlas.json",k)
     return k

@@ -1,0 +1,233 @@
+{
+  "publish": false,
+  "cases": [
+    {
+      "id": "eolica",
+      "tema": "Como o vento se transforma em eletricidade?",
+      "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "visao_esgotada": true,
+      "necessidades": [
+        {
+          "id": "abertura",
+          "fatos": [
+            "vento",
+            "rotor"
+          ],
+          "sujeito": "Turbina eólica em funcionamento",
+          "mostrar": "Turbina moderna com pás visivelmente girando em plano real vertical",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "vertical wind turbine spinning drone",
+            "wind farm rotor rotation real footage"
+          ]
+        },
+        {
+          "id": "aerodinamica",
+          "fatos": [
+            "vento"
+          ],
+          "sujeito": "Pás e vento",
+          "mostrar": "Explicar a diferença de pressão e a força aerodinâmica nas pás, sem inferir direção do vento pela câmera",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "wind turbine blade aerodynamic lift wind tunnel",
+            "wind turbine blade air flow experiment"
+          ],
+          "lacuna": "O registro externo não mostra diretamente distribuição de pressão e forças no perfil."
+        },
+        {
+          "id": "spatial",
+          "fatos": [
+            "rotor",
+            "nacele"
+          ],
+          "sujeito": "Rotor e nacele",
+          "mostrar": "Localizar o rotor, mostrar sua rotação e identificar a carcaça da nacele",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "wind turbine rotor hub nacelle annotated",
+            "wind turbine external rotor nacelle real footage"
+          ],
+          "lacuna": "Destaques ancorados ao rotor e à carcaça não estão presentes no registro externo."
+        },
+        {
+          "id": "multiplicadora",
+          "fatos": [
+            "transmissao"
+          ],
+          "sujeito": "Transmissão com multiplicadora",
+          "mostrar": "Identificar caminho mecânico entre rotor, eixo, caixa multiplicadora e gerador em um projeto com engrenagens",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "wind turbine gearbox drivetrain real cutaway",
+            "wind turbine nacelle gearbox generator maintenance"
+          ],
+          "lacuna": "Exterior da turbina não mostra a sequência de componentes internos."
+        },
+        {
+          "id": "direta",
+          "fatos": [
+            "transmissao"
+          ],
+          "sujeito": "Acionamento direto",
+          "mostrar": "Distinguir gerador ligado diretamente ao rotor, sem caixa multiplicadora",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "direct drive wind turbine generator cutaway",
+            "direct drive wind turbine generator assembly"
+          ],
+          "lacuna": "A carcaça externa não demonstra se há caixa multiplicadora."
+        },
+        {
+          "id": "gerador",
+          "fatos": [
+            "inducao"
+          ],
+          "sujeito": "Gerador elétrico",
+          "mostrar": "Demonstrar movimento relativo de ímãs e bobinas e geração de corrente sem fingir ser interior de turbina específica",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "electric generator electromagnetic induction experiment rotating magnet coil",
+            "generator demonstration induction electrical current"
+          ],
+          "lacuna": "O movimento interno e a conversão elétrica não são visíveis na filmagem externa."
+        },
+        {
+          "id": "rede",
+          "fatos": [
+            "rede"
+          ],
+          "sujeito": "Sistema elétrico",
+          "mostrar": "Mostrar infraestrutura de conexão elétrica ou subestação; não identificar como a mesma turbina sem prova",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "wind farm electrical substation power transmission real footage",
+            "electrical grid substation wind energy video"
+          ]
+        },
+        {
+          "id": "retorno",
+          "fatos": [
+            "rotor",
+            "rede"
+          ],
+          "sujeito": "Parque eólico",
+          "mostrar": "Plano real distinto de várias turbinas em funcionamento",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "vertical wind farm aerial multiple turbines rotating",
+            "wind power landscape real footage"
+          ]
+        }
+      ],
+      "fatos": [
+        {
+          "id": "vento",
+          "tipo": "fato_documental",
+          "descricao": "O movimento do ar transfere energia às pás e produz força aerodinâmica.",
+          "fonte": "https://www.energy.gov/cmei/systems/how-do-wind-turbines-work"
+        },
+        {
+          "id": "rotor",
+          "tipo": "fato_documental",
+          "descricao": "As pás e o cubo formam o rotor; a força aerodinâmica produz rotação.",
+          "fonte": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "id": "nacele",
+          "tipo": "fato_documental",
+          "descricao": "A nacele abriga o conjunto gerador; o rotor é conectado ao gerador diretamente ou por transmissão.",
+          "fonte": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "id": "transmissao",
+          "tipo": "fato_documental",
+          "descricao": "Alguns projetos utilizam caixa multiplicadora; outros ligam o rotor diretamente ao gerador.",
+          "fonte": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "id": "inducao",
+          "tipo": "fato_documental",
+          "descricao": "A movimentação relativa do campo magnético e das bobinas permite gerar corrente elétrica.",
+          "fonte": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "id": "rede",
+          "tipo": "fato_documental",
+          "descricao": "O sistema elétrico leva a eletricidade produzida à rede, quando a instalação está conectada.",
+          "fonte": "https://www.energy.gov/cmei/systems/how-distributed-wind-energy-systems-work-text-version"
+        }
+      ],
+      "chapters": [
+        {
+          "title": "O vento",
+          "speech": "Quando você vê uma turbina girando, está vendo o começo de uma transformação de energia. Mas como o vento consegue produzir eletricidade sem queimar combustível?",
+          "needs": [
+            "abertura"
+          ],
+          "source": "https://www.energy.gov/cmei/systems/how-do-wind-turbines-work"
+        },
+        {
+          "title": "A força nas pás",
+          "speech": "As pás têm um perfil aerodinâmico. Quando o ar passa por elas, a diferença de pressão gera uma força que faz o conjunto girar.",
+          "needs": [
+            "aerodinamica"
+          ],
+          "source": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "title": "Rotor e nacele",
+          "speech": "As pás e o cubo formam o rotor. O vento faz esse conjunto girar, e o gerador fica na nacele.",
+          "needs": [
+            "spatial"
+          ],
+          "source": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "title": "Do movimento ao gerador",
+          "speech": "Em algumas turbinas, uma caixa de engrenagens aumenta a velocidade de rotação. Em outras, o rotor é ligado diretamente ao gerador, sem essa caixa.",
+          "needs": [
+            "multiplicadora",
+            "direta"
+          ],
+          "source": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "title": "Eletricidade",
+          "speech": "O movimento relativo entre o campo magnético e as bobinas induz tensão elétrica. É assim que a energia mecânica se transforma em energia elétrica.",
+          "needs": [
+            "gerador"
+          ],
+          "source": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "title": "Até a rede",
+          "speech": "A eletricidade passa pelo sistema elétrico da instalação e pode seguir para a rede. Cada turbina repete essa transformação enquanto as condições de operação são adequadas.",
+          "needs": [
+            "rede",
+            "retorno"
+          ],
+          "source": "https://www.energy.gov/cmei/systems/how-distributed-wind-energy-systems-work-text-version"
+        }
+      ],
+      "planning_status": "DRAFT_NEEDS_MEDIA_AND_MEASURED_VOICE",
+      "scope": "Private E254 planning case. No source acquisition or coverage claim."
+    }
+  ]
+}

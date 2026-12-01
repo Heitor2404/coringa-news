@@ -111,3 +111,54 @@ def selecionar_registrado(n,row,candidatos):
             'renderer':packet['renderer'],'sha256':clip['animation_proof']['sha256'],
             'duracao_s':clip['end'],'revisao_id':packet['revisao_id']},clip
 
+def selecionar_registrados(report, revisoes, fontes):
+    """E403: choose available registered clean clips from independently reviewed
+    obligations, not a renderer name in the director's output.
+    A review is still required; missing media is never permission to animate.
+    Returns E314 packets for E254, with no publication or approval.
+    """
+    if report.get('publish') is not False:
+        raise ValueError('E403-ROTEAMENTO-PRIVADO')
+    rows={r['necessidade_id']:r for r in report['cobertura']}
+    needs=report['triagem']
+    if len(rows)!=len(report['cobertura']) or len({n['id'] for n in needs})!=len(needs):
+        raise ValueError('E403-ROTEAMENTO-IDS')
+    packets={};audit=[];used=set()
+    for n in needs:
+        i=n['id'];row=rows.get(i,{})
+        entry={'id':i,'publicar':False,'pronto_para_render':False}
+        if row.get('estado') in ('CANDIDATO_PRIVADO_REVISADO','DELEGAR_ATLAS'):
+            audit.append({**entry,'status':'PRESERVAR_ROTA_EXISTENTE'});continue
+        if n.get('necessidade')!='lacuna_explicativa' or row.get('estado')!='LACUNA_PENDENTE':
+            audit.append({**entry,'status':'REPLANEJAR_REGISTRO'});continue
+        review=revisoes.get(i) or {}
+        if ('renderer' in review or 'local_source' in review or 'sha256' in review
+                or review.get('necessidade_id')!=i or review.get('acao')!=n.get('mostrar')
+                or review.get('fatos')!=n.get('fatos') or review.get('lacuna')!=n.get('lacuna')
+                or review.get('midia_adequada') is not False or review.get('publicar') is not False
+                or review.get('direitos_aprovados') is not False
+                or review.get('origem') not in ('CURADORIA_HUMANA','INSPECAO_ASSISTIDA_PRIVADA')):
+            audit.append({**entry,'status':'REVISAR_LACUNA'});continue
+        # E314 rechecks negative media evidence for a search-based gap.
+        eligible=[];rejected=[]
+        for key,registered in PA.POLICY['external_candidates'].items():
+            if (registered.get('status')!='CANDIDATO' or not registered.get('clean_layout')
+                    or n['mostrar'] not in registered.get('routing_actions',registered.get('allowed_actions',[]))):
+                continue
+            digest=registered['reference_sha256']
+            source=fontes.get(key)
+            if not source or digest in used:
+                rejected.append({'renderer':key,'reason':'BYTES_AUSENTES_OU_REPETIDOS'});continue
+            packet={**review,'renderer':key,'sha256':digest,'referencia':registered['source'],'local_source':str(source)}
+            try:
+                clip=entrega(n,row,packet)
+            except (ValueError,KeyError,TypeError,OSError) as exc:
+                rejected.append({'renderer':key,'reason':str(exc)[:160]});continue
+            eligible.append((packet,clip))
+        if len(eligible)!=1:
+            audit.append({**entry,'status':'REVISAR_AMBIGUIDADE' if eligible else 'REPLANEJAR_SEM_CLIPE_VALIDO','rejeitados':rejected});continue
+        packet,clip=eligible[0];packets[i]=packet;used.add(packet['sha256'])
+        audit.append({**entry,'status':'CANDIDATO_PRIVADO_VERIFICADO','renderer':packet['renderer'],
+                      'sha256':packet['sha256'],'duration_s':clip['end']-clip['start'],'rejeitados':rejected})
+    return packets,{'publish':False,'routes':audit,'visual_approval':'PENDING','render_authorized':False}
+

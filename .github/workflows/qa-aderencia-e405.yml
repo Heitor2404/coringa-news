@@ -5,6 +5,7 @@ on:
     paths:
       - 'docs/arquitetura/MATRIZ_ADERENCIA_E405.json'
       - 'scripts/auditoria_aderencia_e405.py'
+      - '.github/workflows/qa-e403-cartographic-bridge.yml'
       - '.github/workflows/qa-aderencia-e405.yml'
       - 'src/v4/formatos/aderencia_motor_e405.py'
       - 'scripts/documentario_telegram.py'

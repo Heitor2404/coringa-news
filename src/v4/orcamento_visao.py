@@ -99,7 +99,7 @@ def _resumo(lv):
     liquidadas = [e for e in lv['eventos'] if e['estado'] == 'LIQUIDADA']
     logicas = len(reservadas) + len(liquidadas)
     ops = sum(e.get('operacoes', 0) for e in liquidadas) + lv['max_operacoes_por_chamada'] * len(reservadas)
-    return {'autorizacao': lv['autorizacao'], 'limite_logico': lv['limite_logico'], 'limite_operacoes': lv['limite_operacoes'],
+    return {'autorizacao': lv['autorizacao'], 'limite_logico': lv['limite_logico'], 'limite_operacoes': lv['limite_operacoes'], 'max_operacoes_por_chamada': lv['max_operacoes_por_chamada'],
             'logicas_consumidas': logicas, 'operacoes_consumidas': ops,
             'saldo_logico': lv['limite_logico'] - logicas, 'saldo_operacoes': lv['limite_operacoes'] - ops,
             'reservas_nao_liquidadas': len(reservadas),
@@ -115,7 +115,7 @@ def abrir(autorizacao, *, limite_logico, limite_operacoes, max_operacoes_por_cha
             lv = {'autorizacao': autorizacao, 'limite_logico': limite_logico, 'limite_operacoes': limite_operacoes,
                   'max_operacoes_por_chamada': max_operacoes_por_chamada, 'teto_usd': 0.0,
                   'criado_em': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'eventos': []}
-        if (lv['limite_logico'], lv['limite_operacoes']) != (limite_logico, limite_operacoes):
+        if (lv['limite_logico'], lv['limite_operacoes'],lv['max_operacoes_por_chamada']) != (limite_logico, limite_operacoes,max_operacoes_por_chamada):
             raise RuntimeError('ORCAMENTO-LIMITES-DIVERGENTES: autorização não pode ser ampliada nem reiniciada')
         return lv, _resumo(lv)
     return (armazem or armazem_padrao(autorizacao)).aplicar(fn)

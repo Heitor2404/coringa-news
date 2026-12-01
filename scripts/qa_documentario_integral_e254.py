@@ -102,12 +102,22 @@ def main():
             'tempo_provisorio_s':pre['duracao'],'pronto_para_render_privado':False,
             'voz_gerada':False,'publicar':False})
         return
+    import os
+    if os.getenv('CORINGA_E405_CANONICAL')=='1':
+        from src.v4 import orcamento_visao as OV
+        tts=os.environ['CORINGA_TTS_AUTORIZACAO']
+        t=OV.saldo(tts)
+        if not tts.startswith('tts-') or (t['limite_logico'],t['limite_operacoes'],t['max_operacoes_por_chamada'])!=(2,2,1) or min(t['saldo_logico'],t['saldo_operacoes'])<1:
+            raise ValueError('E405-TTS-LIVRO-INDISPONIVEL')
     from src.v3 import previa_telegram
     previa_telegram.chat_autorizado()
     from src import voz
     wav,tempos,caps,dur=voz.narrar([{'fala':ch['speech']} for ch in case['chapters']],root/'voz',exigir_gemini=True)
+    raw_audio=root/'narracao48k-raw.wav'
     audio=root/'narracao48k.wav'
-    subprocess.run(['ffmpeg','-v','error','-y','-i',str(wav),'-ar','48000','-ac','1',str(audio)],check=True)
+    subprocess.run(['ffmpeg','-v','error','-y','-i',str(wav),'-ar','48000','-ac','1',str(raw_audio)],check=True)
+    from scripts.audio_integral_e405 import master
+    master(raw_audio,audio,root/'audio-master.json')
     with wave.open(str(audio)) as f:duration=f.getnframes()/f.getframerate()
     total=math.ceil(duration*30)
     if duration<60 or len(tempos)!=len(case['chapters']):

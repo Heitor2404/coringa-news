@@ -28,6 +28,11 @@ def validar(pasta):
         a=json.loads(report.read_text(encoding='utf8'))
         if a.get('schema')!=VERSION or a.get('publish') is not False or a.get('status') not in ('FAIL','PENDING','MEASURED_PASS') or qa.get('adherence_status')!=a['status']:
             raise ValueError('E405-ENTREGA-ADERENCIA-STATUS')
+    if qa.get('audio_status') is not None:
+        a=pasta/'audio-final.json'
+        if not a.is_file() or qa.get('audio_report_sha256')!=sha(a):raise ValueError('E405-AUDIO-HASH')
+        audio=json.loads(a.read_text())
+        if audio.get('video_sha256')!=sha(video) or audio.get('publish') is not False or qa['audio_status']!=('MEASURED_PASS' if audio.get('ok') is True else 'FAIL'):raise ValueError('E405-AUDIO-VINCULO')
     dur=float(qa['duration'])
     if not math.isfinite(dur) or dur<60 or abs(float(p['duracao'])-dur)>.1:
         raise ValueError('E223-DURACAO')
@@ -55,7 +60,7 @@ def entregar(pasta,titulo):
         raise ValueError('E405-RECIBO-DIVERGENTE')
     intent=pasta/'delivery-intent.json'
     if intent.exists():raise ValueError('E405-ENTREGA-INDETERMINADA: reconciliar com Telegram antes de reenviar')
-    label='REPROVADA NO FISCAL E405' if status=='FAIL' else 'AGUARDANDO REVISÃO HUMANA'
+    label='REPROVADA NO FISCAL E405' if status=='FAIL' or qa.get('audio_status')=='FAIL' else 'AGUARDANDO REVISÃO HUMANA'
     # All failures from the bot are sanitized: requests exceptions may contain its token.
     try:
         chat,info=T.chat_autorizado()

@@ -80,6 +80,15 @@ def _main(t):
         budget=limite
     if case.get('visao_esgotada') is True:
         budget = 0
+    autorizacao=os.getenv('CORINGA_AUTORIZACAO_VISAO')
+    if os.getenv('CORINGA_E405_CANONICAL')=='1' and not replay and not autorizacao:
+        raise ValueError('E405-VISAO-LIVRO-OBRIGATORIO')
+    if autorizacao and not replay and budget>0:
+        from src.v4 import orcamento_visao as OV
+        balance=OV.saldo(autorizacao);cap=balance['max_operacoes_por_chamada']
+        if type(cap) is not int or cap<1:raise ValueError('E405-VISAO-TETO')
+        os.environ['CORINGA_VISAO_MAX_TENTATIVAS']=str(cap)
+        budget=min(budget,max(0,balance['saldo_logico']),max(0,balance['saldo_operacoes']//cap))
     from src.v4.pretriagem_documental import reservar_encadeamento
     # An integral production uses the already validated preview path when
     # there is surplus for both observation and formal review. Explicit
@@ -97,11 +106,6 @@ def _main(t):
     hold_http,hold_bytes=reserva_rede_encadeamento(global_http,global_bytes,len(reserved))
     t.max_http-=hold_http;t.max_bytes-=hold_bytes
     format_repairs=set();telemetry=[];calls=0;boards=[];results=[];acquired={};window_history={};saved_ids=set();cache_hits=0;reuse_ids=[];deferred_angles=[];checkpoint_rows=[];seen_bytes=set();reuses=0;aggregate=None;used_pages=set();used_sha=set();video_reservations={}
-    autorizacao=os.getenv('CORINGA_AUTORIZACAO_VISAO')
-    if autorizacao and not replay and budget>0:
-        # E284: persistent authorization; never more than its remaining logical/operation balance.
-        from src.v4 import orcamento_visao as OV
-        budget=min(budget,max(0,OV.saldo(autorizacao)['saldo_logico']));total_budget=min(total_budget,budget)
     def ask(prompt,images):
         nonlocal calls
         if calls>=budget:raise RuntimeError('E247-ORCAMENTO-VISAO')
@@ -112,7 +116,7 @@ def _main(t):
             except OV.SaldoEsgotado as e:raise RuntimeError('E247-ORCAMENTO-VISAO '+str(e)[:80])
         calls+=1
         from src import gemini
-        rows=telemetry if progressive else []
+        rows=telemetry if progressive or ticket else []
         before=len(rows)
         try:
             out=gemini.json_visao(prompt,images,leve=True,telemetria=rows)

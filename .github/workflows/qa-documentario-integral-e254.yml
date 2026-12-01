@@ -2,6 +2,19 @@ name: E254 - documentario integral privado
 on:
   workflow_dispatch:
     inputs:
+      case_id:
+        description: 'Pauta registrada para validacao privada'
+        required: true
+        type: choice
+        options: [gelo_paisagem, kilauea, eolica, ondas]
+      vision_authorization:
+        description: 'Autorizacao de visao existente, sem ampliar saldo'
+        required: true
+        type: string
+      tts_authorization:
+        description: 'Autorizacao TTS existente, sem ampliar saldo'
+        required: true
+        type: string
       acquisition_scope:
         description: 'Escopo persistente existente e reconciliado (sem criar saldo)'
         required: true
@@ -34,6 +47,13 @@ jobs:
           python -m pip install -q -r requirements.txt beautifulsoup4 pytest
           npm ci --prefix motor4 --no-audit --no-fund
       - run: python -m pytest -q tests/test_espelho_cofre_e254.py tests/test_documentario_integral_e254.py tests/test_cobertura_documental_e253.py tests/test_revisao_documental_e247.py tests/test_direcao_observacao_e239.py tests/test_revisao_adaptativa_e248.py
+      - name: Validar pauta registrada e livros existentes
+        env:
+          E405_CASE_REQUEST: ${{ inputs.case_id }}
+          CORINGA_AUTORIZACAO_VISAO: ${{ inputs.vision_authorization }}
+          CORINGA_TTS_AUTORIZACAO: ${{ inputs.tts_authorization }}
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.operacao_integral_e405
       - name: Confirmar destino privado
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -43,14 +63,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
-          if python -m scripts.recuperar_checkpoints_documentais benchmarks/e254/documentario.json gelo_paisagem qa_e254_checkpoints; then
+          if python -m scripts.recuperar_checkpoints_documentais "$E405_SPEC" "$E405_CASE" qa_e254_checkpoints; then
             echo "CORINGA_CHECKPOINTS_DESCOBERTOS=qa_e254_checkpoints/descoberta.json" >> "$GITHUB_ENV"
           else
             echo "::warning::Cofre indisponivel; pesquisa externa permanece permitida dentro do teto existente"
           fi
-      - name: Cobertura real das 18 necessidades
+      - name: Cobertura real das necessidades da pauta
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          CORINGA_AUTORIZACAO_VISAO: ${{ inputs.vision_authorization }}
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
           CORINGA_ACQUISITION_SCOPE: ${{ inputs.acquisition_scope }}
           CORINGA_ACQUISITION_ATTEMPT: e254-${{ github.run_id }}-${{ github.run_attempt }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -58,7 +80,7 @@ jobs:
           CAIXA_MAX_CHAMADAS: '20'
           CAIXA_TETO_USD: '0'
           USAR_CLAUDE: '0'
-        run: python -m scripts.qa_revisao_documental_e247 benchmarks/e254/documentario.json stage_documental/e254 gelo_paisagem --progressiva --multicenas --integral
+        run: python -m scripts.qa_revisao_documental_e247 "$E405_SPEC" stage_documental/e254 "$E405_CASE" --progressiva --multicenas --integral
       - name: Preservar relatorio original no cofre antes do espelho
         if: ${{ !cancelled() }}
         env:
@@ -75,6 +97,10 @@ jobs:
           fi
       - name: Preflight e voz somente se houver cobertura
         env:
+          CORINGA_TTS_AUTORIZACAO: ${{ inputs.tts_authorization }}
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          CAIXA_MAX_CHAMADAS: '2'
+          CAIXA_TETO_USD: '0'
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -90,6 +116,7 @@ jobs:
           jq -e '.ok == true' "$root/sincronia-medida.json" >/dev/null
           jq -e '.documentary_contract_version == "coringa.aderencia.e405.v1"' "$root/props.json" >/dev/null
           (cd motor4 && node scripts/qa_clean_compositor_e4022.mjs ../"$root" filme.mp4 0.5)
+          python -m scripts.audio_integral_e405 "$root/filme.mp4" "$root/audio-final.json"
           ffprobe -v error -show_streams -show_format -of json "$root/filme.mp4" > "$root/probe.json"
           python - <<'PY'
           import json,hashlib
@@ -111,6 +138,8 @@ jobs:
           (root/'aderencia-cenas.json').write_text(json.dumps(q,ensure_ascii=False,indent=2))
           import hashlib
           qa=json.loads((root/'qa.json').read_text())
+          audio=json.loads((root/'audio-final.json').read_text())
+          qa.update(audio_status='MEASURED_PASS' if audio['ok'] else 'FAIL',audio_report_sha256=hashlib.sha256((root/'audio-final.json').read_bytes()).hexdigest())
           qa.update(adherence_status=q['status'],adherence_sha256=hashlib.sha256((root/'aderencia-cenas.json').read_bytes()).hexdigest())
           (root/'qa.json').write_text(json.dumps(qa,indent=2))
           print('E405 layout status:',q['status'],'private only, no editorial approval')
@@ -135,7 +164,7 @@ jobs:
         run: |
           root=stage_documental/e254
           if [[ "${{ steps.render.outputs.verificado }}" == true ]]; then
-            python -m scripts.documentario_telegram "$root" --titulo "Como as geleiras esculpem paisagens"
+            python -m scripts.documentario_telegram "$root" --titulo "$E405_TITLE"
           elif [[ -f "$root/integral.json" ]]; then
             python - <<'PY'
           from pathlib import Path
@@ -160,7 +189,7 @@ jobs:
           fi
       - name: Reportar reprovação sem ocultar a prévia entregue
         if: ${{ !cancelled() && steps.render.outputs.verificado == 'true' }}
-        run: jq -e '.adherence_status != "FAIL"' stage_documental/e254/qa.json
+        run: jq -e '.adherence_status != "FAIL" and .audio_status == "MEASURED_PASS"' stage_documental/e254/qa.json
   avisar_falha:
     needs: documentary
     if: ${{ always() && (needs.documentary.result == 'failure' || needs.documentary.result == 'cancelled') }}

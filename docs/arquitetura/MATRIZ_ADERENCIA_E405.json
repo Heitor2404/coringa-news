@@ -715,14 +715,18 @@
       ],
       "implementation": [
         "src/v4/orcamento_visao.py",
-        "scripts/qa_documentario_integral_e254.py"
+        "scripts/qa_documentario_integral_e254.py",
+        "scripts/operacao_integral_e405.py",
+        "scripts/qa_revisao_documental_e247.py"
       ],
       "tests": [
         "tests/test_orcamento_visao_e284.py",
-        "tests/test_orcamento_documental_e405.py"
+        "tests/test_orcamento_documental_e405.py",
+        "tests/test_operacao_integral_e405.py",
+        "tests/test_tts_autorizada_e289.py"
       ],
       "status": "PARCIAL",
-      "gap": "Workflow integral E254 ainda declara teto de 20 chamadas; provar vínculo com autorização persistente de visão e TTS, não confundir com orçamento de bytes.",
+      "gap": "E254 exige livros de visão/TTS existentes, cap de operação antes de reservar prévias, namespaces separados; não ampliar saldo. Prova integrada remota ainda pendente.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -736,13 +740,17 @@
       ],
       "implementation": [
         "scripts/qa_documentario_integral_e254.py",
-        "scripts/documentario_telegram.py"
+        "scripts/documentario_telegram.py",
+        "scripts/audio_integral_e405.py",
+        "src/v4/som.py",
+        "src/fiscal.py"
       ],
       "tests": [
-        "tests/test_documentario_telegram.py"
+        "tests/test_documentario_telegram.py",
+        "tests/test_operacao_integral_e405.py"
       ],
       "status": "PARCIAL",
-      "gap": "E254 checa duração/presença de áudio mas falta prova explícita do loudness e true peak do MP4 final; ERR-016/023/049.",
+      "gap": "Master de canal reutilizado antes da medição de legendas; AAC final decodificado e medido, hash e status vinculados à entrega. Prova real e audição pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -782,13 +790,15 @@
       ],
       "implementation": [
         ".github/workflows/qa-documentario-integral-e254.yml",
-        "docs/arquitetura/PLANO_MULTIMOTORES.md"
+        "docs/arquitetura/PLANO_MULTIMOTORES.md",
+        "scripts/operacao_integral_e405.py"
       ],
       "tests": [
-        "tests/test_documentario_integral_e254.py"
+        "tests/test_documentario_integral_e254.py",
+        "tests/test_operacao_integral_e405.py"
       ],
       "status": "PARCIAL",
-      "gap": "E254 ainda fixa benchmark gelo_paisagem; seletor multitema, freeze/rollback e reprodução runner limpo pendentes; multimotores futuros fora deste ciclo.",
+      "gap": "Seletor de quatro pautas registradas, título e SHA de spec, workflow E254 parametrizado, hold mantido. Não é direção inédita nem release congelado.",
       "canonical_execution_proven": false,
       "global_approval": false
     }

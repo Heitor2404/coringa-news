@@ -1,0 +1,39 @@
+name: E404 - reconciliar historico cartografico autenticado
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-e404-history-reconciliation.yml','benchmarks/e403/kilauea-acquisition-history.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  history:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Testar contabilidade e recuperar recibos privados
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          python -m pip install -q -r requirements.txt pytest pillow numpy beautifulsoup4
+          python -m pytest -q tests/test_historico_aquisicao_e404.py tests/test_reserva_aquisicao_e404.py
+          python -m scripts.qa_historico_aquisicao_e404 benchmarks/e403/kilauea-acquisition-history.json
+      - name: Preservar diagnostico privado
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.espelhar_revisao_cofre "e404-history-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" qa_e404_history/history.json
+  alert:
+    needs: history
+    if: ${{ always() && (needs.history.result == 'failure' || needs.history.result == 'cancelled') }}
+    permissions:
+      actions: read
+      contents: none
+    uses: ./.github/workflows/notificar-falha-documental.yml
+    with:
+      result: ${{ contains(needs.*.result, 'failure') && 'failure' || 'cancelled' }}
+      job_name: E404-history-reconciliation
+    secrets: inherit

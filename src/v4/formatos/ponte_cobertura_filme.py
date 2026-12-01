@@ -196,6 +196,11 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             ini=window.get('source_in_seconds')
             if not isinstance(ini,(int,float)) or not math.isfinite(ini) or ini<0 or ini+cap>a['duration_s']+.001:
                 issues.append({'id':i,'motivo':'JANELA_FORA_ORIGEM'});continue
+            if n.get('evidencia_visual')=='movimento':
+                from . import amostragem_documental as AD
+                temporal=c.get('exploracao_temporal') or {}
+                if not AD.janela_acao_admissivel(temporal,ini,cap):
+                    issues.append({'id':i,'motivo':'JANELA_ACAO_COM_CORTE','continuidade':AD.continuidade_janela(temporal.get('varredura_local'),ini,cap)});continue
             ranges=video_ranges.setdefault(a['sha256'],[])
             if any(max(ini,b)<min(ini+cap,e)-.001 or set(n['fatos'])&set(facts) for b,e,facts in ranges):
                 issues.append({'id':i,'motivo':'JANELA_REPETIDA_OU_MESMO_FATO'});continue

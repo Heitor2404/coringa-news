@@ -6,7 +6,7 @@ from PIL import Image,ImageDraw
 from scripts import qa_clean_compositor_e4022 as Q
 from scripts.qa_e4024_mixed import acquire
 from scripts.qa_documentario_geografia_e219 import frame,probe
-from src.v4.formatos import direcao_eventos as D
+from src.v4.formatos import direcao_eventos as D, amostragem_documental as A
 ROOT=Path('qa_archive_review')
 def write(path,value):path.write_text(json.dumps(value,ensure_ascii=False,indent=2))
 def main():
@@ -14,7 +14,7 @@ def main():
     if spec.get('publish') is not False:raise ValueError('ARCHIVE_PRIVATE_ONLY')
     ROOT.mkdir(exist_ok=True)
     if Q.gh('api','repos/'+Q.COFRE,'--jq','.private and (.id == 1454059520)')!='true':raise ValueError('ARCHIVE_PRIVATE_REPO')
-    assets=[];ids=set()
+    assets=[];ids=set();checks=[]
     for a in spec['assets']:
         receipt=Q.read(a['folder'],'acquisition.json')
         assert receipt['sha256']==a['sha256'] and receipt['decode'] is True and not receipt['errors']
@@ -22,10 +22,20 @@ def main():
         assert p.stat().st_size==receipt['bytes']
         w,h,d=probe(p);assert [w,h]==receipt['dimensions'] and abs(d-receipt['duration_s'])<.1
         subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(p),'-map','0:v:0','-f','null','-'],check=True)
+        scan=A.varrer(p,d,largura_origem=w,altura_origem=h)
+        if not scan:raise ValueError('ARCHIVE_SCAN_UNAVAILABLE')
         for win in a['windows']:
             cid=win['id'];s=win['start'];span=win['duration']
             if cid in ids or not 1.4<=span<=8 or s<0 or s+span>d:raise ValueError('ARCHIVE_WINDOW')
             ids.add(cid)
+            continuity=A.continuidade_janela(scan,s,span)
+            alternatives=[]
+            if continuity['estado']=='CORTE_OU_TRANSICAO':
+                for left,right in scan['planos']:
+                    lo=max(s,left+.25);hi=min(s+span,right-.25)
+                    if hi-lo>=1.4 and A.continuidade_janela(scan,lo,hi-lo)['estado']=='SEM_CORTE_DETECTADO':
+                        alternatives.append({'start':round(lo,3),'duration':round(hi-lo,3),'requires_new_semantic_review':True})
+            checks.append({'id':cid,'continuity':continuity,'alternatives':alternatives})
             fractions=(.12,.5,.86)
             frames=[frame(p,s+span*f,width=640) for f in fractions]
             packet=D.pacote_observacao({'expected_sha256':a['sha256'],'duration_s':d},s,span,frames,fato_id=win['fact_id'],necessidade=win['need'],fracoes=fractions)
@@ -41,5 +51,5 @@ def main():
             write(ROOT/(cid+'-envelope.json'),{'mime':'image/jpeg','base64':base64.b64encode(jpg.read_bytes()).decode()})
             write(ROOT/(cid+'-packet.json'),{'publish':False,'asset_id':a['id'],'page':receipt['page'],'credit':receipt['credit'],'license':receipt['license'],'rights_status':'REVIEW_PENDING','packet':packet,'diagnostic':diagnostic,'dense_sample_times':dense,'continuous_playback_reviewed':False,'accepted':False})
         assets.append({'id':a['id'],'sha256':a['sha256'],'dimensions':[w,h],'duration_s':d,'windows':len(a['windows'])})
-    write(ROOT/'summary.json',{'publish':False,'assets':assets,'windows':len(ids),'origin_http':0,'accepted_windows':0,'status':'PENDING_SEMANTIC_REVIEW'})
+    write(ROOT/'summary.json',{'publish':False,'assets':assets,'windows':len(ids),'origin_http':0,'accepted_windows':0,'continuity_checks':checks,'status':'PENDING_SEMANTIC_REVIEW'})
 if __name__=='__main__':main()

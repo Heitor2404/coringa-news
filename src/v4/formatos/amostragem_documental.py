@@ -296,6 +296,36 @@ def marcas_temporais(texto,duracao,termos=()):
     return out
 
 
+def continuidade_janela(scan, inicio, duracao):
+    """Local cut evidence only. Unknown is not proof of continuity or action.
+    Accept both full scan and compact persisted exploration; preserve legacy replay."""
+    if not isinstance(scan,dict) or not scan.get('planos'):
+        return {'estado':'NAO_VERIFICADA','prova_semantica':False}
+    if any(type(v) not in (int,float) or not math.isfinite(v) for v in (inicio,duracao)) or inicio<0 or duracao<=0:
+        return {'estado':'INTERVALO_INVALIDO','prova_semantica':False}
+    fim=inicio+duracao
+    # Guard one half sampling interval: a cut timestamp is an estimate, not an exact edit point.
+    fps=scan.get('fps')
+    margem=.5/fps if isinstance(fps,(int,float)) and fps>0 else .15
+    cortes=[q['t'] for q in scan.get('pares',[]) if q.get('corte') or q.get('corte_inferido')]
+    cortes+=scan.get('tempos_cortes',[])
+    planos=scan['planos']
+    cortes.extend(b for _,b in planos[:-1])
+    cortes.extend(a for a,_ in planos[1:])
+    if any(inicio-margem<t<fim+margem for t in cortes) or any(inicio<b+margem and fim>a-margem for a,b in scan.get('transicoes',[])):
+        return {'estado':'CORTE_OU_TRANSICAO','prova_semantica':False}
+    if not any(a<=inicio and fim<=b+.001 for a,b in planos):
+        return {'estado':'FORA_PLANO','prova_semantica':False}
+    if scan.get('modo')!='continuo' or scan.get('maior_lacuna_s',float('inf'))>.6:
+        return {'estado':'NAO_VERIFICADA','prova_semantica':False}
+    return {'estado':'SEM_CORTE_DETECTADO','prova_semantica':False}
+
+
+def janela_acao_admissivel(exploracao, inicio, duracao):
+    estado=continuidade_janela((exploracao or {}).get('varredura_local'),inicio,duracao)['estado']
+    return estado not in ('CORTE_OU_TRANSICAO','FORA_PLANO','INTERVALO_INVALIDO')
+
+
 def _janela_movimento(varredura,a,span):
     pares=[q for q in varredura['pares'] if a<=q['t']<=a+span]
     if not pares:return None
@@ -306,7 +336,7 @@ def _janela_movimento(varredura,a,span):
     meio=min(pares,key=lambda q:abs(q['t']-(a+span/2)))
     plano=next((i for i,(x,y) in enumerate(varredura['planos']) if x<=a+span/2<y),None)
     dominante=bool(cam>2.5*max(ref,1e-4) and cam>.02)
-    corte=any(q['corte'] for q in pares)
+    corte=any(q['corte'] or q.get('corte_inferido') for q in pares) or continuidade_janela(varredura,a,span)['estado'] in ('CORTE_OU_TRANSICAO','FORA_PLANO')
     return {'referente':round(ref,5),'pico_referente':round(max(q['referente'] for q in pares),5),'camera':round(cam,5),
             'camera_dominante':dominante,
             # Camera FOLLOWING a referent: global motion explained by the background while a
@@ -337,6 +367,7 @@ def _inicios_por_planos(varredura,dur,span,max_janelas,marcas):
     escolhidos=[]
     def add(a):
         a=round(min(max(0.,a),end),3)
+        if continuidade_janela(varredura,a,span)['estado'] in ('CORTE_OU_TRANSICAO','FORA_PLANO'):return
         if all(abs(a-b)>=span*.6 for b in escolhidos):escolhidos.append(a)
     # 1) declared metadata marks relevant to the need
     for mk in sorted(marcas,key=lambda m:-len(m['termos_comuns'])):
@@ -400,7 +431,8 @@ def explorar(midia,extrair,*,max_janelas=12,largura=240,varredura=None,marcas=No
     if varredura:
         out['varredura_local']={k:varredura.get(k) for k in ('modo','fps','quadros','limite_quadros','cortes','duracao_varrida_s',
                                 'maior_lacuna_s','metadados_inconsistentes','duracao_declarada_s')}
-        out['varredura_local'].update(planos=varredura['planos'][:200],transicoes=varredura.get('transicoes',[])[:100],
+        out['varredura_local'].update(planos=varredura['planos'],transicoes=varredura.get('transicoes',[]),
+                                      tempos_cortes=[q['t'] for q in varredura['pares'] if q.get('corte') or q.get('corte_inferido')],
                                       eventos=len({q.get('evento') for q in varredura['pares']}),prova_semantica=False)
     elif midia.get('varredura_local',True):
         out['varredura_local']={'estado':'INDISPONIVEL','recuperacao':'GRADE_UNIFORME_HISTORICA','prova_semantica':False}
@@ -409,6 +441,8 @@ def explorar(midia,extrair,*,max_janelas=12,largura=240,varredura=None,marcas=No
 
 def selecionar(exploracao,*,limite=3,priorizar_movimento=False):
     rows=[x for x in exploracao['janelas'] if 'diagnostico' in x]
+    if priorizar_movimento:
+        rows=[x for x in rows if not (x.get('movimento_local') or {}).get('corte_na_janela') and janela_acao_admissivel(exploracao,x['inicio_s'],x['duracao_s'])]
     if not rows:return []
     # Prefer one candidate per temporal region, not three nearby early windows.
     # Dark/quiet real footage remains eligible; motion is only a ranking hint.
@@ -486,6 +520,8 @@ def preparar_lote(midia,necessidade,extrair,*,exploracao=None,excluir=(),prioriz
                 exploration['janelas'].append({'inicio_s':a,'duracao_s':span,'falha':type(e).__name__,'origem':'checkpoint'})
         exploration['janelas'].sort(key=lambda x:x['inicio_s'])
     remaining={**exploration,'janelas':[x for x in exploration['janelas'] if round(x['inicio_s'],4) not in excluir and (janela_elegivel is None or janela_elegivel(x))]}
+    if necessidade.get('evidencia_visual')=='movimento':
+        remaining['janelas']=[x for x in remaining['janelas'] if not (x.get('movimento_local') or {}).get('corte_na_janela') and janela_acao_admissivel(exploration,x['inicio_s'],x['duracao_s'])]
     selected=selecionar(remaining,priorizar_movimento=necessidade.get('evidencia_visual')=='movimento')
     if priorizar_cache:
         # Cache starts are hints only: the caller must regenerate each
@@ -504,6 +540,7 @@ def preparar_lote(midia,necessidade,extrair,*,exploracao=None,excluir=(),prioriz
             p=DE.pacote_observacao(midia,a,span,frames,fato_id=necessidade['fatos'][0],
                 necessidade=necessidade['mostrar'],fracoes=(0,.5,.9))
             p['diagnostico_tecnico']=DE.diagnosticar_janela(frames)
+            p['continuidade_local']=continuidade_janela(exploration.get('varredura_local'),a,span)
             windows.append((p,frames))
         except Exception as e:
             x['falha_amostra_visao']=type(e).__name__
@@ -536,7 +573,7 @@ def ha_janelas_promissoras(exploracao,vistos,*,priorizar_movimento=False,gratuit
     ranking hints, never semantic proof nor proof of absence.
     """
     rows=[x for x in exploracao.get('janelas',[]) if 'diagnostico' in x]
-    unseen=[x for x in rows if round(x['inicio_s'],4) not in vistos]
+    unseen=[x for x in rows if round(x['inicio_s'],4) not in vistos and (not priorizar_movimento or (not (x.get('movimento_local') or {}).get('corte_na_janela') and janela_acao_admissivel(exploracao,x['inicio_s'],x['duracao_s'])))]
     if not unseen:return False
     # An unseen window with a stored private analysis costs no new call.
     if any(round(x['inicio_s'],4) in set(gratuitas) for x in unseen):return True

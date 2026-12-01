@@ -349,5 +349,253 @@
         "keyword": "iguais."
       }
     ]
+  },
+  {
+    "id": "induction",
+    "title": "Indução eletromagnética",
+    "duration": 240,
+    "publish": false,
+    "source": {
+      "faraday": "https://openstax.org/books/university-physics-volume-2/pages/13-1-faradays-law",
+      "generator": "https://openstax.org/books/university-physics-volume-2/pages/13-6-electric-generators-and-back-emf"
+    },
+    "shapes": [
+      {
+        "id": "wire",
+        "d": "M410 600 V712 H316 V749 M536 600 V712 H404 V749",
+        "fill": "#0000",
+        "stroke": "#B9C8D2",
+        "width": 5
+      },
+      {
+        "id": "coil",
+        "d": "M410 600 C385 600 385 508 410 508 C435 508 435 600 410 600 M431 600 C406 600 406 508 431 508 C456 508 456 600 431 600 M452 600 C427 600 427 508 452 508 C477 508 477 600 452 600 M473 600 C448 600 448 508 473 508 C498 508 498 600 473 600 M494 600 C469 600 469 508 494 508 C519 508 519 600 494 600 M515 600 C490 600 490 508 515 508 C540 508 540 600 515 600 M536 600 C511 600 511 508 536 508 C561 508 561 600 536 600",
+        "fill": "#0000",
+        "stroke": "#DA9E60",
+        "width": 5,
+        "label": {
+          "text": "BOBINA",
+          "at": [
+            470,
+            478
+          ]
+        }
+      },
+      {
+        "id": "magnet_s",
+        "d": "M86 521 H156 V587 H86 Z",
+        "fill": "#356E9B",
+        "stroke": "#80B6DF",
+        "width": 2,
+        "motion": {
+          "start": 0,
+          "end": 120,
+          "dx": 142,
+          "dy": 0
+        },
+        "label": {
+          "text": "S",
+          "at": [
+            121,
+            563
+          ],
+          "followsMotion": true
+        }
+      },
+      {
+        "id": "magnet_n",
+        "d": "M156 521 H226 V587 H156 Z",
+        "fill": "#AD4C52",
+        "stroke": "#F49A92",
+        "width": 2,
+        "motion": {
+          "start": 0,
+          "end": 120,
+          "dx": 142,
+          "dy": 0
+        },
+        "label": {
+          "text": "N",
+          "at": [
+            191,
+            563
+          ],
+          "followsMotion": true
+        }
+      },
+      {
+        "id": "meter",
+        "d": "M306 803 V756 Q360 702 414 756 V803 Z",
+        "fill": "#18242E",
+        "stroke": "#B9C8D2",
+        "width": 4
+      },
+      {
+        "id": "meter_arc",
+        "d": "M321 762 Q360 727 399 762",
+        "fill": "#0000",
+        "stroke": "#80929D",
+        "width": 3
+      },
+      {
+        "id": "meter_zero",
+        "d": "M360 739 V747",
+        "fill": "#0000",
+        "stroke": "#B9C8D2",
+        "width": 3
+      },
+      {
+        "id": "needle",
+        "d": "M360 786 L360 744",
+        "fill": "#0000",
+        "stroke": "#FFD21F",
+        "width": 4,
+        "motion": {
+          "start": 0,
+          "end": 120,
+          "dx": 0,
+          "dy": 0,
+          "angle": 43,
+          "pivot": [
+            360,
+            786
+          ],
+          "curve": "pulse"
+        }
+      },
+      {
+        "id": "meter_pivot",
+        "d": "M354 786 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0",
+        "fill": "#FFD21F",
+        "stroke": "#FFD21F",
+        "width": 1
+      },
+      {
+        "id": "meter_label",
+        "d": "M360 805 h1",
+        "fill": "#0000",
+        "stroke": "#0000",
+        "width": 1,
+        "label": {
+          "text": "TENSÃO · QUALITATIVA",
+          "at": [
+            360,
+            836
+          ]
+        }
+      }
+    ],
+    "relations": [
+      {
+        "id": "approach",
+        "kind": "direction",
+        "label": "ÍMÃ EM MOVIMENTO",
+        "points": [
+          [
+            112,
+            447
+          ],
+          [
+            325,
+            447
+          ]
+        ],
+        "labelAt": [
+          218,
+          405
+        ],
+        "start": 0,
+        "end": 120,
+        "fact": "faraday",
+        "color": "#FFD21F",
+        "representation": "schematic"
+      },
+      {
+        "id": "induced",
+        "kind": "relation",
+        "label": "Fluxo variável",
+        "points": [
+          [
+            350,
+            635
+          ],
+          [
+            400,
+            595
+          ]
+        ],
+        "labelAt": [
+          250,
+          662
+        ],
+        "start": 0,
+        "end": 120,
+        "fact": "faraday",
+        "color": "#91DFFF",
+        "representation": "schematic"
+      },
+      {
+        "id": "rest",
+        "kind": "relation",
+        "label": "ÍMÃ PARADO",
+        "points": [
+          [
+            298,
+            460
+          ],
+          [
+            298,
+            515
+          ]
+        ],
+        "labelAt": [
+          298,
+          421
+        ],
+        "start": 120,
+        "end": 240,
+        "fact": "faraday",
+        "color": "#FFD21F",
+        "representation": "schematic"
+      },
+      {
+        "id": "zero",
+        "kind": "relation",
+        "label": "Fluxo constante",
+        "points": [
+          [
+            350,
+            635
+          ],
+          [
+            400,
+            595
+          ]
+        ],
+        "labelAt": [
+          250,
+          662
+        ],
+        "start": 120,
+        "end": 240,
+        "fact": "faraday",
+        "color": "#91DFFF",
+        "representation": "schematic"
+      }
+    ],
+    "captions": [
+      {
+        "start": 0,
+        "end": 120,
+        "text": "A variação do fluxo magnético induz tensão.",
+        "keyword": "tensão."
+      },
+      {
+        "start": 120,
+        "end": 240,
+        "text": "Sem variação de fluxo, não há tensão induzida.",
+        "keyword": "variação"
+      }
+    ]
   }
 ]

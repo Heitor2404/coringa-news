@@ -139,3 +139,52 @@ def test_frame_aligned_duration_boundary_does_not_reject_float_noise():
     assert not has_duration_error()
     shot['end']+=1/30
     assert has_duration_error()
+
+
+def test_e403_taiwan_handoff_preserves_media_and_requires_credit_permission():
+    from copy import deepcopy
+    from src.v4.formatos.filme_editorial import aplicar_identidade_documental
+    shot={'id':'real','type':'video','start':0.,'end':3.,
+          'asset':'film_editorial/'+'a'*64+'.mp4','source':'Full author credit',
+          'source_display':'Author','evidence':'representative',
+          'framing_positions':[{'at':0.,'position':[.5,.5]}]}
+    plan={'tipo':'PROVA_VISUAL_PRIVADA','publicar':False,
+          'shots':[{**shot,'asset':'source'}],
+          'media':{'source':{'credit':'Full author credit','page':'https://example.org/source',
+                             'license':'CC BY 4.0','rights_status':'REVIEW_PENDING'}}}
+    props={'preview':True,'private_review_only':True,'shots':[shot],'duracao':3.}
+    original=deepcopy(props)
+    out,report=aplicar_identidade_documental(props,plan)
+    assert props==original
+    assert out['documentary_media_preview'] is True
+    assert out['shots'][0]['documentary_taiwan_typography_trial'] is True
+    assert 'documentary_clean_credit' not in out['shots'][0]
+    assert report['routes'][0]['placement']=='ON_SCREEN'
+    assert report['visual_review']=='PENDING' and report['platform_safe_approval'] is False
+    plan['documentary_credit_placement']={'source':'POST_DESCRIPTION'}
+    out,report=aplicar_identidade_documental(props,plan)
+    s=out['shots'][0]
+    assert all(s[k]==v for k,v in shot.items())
+    assert s['documentary_clean_credit']=={'placement':'POST_DESCRIPTION','private_only':True,
+                                          'credit':'Author','context_label':'CONTEXTO'}
+    assert report['routes'][0]['credit']=='Full author credit'
+    assert report['routes'][0]['rights_status']=='REVIEW_PENDING'
+    assert report['routes'][0]['placement']=='POST_DESCRIPTION'
+
+
+def test_e403_taiwan_handoff_refuses_legacy_or_unbound_scene():
+    from src.v4.formatos.filme_editorial import aplicar_identidade_documental
+    from src.v4.formatos import politica_animacao as PA
+    shot={'id':'map','type':'atlas_map','start':0.,'end':3.,'asset':'map'}
+    plan={'tipo':'PROVA_VISUAL_PRIVADA','publicar':False,'shots':[shot],'media':{}}
+    props={'preview':True,'private_review_only':True,'shots':[shot]}
+    with pytest.raises(ValueError,match='ATLAS-SEM-LAYOUT'):
+        aplicar_identidade_documental(props,plan)
+    with pytest.raises(ValueError,match='ESCOPO'):
+        aplicar_identidade_documental({**props,'animation_policy_mode':PA.LEGACY},plan)
+    with pytest.raises(ValueError,match='TEMPO'):
+        aplicar_identidade_documental({**props,'shots':[{**shot,'end':4.}]},plan)
+    with pytest.raises(ValueError,match='CENAS'):
+        aplicar_identidade_documental({**props,'shots':[]},plan)
+    with pytest.raises(ValueError,match='ESCOPO'):
+        aplicar_identidade_documental(props,{**plan,'publicar':True})

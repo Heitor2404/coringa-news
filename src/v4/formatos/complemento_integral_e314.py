@@ -69,3 +69,44 @@ def preparar(shot,public_root):
         midia_adequada=False,start=shot['start'])
     if out['end']!=shot['end'] or out['animation_proof']!=p:raise ValueError('E314-TEMPO-OU-PROVA')
     return out
+
+
+def selecionar_registrado(n,row,candidatos):
+    """E403: choose from reviewed, restored candidates, not a theme template.
+    A review is bound to the current need and exact facts. Existing real media
+    and geographic delegation always win. Ambiguity never triggers a render.
+    """
+    result={'decisao':'REPLANEJAR','rejeitados':[],'publicar':False,
+            'pronto_para_render':False,'aprovacao_visual':'PENDENTE'}
+    if row.get('estado')=='CANDIDATO_PRIVADO_REVISADO':
+        return {**result,'decisao':'USAR_MIDIA_REAL'},None
+    if row.get('estado')=='DELEGAR_ATLAS':
+        return {**result,'decisao':'ATLAS'},None
+    if row.get('estado')!='LACUNA_PENDENTE' or n.get('necessidade')!='lacuna_explicativa':
+        return result,None
+    valid={}
+    for packet in candidatos:
+        if not isinstance(packet,dict) or packet.get('necessidade_id')!=n.get('id'):
+            continue
+        key=packet.get('renderer')
+        try:
+            # The original evidence and rights checks stay authoritative.
+            clip=entrega(n,row,packet)
+            proof=clip['animation_proof']
+            if proof.get('clean_layout') not in ('E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE'):
+                raise ValueError('E403-SEM-EXPORTACAO-LIMPA')
+            digest=proof['sha256']
+            if digest in valid and valid[digest][0]!=packet:
+                raise ValueError('E403-REVISOES-CONFLITANTES')
+            valid[digest]=(packet,clip)
+        except (ValueError,KeyError,TypeError,OSError) as exc:
+            result['rejeitados'].append({'renderer':key,'motivo':str(exc)[:200]})
+            if str(exc)=='E403-REVISOES-CONFLITANTES':
+                return {**result,'decisao':'REVISAR_AMBIGUIDADE'},None
+    if len(valid)!=1:
+        if valid:result['decisao']='REVISAR_AMBIGUIDADE'
+        return result,None
+    packet,clip=next(iter(valid.values()))
+    return {**result,'decisao':'COMPLEMENTO_PRIVADO_VERIFICADO',
+            'renderer':packet['renderer'],'sha256':clip['animation_proof']['sha256'],
+            'duracao_s':clip['end'],'revisao_id':packet['revisao_id']},clip

@@ -194,6 +194,24 @@
         "Localizar o rotor, mostrar sua rotação e identificar a carcaça da nacele"
       ],
       "model_sha256": "e8c204e92a0ce737fe8abca491befbd42bc454ea58f6adad13f69e7c017ef357"
+    },
+    "clean_shield_layers_e403": {
+      "status": "CANDIDATO",
+      "reference_run": 46632474511,
+      "reference_sha256": "57d74b096ebe05048b6a6822d620c8f58239d28ba718de4739e1f0c4f7c805f3",
+      "frames": 300,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "clean_layout": "E402_EXPANDED_TAIWAN_PRIVATE",
+      "credit": "Esquema explicativo autoral, sem escala · referência USGS",
+      "source": "https://www.usgs.gov/volcanoes/kilauea/science/geology-and-history-kilauea",
+      "review_folder": "e403-diagram-shield-layers-46632474511-1",
+      "allowed_actions": [
+        "Explicar como sucessivos fluxos solidificados acumulam material, sem reconstruir perfil específico não medido"
+      ]
     }
   },
   "rules": [

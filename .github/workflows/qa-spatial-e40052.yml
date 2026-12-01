@@ -1,8 +1,5 @@
 name: E400.5.2 - ancora local deterministica e contrato de relacoes
 on:
-  push:
-    branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/qa-spatial-e40052.yml','scripts/preparar_spatial_e40052.py','scripts/qa_spatial_e40052.py','scripts/qa_spatial_e40052_contact.py','scripts/entregar_spatial_e40052.py','scripts/test_relacoes_explicativas_e40052.py','src/v4/formatos/relacoes_explicativas_e40052.py','motor4/scripts/qa_spatial_e40052.mjs','motor4/remotion/src/spatial-e40052.tsx','motor4/remotion/src/formatos/SpatialAnnotationsE40052.ts']
   workflow_dispatch:
 permissions:
   contents: read

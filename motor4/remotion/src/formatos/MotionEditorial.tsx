@@ -123,10 +123,11 @@ export const AttributedStat:React.FC<{value:string;scope:string;elapsed:number;r
 const CW=839, CH=540;
 const ease=(p:number,at:number,len:number)=>1-(1-Math.max(0,Math.min(1,(p-at)/len)))**3;
 const fitFont=(s:string,n:number,w:number)=>Math.min(n,Math.floor(w/(Math.max(1,s.length)*.59)));
-export const EditorialChart:React.FC<{claim:Claim;p:number;probe?:boolean;relation?:AreaRelation;opacity?:number;sceneId?:string;sceneTime?:number}>=({claim:c,p,probe,relation,opacity=1,sceneId,sceneTime})=>{
+export const EditorialChart:React.FC<{claim:Claim;p:number;probe?:boolean;relation?:AreaRelation;opacity?:number;sceneId?:string;sceneTime?:number;rect?:readonly number[]}>=({claim:c,p,probe,relation,opacity=1,sceneId,sceneTime,rect=[66,505,905,1170]})=>{
  const k=selectChart(c),v=c.values,q=qualifier(c),value=valueText(c);
  const shared=relation?areaRelation(c,relation):undefined;
  const ref=React.useRef<HTMLDivElement>(null);
+ const width=rect[2]-rect[0],height=rect[3]-rect[1],scaleFactor=width/CW;
  React.useLayoutEffect(()=>{
    if(!probe||!ref.current)return;
    const host=ref.current;
@@ -143,16 +144,16 @@ export const EditorialChart:React.FC<{claim:Claim;p:number;probe?:boolean;relati
    const contentHeight=host.scrollHeight;
    const boxes=Array.from(svg.querySelectorAll<SVGRectElement>('[data-area-box]')).map(e=>({role:e.dataset.areaBox,x:Number(e.getAttribute('x')),y:Number(e.getAttribute('y')),w:Number(e.getAttribute('width')),h:Number(e.getAttribute('height'))}));
    const fit=rows.every(r=>r.fit)&&contentHeight<=host.clientHeight+1&&scale>0;
-   console.log('E3883_CHART '+JSON.stringify({kind:k,title:c.title,fixture:c.fixture,fit,rows,ink:{x:ink.x,y:ink.y,w:ink.width,h:ink.height},rect:[66,505,905,1170],contentHeight,boxes,relation:relation?.role,opacity}));
-   if(sceneId)console.log('E405_CHART '+JSON.stringify({shot:sceneId,at:sceneTime,claim:c,relation:relation??null,fit,rect:[66,505,905,1170],opacity}));
- },[c,k,probe,p,relation,opacity,sceneId,sceneTime]);
+   console.log('E3883_CHART '+JSON.stringify({kind:k,title:c.title,fixture:c.fixture,fit,rows,ink:{x:ink.x,y:ink.y,w:ink.width,h:ink.height},rect:Array.from(rect),contentHeight,boxes,relation:relation?.role,opacity}));
+   if(sceneId)console.log('E405_CHART '+JSON.stringify({shot:sceneId,at:sceneTime,claim:c,relation:relation??null,fit,rect:Array.from(rect),opacity}));
+ },[c,k,probe,p,relation,opacity,sceneId,sceneTime,rect]);
  const t=(s:string,x:number,y:number,n:number,w:number,fill=WHITE,anchor:'start'|'middle'|'end'='start',weight=800)=>
    <text data-chart-text x={x} y={y} fontSize={fitFont(s,n,w)} fill={fill} textAnchor={anchor} fontWeight={weight}>{s}</text>;
  const main=(s:string,y=125,n=136)=>t(s,CW/2,y,n,CW-24,GOLD,'middle',900);
  const a=ease(p,.02,.28),b=ease(p,.14,.34);
  const track=(x:number,y:number,w:number,h:number)=> <rect x={x} y={y} width={w} height={h} rx="7" fill="#292929"/>;
- return <div ref={ref} data-editorial-chart={k} style={{position:'absolute',left:66,top:505,width:CW,height:665,opacity,color:WHITE,fontFamily:'Inter,Arial,sans-serif',overflow:'hidden'}}>
-  <svg width={CW} height={CH} viewBox={`0 0 ${CW} ${CH}`} style={{display:'block'}}>
+ return <div ref={ref} data-editorial-chart={k} style={{position:'absolute',left:rect[0],top:rect[1],width,height,opacity,color:WHITE,fontFamily:'Inter,Arial,sans-serif',overflow:'hidden'}}>
+  <svg width={width} height={CH*scaleFactor} viewBox={`0 0 ${CW} ${CH}`} style={{display:'block'}}>
    <g data-chart-ink>
    {k==='range'&&(()=>{
      const lo=v[0].value,hi=v[1].value;
@@ -252,7 +253,7 @@ export const EditorialChart:React.FC<{claim:Claim;p:number;probe?:boolean;relati
    </>}
    </g>
   </svg>
-  <div data-chart-text style={{fontSize:30,lineHeight:1.12,fontWeight:600,color:'#D1D1D1',marginTop:14,overflowWrap:'break-word'}}>{c.scope}</div>
+  <div data-chart-text style={{fontSize:30*scaleFactor,lineHeight:1.12,fontWeight:600,color:'#D1D1D1',marginTop:14,overflowWrap:'break-word'}}>{c.scope}</div>
   {c.fixture&&<div data-chart-text style={{fontSize:25,lineHeight:1.12,fontWeight:800,marginTop:8,color:GOLD}}>DADOS FICTÍCIOS · TESTE VISUAL</div>}
  </div>;
 };

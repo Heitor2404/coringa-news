@@ -83,9 +83,13 @@ def preparar_alternativa(case,plan,props,words,sync,public_root):
         credit=s.get('source_display') or s.get('source')
         if not realnum(source_in) or source_in<0 or not isinstance(credit,str) or not 0<len(credit)<=200:
             row['reason']='CONTEXT_CONTRACT';continue
+        dims=s.get('source_dimensions')
+        if props.get('documentary_contract_version')=='coringa.aderencia.e405.v1' and (not isinstance(dims,(list,tuple)) or len(dims)!=2 or not all(realnum(x) and x>0 for x in dims) or dims[0]<dims[1]):
+            row['reason']='PRESERVE_PORTRAIT_OR_UNKNOWN_CONTEXT';continue
         a,reason=measured_anchor(s,r,words,caps)
         if not a:row['reason']=reason;continue
         chart={'id':nid,'start':s['start'],'end':s['end'],'type':'photo','graphic_original':True,'evidence':'explainer','source':claim['source']['url'],'subject':claim['scope'],'lead':claim['title'],'headline':claim['title'],'documentary_chart_trial':copy.deepcopy(claim),'documentary_chart_anchor':a,'documentary_chart_context':{'schema':'coringa.motion.context.private.v1','publish':False,'asset':s['asset'],'sha256':context.stem,'kind':s['type'],'sourceIn':source_in,'credit':credit}}
+        if dims is not None:chart['documentary_chart_context']['dimensions']=list(dims)
         replacements[nid]=chart;rows[nid]=row
         row.update(status='PRIVATE_ALTERNATIVE',reason='MEASURED_PHRASE_AND_REVIEWED_ARTIFACT',anchor=a,source_sha256=context.stem,source_url=claim['source']['url'])
     # An intended pair is atomic: never show half a shared-scale relationship.
@@ -137,7 +141,7 @@ def identidade_alternativa(props,alternative,identity,report):
             if (row.get('route')!='TAIWAN_MEDIA' or row.get('placement')!='POST_DESCRIPTION' or not row.get('credit') or not row.get('page') or
                 b.get('evidence')!='representative' or b.get('type') not in ('photo','video') or
                 (a.get('start'),a.get('end'))!=(b['start'],b['end']) or a.get('type')!='photo' or a.get('graphic_original') is not True or a.get('evidence')!='explainer' or a.get('asset') or
-                not isinstance(h,str) or not re.fullmatch('[a-f0-9]{64}',h) or c.get('asset')!=b.get('asset') or c.get('kind')!=b.get('type') or
+                not isinstance(h,str) or not re.fullmatch('[a-f0-9]{64}',h) or c.get('asset')!=b.get('asset') or c.get('kind')!=b.get('type') or c.get('dimensions')!=b.get('source_dimensions') or
                 c.get('asset')!='film_editorial/'+h+('.jpg' if b['type']=='photo' else '.mp4') or
                 h!=receipt.get('source_sha256') or src.get('url')!=receipt.get('source_url') or not src.get('url') or anchor!=receipt.get('anchor') or not anchor or claim.get('publish') is not False or c.get('publish') is not False):
                 raise ValueError('E405-MOTION-SOURCE-OR-TIMING '+sid)

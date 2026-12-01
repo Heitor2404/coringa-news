@@ -93,6 +93,12 @@ def _static_reveal(shot,route,measurements,text_rows):
             return 'FAIL','STATIC_REVEAL_REGION_PROJECTION'
     return 'PENDING','STATIC_REVEAL_MEASURED_PIXEL_REVIEW_REQUIRED'
 
+def maximum_integral_rect(dims):
+    if not isinstance(dims,(list,tuple)) or len(dims)!=2 or any(type(v) not in (int,float) or not math.isfinite(v) or v<=0 for v in dims) or dims[0]<dims[1]:
+        return None
+    w,h=dims;scale=min(1080/w,898/h);width=w*scale
+    return [(1080-width)/2,450,(1080+width)/2,450+h*scale]
+
 def _chart_alternative(s,r,measurements,contexts,q,props):
     """Source-bound native chart candidate; no semantic or pixel approval."""
     claim=s.get('documentary_chart_trial');anchor=s.get('documentary_chart_anchor');context=s.get('documentary_chart_context')
@@ -109,16 +115,19 @@ def _chart_alternative(s,r,measurements,contexts,q,props):
     if not any(g.get('start',0)<=s['start']+at+.034 and g.get('end',0)>s['start']+at and any(w.get('w')==anchor.get('word') for w in g.get('words',[])) for g in props.get('documentary_captions',[])):
         return 'FAIL','CHART_CAPTION_ANCHOR'
     if not measurements or not contexts:return 'FAIL','CHART_OR_CONTEXT_PROBE_MISSING'
+    expected_media=maximum_integral_rect(context.get('dimensions'))
+    if expected_media is None:return 'FAIL','CHART_CONTEXT_DIMENSIONS'
+    expected_chart=[36,450,1044,1248]
     def valid_time(m):
         t=m.get('at')
         return type(t) in (int,float) and math.isfinite(t) and 0<=t<span+.001
     for m in contexts:
-        if not valid_time(m) or m['at']>at+.13 or m.get('asset')!=context.get('asset') or m.get('kind')!=context.get('kind'):
+        if not valid_time(m) or m['at']>at+.13 or m.get('asset')!=context.get('asset') or m.get('kind')!=context.get('kind') or not _area(m.get('media')) or any(abs(a-b)>.01 for a,b in zip(m['media'],expected_media)):
             return 'FAIL','CHART_CONTEXT_PROBE_BINDING'
     if not any(m['at']<at and m.get('opacity')==1 for m in contexts):return 'FAIL','CHART_CONTEXT_NOT_ESTABLISHED'
     for m in measurements:
         opacity=m.get('opacity')
-        if not valid_time(m) or m['at']<at-.001 or m.get('claim')!=claim or m.get('relation')!=s.get('documentary_chart_relation') or m.get('fit') is not True or m.get('rect')!=[66,505,905,1170] or type(opacity) not in (int,float) or not 0<opacity<=1:
+        if not valid_time(m) or m['at']<at-.001 or m.get('claim')!=claim or m.get('relation')!=s.get('documentary_chart_relation') or m.get('fit') is not True or m.get('rect')!=expected_chart or type(opacity) not in (int,float) or not 0<opacity<=1:
             return 'FAIL','CHART_RENDER_DIVERGENCE'
     if not any(m.get('opacity')>=.99 for m in measurements):return 'FAIL','CHART_NOT_FULLY_REVEALED'
     if not q or any(m.get('safeTrialStatus')!='E3885_TAIWAN_CHART_PENDING' or m.get('role')!='subtitle' or m.get('fits') is not True or m.get('evidenceCollision') is True or type(m.get('font')) not in (int,float) or m['font']<46 for m in q):

@@ -27,3 +27,21 @@ export function denseReferenceStage(dims:Rect):{stage:Rect;media:Rect;slots:Taiw
   const slots=protectedTaiwanSlots([media],true);
   return slots?{stage,media,slots}:null;
 }
+
+/** E405: maximize complete original within the Taiwan header and the latest
+ * reserved caption lane. No crop, no distortion; portrait real media uses
+ * its existing full-canvas route, not this constrained landscape stage. */
+export function maximumIntegralStage(dims:Rect,credit:boolean):{stage:Rect;media:Rect;slots:TaiwanSlots}|null{
+  if(dims.length!==2||!dims.every(v=>Number.isFinite(v)&&v>0)||dims[0]<dims[1])return null;
+  const scale=Math.min(1080/dims[0],898/dims[1]),w=dims[0]*scale,h=dims[1]*scale;
+  const media=[(1080-w)/2,450,(1080+w)/2,450+h];
+  const slots=protectedTaiwanSlots([media],credit);
+  return slots?{stage:media,media,slots}:null;
+}
+export const MAX_CHART_RECT=[36,450,1044,1248] as const;
+export function maximumChartLayout(dims:Rect){
+  const context=maximumIntegralStage(dims,false);
+  if(!context)return null;
+  const slots=protectedTaiwanSlots([context.media,MAX_CHART_RECT],false);
+  return slots?{context:context.media,chart:MAX_CHART_RECT,slots}:null;
+}

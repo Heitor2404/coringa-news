@@ -1,4 +1,4 @@
-name: E405 - prova focal motion com marco factual medido
+name: E405 - prova focal motion com ocupacao maxima compartilhada
 on:
   push:
     branches: [atlas-direcao-visual-20261118]

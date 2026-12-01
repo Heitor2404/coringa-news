@@ -1,5 +1,5 @@
 import {SourceStageView} from './SourceStageE389';
-import {protectedTaiwanSlots,denseReferenceStage} from './taiwanProtectedLayout';
+import {protectedTaiwanSlots,denseReferenceStage,maximumIntegralStage,maximumChartLayout} from './taiwanProtectedLayout';
 import {validateSourceStage} from './SourceStageCoreE389';
 /** FILME EDITORIAL — compositor visual-first independente do ATLAS de cartões.
  * Stage 0: documentação real preenchendo a tela; câmera e revelações de cada assunto.
@@ -46,7 +46,7 @@ export type FilmShot = {
   documentary_chart_anchor?: {schema:'coringa.motion.anchor.private.v1';at:number;word:string;publish:false};
   documentary_causal_stage?: import('./SourceStageCoreE389').SourceStage;
   documentary_chart_relation?: AreaRelation;
-  documentary_chart_context?: {schema:'coringa.motion.context.private.v1';publish:false;asset:string;sha256:string;kind:'photo'|'video';sourceIn:number;credit:string};
+  documentary_chart_context?: {schema:'coringa.motion.context.private.v1';publish:false;asset:string;sha256:string;kind:'photo'|'video';sourceIn:number;credit:string;dimensions?:number[]};
   motion_graphic?: MotionEditorialData; // Dados editoriais animados; não cria fatos
   compareLabels?: [string, string]; // story-specific, never hard-code Taiwan into engine
   source: string;
@@ -558,12 +558,11 @@ const documentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
     return {...base,taiwanTrialBlocked:'SPECIALIZED_LANE'};
   // For reviewed integral landscape stills, try full source width before
   // allowing text over unobserved image content. No crop or aspect distortion.
-  if(cleanCredit(shot)&&shot.type==='photo'&&shot.photo_framing==='integral'&&!shot.photo_crop_preview&&shot.source_dimensions){
+  if(cleanCredit(shot)&&!shot.photo_crop_preview&&shot.source_dimensions&&((shot.type==='photo'&&shot.photo_framing==='integral')||(shot.type==='video'&&base.centeredFit==='contain'))){
     const [w,h]=shot.source_dimensions;
     if(w>h&&h>0){
-      const stage=[0,450,1080,450+1080*h/w];
-      const slots=protectedTaiwanSlots([stage],false);
-      if(slots)return {...base,mode:'CENTERED_INTEGRAL',slots,media:stage,protected:[stage],roiStatus:'FULL_SOURCE_PROTECTED',centeredStage:stage,centeredFit:'contain',separateStage:undefined,subtitleFont:60,safeTrialStatus:'E403_TAIWAN_PROTECTED_PENDING'};
+      const chosen=maximumIntegralStage([w,h],false);
+      if(chosen)return {...base,mode:'CENTERED_INTEGRAL',slots:chosen.slots,media:chosen.media,protected:[Array.from(chosen.media)],roiStatus:'FULL_SOURCE_PROTECTED',centeredStage:chosen.stage,centeredFit:'contain',separateStage:undefined,subtitleFont:60,safeTrialStatus:'E403_TAIWAN_PROTECTED_PENDING'};
     }
   }
   if(cleanCredit(shot)&&shot.documentary_overlay_trial){
@@ -1198,6 +1197,8 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
   if(shot.documentary_causal_stage)return <SourceStageView stage={shot.documentary_causal_stage} asset={shot.asset!} dimensions={shot.source_dimensions!} elapsed={now-shot.start} duration={duration} probe={textProbe}/>;
   if(shot.documentary_chart_trial){
     const claim=shot.documentary_chart_trial;
+    const adaptive=shot.documentary_chart_context?.dimensions?maximumChartLayout(shot.documentary_chart_context.dimensions):null;
+    const contextRect=adaptive?.context??[0,505,1080,1170];
     const elapsed=shot.documentary_chart_anchor?now-shot.start-shot.documentary_chart_anchor.at:0;
     const sequential=Boolean(shot.documentary_chart_relation&&shot.documentary_chart_context);
     const contextOpacity=sequential?Math.max(0,Math.min(1,1-elapsed/.12)):elapsed<0?1:0;
@@ -1205,11 +1206,11 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     return <AbsoluteFill data-layout-review="E3883_TAIWAN_CHART_PENDING" style={{background:'#000',overflow:'hidden',fontFamily:'Inter,Arial,sans-serif'}}>
       <div style={{...rectStyle(CLEAN_TEXT.brand),display:'flex',alignItems:'center',fontSize:28,fontWeight:800,color:OFF_WHITE,letterSpacing:2.1}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div>
       <div style={{position:'absolute',left:66,top:346,width:140,height:5,background:GOLD}}/>
-      <div style={{position:'absolute',left:66,top:410,maxWidth:839,fontSize:39,fontWeight:900,color:OFF_WHITE,borderLeft:'6px solid '+GOLD,padding:'9px 16px',background:'#161616',lineHeight:1.1}}>{claim.title}</div>
-      {contextOpacity>0? <div style={{position:'absolute',inset:0,opacity:contextOpacity,pointerEvents:'none'}}>{(shot.documentary_chart_context?(()=>{const c=shot.documentary_chart_context;if(textProbe)console.log('E38851_CONTEXT '+JSON.stringify({shot:shot.id,asset:c.asset,kind:c.kind,opacity:contextOpacity,at:now-shot.start}));return <div style={{position:'absolute',left:0,top:505,width:1080,height:665,overflow:'hidden'}}>{c.kind==='video'?<Sequence from={Math.round(shot.start*fps)}><OffthreadVideo src={staticFile(c.asset)} muted startFrom={Math.round(c.sourceIn*fps)} style={{width:'100%',height:'100%',objectFit:'contain'}}/></Sequence>:<Img src={staticFile(c.asset)} style={{width:'100%',height:'100%',objectFit:'contain'}}/>}</div>})():<div style={{position:'absolute',left:66,top:715,width:839,color:OFF_WHITE,fontSize:49,fontWeight:700,lineHeight:1.16}}>{claim.scope}</div>)}</div>:null}
-      {fade>0&&<EditorialChart claim={claim} p={shot.documentary_chart_anchor?Math.max(0,Math.min(1,elapsed/Math.min(1.5,shot.end-shot.start-shot.documentary_chart_anchor.at))):p} relation={shot.documentary_chart_relation} opacity={fade} probe={textProbe} sceneId={shot.id} sceneTime={now-shot.start}/>}
+      <div style={{position:'absolute',left:66,top:adaptive?370:410,maxWidth:adaptive?942:839,fontSize:39,fontWeight:900,color:OFF_WHITE,borderLeft:'6px solid '+GOLD,padding:'9px 16px',background:'#161616',lineHeight:1.1}}>{claim.title}</div>
+      {contextOpacity>0? <div style={{position:'absolute',inset:0,opacity:contextOpacity,pointerEvents:'none'}}>{(shot.documentary_chart_context?(()=>{const c=shot.documentary_chart_context;if(textProbe)console.log('E38851_CONTEXT '+JSON.stringify({shot:shot.id,asset:c.asset,kind:c.kind,opacity:contextOpacity,at:now-shot.start,media:contextRect}));return <div style={{...rectStyle(contextRect),overflow:'hidden'}}>{c.kind==='video'?<Sequence from={Math.round(shot.start*fps)}><OffthreadVideo src={staticFile(c.asset)} muted startFrom={Math.round(c.sourceIn*fps)} style={{width:'100%',height:'100%',objectFit:'contain'}}/></Sequence>:<Img src={staticFile(c.asset)} style={{width:'100%',height:'100%',objectFit:'contain'}}/>}</div>})():<div style={{position:'absolute',left:66,top:715,width:839,color:OFF_WHITE,fontSize:49,fontWeight:700,lineHeight:1.16}}>{claim.scope}</div>)}</div>:null}
+      {fade>0&&<EditorialChart claim={claim} p={shot.documentary_chart_anchor?Math.max(0,Math.min(1,elapsed/Math.min(1.5,shot.end-shot.start-shot.documentary_chart_anchor.at))):p} relation={shot.documentary_chart_relation} opacity={fade} probe={textProbe} sceneId={shot.id} sceneTime={now-shot.start} rect={adaptive?.chart}/>}
       
-      {!subtitleMode&&<div style={{...rectStyle(CLEAN_TEXT.subtitle),display:'flex',alignItems:'center',fontSize:60,lineHeight:1.08,fontWeight:900,color:OFF_WHITE,letterSpacing:-1.5}}>{shot.headline}</div>}
+      {!subtitleMode&&<div style={{...rectStyle(adaptive?.slots.subtitle??CLEAN_TEXT.subtitle),display:'flex',alignItems:'center',fontSize:60,lineHeight:1.08,fontWeight:900,color:OFF_WHITE,letterSpacing:-1.5}}>{shot.headline}</div>}
     </AbsoluteFill>;
   }
   if(mediaFirst&&pairActive(shot,now))return <ComparisonPanel shot={shot} probe={textProbe}/>;
@@ -1398,6 +1399,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     const a=s.documentary_chart_anchor;
     if(a&&(a.schema!=='coringa.motion.anchor.private.v1'||a.publish!==false||!Number.isFinite(a.at)||a.at<0||s.end-s.start-a.at<1.4||!a.word||!scene_narration_asset||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||!documentary_captions?.some(g=>g.start<=s.start+a.at+.034&&g.end>s.start+a.at&&g.words.some(w=>w.w===a.word))||s.documentary_chart_trial!.fixture))throw new Error('E3885-ANCHOR');
     const c=s.documentary_chart_context;
+    if(c&&documentary_contract_version!==undefined&&!maximumChartLayout(c.dimensions??[]))throw Error('E405-CHART-CONTEXT-DIMENSIONS');
     if(c&&(!a||c.schema!=='coringa.motion.context.private.v1'||c.publish!==false||!/^[a-f0-9]{64}$/.test(c.sha256)||!['photo','video'].includes(c.kind)||c.asset!=='film_editorial/'+c.sha256+(c.kind==='photo'?'.jpg':'.mp4')||!Number.isFinite(c.sourceIn)||c.sourceIn<0||!c.credit||c.credit.length>200))throw new Error('E38851-CONTEXT');
     if(s.documentary_chart_relation){
       const r=s.documentary_chart_relation;areaRelation(s.documentary_chart_trial!,r);
@@ -1496,7 +1498,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={detailZoomActive(shots[shot],t)?detailZoomGeometry(shots[shot]).layout:pairActive(shots[shot],t)?pairLayout:undefined}>
       {docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}
     </MeasuredDocText>}
-    {docCap&&(shots[shot].documentary_chart_trial||shots[shot].documentary_causal_stage)&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={CLEAN_TEXT.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={{mode:'STANDARD',slots:CLEAN_TEXT,media:[66,505,905,1170],protected:[],roiStatus:'OBSERVED',subtitleFont:60,safeTrialStatus:'E3885_TAIWAN_CHART_PENDING'}}>{docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}</MeasuredDocText>}
+    {docCap&&(shots[shot].documentary_chart_trial||shots[shot].documentary_causal_stage)&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={maximumChartLayout(shots[shot].documentary_chart_context?.dimensions??[])?.slots.subtitle??CLEAN_TEXT.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={{mode:'STANDARD',slots:maximumChartLayout(shots[shot].documentary_chart_context?.dimensions??[])?.slots??CLEAN_TEXT,media:maximumChartLayout(shots[shot].documentary_chart_context?.dimensions??[])?.chart??[66,505,905,1170],protected:[],roiStatus:'OBSERVED',subtitleFont:60,safeTrialStatus:'E3885_TAIWAN_CHART_PENDING'}}>{docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}</MeasuredDocText>}
     {docCap&&shots[shot].documentary_atlas_taiwan&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={atlasTaiwanSlots.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={atlasTaiwanLayout}>{docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}</MeasuredDocText>}
     {docCap&&!shots[shot].documentary_atlas_taiwan&&!cleanAnimation(shots[shot])&&!shots[shot].documentary_chart_trial&&!realMedia(shots[shot])&&<div data-safe-role="subtitle" style={{...(shots[shot].type==='atlas_map'&&shots[shot].documentary_atlas_layout&&preview&&private_review_only?rectStyle(DOC_MEDIA.subtitle):safeSlot('subtitle')),display:'flex',alignItems:'center',
         justifyContent:shots[shot].type==='atlas_map'&&shots[shot].documentary_atlas_layout&&preview&&private_review_only?'flex-start':'center',

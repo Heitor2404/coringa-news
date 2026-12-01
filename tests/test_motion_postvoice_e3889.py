@@ -24,7 +24,7 @@ def fixture(tmp):
     r=c['fatos'][0]['quantitative_review'];r.update(source_sha256=h,review_id='SYNTHETIC_CONTRACT_ONLY',anchor_phrase=['VINTE','QUILOMETROS'],anchor_word_index=0)
     p['shots'][0].update(evidence='representative')
     p=integrar(c,p)
-    s={**p['shots'][0],'asset':v,'source_display':'Fixture','source_in_seconds':0}
+    s={**p['shots'][0],'asset':v,'source_display':'Fixture','source_in_seconds':0,'source_dimensions':[3300,2550]}
     words=[{'w':'VINTE','s':.7,'e':.9},{'w':'QUILOMETROS','s':.9,'e':1.2}]
     props={'preview':True,'private_review_only':True,'documentary_media_preview':True,'documentary_caption_origin':'PALAVRAS_MEDIDAS','scene_narration_asset':audio,'duracao':4,'shots':[s],'documentary_captions':[{'start':.7,'end':1.2,'words':[{'w':'VINTE'},{'w':'QUILOMETROS'}]}]}
     return c,p,props,words
@@ -104,8 +104,8 @@ def test_motion_alternative_requires_measured_chart_and_context(tmp_path):
     manifest=identidade_alternativa(props,alt,identity,report)
     s=alt['shots'][0];context=s['documentary_chart_context']
     q=[{'shot':'n','role':'subtitle','safeTrialStatus':'E3885_TAIWAN_CHART_PENDING','fits':True,'font':60}]
-    chart={'shot':'n','at':1.1,'claim':s['documentary_chart_trial'],'relation':None,'fit':True,'rect':[66,505,905,1170],'opacity':1}
-    ctx={'shot':'n','at':.2,'asset':context['asset'],'kind':context['kind'],'opacity':1}
+    chart={'shot':'n','at':1.1,'claim':s['documentary_chart_trial'],'relation':None,'fit':True,'rect':[36,450,1044,1248],'opacity':1}
+    ctx={'shot':'n','at':.2,'asset':context['asset'],'kind':context['kind'],'opacity':1,'media':[0,450,1080,450+1080*2550/3300]}
     def check(charts,contexts):
         return fiscalizar_cenas(alt,manifest,q,[],charts,contexts)['status']
     assert check([chart],[ctx])=='PENDING'
@@ -115,3 +115,15 @@ def test_motion_alternative_requires_measured_chart_and_context(tmp_path):
         assert check([{**chart,**delta}],[ctx])=='FAIL'
     assert check([chart],[{**ctx,'asset':'other'}])=='FAIL'
     assert check([chart],[{**ctx,'at':.8}])=='FAIL'
+
+def test_portrait_context_is_preserved_and_undersized_probe_rejected(tmp_path):
+    from src.v4.formatos.aderencia_motor_e405 import VERSION,maximum_integral_rect
+    c,p,props,w=fixture(tmp_path);props['documentary_contract_version']=VERSION
+    props['shots'][0]['source_dimensions']=[720,1280]
+    alt,report=preparar_alternativa(c,p,props,w,{'ok':True},tmp_path)
+    assert alt is None and report['rows'][0]['reason']=='PRESERVE_PORTRAIT_OR_UNKNOWN_CONTEXT'
+    for dims in ([1920,1080],[3300,2550],[1500,1500],[4000,1000]):
+        a=maximum_integral_rect(dims)
+        assert abs((a[2]-a[0])/(a[3]-a[1])-dims[0]/dims[1])<1e-8
+        assert a[2]-a[0]>=1079.99 or a[3]-a[1]>=897.99
+        assert a[3]<=1348.001

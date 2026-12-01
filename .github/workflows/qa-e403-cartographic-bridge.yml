@@ -16,7 +16,9 @@ jobs:
       REMOTION_DISABLE_TELEMETRY: '1'
     steps:
       - name: Bloqueio editorial E405 da prova reprovada
-        run: echo 'E405: prova densa reprovada; usar nova geometria validada antes de reexecutar' && exit 1
+        run: |
+          echo 'E405: prova densa reprovada; usar nova geometria validada antes de reexecutar'
+          exit 1
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: ./.github/actions/setup-ffmpeg

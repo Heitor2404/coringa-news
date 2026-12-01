@@ -106,6 +106,17 @@ def diagnostico_direcao(case, tri, rows, chosen, issues, *, minimo_s=60):
                     x['window'].get('source_in_seconds'),x['cap'])
             decisions.append(item)
     capacity=sum(x['cap'] for x in chosen.values())
+    # Group by original SHA to avoid charging a reused file twice. This is
+    # selected capacity efficiency, not total network expenditure or playback.
+    from src.v4.politica_aquisicao import efficiency
+    originals={}
+    for x in chosen.values():
+        if x['kind'] not in ('video','photo'):continue
+        c=x.get('candidate') or {};a=c.get('aquisicao') or {};h=a.get('sha256')
+        if not h or not a.get('bytes'):continue
+        rec=originals.setdefault(h,{'sha256':h,'source':c.get('fonte'),'bytes':a['bytes'],'seconds':0})
+        rec['seconds']+=x['cap']
+    efficiency_rows=[{**r,**efficiency(r['bytes'],r['seconds'])} for r in originals.values()]
     # Conditional scenario, not coverage: all unfilled obligations obtain a
     # conventional cut or a native explanatory clip. No authorization to
     # extend a shot, synthesize missing evidence, or promise film duration.
@@ -127,7 +138,7 @@ def diagnostico_direcao(case, tri, rows, chosen, issues, *, minimo_s=60):
             'verified_private_capacity_s':round(capacity,3),'minimum_film_s':minimo_s,
             'capacity_deficit_s':round(max(0,minimo_s-capacity),3),
             'missing_needs':sum(x['route'] is None for x in decisions),
-            'duration_estimate_only':True,'planning_scenario':planning}
+            'duration_estimate_only':True,'planning_scenario':planning,'acquisition_efficiency':{'basis':'SELECTED_PRIVATE_CAPACITY_NOT_FINAL_RENDER','originals':efficiency_rows,'total':efficiency(sum(r['bytes'] for r in originals.values()),sum(r['seconds'] for r in originals.values()))}}
 
 
 def revalidar_reserva(n,c):

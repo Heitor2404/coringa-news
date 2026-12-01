@@ -6,6 +6,8 @@ from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit,urljoin
 import time
 import random
+import hashlib,os,shutil,tempfile
+from pathlib import Path
 import requests
 
 UA={'User-Agent':'CoringaExplica/4.0 (https://github.com/Heitor2404/coringa-news; documentary media research)'}
@@ -26,12 +28,30 @@ def retry_after(value, now=None):
 class Transporte:
     """One sequential client per job; budgets count actual HTTP attempts and bytes."""
     def __init__(self, *, max_http=12, max_bytes=120_000_000, max_wait=35,
-                 session=None, sleep=time.sleep, clock=time.monotonic):
+                 session=None, sleep=time.sleep, clock=time.monotonic, max_elapsed=None, disk_reserve=1_000_000_000):
         self.session=session or requests.Session()
         self.sleep=sleep;self.clock=clock
         self.max_http=max_http;self.max_bytes=max_bytes;self.max_wait=max_wait
         self.http=0;self.bytes=0;self.waited=0.;self.events=[];self.blocked=set()
-    def get(self,url,hosts,lim,*,redirect_policy=None,_redirects=0):
+        self.deadline=None if max_elapsed is None else clock()+max_elapsed
+        self.disk_reserve=disk_reserve
+    def _check_time(self):
+        if self.deadline is not None and self.clock()>=self.deadline:
+            raise AquisiçãoErro('ORCAMENTO_TEMPO_REDE')
+    def get_file(self,url,hosts,lim,dest,*,redirect_policy=None):
+        """Atomic streaming original; no full-file bytearray, SHA and MD5 incrementally."""
+        dest=Path(dest)
+        if dest.exists():raise AquisiçãoErro('DESTINO_EXISTENTE')
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        fd,tmp=tempfile.mkstemp(prefix='.partial-',dir=dest.parent)
+        os.close(fd);tmp=Path(tmp)
+        try:
+            result=self.get(url,hosts,lim,redirect_policy=redirect_policy,_file=tmp)
+            if dest.exists():raise AquisiçãoErro('DESTINO_EXISTENTE')
+            os.replace(tmp,dest)
+            return result
+        finally:tmp.unlink(missing_ok=True)
+    def get(self,url,hosts,lim,*,redirect_policy=None,_redirects=0,_file=None):
         u=urlsplit(url)
         if u.scheme!='https' or u.hostname not in hosts or u.username or u.password or u.port not in (None,443):
             raise AquisiçãoErro('ORIGEM_NAO_AUTORIZADA')
@@ -39,6 +59,7 @@ class Transporte:
         if host in self.blocked:raise AquisiçãoErro('FONTE_SUSPENSA')
         if lim<=0:raise AquisiçãoErro('LIMITE_INVALIDO')
         for i in range(3):
+            self._check_time()
             if self.http>=self.max_http or self.bytes>=self.max_bytes:raise AquisiçãoErro('ORCAMENTO_REDE')
             self.http+=1
             try:
@@ -53,9 +74,28 @@ class Transporte:
                             if int(length)>event['limite_bytes']:
                                 event['resultado']='LIMITE_CONTENT_LENGTH'
                                 raise AquisiçãoErro('LIMITE_CONTENT_LENGTH')
+                        if _file is not None:
+                            remaining=min(lim,self.max_bytes-self.bytes)
+                            expected=int(length) if length and length.isdigit() else None
+                            reserve=min(remaining,expected) if expected is not None else remaining
+                            if shutil.disk_usage(_file.parent).free<reserve+self.disk_reserve:
+                                raise AquisiçãoErro('ORCAMENTO_DISCO')
+                            sha=hashlib.sha256();md5=hashlib.md5();count=0
+                            with _file.open('wb') as out:
+                                for chunk in r.iter_content(65536):
+                                    self.bytes+=len(chunk);self._check_time()
+                                    if self.bytes>self.max_bytes or count+len(chunk)>lim:
+                                        raise AquisiçãoErro('LIMITE_BYTES')
+                                    if shutil.disk_usage(_file.parent).free<len(chunk)+self.disk_reserve:
+                                        raise AquisiçãoErro('ORCAMENTO_DISCO')
+                                    out.write(chunk);sha.update(chunk);md5.update(chunk);count+=len(chunk)
+                            if count==0 or (expected is not None and not r.headers.get('Content-Encoding') and count!=expected):
+                                raise AquisiçãoErro('TRANSFERENCIA_INCOMPLETA')
+                            event.update(bytes_recebidos=count,sha256=sha.hexdigest(),resultado='ARQUIVO_COMPLETO')
+                            return {'bytes':count,'sha256':sha.hexdigest(),'md5':md5.hexdigest()}
                         data=bytearray()
                         for chunk in r.iter_content(65536):
-                            self.bytes+=len(chunk)
+                            self.bytes+=len(chunk);self._check_time()
                             if self.bytes>self.max_bytes or len(data)+len(chunk)>lim:
                                 raise AquisiçãoErro('LIMITE_BYTES')
                             data.extend(chunk)
@@ -77,7 +117,7 @@ class Transporte:
                         # Explicitly release the previous response before making
                         # the next budget-accounted GET, never send API keys.
                         r.close()
-                        return self.get(target,hosts,lim,redirect_policy=redirect_policy,_redirects=_redirects+1)
+                        return self.get(target,hosts,lim,redirect_policy=redirect_policy,_redirects=_redirects+1,_file=_file)
                     if code not in (429,502,503,504):raise AquisiçãoErro('HTTP '+str(code))
                     delay=retry_after(r.headers.get('Retry-After'))
                     reason='HTTP '+str(code)

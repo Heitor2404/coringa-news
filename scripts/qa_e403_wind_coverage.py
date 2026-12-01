@@ -7,6 +7,7 @@ from urllib.parse import urljoin,urlsplit,urlencode
 from PIL import Image,ImageDraw
 from bs4 import BeautifulSoup
 from src.v4.aquisicao_documental import Transporte
+from src.v4 import politica_aquisicao as PA
 from scripts.qa_pesquisa_documental_e246 import sample
 from scripts.qa_documentario_geografia_e219 import frame,probe
 ROOT=Path('qa_e403_wind')
@@ -33,7 +34,7 @@ for ident,(page,scope,need) in PHOTO_CASES.items():
     PAGES[ident]=(page,None,scope)
     USGS_CREDITS[ident]='USGS Hawaiian Volcano Observatory · K. Lynn'
 USGS_CREDITS['usgs_kilauea_solidified']='USGS Hawaiian Volcano Observatory · J. Barnett'
-MEDIA_BYTE_CAPS={'usgs_kilauea_fountain':260_000_000,'usgs_kilauea_flow':120_000_000} # HTTP 200, Content-Length 254720531, run 46576848375
+
 
 def sha(b):return hashlib.sha256(b).hexdigest()
 def write(p,obj):p.write_text(json.dumps(obj,ensure_ascii=False,indent=2))
@@ -130,8 +131,8 @@ def main():
     import os
     case=os.environ['MEDIA_CASE'];page,res,scope=PAGES[case]
     out=ROOT;out.mkdir(exist_ok=True)
-    file_cap=26_000_000 if case in PHOTO_CASES else MEDIA_BYTE_CAPS.get(case,80_000_000)
-    t=Transporte(max_http=4,max_bytes=file_cap+2_000_000,max_wait=0)
+    file_cap=PA.PHOTO_CAP if case in PHOTO_CASES else PA.VIDEO_CAP
+    t=Transporte(max_http=4,max_bytes=file_cap+6_000_000,max_wait=0,max_elapsed=480)
     r={'publish':False,'page':page,'case':case,'scope':scope,'review':'PENDING','rights_status':'REVIEW_PENDING','errors':[],'file_byte_cap':file_cap}
     try:
         if case in SOURCE_EXCLUSIONS:
@@ -155,7 +156,7 @@ def main():
             return
         if case in USGS_CREDITS:
             c={'fonte':'usgs_pagina','tipo':'video','pagina':page,'url':page,'source_id':page,'credito':USGS_CREDITS[case]}
-            a,_,p=sample(c,out,t,progressivo=True,max_variantes=1,min_video_px=700,max_video_bytes=file_cap)
+            a,_,p=sample(c,out,t,progressivo=True,max_variantes=1,min_video_px=700)
             r.update(a,receipt=c['recibo_usgs'],dimensions=[a['width'],a['height']],credit=c['credito'],license_declared='Public Domain')
         elif case.startswith('pexels_'):
             p,a=pexels(page,res,t,out);r.update(a)

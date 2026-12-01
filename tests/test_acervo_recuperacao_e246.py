@@ -56,7 +56,7 @@ def test_real_manifest_restoration(tmp_path):
     finally:b.fechar()
 
 def test_size_precheck_and_declared_rendering():
-    c={'tipo':'foto','url':'https://example.org/big','tamanho_declarado':38_000_000,'variantes':[{'url':'https://example.org/small','size':2000}]}
+    c={'tipo':'foto','url':'https://example.org/big','tamanho_declarado':58_000_000,'variantes':[{'url':'https://example.org/small','size':2000}]}
     assert [x['url'] for x in variants(c)]==['https://example.org/small']
     assert A.natureza_preliminar({'desc':'Rendered using Autodesk Maya'})=='REPRESENTACAO_DECLARADA'
     assert A.natureza_preliminar({'desc':'Cassini mosaic'})=='NATUREZA_PENDENTE_INSPECAO'

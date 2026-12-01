@@ -7,6 +7,7 @@ from scripts import qa_documentario_geografia_e219 as E
 from src.v4.formatos import diretor_visual_e202 as D,direcao_eventos as DE,revisao_documental as R
 from src.v3.biblioteca import restaurar_catalogo
 from src.v4.aquisicao_documental import Transporte
+from src.v4 import politica_aquisicao as PA
 
 def main():
     spec=E.read(sys.argv[1]);out=Path(sys.argv[2]);caseid=sys.argv[3]
@@ -59,7 +60,7 @@ def main():
             n['exigir_legibilidade']=True
     if integral and not (replay or revisar_acervo):
         for n in tri:n['preferir_imersao_vertical']=True
-    t=Transporte(max_http=54 if integral else 14,max_bytes=270_000_000 if integral else 140_000_000,max_wait=30)
+    t=Transporte(max_http=54 if integral else 14,max_bytes=PA.DOCUMENTARY_CAP if integral else PA.DISCOVERY_CAP,max_wait=30,max_elapsed=900)
     adaptive='--adaptativa' in sys.argv[4:] or progressive
     multi='--multicenas' in sys.argv[4:]
     if multi and not adaptive:raise ValueError('E253-ADAPTATIVA')
@@ -144,11 +145,12 @@ def main():
                 if progressive and identity in acquired:
                     meta,im,p,receipt=acquired[identity];im=im.copy();c.update(receipt);reuses+=1
                 else:
-                    meta,im,p=Q.sample(c,assets,t,progressivo=progressive,min_video_px=FE.MIN_VIDEO_COMPOSITION_PX if integral else 360)
+                    meta,im,p=Q.sample(c,assets,t,progressivo=progressive,min_video_px=FE.MIN_VIDEO_COMPOSITION_PX if integral else 360,necessidade=n)
                     if progressive:acquired[identity]=(meta,im.copy(),p,{k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs','licenca','credito') if k in c})
         except Exception as e:return {'estado':'FALHA_AQUISICAO','motivo':str(e)[:200]}
         c['aquisicao']=meta
-        if hashlib.sha256(p.read_bytes()).hexdigest()!=meta['sha256']:raise ValueError('E247-SHA')
+        from src.v3.pacote_biblioteca import sha as file_sha
+        if file_sha(p)!=meta['sha256']:raise ValueError('E247-SHA')
         c['local_source']=str(p)
         if integral and c['tipo']=='video' and min(meta['width'],meta['height'])<FE.MIN_VIDEO_COMPOSITION_PX:
             return {'estado':'INSUFICIENTE','motivo':'QUALIDADE_INSUFICIENTE_PARA_COMPOSICAO',

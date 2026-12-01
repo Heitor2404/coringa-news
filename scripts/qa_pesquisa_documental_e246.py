@@ -1,5 +1,5 @@
 """E246 resilient private discovery. Evidence acquisition is not rights or semantic approval."""
-import hashlib,io,re,sys
+import hashlib,io,re,sys,tempfile,os
 from pathlib import Path
 from urllib.parse import urlsplit,urlunsplit,quote
 from PIL import Image,ImageDraw
@@ -8,9 +8,10 @@ from scripts import qa_documentario_geografia_e219 as E
 from src.v4.formatos import diretor_visual_e202 as D
 from src.v3.biblioteca import restaurar_catalogo
 from src.v4.aquisicao_documental import Transporte
+from src.v4 import politica_aquisicao as PA
 
 def variants(c):
-    cap=26_000_000 if c['tipo']=='foto' else 80_000_000
+    cap=PA.PHOTO_CAP if c['tipo']=='foto' else PA.VIDEO_HARD_CAP
     v=[{'url':c['url'],'size':c.get('tamanho_declarado'),'width':c.get('largura_declarada'),'height':c.get('altura_declarada')}]+c.get('variantes',[])
     seen=set()
     for x in v:
@@ -85,7 +86,7 @@ def archive_receipt(c,t):
     for f in d.get('files') or []:
         name=f.get('name');md5=f.get('md5');size=f.get('size')
         if not isinstance(name,str) or '/' in name or '\\' in name or not name.lower().endswith(('.mp4','.webm','.mov')) or f.get('private') in (True,'true','1') or not isinstance(md5,str) or not re.fullmatch('[a-fA-F0-9]{32}',md5):continue
-        if not str(size).isdigit() or not 0<int(size)<=80_000_000:continue
+        if not str(size).isdigit() or not 0<int(size)<=PA.VIDEO_HARD_CAP:continue
         for host in sorted(hosts):
             choices.append({'url':'https://'+host+directory+'/'+quote(name,safe=''),'size':int(size),'md5':md5.lower(),'file_name':name})
     if not choices:raise ValueError('ARCHIVE_SEM_VARIANTE')
@@ -194,11 +195,14 @@ def verificar_dependencias_video():
     if missing:raise RuntimeError('AMBIENTE_VIDEO_DEPENDENCIA_AUSENTE:'+','.join(missing))
 
 
-def sample(c,out,t,*,progressivo=False,max_variantes=None,min_video_px=360,max_video_bytes=80_000_000):
-    if type(max_video_bytes) is not int or not 1<=max_video_bytes<=270_000_000:
-        raise ValueError('VIDEO_LIMITE_BYTES_INVALIDO')
-    if max_video_bytes>80_000_000 and (c.get('tipo')!='video' or c.get('fonte')!='usgs_pagina' or max_variantes!=1):
-        raise ValueError('VIDEO_LIMITE_EXTRA_REQUER_FONTE_OFICIAL_INDIVIDUAL')
+def sample(c,out,t,*,progressivo=False,max_variantes=None,min_video_px=360,max_video_bytes=None,necessidade=None):
+    # Historical explicit overrides remain restricted; normal operation uses
+    # the shared adaptive policy after the existing source receipt.
+    if max_video_bytes is not None:
+        if type(max_video_bytes) is not int or not 1<=max_video_bytes<=270_000_000:
+            raise ValueError('VIDEO_LIMITE_BYTES_INVALIDO')
+        if max_video_bytes>80_000_000 and (c.get('tipo')!='video' or c.get('fonte')!='usgs_pagina' or max_variantes!=1):
+            raise ValueError('VIDEO_LIMITE_EXTRA_REQUER_FONTE_OFICIAL_INDIVIDUAL')
     if c.get('tipo')=='video':verificar_dependencias_video()
     if c.get('natureza_preliminar')=='REPRESENTACAO_DECLARADA':raise ValueError('REPRESENTACAO_NAO_E_REGISTRO')
     if c['fonte'] in ('nasa','nasa_video'):
@@ -232,7 +236,6 @@ def sample(c,out,t,*,progressivo=False,max_variantes=None,min_video_px=360,max_v
             # Exact Wikimedia thumbnail host, only URLs already declared by the file API.
             hosts.add('thumb.wikimedia.org')
     else:raise ValueError('PAGINA_PENDENTE')
-    cap=26_000_000 if c['tipo']=='foto' else max_video_bytes
     failures=[]
     if type(min_video_px) is not int or min_video_px<360:raise ValueError('VIDEO_MIN_PIXELS')
     ordered=choices if progressivo else choices[:3]
@@ -245,41 +248,63 @@ def sample(c,out,t,*,progressivo=False,max_variantes=None,min_video_px=360,max_v
         ordered=ordered[:max_variantes]
     for v in ordered:
         if progressive_stop(t):break
+        policy=PA.policy(c,v,necessidade)
+        cap=policy['file_cap_bytes'] if max_video_bytes is None or c['tipo']=='foto' else max_video_bytes
+        policy['effective_file_cap_bytes']=cap
         remaining=getattr(t,'max_bytes',cap)-getattr(t,'bytes',0)
+        policy['remaining_job_bytes']=remaining
+        c.setdefault('politicas_aquisicao',[]).append(policy)
         if (v.get('size') or 0)>min(cap,remaining):
             failures.append('LIMITE_DECLARADO_ANTES_HTTP');continue
+        temp=None;path=None
         try:
+            kw={}
             if c.get('fonte')=='smithsonian':
                 from src.v4.fontes_culturais_e366 import smithsonian_redirect
-                raw=t.get(v['url'],hosts,cap,redirect_policy=smithsonian_redirect)
-            else:raw=t.get(v['url'],hosts,cap)
+                kw['redirect_policy']=smithsonian_redirect
+            out.mkdir(parents=True,exist_ok=True)
+            fd,tempname=tempfile.mkstemp(prefix='.media-',dir=out);os.close(fd)
+            temp=Path(tempname);temp.unlink()
+            if hasattr(t,'get_file'):
+                transfer=t.get_file(v['url'],hosts,cap,temp,**kw)
+            else:
+                # Compatibility for explicitly injected legacy transports and
+                # offline tests; the real Transporte always streams to disk.
+                raw=t.get(v['url'],hosts,cap,**kw);temp.write_bytes(raw)
+                transfer={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'md5':hashlib.md5(raw).hexdigest()}
+                del raw
+            count=transfer['bytes'];sha=transfer['sha256']
             if c.get('fonte')=='figshare':
-                rec=c['recibo_cientifico']
-                if len(raw)!=rec.get('bytes') or hashlib.md5(raw).hexdigest()!=rec.get('md5_declarado'):raise ValueError('FIGSHARE_INTEGRIDADE')
-            if c.get('fonte')=='archive_video' and (len(raw)!=v['size'] or hashlib.md5(raw).hexdigest()!=v['md5']):raise ValueError('ARCHIVE_INTEGRIDADE')
-            sha=hashlib.sha256(raw).hexdigest()
+                rec=c.get('recibo_cientifico')
+                if count!=rec.get('bytes') or transfer['md5']!=rec.get('md5_declarado'):raise ValueError('FIGSHARE_INTEGRIDADE')
+            if c.get('fonte')=='archive_video' and (count!=v['size'] or transfer['md5']!=v['md5']):raise ValueError('ARCHIVE_INTEGRIDADE')
             if c['tipo']=='foto':
-                with Image.open(io.BytesIO(raw)) as im:
+                with Image.open(temp) as im:
                     if im.format not in ('JPEG','PNG','WEBP') or min(im.size)<600:raise ValueError('PIXELS')
                     w,h=im.size;ext={'JPEG':'.jpg','PNG':'.png','WEBP':'.webp'}[im.format]
                     visual=im.convert('RGB')
-                path=out/(sha+ext);path.write_bytes(raw)
+                path=out/(sha+ext)
                 meta={'width':w,'height':h,'duration_s':None}
             else:
                 filename=(c.get('recibo_cientifico') or {}).get('file_name') or urlsplit(v['url']).path
                 ext=Path(filename).suffix.lower()
                 path=out/(sha+(ext if ext in ('.webm','.mov','.mp4') else '.mp4'))
-                path.write_bytes(raw)
-                w,h,dur=E.probe(path)
+                w,h,dur=E.probe(temp)
                 if min(w,h)<min_video_px or dur<3:
                     c.setdefault('variantes_qualidade_insuficiente',[]).append({
                         'url':v['url'],'width':w,'height':h,'duration_s':dur,
-                        'min_video_px':min_video_px,'sha256':sha,'bytes':len(raw)})
+                        'min_video_px':min_video_px,'sha256':sha,'bytes':count})
                     raise ValueError('VIDEO_QUALIDADE '+str(w)+'x'+str(h)+' minimo='+str(min_video_px))
-                visual=E.frame(path,min(2,dur*.3),width=640)
+                visual=E.frame(temp,min(2,dur*.3),width=640)
                 meta={'width':w,'height':h,'duration_s':dur}
-            return {**meta,'sha256':sha,'bytes':len(raw),'url_adquirida':v['url'],'status':'BYTES_VERIFIED_SEMANTICS_PENDING'},visual,path
+            if path.exists():
+                from src.v3.pacote_biblioteca import sha as file_sha
+                if file_sha(path)!=sha:raise ValueError('ACERVO_SHA_DIVERGENTE')
+            else:os.replace(temp,path)
+            return {**meta,'sha256':sha,'bytes':count,'url_adquirida':v['url'],'status':'BYTES_VERIFIED_SEMANTICS_PENDING','acquisition_policy':policy},visual,path
         except Exception as e:failures.append(str(e)[:120])
+        finally:
+            if temp is not None:temp.unlink(missing_ok=True)
     raise ValueError('SEM_VARIANTE '+str(failures)[:250])
 
 def main():
@@ -289,7 +314,7 @@ def main():
     out.mkdir(parents=True,exist_ok=True);assets=out/'originais';assets.mkdir(exist_ok=True)
     tri=D.triagem_documental(case['necessidades'],case['fatos'])
     lib,rest=restaurar_catalogo(db=out/'biblioteca.sqlite3',armazem=out/'biblioteca')
-    t=Transporte(max_http=14,max_bytes=140_000_000,max_wait=30)
+    t=Transporte(max_http=14,max_bytes=PA.DISCOVERY_CAP,max_wait=30,max_elapsed=600)
     samples=[];reuses=0
     try:
         reports=D.pesquisar_triagem(tri,biblioteca_global=lib,max_buscas=8)

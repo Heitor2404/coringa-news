@@ -88,7 +88,7 @@ def test_new_official_candidate_uses_existing_usgs_contract(tmp_path,monkeypatch
         assert c['fonte']=='usgs_pagina' and c['pagina']==c['source_id']==c['url']
         assert c['credito'].endswith('M. Zoeller')
         assert kwargs['max_variantes']==1
-        assert kwargs['max_video_bytes']==260_000_000 and t.max_bytes==262_000_000
+        assert 'max_video_bytes' not in kwargs and t.max_bytes==306_000_000
         raise ValueError('OFFLINE_TEST')
     monkeypatch.setattr(W,'sample',stop)
     with pytest.raises(SystemExit,match='OFFLINE_TEST'):W.main()
@@ -129,10 +129,10 @@ def test_scoped_usgs_cap_reaches_transport(tmp_path,monkeypatch):
 
 def test_default_variant_filter_remains_bounded():
     from scripts.qa_pesquisa_documental_e246 import variants
-    c={'tipo':'video','url':'https://example.org/a.mp4','tamanho_declarado':80_000_001,
+    c={'tipo':'video','url':'https://example.org/a.mp4','tamanho_declarado':1_000_000_001,
        'variantes':[{'url':'https://example.org/b.mp4','size':80_000_000}]}
     assert [v['url'] for v in variants(c)]==['https://example.org/b.mp4']
-    c={'tipo':'foto','url':'https://example.org/a.jpg','tamanho_declarado':26_000_001,
+    c={'tipo':'foto','url':'https://example.org/a.jpg','tamanho_declarado':50_000_001,
        'variantes':[{'url':'https://example.org/b.jpg','size':26_000_000}]}
     assert [v['url'] for v in variants(c)]==['https://example.org/b.jpg']
 
@@ -145,7 +145,7 @@ def test_photo_uses_bounded_official_intake_and_actual_decode(case,need,tmp_path
     monkeypatch.setattr(W,'ROOT',tmp_path)
     def fake(c,out,t,**kwargs):
         assert c['tipo']=='foto' and c['fonte']=='usgs_pagina' and c['pagina']==c['source_id']
-        assert t.max_bytes==28_000_000 and kwargs['max_variantes']==1
+        assert t.max_bytes==56_000_000 and kwargs['max_variantes']==1
         p=out/'fixture.jpg';Image.new('RGB',(1000,800)).save(p)
         c['recibo_usgs']={'licenca_declarada':'Public Domain'}
         return {'width':1000,'height':800,'bytes':p.stat().st_size,'sha256':W.sha(p.read_bytes()),'duration_s':None},None,p
@@ -161,7 +161,7 @@ def test_new_flow_candidate_respects_receipt_bound_cap(tmp_path,monkeypatch):
     monkeypatch.setattr(W,'ROOT',tmp_path)
     def stop(c,out,t,**kwargs):
         assert c['fonte']=='usgs_pagina' and c['credito'].endswith('M. Patrick')
-        assert kwargs['max_video_bytes']==120_000_000 and t.max_bytes==122_000_000
+        assert 'max_video_bytes' not in kwargs and t.max_bytes==306_000_000
         assert kwargs['max_variantes']==1
         raise ValueError('OFFLINE_TEST')
     monkeypatch.setattr(W,'sample',stop)

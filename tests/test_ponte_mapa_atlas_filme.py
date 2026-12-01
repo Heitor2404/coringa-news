@@ -199,7 +199,13 @@ def test_documentary_map_layout_preserves_pixels_and_attribution():
     assert q['camadas']==[] and p['camadas']
     x,y,r,b=carregar()['universal']
     a,c,w,h=q['creditos']['caixa']
-    assert x<=a and y<=c and a+w<=r and c+h<=b
+    # §505 portrait credit lane intentionally outside the conservative UI
+    # intersection, below the Taiwan subtitle (bottom 1410). No UI approval.
+    assert [a,c,w,h]==[454,1574,583,192]
+    assert c>1410 and a+w<=1080 and c+h<=1920
+    assert q['creditos']['px']==21 and q['creditos']['linha']==24
+    assert q['creditos']['obrigatorias']==p['creditos']['obrigatorias']
+    assert q['seguro']=={'esq':x,'topo':y+240,'base':b-200,'direita':[],'dir_max':r}
     with pytest.raises(ValueError,match='ESCOPO'):
         BR.layout_documental_privado({**p,'camadas':[{'componente':'atlas.geoPin'}]})
 

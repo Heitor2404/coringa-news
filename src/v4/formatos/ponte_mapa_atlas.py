@@ -116,9 +116,10 @@ def layout_documental_privado(props):
             l['componente']!='editorial.titleOrPayoff' for l in q['camadas']):
         raise ValueError('ATLAS-LAYOUT-DOCUMENTAL-ESCOPO')
     q['documentary_layout']=True
-    q['creditos']['caixa']=[x+10,bottom-90,right-x-20,90]
-    q['creditos']['px']=18
-    q['creditos']['linha']=20
+    # E405: same normalized portrait credit lane approved in E396G (§505).
+    # It is below the final Taiwan subtitle, outside the conservative UI
+    # intersection; pixel legibility and actual platform UI remain pending.
+    q['creditos'].update(caixa=[454,1574,583,192],px=21,linha=24)
     q['seguro']={'esq':x,'topo':y+240,'base':bottom-200,'direita':[], 'dir_max':right}
     # Only editorial title/payoff layers were admitted above; geographic
     # labels are native PalcoMapa props, not these editorial layers.
@@ -158,6 +159,7 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
        "quadro_alvo":[1080,1920],"fps":30,
        "mapeamento":proof,"documentary_layout":bool(documentary_layout),
        "editorial_title_baked":False if documentary_layout else None,
+       "credit_layout":"E396G_BOTTOM_RIGHT_PRIVATE" if documentary_layout else None,
        "status":"PREPARADO_NAO_RENDERIZADO",
        "aprovacao_humana":"PENDENTE","publicado":False}
     jwrite(pasta/"preparo_atlas.json",k)

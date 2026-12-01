@@ -20,10 +20,10 @@ def validar(pasta):
         or p.get('preview') is not True):
         raise ValueError('E223-ESCOPO-PRIVADO')
     P.validar_entrega_privada(props,video,qa)
-    if p.get('documentary_contract_version'):
+    if p.get('documentary_contract_version') or qa.get('adherence_sha256'):
         from src.v4.formatos.aderencia_motor_e405 import VERSION
         report=pasta/'aderencia-cenas.json'
-        if p['documentary_contract_version']!=VERSION or not report.is_file() or qa.get('adherence_sha256')!=sha(report):
+        if p.get('documentary_contract_version')!=VERSION or not report.is_file() or qa.get('adherence_sha256')!=sha(report):
             raise ValueError('E405-ENTREGA-ADERENCIA-HASH')
         a=json.loads(report.read_text(encoding='utf8'))
         if a.get('schema')!=VERSION or a.get('publish') is not False or a.get('status') not in ('FAIL','PENDING','MEASURED_PASS') or qa.get('adherence_status')!=a['status']:

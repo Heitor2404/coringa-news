@@ -68,6 +68,7 @@ export type FilmShot = {
   documentary_comparison_panel?: {schema:string;publish:boolean;criterion:string;scale_comparable:boolean;at:number;panels:{asset:string;sha256:string;crop:number[];label:string;credit:string;dimensions:number[]}[]};
   documentary_integral_required?: boolean; // preflight explicit context protection
   documentary_atlas_layout?: boolean; // private ATLAS proof of native editorial reflow
+  documentary_atlas_taiwan?: true; // E405 canonical editorial overlay on clean native map
   documentary_overlay_trial?: 60|63; // E388 private, existing media geometry only
   documentary_fact_motion_trial?: true; // E388 reuses E342 exact attributed fact
   documentary_clean_credit?: {placement:'POST_DESCRIPTION';private_only:true;credit:string;context_label?:string}; // E387
@@ -107,6 +108,7 @@ export type FilmProps = {
   documentary_caption_origin?: 'PALAVRAS_MEDIDAS'|'FRASES_MEDIDAS_LAB'|'TEMPOS_EDITORIAIS_QA_SEM_VOZ'|'TEMPOS_EDITORIAIS_QA_MAPAS_SEM_VOZ';
   documentary_media_preview?: boolean; // silent private QA uses the same documentary composition
   documentary_text_probe?: boolean; // private browser measurement, not visual approval
+  documentary_contract_version?: string;
 };
 
 import {staticMapCaptionQA} from './staticMapCaptionQA';
@@ -592,6 +594,10 @@ const documentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
     return protectedFallback(true);
   return {...base,slots:TAIWAN_TEXT,safeTrialStatus:'E386_TAIWAN_UI_REVIEW_PENDING'};
 };
+// Preserve the reserved native map geometry and its baked attribution.
+// The real map pixels and platform UI still need a separate visual review.
+const atlasTaiwanSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1260,905,1410]};
+const atlasTaiwanLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:atlasTaiwanSlots,media:[0,0,1080,1920],protected:[[150,540,770,1040],[160,1150,760,1240]],roiStatus:'UNKNOWN_REVIEW',subtitleFont:60,safeTrialStatus:'E405_ATLAS_TAIWAN_PENDING'};
 const cleanAnimation=(s:FilmShot)=>s.type==='animation_clip'&&['E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE'].includes(s.animation_proof?.clean_layout||'');
 const originalCleanAnimationLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:CLEAN_TEXT,media:[0,472.5,1080,1177.5],protected:[[0,472.5,1080,1177.5]],roiStatus:'OBSERVED',subtitleFont:60,safeTrialStatus:'E402_CLEAN_TAIWAN_PRIVATE'};
 const expandedCleanSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1360,905,1510],source:[66,1520,905,1580]};
@@ -603,7 +609,7 @@ const referenceNativeSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1345,905,1495]};
 const referenceNativeLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:referenceNativeSlots,media:[0,0,1080,1920],protected:[[0,490,1080,1335]],roiStatus:'UNKNOWN_REVIEW',ordinaryOverlayReview:true,subtitleFont:60,safeTrialStatus:'E402_REFERENCE_NATIVE_PRIVATE'};
 const cleanAnimationLayout=(shot:FilmShot)=>referenceNative(shot)?referenceNativeLayout:shot.animation_proof?.clean_layout==='E402_EXPANDED_TAIWAN_PRIVATE'?expandedCleanLayout:originalCleanAnimationLayout;
 const TaiwanBrand:React.FC<{slots:DocSlots;overlay?:boolean}>=({slots,overlay=false})=><><div data-safe-role="brand" style={{...rectStyle(slots.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',fontSize:28,fontWeight:800,color:OFF_WHITE,letterSpacing:2.1,background:overlay?'rgba(4,11,20,.84)':'transparent'}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div><div style={{position:'absolute',left:slots.brand[0],top:slots.brand[3]+4,width:140,height:5,background:GOLD}}/></>;
-const taiwanText=(layout:DocLayout&{safeTrialStatus?:string})=>['E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE','E386_TAIWAN_UI_REVIEW_PENDING','E387_TAIWAN_CLEAN_PENDING','E388_TAIWAN_OVERLAY_PENDING','E3881_TAIWAN_FACT_PENDING','E3885_TAIWAN_CHART_PENDING','E403_TAIWAN_PROTECTED_PENDING','E403_TAIWAN_DENSE_REFLOW_PENDING'].includes(layout.safeTrialStatus||'');
+const taiwanText=(layout:DocLayout&{safeTrialStatus?:string})=>['E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE','E386_TAIWAN_UI_REVIEW_PENDING','E387_TAIWAN_CLEAN_PENDING','E388_TAIWAN_OVERLAY_PENDING','E3881_TAIWAN_FACT_PENDING','E3885_TAIWAN_CHART_PENDING','E403_TAIWAN_PROTECTED_PENDING','E403_TAIWAN_DENSE_REFLOW_PENDING','E405_ATLAS_TAIWAN_PENDING'].includes(layout.safeTrialStatus||'');
 // E309: bracket the observed static detail, never shade or paint its pixels.
  // Project through the ACTUAL selected photo viewport, including crop fallback.
 const detailScreenBox=(shot:FilmShot,layout:DocLayout):number[]|null=>{
@@ -681,7 +687,7 @@ const MeasuredDocText:React.FC<{role:'section'|'subtitle'|'source';shot:FilmShot
     // Soft local contrast for full-height portrait, without a full-width
     // opaque panel; stronger local contrast stays for other layouts.
     const portraitReview=layout.mode==='PORTRAIT_REVIEW';
-    e.style.background=taiwan&&role==='section'?'rgba(6,12,22,.84)':actualOverlay?(portraitReview?'linear-gradient(90deg,rgba(4,11,20,.78),rgba(4,11,20,.62))':'rgba(4,11,20,.84)'):'transparent';
+    e.style.background=taiwan&&role==='section'?'rgba(6,12,22,.84)':layout.safeTrialStatus==='E405_ATLAS_TAIWAN_PENDING'?'rgba(4,11,20,.78)':actualOverlay?(portraitReview?'linear-gradient(90deg,rgba(4,11,20,.78),rgba(4,11,20,.62))':'rgba(4,11,20,.84)'):'transparent';
     e.style.textShadow=actualOverlay?'0 1px 3px #000':'none';
     h.dataset.docOverlay=actualOverlay?'review':'none';
     h.dataset.roiStatus=layout.roiStatus;
@@ -1242,6 +1248,11 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     return <AbsoluteFill style={{background:'#08101A'}}><Body shot={shot} p={p} t={now-shot.start}/></AbsoluteFill>;
   }
   if(shot.type==='atlas_map') {
+    if(shot.documentary_atlas_taiwan)return <AbsoluteFill style={{background:'#000'}}>
+      <Body shot={shot} p={p} t={now-shot.start}/>
+      <TaiwanBrand slots={atlasTaiwanSlots} overlay/>
+      {shot.lead&&<MeasuredDocText role="section" shot={shot} rect={atlasTaiwanSlots.section} text={shot.lead.toUpperCase()} probe={textProbe} layoutOverride={atlasTaiwanLayout}/>}
+    </AbsoluteFill>;
     // O clip ATLAS antigo tem tipografia/attribution rasterizadas internamente.
     // Não fingir que o render está homologado pela área segura nova.
     // Gate Python bloqueia safe_area_profile em atlas_map até recertificação.
@@ -1341,10 +1352,22 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
   </AbsoluteFill>;
 };
 export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
-  private_review_only=false,safe_zone_debug=false,subtitle_mode=false,reference_style_preview=false,portrait_experiment=false,cad_narration_asset,scene_narration_asset,documentary_captions,documentary_caption_origin,animation_policy_mode,documentary_media_preview=false,documentary_text_probe=false}) => {
+  private_review_only=false,safe_zone_debug=false,subtitle_mode=false,reference_style_preview=false,portrait_experiment=false,cad_narration_asset,scene_narration_asset,documentary_captions,documentary_caption_origin,animation_policy_mode,documentary_media_preview=false,documentary_text_probe=false,documentary_contract_version}) => {
   const frame=useCurrentFrame(),fps=useVideoConfig().fps,t=frame/fps;
   // E211: check actual resolved renderer on every input, including cached or manually authored props.
   const legacyQA=animation_policy_mode===animationPolicy.legacy_mode;
+  if(documentary_contract_version!==undefined){
+    if(documentary_contract_version!=='coringa.aderencia.e405.v1'||!preview||!private_review_only||legacyQA||reference_style_preview||portrait_experiment)throw Error('E405-CANONICAL-SCOPE');
+    for(const s of shots){
+      if(s.documentary_dense_reference)throw Error('E405-REJECTED-DENSE-REFLOW '+s.id);
+      if(s.type==='atlas_map'&&(!s.documentary_atlas_layout||!s.documentary_atlas_taiwan))throw Error('E405-ATLAS-BYPASS '+s.id);
+      if(s.type==='animation_clip'&&!cleanAnimation(s))throw Error('E405-ANIMATION-BYPASS '+s.id);
+      if(!['photo','video','atlas_map','animation_clip'].includes(s.type))throw Error('E405-UNINTEGRATED-ROUTE '+s.id);
+      if(realMedia(s)&&!s.documentary_taiwan_typography_trial&&!s.documentary_static_reveal&&!s.documentary_comparison_panel&&!s.documentary_reported_fact&&!s.documentary_causal_stage)throw Error('E405-MEDIA-BYPASS '+s.id);
+      if(s.type==='photo'&&s.graphic_original&&!s.documentary_chart_trial)throw Error('E405-GRAPHIC-BYPASS '+s.id);
+    }
+  }
+  if(shots.some(s=>s.documentary_atlas_taiwan&&(!preview||!private_review_only||legacyQA||s.type!=='atlas_map'||!s.documentary_atlas_layout)))throw Error('E405-ATLAS-PRIVATE');
   for(const s of shots.filter(s=>s.documentary_causal_stage)){
     const p=s.documentary_causal_stage!;
     if(!preview||!private_review_only||!documentary_media_preview||legacyQA||reference_style_preview||portrait_experiment||s.type!=='photo'||s.evidence!=='representative'||s.documentary_chart_trial||s.documentary_static_reveal||s.documentary_comparison_panel||s.photo_crop_preview||!scene_narration_asset||documentary_caption_origin!=='PALAVRAS_MEDIDAS')throw new Error('E389-PRIVATE');
@@ -1457,7 +1480,8 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       {docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}
     </MeasuredDocText>}
     {docCap&&(shots[shot].documentary_chart_trial||shots[shot].documentary_causal_stage)&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={CLEAN_TEXT.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={{mode:'STANDARD',slots:CLEAN_TEXT,media:[66,505,905,1170],protected:[],roiStatus:'OBSERVED',subtitleFont:60,safeTrialStatus:'E3885_TAIWAN_CHART_PENDING'}}>{docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}</MeasuredDocText>}
-    {docCap&&!cleanAnimation(shots[shot])&&!shots[shot].documentary_chart_trial&&!realMedia(shots[shot])&&<div data-safe-role="subtitle" style={{...(shots[shot].type==='atlas_map'&&shots[shot].documentary_atlas_layout&&preview&&private_review_only?rectStyle(DOC_MEDIA.subtitle):safeSlot('subtitle')),display:'flex',alignItems:'center',
+    {docCap&&shots[shot].documentary_atlas_taiwan&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={atlasTaiwanSlots.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={atlasTaiwanLayout}>{docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}</MeasuredDocText>}
+    {docCap&&!shots[shot].documentary_atlas_taiwan&&!cleanAnimation(shots[shot])&&!shots[shot].documentary_chart_trial&&!realMedia(shots[shot])&&<div data-safe-role="subtitle" style={{...(shots[shot].type==='atlas_map'&&shots[shot].documentary_atlas_layout&&preview&&private_review_only?rectStyle(DOC_MEDIA.subtitle):safeSlot('subtitle')),display:'flex',alignItems:'center',
         justifyContent:shots[shot].type==='atlas_map'&&shots[shot].documentary_atlas_layout&&preview&&private_review_only?'flex-start':'center',
         textAlign:shots[shot].type==='atlas_map'&&shots[shot].documentary_atlas_layout&&preview&&private_review_only?'left':'center',pointerEvents:'none'}}>
       <div style={{fontFamily:'Inter,Arial,sans-serif',fontWeight:900,fontSize:44,lineHeight:1.08,color:OFF_WHITE,

@@ -101,6 +101,34 @@ def fiscalizar_cenas(props,identity,probes):
             if not q or any(x.get('fits') is not True or x.get('evidenceCollision') is True for x in q):add('ROI','FAIL','MISSING_PROBE_OR_OBSERVED_COLLISION')
             elif any(x.get('unknownEvidenceOverlay') is True for x in q):add('ROI','PENDING','UNKNOWN_OVERLAY_NEEDS_PIXEL_REVIEW')
             else:add('ROI','PENDING','NO_MEASURED_COLLISION_NOT_SEMANTIC_APPROVAL')
+        elif props.get('documentary_contract_version')==VERSION and kind in ('animation_clip','atlas_map'):
+            is_map=kind=='atlas_map'
+            proof=s.get('animation_proof') or {}
+            expected='E405_ATLAS_TAIWAN_PENDING' if is_map else proof.get('clean_layout')
+            digest=r.get('sha256')
+            asset=s.get('asset') or ''
+            bound=isinstance(digest,str) and len(digest)==64 and asset.endswith(digest+'.mp4')
+            # A map stage may use a different extension only if it has a separately certified route; currently MP4.
+            good_route=bound and ((is_map and r.get('route')=='NATIVE_ATLAS' and s.get('documentary_atlas_layout') is True and s.get('documentary_atlas_taiwan') is True) or (not is_map and r.get('route')=='CLEAN_ANIMATION' and expected in CLEAN_LAYOUTS and digest==proof.get('sha256')))
+            add('ROUTE','PASS' if good_route else 'FAIL','BOUND_SPECIALIZED_CLIP' if good_route else 'SPECIALIZED_BINDING_MISSING')
+            good=bool(q) and all(x.get('safeTrialStatus')==expected and x.get('fits') is True and not x.get('evidenceCollision') for x in q)
+            add('TAIWAN','PASS' if good else 'FAIL','MEASURED_SPECIALIZED_LANES' if good else 'MISSING_OR_CONFLICTING_LANES')
+            subs=[x for x in q if x.get('role')=='subtitle']
+            has_caption=any(x.get('start',0)<s.get('end',0) and x.get('end',0)>s.get('start',0) for x in props.get('documentary_captions',[]))
+            if has_caption:
+                ok=bool(subs) and all(x.get('fits') is True and type(x.get('font')) in (int,float) and x['font']>=46 for x in subs)
+                add('CAPTION','PASS' if ok else 'FAIL','MEASURED_SPECIALIZED_CAPTION')
+            else:add('CAPTION','NA','NO_CAPTION_IN_PRIVATE_PROOF')
+            visible=any(x.get('role')=='source' for x in q)
+            if is_map:
+                add('CREDIT','PENDING' if not visible and r.get('placement')=='BAKED_REQUIRED_ATTRIBUTION' else 'FAIL','BAKED_ATTRIBUTION_NEEDS_PIXEL_REVIEW')
+                add('GEOGRAPHY','PENDING','GEOGRAPHIC_CONTENT_AND_CAMERA_REVIEW_REQUIRED')
+            else:
+                desired=r.get('placement')
+                credit_ok=(desired=='POST_DESCRIPTION' and not visible) or (desired=='ON_SCREEN' and visible)
+                add('CREDIT','PENDING' if credit_ok else 'FAIL','ANIMATION_CREDIT_REVIEW')
+                add('MOTION','PENDING','PHYSICS_TEMPORAL_STABILITY_AND_ACTION_REVIEW_REQUIRED')
+            add('ROI','PENDING','CLIP_PIXEL_REVIEW_REQUIRED')
         else:
             add('ROUTE','PENDING','SPECIALIZED_ROUTE_REQUIRES_OWN_PROOF',route=r.get('route'))
             add('TAIWAN','PENDING','SPECIALIZED_IDENTITY_NOT_CERTIFIED')

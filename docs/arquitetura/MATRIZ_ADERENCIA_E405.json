@@ -208,7 +208,7 @@
         "tests/test_cartografia_global_e396g.py"
       ],
       "status": "PARCIAL",
-      "gap": "Certificado documentary_layout exigido antes de voz; render e atribuição real por cena pendentes.",
+      "gap": "ATLAS canônico exige prova, flag editorial Taiwan, legenda medida e vínculo SHA; novos lanes ainda exigem revisão de pixels/atribuição/geografia/UI.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -509,7 +509,7 @@
         "tests/test_aderencia_motor_e405.py"
       ],
       "status": "PARCIAL",
-      "gap": "Fiscal medido E405; regras específicas de modalidades e pixels ainda incompletas.",
+      "gap": "Fiscal por cena inclui clipes limpos e ATLAS com probe e SHA; física, continuidade, ROI e rotas especiais permanecem pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

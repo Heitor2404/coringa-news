@@ -877,7 +877,8 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
         elif kind=='atlas_map':
             if s.get('documentary_atlas_layout') is not True:
                 raise ValueError('E403-ATLAS-SEM-LAYOUT-DOCUMENTAL '+s['id'])
-            row['route']='NATIVE_ATLAS'
+            s['documentary_atlas_taiwan']=True
+            row.update(route='NATIVE_ATLAS',sha256=source.get('expected_sha256'),placement='BAKED_REQUIRED_ATTRIBUTION')
         elif kind in ('photo','video') and not s.get('graphic_original'):
             if not credit or not source.get('page') or not source.get('credit'):
                 raise ValueError('E403-ATRIBUICAO '+s['id'])

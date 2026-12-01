@@ -49,3 +49,20 @@ def test_old_map_blocked_before_voice(tmp_path):
 def test_unbound_probe_rejected():
     p,i,q=fixture();q.append({**q[0],'shot':'unknown'})
     assert A.fiscalizar_cenas(p,i,q)['status']=='FAIL'
+
+
+def test_specialized_map_and_animation_have_real_fiscal_obligations():
+    h='a'*64
+    p={'preview':True,'private_review_only':True,'documentary_contract_version':A.VERSION,'shots':[{'id':'m','type':'atlas_map','start':0,'end':3,'asset':'film_editorial/'+h+'.mp4','documentary_atlas_layout':True,'documentary_atlas_taiwan':True}],'documentary_captions':[{'start':0,'end':3}]}
+    identity={'routes':[{'id':'m','type':'atlas_map','route':'NATIVE_ATLAS','sha256':h,'placement':'BAKED_REQUIRED_ATTRIBUTION'}]}
+    q=[{'shot':'m','role':'subtitle','safeTrialStatus':'E405_ATLAS_TAIWAN_PENDING','fits':True,'font':60,'evidenceCollision':False}]
+    assert A.fiscalizar_cenas(p,identity,q)['status']=='PENDING'
+    assert A.fiscalizar_cenas(p,identity,[])['status']=='FAIL'
+    p['shots'][0]['documentary_atlas_taiwan']=False
+    assert A.fiscalizar_cenas(p,identity,q)['status']=='FAIL'
+    p['shots'][0].update(type='animation_clip',asset='animation_e213/'+h+'.mp4',animation_proof={'sha256':h,'clean_layout':'E402_REFERENCE_NATIVE_PRIVATE'})
+    identity['routes'][0].update(type='animation_clip',route='CLEAN_ANIMATION',placement='POST_DESCRIPTION')
+    q[0]['safeTrialStatus']='E402_REFERENCE_NATIVE_PRIVATE'
+    assert A.fiscalizar_cenas(p,identity,q)['status']=='PENDING'
+    q.append({**q[0],'role':'source'})
+    assert A.fiscalizar_cenas(p,identity,q)['status']=='FAIL'

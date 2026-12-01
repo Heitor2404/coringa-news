@@ -83,6 +83,28 @@ def pexels(page,res,t,out):
     w,h,d=probe(p)
     if [w,h]!=[int(v) for v in res.split('x')] or not 20<d<40:raise ValueError('PEXELS-FORMATO')
     return p,{'page_sha256':sha(raw),'sha256':sha(data),'bytes':len(data),'dimensions':[w,h],'duration_s':d,'license_declared':'Pexels free license','credit':'Matthias Groeneveld / Pexels','rights_status':'REVIEW_PENDING','public_download':next(iter(links))}
+# A persistent editorial source exclusion, based on actual runner evidence.
+# Reopening an excluded provider requires an explicit reviewed configuration change.
+SOURCE_EXCLUSIONS={
+    'pexels_aerial':{'status':'ACCESS_DENIED','run':46569900397,'reason':'HTTP 403'},
+    'vertical':{'status':'DOWNLOAD_NOT_DISCOVERED','run':46567738665,'reason':'MIXKIT-DOWNLOAD-PUBLICO-NAO-IDENTIFICADO'},
+    'usgs':{'status':'SEMANTIC_REJECTED','run':46567738665,'reason':'Gravacao de interface cartografica, nao filmagem de turbinas'}
+}
+def review_id(case,run,attempt):
+    import re
+    # Validate each part before constructing the canonical, portable ID.
+    if not re.fullmatch(r'[a-z0-9]+(?:[_-][a-z0-9]+)*',case) or not re.fullmatch(r'[0-9]+',str(run)) or not re.fullmatch(r'[0-9]+',str(attempt)):
+        raise ValueError('E403_REVIEW_ID')
+    ident=f'e403-wind-{case.replace("_","-")}-{run}-{attempt}'
+    if len(ident)>100:raise ValueError('E403_REVIEW_ID')
+    return ident
+def classify_failure(events,error):
+    statuses={x.get('status') for x in events}
+    if statuses & {401,403}:return 'ACCESS_DENIED'
+    if 429 in statuses:return 'RATE_LIMITED'
+    if 'LINK-PUBLICO' in error or 'DOWNLOAD-PUBLICO' in error:return 'DOWNLOAD_NOT_DISCOVERED'
+    if 'LICENCA' in error:return 'LICENSE_UNVERIFIED'
+    return 'ACQUISITION_ERROR'
 def main():
     import os
     case=os.environ['MEDIA_CASE'];page,res,scope=PAGES[case]
@@ -90,6 +112,12 @@ def main():
     t=Transporte(max_http=4,max_bytes=82_000_000,max_wait=0)
     r={'publish':False,'page':page,'case':case,'scope':scope,'review':'PENDING','rights_status':'REVIEW_PENDING','errors':[]}
     try:
+        if case in SOURCE_EXCLUSIONS:
+            r['source_exclusion']=SOURCE_EXCLUSIONS[case]
+            r['review']='SOURCE_EXCLUDED'
+            r['network']=t.resumo()
+            write(out/'acquisition.json',r)
+            return
         if case=='usgs':
             c={'fonte':'usgs_pagina','tipo':'video','pagina':page,'url':page,'source_id':page,'credito':'USGS Energy Resources Program'}
             a,_,p=sample(c,out,t,progressivo=True,max_variantes=1,min_video_px=700)
@@ -115,6 +143,7 @@ def main():
         r['errors'].append(str(e)[:300])
         (out/'original.mp4').unlink(missing_ok=True)
         r['review']='BLOCKED_NO_VALIDATED_BYTES'
+        r['failure_class']=classify_failure(t.events,str(e))
     finally:
         r['network']=t.resumo();write(out/'acquisition.json',r)
     if r['errors']:raise SystemExit('E403_MEDIA_BLOCKED: '+r['errors'][0])

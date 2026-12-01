@@ -31,7 +31,7 @@ def mixkit(page,res,t,out):
         action=urljoin(page,form.get('action') or '')
         u=urlsplit(action)
         if u.hostname!='mixkit.co' or u.scheme!='https' or 'download' not in u.path or u.query:continue
-        fields={}
+        fields={};matched=False
         for x in form.find_all('input'):
             name=x.get('name');v=x.get('value','')
             if not name:continue
@@ -40,8 +40,8 @@ def mixkit(page,res,t,out):
             if kind=='radio':
                 label=form.find('label',attrs={'for':x.get('id')}) if x.get('id') else None
                 txt=(label.get_text(' ',strip=True) if label else '')+' '+v
-                if res in txt.replace(' ','').replace('×','x'):fields[name]=v
-        if fields and any(res in str(v).replace(' ','').replace('×','x') for v in fields.values()):
+                if res in txt.replace(' ','').replace('×','x'):fields[name]=v;matched=True
+        if fields and matched:
             candidates.append(action+'?'+urlencode(fields))
     for a in soup.find_all('a',href=True):
         label=a.get_text(' ',strip=True).lower();url=urljoin(page,a['href'])

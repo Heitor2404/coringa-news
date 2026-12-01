@@ -106,12 +106,28 @@ def diagnostico_direcao(case, tri, rows, chosen, issues, *, minimo_s=60):
                     x['window'].get('source_in_seconds'),x['cap'])
             decisions.append(item)
     capacity=sum(x['cap'] for x in chosen.values())
+    # Conditional scenario, not coverage: all unfilled obligations obtain a
+    # conventional cut or a native explanatory clip. No authorization to
+    # extend a shot, synthesize missing evidence, or promise film duration.
+    estimates=[]
+    for x in decisions:
+        if x['route'] is not None:continue
+        n=tri[x['id']]
+        explanatory=n.get('necessidade') in ('territorio','lacuna_explicativa')
+        estimates.append({'id':x['id'],'hypothetical_s':8.0 if explanatory else 3.8,
+                          'assumption':'NATIVE_EXPLAINER_8S' if explanatory else 'ORDINARY_CUT_3_8S',
+                          'verified':False})
+    scenario=round(capacity+sum(x['hypothetical_s'] for x in estimates),3)
+    planning={'verified_private_capacity_s':round(capacity,3),'unfilled_assumptions':estimates,
+              'scenario_capacity_s':scenario,'scenario_deficit_s':round(max(0,minimo_s-scenario),3),
+              'status':'PLAN_MORE_DISTINCT_EVIDENCE_OR_REVIEWED_PROGRESSION' if scenario<minimo_s else 'VERIFY_ALL_REMAINING_EVIDENCE',
+              'authorizes_new_render':False,'not_a_hard_maximum':True}
     return {'schema':'coringa.director.coverage.private.v1','publish':False,'render_authorized':False,
             'visual_approval':'PENDING','decisions':decisions,'chapters':chapters,
             'verified_private_capacity_s':round(capacity,3),'minimum_film_s':minimo_s,
             'capacity_deficit_s':round(max(0,minimo_s-capacity),3),
             'missing_needs':sum(x['route'] is None for x in decisions),
-            'duration_estimate_only':True}
+            'duration_estimate_only':True,'planning_scenario':planning}
 
 
 def revalidar_reserva(n,c):

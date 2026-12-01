@@ -231,3 +231,18 @@ def test_e403_fallback_rejects_unbound_review(tmp_path,monkeypatch):
     c={'tipo':'foto','local_source':str(src),'aquisicao':{'sha256':sha(src)},'decisao':{'necessidade_id':'n','revisao_id':'r'},
        'revisao':{'mostrar':'other'}}
     assert P.revalidar_reserva(n,c) is False
+
+
+def test_e403_planning_scenario_exposes_gap_without_counting_unverified_media():
+    tri={'v':{'id':'v','fatos':['f'],'mostrar':'real','necessidade':'registro'},
+         'p':{'id':'p','fatos':['f'],'mostrar':'detail','necessidade':'registro'},
+         'm':{'id':'m','fatos':['f'],'mostrar':'map','necessidade':'territorio'},
+         'a':{'id':'a','fatos':['f'],'mostrar':'mechanism','necessidade':'lacuna_explicativa'}}
+    case={'chapters':[{'needs':['v','p','m','a'],'speech':'exemplo'}]}
+    chosen={'v':{'kind':'photo','cap':3.8,'min':1.4}}
+    result=P.diagnostico_direcao(case,tri,{},chosen,[],minimo_s=60)
+    p=result['planning_scenario']
+    assert result['verified_private_capacity_s']==3.8
+    assert p['scenario_capacity_s']==23.6 and p['scenario_deficit_s']==36.4
+    assert not p['authorizes_new_render'] and p['not_a_hard_maximum']
+    assert all(not x['verified'] for x in p['unfilled_assumptions'])

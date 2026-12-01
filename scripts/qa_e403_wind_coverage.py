@@ -21,13 +21,18 @@ USGS_CREDITS={'usgs':'USGS Energy Resources Program',
               'usgs_kilauea_fountain':'USGS Hawaiian Volcano Observatory · M. Zoeller'}
 PAGES['usgs_kilauea_fountain']=('https://www.usgs.gov/media/videos/january-22-2025-kilauea-episode-5-lava-fountain-high-resolution-video',
                                None,'Historic January 22, 2025 eruption; lava fountain and vent context only')
+PAGES['usgs_kilauea_flow']=('https://www.usgs.gov/media/videos/april-1-2025-kilauea-episode-16-lava-fountain-and-flow-video',None,
+                            'Aerial episode 16 lava flow on April 1, 2025; candidate only')
+USGS_CREDITS['usgs_kilauea_flow']='USGS Hawaiian Volcano Observatory · M. Patrick'
 PHOTO_CASES={
+ 'usgs_kilauea_solidified':('https://www.usgs.gov/media/images/january-24-2025-kilauea-summit-sampling','Amostragem de lava do episódio 5 já solidificada em 24/01/2025; não prova resfriamento em movimento','retorno'),
  'usgs_kilauea_caldera':('https://www.usgs.gov/media/images/april-2-2025-aerial-overview-kilaueas-summit','Vista aérea de Halemaʻumaʻu após episódio 16; não prova movimento','aereo'),
  'usgs_kilauea_tephra':('https://www.usgs.gov/media/images/april-2-2025-aerial-view-eruptive-vents-and-tephra-deposit-kilaueas-summit','Depósito de tefra e respiradouros após episódio 16; não prova queda de fragmentos','deposito'),
 }
 for ident,(page,scope,need) in PHOTO_CASES.items():
     PAGES[ident]=(page,None,scope)
     USGS_CREDITS[ident]='USGS Hawaiian Volcano Observatory · K. Lynn'
+USGS_CREDITS['usgs_kilauea_solidified']='USGS Hawaiian Volcano Observatory · J. Barnett'
 MEDIA_BYTE_CAPS={'usgs_kilauea_fountain':260_000_000} # HTTP 200, Content-Length 254720531, run 46576848375
 
 def sha(b):return hashlib.sha256(b).hexdigest()

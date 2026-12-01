@@ -137,7 +137,7 @@ def test_default_variant_filter_remains_bounded():
     assert [v['url'] for v in variants(c)]==['https://example.org/b.jpg']
 
 
-@pytest.mark.parametrize('case,need',[('usgs_kilauea_caldera','aereo'),('usgs_kilauea_tephra','deposito')])
+@pytest.mark.parametrize('case,need',[('usgs_kilauea_caldera','aereo'),('usgs_kilauea_tephra','deposito'),('usgs_kilauea_solidified','retorno')])
 def test_photo_uses_bounded_official_intake_and_actual_decode(case,need,tmp_path,monkeypatch):
     import json
     from PIL import Image
@@ -154,3 +154,15 @@ def test_photo_uses_bounded_official_intake_and_actual_decode(case,need,tmp_path
     r=json.loads((tmp_path/'acquisition.json').read_text())
     assert r['decode'] and r['media_type']=='photo' and r['need_id']==need and r['rights_status']=='REVIEW_PENDING'
     assert (tmp_path/'original.jpg').is_file() and (tmp_path/'contact.jpg').is_file()
+
+
+def test_new_flow_candidate_respects_default_cap(tmp_path,monkeypatch):
+    monkeypatch.setenv('MEDIA_CASE','usgs_kilauea_flow')
+    monkeypatch.setattr(W,'ROOT',tmp_path)
+    def stop(c,out,t,**kwargs):
+        assert c['fonte']=='usgs_pagina' and c['credito'].endswith('M. Patrick')
+        assert kwargs['max_video_bytes']==80_000_000 and t.max_bytes==82_000_000
+        assert kwargs['max_variantes']==1
+        raise ValueError('OFFLINE_TEST')
+    monkeypatch.setattr(W,'sample',stop)
+    with pytest.raises(SystemExit,match='OFFLINE_TEST'):W.main()

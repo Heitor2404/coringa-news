@@ -1,4 +1,4 @@
-name: E403 - integrar fotos com espelho autenticado e video ao diretor
+name: E403 - diagnosticar capacidade futura sem promover candidatos
 on:
   push:
     branches: [atlas-direcao-visual-20261118]

@@ -39,6 +39,7 @@ def test_no_download_when_public_link_or_license_unverified(tmp_path,html):
     assert not (tmp_path/'original.mp4').exists()
 
 def test_dispatch_uses_pexels(tmp_path,monkeypatch):
+    monkeypatch.setattr(W,'SOURCE_EXCLUSIONS',{})
     monkeypatch.setenv('MEDIA_CASE','pexels_aerial')
     monkeypatch.setattr(W,'ROOT',tmp_path)
     calls=[]
@@ -49,3 +50,30 @@ def test_dispatch_uses_pexels(tmp_path,monkeypatch):
     with pytest.raises(SystemExit,match='OFFLINE_TEST'):W.main()
     assert calls==['pexels']
     assert (tmp_path/'acquisition.json').exists()
+
+
+@pytest.mark.parametrize('case',['pexels_aerial','vertical','usgs'])
+def test_excluded_source_never_contacts_provider_and_preserves_report(case,tmp_path,monkeypatch):
+    import json
+    monkeypatch.setenv('MEDIA_CASE',case)
+    monkeypatch.setattr(W,'ROOT',tmp_path)
+    def forbidden(*args,**kwargs):pytest.fail('Excluded provider contacted')
+    monkeypatch.setattr(W.Transporte,'get',forbidden)
+    W.main()
+    r=json.loads((tmp_path/'acquisition.json').read_text())
+    assert r['review']=='SOURCE_EXCLUDED' and r['network']['http']==0
+    assert r['source_exclusion']==W.SOURCE_EXCLUSIONS[case]
+    assert not (tmp_path/'original.mp4').exists()
+
+def test_review_identifier_compatible_with_both_private_storage_contracts():
+    import re
+    i=W.review_id('pexels_aerial','46569900397','1')
+    assert i=='e403-wind-pexels-aerial-46569900397-1'
+    assert re.fullmatch(r'[a-z0-9-]{1,100}',i)
+    assert re.fullmatch(r'review-[a-z0-9-]+','review-'+i)
+    with pytest.raises(ValueError):W.review_id('../bad','123','1')
+    with pytest.raises(ValueError):W.review_id('pexels','12/3','1')
+
+@pytest.mark.parametrize('status,expected',[(403,'ACCESS_DENIED'),(401,'ACCESS_DENIED'),(429,'RATE_LIMITED'),(500,'ACQUISITION_ERROR')])
+def test_source_failure_classification(status,expected):
+    assert W.classify_failure([{'status':status}],'HTTP '+str(status))==expected

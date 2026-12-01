@@ -15,3 +15,18 @@ def test_compact_scan_retains_cut_and_uncertainty():
     assert continuidade_janela(packed,3,2)['estado']=='CORTE_OU_TRANSICAO'
     assert continuidade_janela(packed,5,2)['estado']=='SEM_CORTE_DETECTADO'
     assert continuidade_janela(packed,5,2)['prova_semantica'] is False
+
+
+def test_photo_contact_reproduces_both_encoding_stages(tmp_path):
+    import io
+    from PIL import Image
+    from scripts.qa_e403_reviewed_coverage import reproduce_photo_contact,git_blob
+    from scripts.espelhar_revisao_cofre import image_bytes
+    im=Image.new('RGB',(1280,853),(120,40,12))
+    src=tmp_path/'contact.jpg'
+    im.save(src,format='JPEG',quality=90)
+    raw=image_bytes(src)
+    assert reproduce_photo_contact(im)==raw
+    assert git_blob(raw)!=git_blob(src.read_bytes())
+    with Image.open(io.BytesIO(raw)) as decoded:
+        assert decoded.width==1080 and decoded.height<853

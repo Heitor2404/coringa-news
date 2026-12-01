@@ -1,6 +1,6 @@
 """Rehydrate an assisted review from exact original pixels and run canonical E254.
 No provider vision, TTS, origin downloads, new render or publication."""
-import copy,hashlib,json,io
+import base64,copy,hashlib,json,io,tempfile
 from PIL import Image
 from pathlib import Path
 from scripts import qa_clean_compositor_e4022 as Q
@@ -45,6 +45,31 @@ def bind_review(need,config,review,receipt,src):
     candidate.update(decisao=decision,selecao_janela=selection,janelas=[{'pacote':pk,'decisao':decision}])
     return candidate
 
+def git_blob(raw):
+    return hashlib.sha1(('blob '+str(len(raw))).encode()+bytes(1)+raw).hexdigest()
+
+def reproduce_photo_contact(preview):
+    # Acquisition first saves a 1280px quality-90 JPEG. The private mirror
+    # then decodes, resizes to 1080x1800 and recompresses via its real helper.
+    # Comparing the first JPEG to the mirrored blob was incorrect.
+    from scripts.espelhar_revisao_cofre import image_bytes
+    with tempfile.TemporaryDirectory() as tmp:
+        p=Path(tmp)/'contact.jpg'
+        preview.save(p,format='JPEG',quality=90)
+        return image_bytes(p)
+
+def read_photo_contact(config):
+    folder=config['asset_folder']
+    check(folder.startswith('e403-media-') and '/' not in folder and '..' not in folder,'E403-PHOTO-FOLDER')
+    data=json.loads(Q.gh('api',f'repos/{Q.COFRE}/contents/revisoes/{folder}/contact.jpg?ref=revisao-privada'))
+    check(data['encoding']=='base64' and 0<data['size']<=850_000 and data['sha']==config['contact_blob'],'E403-PHOTO-CONTACT-REF')
+    raw=base64.b64decode(data['content'])
+    check(len(raw)==data['size'] and git_blob(raw)==config['contact_blob'],'E403-PHOTO-CONTACT-BLOB')
+    index=Q.read(folder,'index.json')
+    rows=[r for r in index['arquivos'] if r['arquivo']=='contact.jpg']
+    check(index['publicar'] is False and index['id']==folder and len(rows)==1 and rows[0]['sha256']==hashlib.sha256(raw).hexdigest(),'E403-PHOTO-CONTACT-MANIFEST')
+    return raw
+
 def bind_photo(need,config,receipt,src):
     check(config.get('publish') is False and receipt.get('publish') is False,'E403-PHOTO-PRIVATE')
     h=config['sha256']
@@ -54,13 +79,11 @@ def bind_photo(need,config,receipt,src):
     with Image.open(src) as im:
         im.load()
         check(list(im.size)==receipt['dimensions'],'E403-PHOTO-DIMENSIONS')
-        # Reproduce the inspected JPEG, using the exact intake operation.
         preview=im.copy().convert('RGB');preview.thumbnail((1280,1280))
-        buf=io.BytesIO();preview.save(buf,format='JPEG',quality=90)
-        raw=buf.getvalue()
-        check(hashlib.sha1(('blob '+str(len(raw))).encode()+bytes(1)+raw).hexdigest()==config['contact_blob'],'E403-PHOTO-CONTACT')
-        # Canonical review binds the decoded original thumbnail, not the JPEG
-        # compression artifacts. No crop or motion authorization.
+        raw=read_photo_contact(config)
+        check(reproduce_photo_contact(preview)==raw,'E403-PHOTO-CONTACT-REPLAY')
+        # Canonical review binds the original thumbnail; the exact inspected
+        # mirrored JPEG is separately authenticated. No crop or motion claim.
         q=R.revisar_foto({'expected_sha256':h},preview,need,lambda prompt,images:copy.deepcopy(config['response']))
     q.update(provedor='inspecao_assistida_foto',chamadas_logicas=0,contact_blob=config['contact_blob'])
     a={k:receipt[k] for k in ('sha256','bytes','width','height','duration_s','url_adquirida')}

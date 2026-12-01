@@ -1,4 +1,4 @@
-name: E403 - integrar registros em video e foto ao diretor
+name: E403 - integrar fotos com espelho autenticado e video ao diretor
 on:
   push:
     branches: [atlas-direcao-visual-20261118]

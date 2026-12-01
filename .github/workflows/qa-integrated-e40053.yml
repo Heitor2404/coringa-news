@@ -1,9 +1,6 @@
 
 name: E400.5.3 - relacoes integradas em dois dominios
 on:
-  push:
-    branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/qa-integrated-e40053.yml','benchmarks/e40053/diagrams.json','motor4/remotion/src/e40053-index.tsx','motor4/remotion/src/formatos/ExplanatoryRelationsE40053.tsx','motor4/remotion/src/formatos/SpatialRelationsE40053.ts','motor4/remotion/src/formatos/IntegratedDiagramE40053.tsx','motor4/scripts/qa_integrated_e40053.mjs','scripts/qa_integrated_e40053.py','scripts/entregar_integrated_e40053.py']
   workflow_dispatch:
 permissions:
   contents: read

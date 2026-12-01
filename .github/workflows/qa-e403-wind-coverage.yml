@@ -1,4 +1,4 @@
-name: E403 - validar bloqueio conhecido sem rede e recibo privado
+name: E403 - adquirir fonte oficial candidata com recibo privado
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        source: [pexels_aerial]
+        source: [usgs_kilauea_fountain]
     env:
       MEDIA_CASE: ${{ matrix.source }}
       CAIXA_MAX_CHAMADAS: '0'
@@ -67,5 +67,5 @@ jobs:
     uses: ./.github/workflows/notificar-falha-documental.yml
     with:
       result: ${{ needs.media.result }}
-      job_name: E403-wind-coverage
+      job_name: E403-media-coverage
     secrets: inherit

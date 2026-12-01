@@ -16,6 +16,11 @@ PAGES={
  'rotor':('https://mixkit.co/free-stock-video/wind-energy-generator-spinning-windfarm-4481/','1920x1080','rotor em ação; velocidade não medida'),
  'usgs':('https://www.usgs.gov/media/videos/mapping-nations-wind-power-using-us-wind-turbine-database',None,'registro contextual; não usar mapas do vídeo como ATLAS')
 }
+# Explicit source-page candidates; no theme-specific rendering or guessed URLs.
+USGS_CREDITS={'usgs':'USGS Energy Resources Program',
+              'usgs_kilauea_fountain':'USGS Hawaiian Volcano Observatory · M. Zoeller'}
+PAGES['usgs_kilauea_fountain']=('https://www.usgs.gov/media/videos/january-22-2025-kilauea-episode-5-lava-fountain-high-resolution-video',
+                               None,'Historic January 22, 2025 eruption; lava fountain and vent context only')
 def sha(b):return hashlib.sha256(b).hexdigest()
 def write(p,obj):p.write_text(json.dumps(obj,ensure_ascii=False,indent=2))
 def mixkit(page,res,t,out):
@@ -95,7 +100,8 @@ def review_id(case,run,attempt):
     # Validate each part before constructing the canonical, portable ID.
     if not re.fullmatch(r'[a-z0-9]+(?:[_-][a-z0-9]+)*',case) or not re.fullmatch(r'[0-9]+',str(run)) or not re.fullmatch(r'[0-9]+',str(attempt)):
         raise ValueError('E403_REVIEW_ID')
-    ident=f'e403-wind-{case.replace("_","-")}-{run}-{attempt}'
+    prefix='e403-media' if case.startswith('usgs_kilauea_') else 'e403-wind'
+    ident=f'{prefix}-{case.replace("_","-")}-{run}-{attempt}'
     if len(ident)>100:raise ValueError('E403_REVIEW_ID')
     return ident
 def classify_failure(events,error):
@@ -118,8 +124,8 @@ def main():
             r['network']=t.resumo()
             write(out/'acquisition.json',r)
             return
-        if case=='usgs':
-            c={'fonte':'usgs_pagina','tipo':'video','pagina':page,'url':page,'source_id':page,'credito':'USGS Energy Resources Program'}
+        if case in USGS_CREDITS:
+            c={'fonte':'usgs_pagina','tipo':'video','pagina':page,'url':page,'source_id':page,'credito':USGS_CREDITS[case]}
             a,_,p=sample(c,out,t,progressivo=True,max_variantes=1,min_video_px=700)
             r.update(a,receipt=c['recibo_usgs'],dimensions=[a['width'],a['height']],credit=c['credito'],license_declared='Public Domain')
         elif case.startswith('pexels_'):

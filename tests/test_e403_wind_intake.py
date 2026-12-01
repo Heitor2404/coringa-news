@@ -77,3 +77,19 @@ def test_review_identifier_compatible_with_both_private_storage_contracts():
 @pytest.mark.parametrize('status,expected',[(403,'ACCESS_DENIED'),(401,'ACCESS_DENIED'),(429,'RATE_LIMITED'),(500,'ACQUISITION_ERROR')])
 def test_source_failure_classification(status,expected):
     assert W.classify_failure([{'status':status}],'HTTP '+str(status))==expected
+
+
+def test_new_official_candidate_uses_existing_usgs_contract(tmp_path,monkeypatch):
+    monkeypatch.setenv('MEDIA_CASE','usgs_kilauea_fountain')
+    monkeypatch.setattr(W,'ROOT',tmp_path)
+    seen=[]
+    def stop(c,out,t,**kwargs):
+        seen.append(c)
+        assert c['fonte']=='usgs_pagina' and c['pagina']==c['source_id']==c['url']
+        assert c['credito'].endswith('M. Zoeller')
+        assert kwargs['max_variantes']==1
+        raise ValueError('OFFLINE_TEST')
+    monkeypatch.setattr(W,'sample',stop)
+    with pytest.raises(SystemExit,match='OFFLINE_TEST'):W.main()
+    assert len(seen)==1
+    assert W.review_id('usgs_kilauea_fountain','123','1')=='e403-media-usgs-kilauea-fountain-123-1'

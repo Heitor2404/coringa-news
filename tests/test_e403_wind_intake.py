@@ -137,7 +137,7 @@ def test_default_variant_filter_remains_bounded():
     assert [v['url'] for v in variants(c)]==['https://example.org/b.jpg']
 
 
-@pytest.mark.parametrize('case,need',[('usgs_kilauea_caldera','aereo'),('usgs_kilauea_tephra','deposito'),('usgs_kilauea_solidified','retorno')])
+@pytest.mark.parametrize('case,need',[('usgs_kilauea_caldera','aereo'),('usgs_kilauea_tephra','deposito'),('usgs_kilauea_solidified','retorno'),('usgs_kilauea_thermal_pair','comparacao_termica')])
 def test_photo_uses_bounded_official_intake_and_actual_decode(case,need,tmp_path,monkeypatch):
     import json
     from PIL import Image
@@ -166,3 +166,15 @@ def test_new_flow_candidate_respects_receipt_bound_cap(tmp_path,monkeypatch):
         raise ValueError('OFFLINE_TEST')
     monkeypatch.setattr(W,'sample',stop)
     with pytest.raises(SystemExit,match='OFFLINE_TEST'):W.main()
+
+
+def test_timelapse_does_not_claim_direct_floor_motion(tmp_path,monkeypatch):
+    monkeypatch.setenv('MEDIA_CASE','usgs_kilauea_timelapse')
+    monkeypatch.setattr(W,'ROOT',tmp_path)
+    def stop(c,out,t,**kwargs):
+        assert c['fonte']=='usgs_pagina' and c['pagina'].endswith('timelapse-video-episode-16-lava-fountaining')
+        assert t.max_bytes==306_000_000 and kwargs['max_variantes']==1
+        raise ValueError('OFFLINE_TEST')
+    monkeypatch.setattr(W,'sample',stop)
+    with pytest.raises(SystemExit,match='OFFLINE_TEST'):W.main()
+    assert 'not direct proof' in W.PAGES['usgs_kilauea_timelapse'][2]

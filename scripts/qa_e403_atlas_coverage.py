@@ -56,6 +56,10 @@ def main():
             ch,p,cam=G.resolver(item,acquired,span)
             E.write(E.MAP/'planejamento.json',{'publish':False,'scope':item['scope'],'source':item['fonte_localizacao'],'camera':cam,'rasters':acquired['metas']})
             clip,proof=E.mapclip(ch,span,plano_resolvido=p,documentary_layout=True)
+        if item.get('require_clean_editorial') is True:
+            certificate=json.loads(proof.read_text())
+            if certificate.get('editorial_title_baked') is not False:
+                raise ValueError('E403-ATLAS-CLEAN-TITLE')
         for name in ('mapa.mp4','comprovante_atlas.json','planejamento.json'):
             shutil.copyfile(E.MAP/name,out/name)
         delivery={'necessidade_id':n['id'],'fatos':n['fatos'],'mostrar':n['mostrar'],'origem':'CURADORIA_GEOGRAFICA_VERIFICADA',

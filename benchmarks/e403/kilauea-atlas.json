@@ -29,12 +29,7 @@
         ]
       },
       "scope": "Localização estática do vulcão na ilha, não geometria do respiradouro de 2025 ou reconstrução da caldeira.",
-      "restore": {
-        "folder": "e403-atlas-kilauea-ilha-e403-46580986439-1",
-        "video_sha256": "26dff40e468454813a3aa06100da238b3e5e7fb8ee28a65595d0abe76fff851d",
-        "proof_sha256": "bc321d5583bf78c6f4386aebee4e4bf2e2826aef95496244650b4c62d35501af",
-        "planning_sha256": "2085a14b537fb25db2207e487bd91be5738009ac4cb0c1e3838843650d4cb3c4"
-      }
+      "require_clean_editorial": true
     }
   ]
 }

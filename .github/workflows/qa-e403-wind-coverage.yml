@@ -1,4 +1,4 @@
-name: E403 - adquirir fluxo ativo com limite individual medido
+name: E403 - adquirir timelapse e comparacao termica de fontes oficiais
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        source: [usgs_kilauea_flow]
+        source: [usgs_kilauea_timelapse, usgs_kilauea_thermal_pair]
     env:
       MEDIA_CASE: ${{ matrix.source }}
       CAIXA_MAX_CHAMADAS: '0'

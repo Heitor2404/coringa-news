@@ -62,15 +62,18 @@
         "motor4/remotion/src/formatos/FilmeEditorial.tsx",
         "src/v4/formatos/imersao_documental_e328.py",
         "src/v4/formatos/aderencia_motor_e405.py",
-        "src/v4/formatos/paineis_documentais_e405.py"
+        "src/v4/formatos/paineis_documentais_e405.py",
+        "motor4/remotion/src/formatos/taiwanProtectedLayout.ts"
       ],
       "tests": [
         "tests/test_aderencia_motor_e405.py",
         "tests/test_imersao_e328.py",
-        "tests/test_paineis_documentais_e405.py"
+        "tests/test_paineis_documentais_e405.py",
+        "motor4/remotion/tests/taiwan-max-integral-e405.test.mjs",
+        "tests/test_motion_postvoice_e3889.py"
       ],
       "status": "REPROVADO",
-      "gap": "§641 prova densa dividida em painéis com largura integral, melhora visual localizada sem homologação geral; retrato comum e ROI ainda pendentes.",
+      "gap": "Solver maximumIntegralStage compartilhado em mídia integral paisagem/quadrada e contexto chart, fiscal de escala máxima e testes multiformato (1ec95d2/436be5fa); prova visual nova pendente, ROI/crop e rotas especiais preservados.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -376,14 +379,18 @@
         "src/v4/formatos/motion_postvoice_e3889.py",
         "motor4/remotion/src/formatos/MotionEditorial.tsx",
         "src/v4/formatos/aderencia_motor_e405.py",
-        "motor4/scripts/qa_clean_compositor_e4022.mjs"
+        "motor4/scripts/qa_clean_compositor_e4022.mjs",
+        "motor4/remotion/src/formatos/taiwanProtectedLayout.ts",
+        "motor4/remotion/src/formatos/FilmeEditorial.tsx"
       ],
       "tests": [
         "tests/test_motion_intake_e3888.py",
-        "tests/test_motion_postvoice_e3889.py"
+        "tests/test_motion_postvoice_e3889.py",
+        "motor4/remotion/tests/taiwan-max-integral-e405.test.mjs",
+        "tests/test_aderencia_motor_e405.py"
       ],
       "status": "PARCIAL",
-      "gap": "46734402735 prova focal real com fonte autenticada, âncora medida, manifesto e probes, 114 frames, Telegram 844 e seis quadros inspecionados; qualidade gráfica/área útil, direitos, audição, casos multitema e promoção controlada pendentes.",
+      "gap": "Prova §648 entregue; raiz do contexto reduzido (stage 665) corrigida via solver comum e gráfico proporcional ampliado; nova prova 46736299284 pendente; ritmo, direitos, audição e promoção ainda não homologados.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

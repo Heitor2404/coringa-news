@@ -1,0 +1,86 @@
+name: E403 - integrar exportacao 3D limpa ao contrato documental
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-spatial-clean-e403.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  clean:
+    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      REMOTION_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+      CAIXA_MAX_CHAMADAS: '0'
+      CAIXA_TETO_USD: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Restaurar plano selecionado e original autenticado
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          pip install -q -r requirements.txt pillow opencv-python-headless==4.11.0.86 pytest
+          python -m scripts.qa_spatial_clean_e403
+          python -m pytest -q tests/test_filme_editorial.py tests/test_ponte_animacao_editorial.py tests/test_clean_animation_e402.py
+      - name: Compilar compositor e renderer existentes
+        run: |
+          cd motor4
+          npm ci --no-audit --no-fund
+          npx --no-install tsc -p remotion/tsconfig.json --noEmit
+          mkdir -p public/e397f/basis
+          cp node_modules/three/examples/jsm/libs/basis/basis_transcoder.{js,wasm} public/e397f/basis/
+      - name: Exportar a mesma acao 3D sem camada editorial rasterizada
+        run: |
+          cd motor4
+          node --input-type=module <<'JS'
+          import {bundle} from '@remotion/bundler';
+          import {selectComposition,renderMedia} from '@remotion/renderer';
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import {resolve} from 'node:path';
+          const root=resolve('../qa_spatial_e40052'),inputProps=JSON.parse(readFileSync(resolve(root,'props.json'),'utf8'));
+          const browserExecutable=process.env.REMOTION_CHROME,chromiumOptions={gl:'swangle'};
+          const rows=new Map(),geometry=new Map();
+          const onBrowserLog=l=>{const t=String(l.text||'');for(const [prefix,map] of [['E4004_FRAME ',rows],['E403_SPATIAL_GEOMETRY ',geometry]]){const i=t.indexOf(prefix);if(i>=0){const x=JSON.parse(t.slice(i+prefix.length));map.set(x.frame,x);}}};
+          try{
+            const serveUrl=await bundle({entryPoint:resolve('remotion/src/spatial-e40052.tsx'),publicDir:resolve('public')});
+            const composition=await selectComposition({serveUrl,id:'SpatialE40052',inputProps,browserExecutable,chromiumOptions});
+            await renderMedia({serveUrl,composition,inputProps,browserExecutable,chromiumOptions,codec:'h264',crf:17,scale:1.5,concurrency:1,outputLocation:resolve(root,'oversampled.mp4'),onBrowserLog,logLevel:'info'});
+          }finally{
+            for(const [name,map] of [['projection.json',rows],['clean-geometry.json',geometry]])writeFileSync(resolve(root,name),JSON.stringify({publish:false,frames:[...map.values()].sort((a,b)=>a.frame-b.frame)}));
+          }
+          JS
+          ffmpeg -v error -y -i ../qa_spatial_e40052/oversampled.mp4 -an -vf scale=720:1280:flags=lanczos -c:v libx264 -crf 18 -pix_fmt yuv420p ../qa_spatial_e40052/portrait.mp4
+      - name: Validar todas as ancoras e comparar com referencia
+        run: python -m scripts.qa_spatial_clean_e403 --finish
+      - name: Preservar candidato privado para revisao
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: bash scripts/arquivar_cofre_review.sh "review-e403-spatial-clean-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" qa_spatial_e40052/portrait.mp4
+      - name: Espelhar relatorios privados
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_spatial_e40052/*.json qa_spatial_e40052/*.jpg)
+          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "e403-spatial-clean-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+  alert:
+    needs: clean
+    if: ${{ always() && (needs.clean.result == 'failure' || needs.clean.result == 'cancelled') }}
+    permissions:
+      actions: read
+      contents: none
+    uses: ./.github/workflows/notificar-falha-documental.yml
+    with:
+      result: ${{ needs.clean.result }}
+      job_name: clean
+    secrets: inherit

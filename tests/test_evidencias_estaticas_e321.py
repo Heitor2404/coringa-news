@@ -67,3 +67,24 @@ def test_e326_full_data_box_has_gain_with_larger_overview():
        'cues':[{'at':1.5,'label':p['label']}],'static_fact_reveal':p}
     out=R.validar(s,m,h,private=True)
     assert out['detail_gain']>2 and out['overview_gain']>4
+
+
+def test_exact_draft_recovery_not_limited_to_latest_hundred():
+    import subprocess
+    tag='review-e320-45860199613-1'
+    calls=[]
+    recent=[{'tag_name':'other-'+str(i),'draft':True} for i in range(100)]
+    old={'tag_name':tag,'draft':True,'assets':[]}
+    def fetch(path):
+        calls.append(path)
+        if '/tags/' in path:raise subprocess.CalledProcessError(1,'gh')
+        return recent if path.endswith('page=1') else [old]
+    assert E.releases_exatas({tag},fetch=fetch)=={tag:old}
+    assert len(calls)==3
+    assert E.releases_exatas({tag},fetch=lambda _:old)=={tag:old}
+    with pytest.raises(ValueError,match='AUSENTE'):
+        E.releases_exatas({tag},fetch=lambda path:{**old,'draft':False} if '/tags/' in path else [{**old,'draft':False}])
+    with pytest.raises(ValueError,match='AUSENTE'):
+        E.releases_exatas({tag},fetch=fetch,max_pages=1)
+    with pytest.raises(ValueError,match='RELEASE'):
+        E.releases_exatas({'../invalid'},fetch=fetch)

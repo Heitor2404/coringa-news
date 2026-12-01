@@ -29,7 +29,7 @@ jobs:
       - run: |
           python -m pip install -q -r requirements.txt beautifulsoup4 pytest
           npm ci --prefix motor4 --no-audit --no-fund
-          python -m pytest -q tests/test_aderencia_motor_e405.py tests/test_ponte_mapa_atlas_filme.py tests/test_revelacao_documental_e327.py
+          python -m pytest -q tests/test_aderencia_motor_e405.py tests/test_ponte_mapa_atlas_filme.py tests/test_revelacao_documental_e327.py tests/test_evidencias_estaticas_e321.py
           ./motor4/node_modules/.bin/tsc -p motor4/remotion/tsconfig.json --noEmit
       - uses: ./.github/actions/setup-ffmpeg
       - name: Preparar raster local e recuperar foto autenticada

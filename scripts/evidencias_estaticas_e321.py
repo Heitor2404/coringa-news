@@ -4,7 +4,7 @@ The general E254 already has static media support; this is only its curatorial r
 import json, re, sys, subprocess
 from pathlib import Path
 from PIL import Image
-from scripts.recuperar_checkpoints_documentais import api,listar_releases,REPO
+from scripts.recuperar_checkpoints_documentais import api,REPO
 from src.v3.pacote_biblioteca import sha
 
 def read(p):return json.loads(Path(p).read_text())
@@ -54,13 +54,38 @@ def shot_for(cut,m,words,chapter,start,end):
         R.validar(shot,m,m['expected_sha256'],private=True)
     return shot
 
+def releases_exatas(tags,*,fetch=None,max_pages=30):
+    """Resolve pinned private draft tags, never depend on a recent-only catalogue.
+    Direct REST lookup first; drafts can be absent from that endpoint.
+    Fallback scans bounded pages of 100, stopping when all tags are located.
+    """
+    fetch=fetch or api
+    if not tags or any(not re.fullmatch(r'review-e(?:320|323)-\\d+-\\d+',t) for t in tags):
+        raise ValueError('E321-ESTATICO-RELEASE')
+    if type(max_pages) is not int or not 1<=max_pages<=30:raise ValueError('E321-ESTATICO-PAGINACAO')
+    found={}
+    def accept(row):
+        if isinstance(row,dict) and row.get('tag_name') in tags and row.get('draft') is True:
+            found[row['tag_name']]=row
+    for tag in sorted(tags):
+        try:accept(fetch('/releases/tags/'+tag))
+        except subprocess.CalledProcessError:pass
+    if set(found)!=tags:
+        for page in range(1,max_pages+1):
+            batch=fetch('/releases?per_page=100&page='+str(page))
+            if not isinstance(batch,list):raise ValueError('E321-ESTATICO-CATALOGO')
+            for row in batch:accept(row)
+            if set(found)==tags or len(batch)<100:break
+    if set(found)!=tags:raise ValueError('E321-ESTATICO-RELEASE-AUSENTE '+','.join(sorted(tags-set(found))))
+    return found
+
 def restore(cfg,out,root):
     cuts=validate_config(cfg)
     tags={c.get('release',cfg['release']) for c in cuts.values()}
     if any(not re.fullmatch(r'review-e(?:320|323)-\d+-\d+',tag) for tag in tags):raise ValueError('E321-ESTATICO-RELEASE')
     meta=api('')
     if meta.get('private') is not True or meta.get('id')!=1454059520:raise ValueError('E321-ESTATICO-COFRE')
-    releases={r['tag_name']:r for r in listar_releases(100) if r.get('draft') is True}
+    releases=releases_exatas(tags)
     root=Path(root);root.mkdir(parents=True,exist_ok=True);out=Path(out)
     def download(tag,name,limit):
         a=next(a for a in releases[tag]['assets'] if a['name']==name)

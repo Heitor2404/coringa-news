@@ -1,0 +1,80 @@
+name: E403 - cobertura real e selecao de catalogo sem hint
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-e403-wind-coverage.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  selection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CAIXA_MAX_CHAMADAS: '0'
+      CAIXA_TETO_USD: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Verificar selecao real sem indicar renderer
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          pip install -q -r requirements.txt pytest beautifulsoup4 pillow numpy
+          python -m pytest -q tests/test_documentario_integral_e254.py tests/test_cobertura_documental_e253.py tests/test_ponte_animacao_editorial.py tests/test_filme_editorial.py tests/test_politica_animacao.py
+          python -m scripts.qa_spatial_compositor_e403 --selection-only
+      - name: Preservar relatorios de selecao
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_e4022/*selection.json)
+          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "e403-registry-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [vertical, usgs]
+    env:
+      MEDIA_CASE: ${{ matrix.source }}
+      CAIXA_MAX_CHAMADAS: '0'
+      CAIXA_TETO_USD: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Adquirir arquivo publico com limite e sem repeticao
+        run: |
+          pip install -q -r requirements.txt beautifulsoup4 pillow numpy
+          python -m scripts.qa_e403_wind_coverage
+      - name: Preservar original privado se validado
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: bash scripts/arquivar_cofre_review.sh "review-e403-wind-${MEDIA_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" qa_e403_wind/original.mp4
+      - name: Espelhar recibo e amostras
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_e403_wind/*.json qa_e403_wind/*.jpg)
+          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "e403-wind-${MEDIA_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+  alert:
+    needs: [selection, media]
+    if: ${{ always() && (needs.selection.result == 'failure' || needs.media.result == 'failure' || needs.selection.result == 'cancelled' || needs.media.result == 'cancelled') }}
+    permissions:
+      actions: read
+      contents: none
+    uses: ./.github/workflows/notificar-falha-documental.yml
+    with:
+      result: ${{ contains(needs.*.result, 'failure') && 'failure' || 'cancelled' }}
+      job_name: E403-wind-coverage
+    secrets: inherit

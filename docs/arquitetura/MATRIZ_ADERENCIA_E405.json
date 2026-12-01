@@ -501,7 +501,7 @@
         "tests/test_evidencias_estaticas_e321.py"
       ],
       "status": "PARCIAL",
-      "gap": "Recuperação E321 por tag exata ou catálogo paginado (até 3000 releases), SHA/tamanho/draft preservados; teste offline aprovado, recuperação real antiga ainda pendente.",
+      "gap": "Recuperação E321 por tag exata ou catálogo paginado até 3000 releases; restauração real da fotografia histórica e staging confirmados no run 46727835928. Demais rotas e teste com arquivos grandes pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

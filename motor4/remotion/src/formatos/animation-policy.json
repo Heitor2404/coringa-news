@@ -172,6 +172,25 @@
       "credit": "Modelo matemático · unidades ilustrativas",
       "source": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves",
       "review_folder": "e402reference-waves-46516239102-1"
+    },
+    "clean_spatial_wind_e403": {
+      "status": "CANDIDATO",
+      "reference_run": 46563723421,
+      "reference_sha256": "3b00e847d9ffeeb82caa8f15b9eb42cf31db4a18f58d1e9691856fcdb5bb9ec7",
+      "frames": 240,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "clean_layout": "E402_REFERENCE_NATIVE_PRIVATE",
+      "credit": "Modelo Tevy · CC0 declarado · ilustração 3D; referência DOE",
+      "source": "https://www.energy.gov/cmei/systems/how-do-wind-turbines-work",
+      "review_folder": "e403-spatial-clean-46563723421-1",
+      "allowed_actions": [
+        "Localizar o rotor, mostrar sua rotação e identificar a carcaça da nacele"
+      ],
+      "model_sha256": "e8c204e92a0ce737fe8abca491befbd42bc454ea58f6adad13f69e7c017ef357"
     }
   },
   "rules": [

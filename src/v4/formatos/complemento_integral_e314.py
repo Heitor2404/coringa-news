@@ -12,7 +12,7 @@ def source_path(source):
         raise ValueError('E314-CAMINHO')
     return p
 
-def entrega(n,row,packet):
+def entrega(n,row,packet,*,canonical=False):
     if (n.get('necessidade')!='lacuna_explicativa' or not n.get('lacuna') or
         row.get('estado')!='LACUNA_PENDENTE' or not isinstance(packet,dict) or
         packet.get('publicar') is not False or packet.get('direitos_aprovados') is not False or
@@ -31,6 +31,7 @@ def entrega(n,row,packet):
     if PA.decidir_complemento(midia_adequada=False,acao=n['mostrar'],lacuna=n['lacuna'],
              motivo_lacuna=motive,renderer='animation_clip:'+B.SCHEMA)!='ANIMACAO_COMPLEMENTAR_EM_QA_PRIVADA':
         raise ValueError('E314-POLITICA')
+    if canonical:PA.exigir_acao_canonica(packet['renderer'],n['mostrar'])
     src=source_path(packet['local_source'])
     proof=B.verificar(packet['renderer'],src)
     if packet.get('sha256')!=proof['sha256'] or packet.get('referencia')!=proof['source']:
@@ -91,7 +92,7 @@ def selecionar_registrado(n,row,candidatos):
         key=packet.get('renderer')
         try:
             # The original evidence and rights checks stay authoritative.
-            clip=entrega(n,row,packet)
+            clip=entrega(n,row,packet,canonical=True)
             proof=clip['animation_proof']
             if proof.get('clean_layout') not in ('E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE'):
                 raise ValueError('E403-SEM-EXPORTACAO-LIMPA')
@@ -151,7 +152,7 @@ def selecionar_registrados(report, revisoes, fontes):
                 rejected.append({'renderer':key,'reason':'BYTES_AUSENTES_OU_REPETIDOS'});continue
             packet={**review,'renderer':key,'sha256':digest,'referencia':registered['source'],'local_source':str(source)}
             try:
-                clip=entrega(n,row,packet)
+                clip=entrega(n,row,packet,canonical=True)
             except (ValueError,KeyError,TypeError,OSError) as exc:
                 rejected.append({'renderer':key,'reason':str(exc)[:160]});continue
             eligible.append((packet,clip))

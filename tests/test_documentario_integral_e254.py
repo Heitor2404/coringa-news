@@ -127,7 +127,8 @@ def test_e403_registered_selection_prioritizes_real_and_refuses_ambiguity(monkey
     from src.v4.formatos import complemento_integral_e314 as E
     need={'id':'n','necessidade':'lacuna_explicativa','mostrar':'ação','fatos':['f'],'lacuna':'modelo'}
     calls=[]
-    def proof(n,row,p):
+    def proof(n,row,p,*,canonical=False):
+        assert canonical
         calls.append(p['renderer'])
         if p['renderer']=='wrong':raise ValueError('E314-ESCOPO')
         return {'end':8.,'animation_proof':{'sha256':p['sha256'],'clean_layout':p.get('layout')}}
@@ -149,7 +150,7 @@ def test_e403_registered_selection_prioritizes_real_and_refuses_ambiguity(monkey
 def test_e403_coverage_selects_without_claiming_complete_film(monkeypatch):
     from src.v4.formatos import complemento_integral_e314 as E
     need={'id':'n','necessidade':'lacuna_explicativa','mostrar':'ação','fatos':['f'],'lacuna':'modelo'}
-    monkeypatch.setattr(E,'entrega',lambda n,r,p:{'end':8.,'animation_proof':{'sha256':'a'*64,'clean_layout':'E402_REFERENCE_NATIVE_PRIVATE'}})
+    monkeypatch.setattr(E,'entrega',lambda n,r,p,**kw:{'end':8.,'animation_proof':{'sha256':'a'*64,'clean_layout':'E402_REFERENCE_NATIVE_PRIVATE'}})
     case={'chapters':[{'needs':['n']}]}
     report={'publish':False,'triagem':[need],'cobertura':[{'necessidade_id':'n','estado':'LACUNA_PENDENTE'}]}
     packet={'necessidade_id':'n','renderer':'registered','revisao_id':'review'}
@@ -189,7 +190,7 @@ def test_e403_preflight_extra_frames_prefer_longer_speech():
 def test_e403_trace_preserves_verified_clip_not_artistic_approval(monkeypatch):
     from src.v4.formatos import complemento_integral_e314 as E
     need={'id':'n','necessidade':'lacuna_explicativa','mostrar':'ação','fatos':['f'],'lacuna':'modelo'}
-    monkeypatch.setattr(E,'entrega',lambda n,r,p:{'end':8.,'animation_proof':{'sha256':'a'*64,'clean_layout':'E402_REFERENCE_NATIVE_PRIVATE','renderer':'registered'}})
+    monkeypatch.setattr(E,'entrega',lambda n,r,p,**kw:{'end':8.,'animation_proof':{'sha256':'a'*64,'clean_layout':'E402_REFERENCE_NATIVE_PRIVATE','renderer':'registered'}})
     case={'chapters':[{'needs':['n'],'speech':'um dois'}]}
     report={'publish':False,'triagem':[need],'cobertura':[{'necessidade_id':'n','estado':'LACUNA_PENDENTE'}]}
     chosen,gate=P.preparar_cobertura(report,case,complementos_revisados=[{'necessidade_id':'n','renderer':'registered','revisao_id':'review'}])
@@ -246,3 +247,16 @@ def test_e403_planning_scenario_exposes_gap_without_counting_unverified_media():
     assert p['scenario_capacity_s']==23.6 and p['scenario_deficit_s']==36.4
     assert not p['authorizes_new_render'] and p['not_a_hard_maximum']
     assert all(not x['verified'] for x in p['unfilled_assumptions'])
+
+
+def test_e405_manual_complement_cannot_bypass_action_registration():
+    from src.v4.formatos import complemento_integral_e314 as E
+    need={'id':'n','necessidade':'lacuna_explicativa','mostrar':'Explicar replicação do DNA','fatos':['f'],'lacuna':'modelo','sujeito':'DNA'}
+    row={'necessidade_id':'n','estado':'LACUNA_PENDENTE'}
+    p={'necessidade_id':'n','renderer':'reference_science_dna_e402','publicar':False,'direitos_aprovados':False,'origem':'CURADORIA_HUMANA','fatos':['f'],'acao':need['mostrar'],'lacuna':'modelo','midia_adequada':False,'revisao_id':'r','justificativa':'Revisão privada de escopo factual do clipe','motivo_lacuna':'IMPOSSIVEL_FILMAR'}
+    report={'publish':False,'triagem':[need],'cobertura':[row]}
+    case={'chapters':[{'needs':['n'],'speech':'um dois'}]}
+    chosen,gate=P.preparar_cobertura(report,case,animacoes={'n':p})
+    assert not chosen and not gate['pronto_para_tts']
+    decision,clip=E.selecionar_registrado(need,row,[p])
+    assert clip is None and decision['rejeitados'][0]['motivo']=='E405-ANIMACAO-ACAO-NAO-REGISTRADA'

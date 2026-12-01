@@ -214,7 +214,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
         if r.get('estado')=='LACUNA_PENDENTE' and i in animacoes:
             from . import complemento_integral_e314 as E
             try:
-                clip=E.entrega(n,r,animacoes[i]);digest=clip['animation_proof']['sha256']
+                clip=E.entrega(n,r,animacoes[i],canonical=True);digest=clip['animation_proof']['sha256']
                 if digest in hashes:raise ValueError('E314-REPETICAO')
                 hashes.add(digest);span=clip['end']
                 chosen[i]={'need':n,'kind':'animation_clip','cap':span,'min':span,'clip':clip}

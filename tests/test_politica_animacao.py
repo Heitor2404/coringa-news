@@ -53,3 +53,11 @@ def test_narracao_nao_aceita_bypass_qa(tmp_path):
        'shots':[{'id':'a','type':'mechanism','mechanism':'lock_filling'}]}
     with pytest.raises(ValueError,match='E211-LEGADO-NAO-ENTRA-EM-DOCUMENTARIO'):
         D.anexar_audio_documental(p,'',[],tmp_path,'PALAVRAS_MEDIDAS')
+
+
+def test_canonical_animation_action_is_not_inferred_from_clip_hash():
+    assert P.exigir_acao_canonica('reference_science_dna_e402','Visualizar duas fitas e pares de bases')
+    assert P.exigir_acao_canonica('reference_science_waves_e402','Demonstrar a superposição de pulsos')
+    assert P.exigir_acao_canonica('clean_spatial_wind_e403','Localizar o rotor, mostrar sua rotação e identificar a carcaça da nacele')
+    for renderer,action in [('reference_science_dna_e402','Explicar replicação'),('reference_science_waves_e402','Demonstrar tsunami real'),('clean_science_dna_e402','Visualizar duas fitas e pares de bases'),('render_eclusa_hidraulica_2d.py','encher eclusa')]:
+        with pytest.raises(ValueError,match='ACAO-NAO-REGISTRADA'):P.exigir_acao_canonica(renderer,action)

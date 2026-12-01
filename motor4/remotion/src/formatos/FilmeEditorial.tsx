@@ -1447,10 +1447,11 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     if(!key)continue;
     if(s.type==='animation_clip'){
       const p=s.animation_proof;
-      const candidates=animationPolicy.external_candidates as Record<string,{status:string;reference_sha256?:string;reference_run?:number;frames?:number;fps?:number;dimensions?:number[];clean_layout?:string;allowed_actions?:string[]}>;
+      const candidates=animationPolicy.external_candidates as Record<string,{status:string;reference_sha256?:string;reference_run?:number;frames?:number;fps?:number;dimensions?:number[];clean_layout?:string;allowed_actions?:string[];routing_actions?:string[]}>;
       const e=p?candidates[p.renderer]:undefined;
       if(!p||!e||e.status!=='CANDIDATO'||!e.frames||!e.fps||p.sha256!==e.reference_sha256||p.run!==e.reference_run||
         (e.allowed_actions!==undefined&&!e.allowed_actions.includes(p.acao))||
+        (documentary_contract_version!==undefined&&(!e.clean_layout||!(e.routing_actions??e.allowed_actions??[]).includes(p.acao)))||
         p.frames!==e.frames||p.fps!==e.fps||p.dimensions?.join(',')!==e.dimensions?.join(',')||p.clean_layout!==e.clean_layout||
         p.publish!==false||p.viewport!=='INTEGRAL_SEM_CROP'||p.status!=='CANDIDATO'||p.geometry_approval!=='PENDENTE'||
         p.midia_adequada!==false||s.evidence!=='explainer'||s.asset!=='animation_e213/'+p.sha256+'.mp4'||

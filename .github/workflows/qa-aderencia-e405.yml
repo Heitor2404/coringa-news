@@ -20,6 +20,10 @@ on:
       - '.github/workflows/qa-atlas-localizacao-e219.yml'
       - '.github/workflows/qa-aderencia-e405.yml'
       - 'src/v4/formatos/aderencia_motor_e405.py'
+      - 'src/v4/formatos/politica_animacao.py'
+      - 'src/v4/formatos/complemento_integral_e314.py'
+      - 'src/v4/formatos/ponte_cobertura_filme.py'
+      - 'motor4/remotion/src/formatos/animation-policy.json'
       - 'scripts/documentario_telegram.py'
       - 'src/v4/formatos/motion_postvoice_e3889.py'
   workflow_dispatch:

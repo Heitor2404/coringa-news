@@ -174,7 +174,11 @@
       "clean_layout": "E402_REFERENCE_NATIVE_PRIVATE",
       "credit": "Modelo matemático · unidades ilustrativas",
       "source": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves",
-      "review_folder": "e402reference-waves-46516239102-1"
+      "review_folder": "e402reference-waves-46516239102-1",
+      "routing_actions": [
+        "Demonstrar a superposição de pulsos",
+        "Demonstrar a soma de dois pulsos em modelo linear"
+      ]
     },
     "clean_spatial_wind_e403": {
       "status": "CANDIDATO",

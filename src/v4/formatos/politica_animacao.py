@@ -76,6 +76,18 @@ def exigir(shots, **kwargs):
         raise ValueError('E211-POLITICA-VISUAL: '+json.dumps(r['bloqueios'],ensure_ascii=False))
     return r
 
+def exigir_acao_canonica(renderer,acao):
+    """Canonical E405 accepts only an explicitly reviewed action on a clean asset.
+    Older laboratory clips remain isolated; never infer scope from a valid SHA.
+    """
+    entry=POLICY['external_candidates'].get(renderer,{})
+    allowed=entry.get('allowed_actions')
+    routing=entry.get('routing_actions',allowed or [])
+    if (entry.get('status')!='CANDIDATO' or entry.get('clean_layout') not in ('E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE') or
+        not isinstance(acao,str) or acao not in routing or (allowed is not None and acao not in allowed)):
+        raise ValueError('E405-ANIMACAO-ACAO-NAO-REGISTRADA')
+    return entry
+
 def decidir_complemento(*, midia_adequada: bool, acao: str, lacuna: str,
                          motivo_lacuna: str, renderer: str | None=None):
     """Routing only: caller must inspect media and establish the facts.

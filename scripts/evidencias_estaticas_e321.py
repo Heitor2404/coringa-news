@@ -81,6 +81,38 @@ def releases_exatas(tags,*,fetch=None,max_pages=30,familias=(320,323)):
     if set(found)!=tags:raise ValueError('E321-ESTATICO-RELEASE-AUSENTE '+','.join(sorted(tags-set(found))))
     return found
 
+def download_asset_exato(rel,name,folder,limit,*,expected=None,runner=None,sleep=None):
+    """Bounded retries for transient private archive transport only.
+    Never trust a partial file, retry integrity failures, or query the original source.
+    """
+    import os,tempfile,time
+    runner=runner or subprocess.run;sleep=sleep or time.sleep
+    if rel.get('draft') is not True or not re.fullmatch(r'review-e[0-9]+-[0-9]+-[0-9]+',str(rel.get('tag_name',''))) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,200}',name):
+        raise ValueError('E321-ESTATICO-ASSET-ESCOPO')
+    matches=[a for a in rel.get('assets',[]) if a.get('name')==name]
+    if len(matches)!=1:raise ValueError('E321-ESTATICO-ASSET-AUSENTE')
+    a=matches[0];digest=a.get('digest','')
+    if not re.fullmatch(r'sha256:[0-9a-f]{64}',str(digest)) or (expected is not None and digest!='sha256:'+expected) or not 0<a['size']<=limit:
+        raise ValueError('E321-ESTATICO-ASSET-META')
+    folder=Path(folder);folder.mkdir(parents=True,exist_ok=True);p=folder/name
+    def verify(f):
+        if f.is_symlink() or not f.is_file() or f.stat().st_size!=a['size'] or 'sha256:'+sha(f)!=digest:
+            raise ValueError('E321-ESTATICO-SHA')
+    if p.exists() or p.is_symlink():verify(p);return p
+    for attempt in range(3):
+        with tempfile.TemporaryDirectory(prefix='.restore-',dir=folder) as tmp:
+            result=runner(['gh','release','download',rel['tag_name'],'--repo',REPO,'--pattern',name,'--dir',tmp],
+                          capture_output=True,text=True,check=False,timeout=120)
+            if result.returncode==0:
+                f=Path(tmp)/name;verify(f);os.replace(f,p);return p
+            # Do not log signed URLs or credentials. Only the classified status.
+            match=re.search(r'HTTP(?: status)?[ :]+([0-9]{3})',str(result.stderr or ''),re.I)
+            code=int(match.group(1)) if match else None
+            if attempt==2 or code not in (429,500,502,503,504):
+                raise ValueError('E321-ESTATICO-TRANSPORTE-'+str(code or 'UNKNOWN'))
+        sleep(1+2*attempt)
+    raise AssertionError('E321-ESTATICO-UNREACHABLE')
+
 def restore(cfg,out,root):
     cuts=validate_config(cfg)
     tags={c.get('release',cfg['release']) for c in cuts.values()}
@@ -90,13 +122,7 @@ def restore(cfg,out,root):
     releases=releases_exatas(tags)
     root=Path(root);root.mkdir(parents=True,exist_ok=True);out=Path(out)
     def download(tag,name,limit):
-        a=next(a for a in releases[tag]['assets'] if a['name']==name)
-        folder=root/tag;folder.mkdir(exist_ok=True);p=folder/name
-        if not 0<a['size']<=limit:raise ValueError('E321-ESTATICO-LIMITE')
-        if not p.exists():
-            subprocess.run(['gh','release','download',tag,'--repo',REPO,'--pattern',name,'--dir',str(folder)],check=True,timeout=120)
-        if p.stat().st_size!=a['size'] or a.get('digest')!='sha256:'+sha(p):raise ValueError('E321-ESTATICO-SHA')
-        return p
+        return download_asset_exato(releases[tag],name,root/tag,limit)
     receipts={tag:read(download(tag,'evidencias.json',2_000_000)) for tag in tags}
     if any(r.get('publish') is not False for r in receipts.values()):raise ValueError('E321-ESTATICO-PRIVADO')
     result={}

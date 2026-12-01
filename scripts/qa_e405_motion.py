@@ -3,7 +3,7 @@ source and exact PCM voice slice, not an old-film patch or an autonomous episode
 import base64,copy,json,subprocess,sys,wave
 from pathlib import Path
 from PIL import Image,ImageDraw
-from scripts import evidencias_estaticas_e321 as S,qa_abertura_e339 as H,qa_e4022_integrity as V
+from scripts import evidencias_estaticas_e321 as S,qa_e4022_integrity as V
 from src.v4.formatos import filme_editorial as F,aderencia_motor_e405 as A,legenda_sync as LS,diretor_visual_e202 as D
 from src.v4.formatos.motion_intake_e3888 import integrar
 from src.v4.formatos.motion_postvoice_e3889 import preparar_alternativa,identidade_alternativa
@@ -20,8 +20,8 @@ def stage_voice():
     meta=S.api('')
     assert meta.get('private') is True and meta.get('id')==1454059520
     rel=S.releases_exatas({TAG},familias=(326,))
-    n=H.download(rel,TAG,'narracao.json',ROOT,'19ed0d467b16de361c2c9e378ac162729f8ff79fad9fdc3ac1c51fa46b766a0d',100_000)
-    wav=H.download(rel,TAG,'narracao48k.wav',ROOT,'d7a6e9e05a8b16904a76f874c38b908a1b5955353943f127e1b29ae767818ad6',20_000_000)
+    n=S.download_asset_exato(rel[TAG],'narracao.json',ROOT,100_000,expected='19ed0d467b16de361c2c9e378ac162729f8ff79fad9fdc3ac1c51fa46b766a0d')
+    wav=S.download_asset_exato(rel[TAG],'narracao48k.wav',ROOT,20_000_000,expected='d7a6e9e05a8b16904a76f874c38b908a1b5955353943f127e1b29ae767818ad6')
     data=read(n);assert data['publish'] is False and data['voice_sha256']==digest(wav)
     whole=LS.conferir(n,wav,maximo=3);write('sync-original.json',whole)
     assert whole['ok'] is True

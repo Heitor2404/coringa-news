@@ -97,3 +97,37 @@ def test_exact_release_family_is_explicit_for_archived_voice():
     assert E.releases_exatas({tag},fetch=lambda _:row,familias=(326,))=={tag:row}
     with pytest.raises(ValueError,match='FAMILIA'):
         E.releases_exatas({tag},fetch=lambda _:row,familias=('326|320',))
+
+
+def test_private_archive_transport_retry_is_bounded_and_atomic(tmp_path):
+    import hashlib,subprocess
+    data=b'exact historical asset'
+    h=hashlib.sha256(data).hexdigest()
+    rel={'draft':True,'tag_name':'review-e320-45860199613-1','assets':[{'name':'source.jpg','size':len(data),'digest':'sha256:'+h}]}
+    calls=[];delays=[]
+    def runner(args,**kw):
+        calls.append(args)
+        dest=Path(args[-1])/'source.jpg'
+        dest.write_bytes(b'partial' if len(calls)==1 else data)
+        return subprocess.CompletedProcess(args,1 if len(calls)==1 else 0,stderr='HTTP 500' if len(calls)==1 else '')
+    p=E.download_asset_exato(rel,'source.jpg',tmp_path,100,runner=runner,sleep=delays.append)
+    assert p.read_bytes()==data and len(calls)==2 and delays==[1]
+    assert sorted(x.name for x in tmp_path.iterdir())==['source.jpg']
+    p.unlink();calls.clear()
+    def blocked(args,**kw):
+        calls.append(args)
+        return subprocess.CompletedProcess(args,1,stderr='HTTP 403')
+    with pytest.raises(ValueError,match='TRANSPORTE-403'):E.download_asset_exato(rel,'source.jpg',tmp_path,100,runner=blocked,sleep=delays.append)
+    assert len(calls)==1 and not p.exists()
+    calls.clear()
+    def transient(args,**kw):
+        calls.append(args)
+        return subprocess.CompletedProcess(args,1,stderr='HTTP 500')
+    with pytest.raises(ValueError,match='TRANSPORTE-500'):E.download_asset_exato(rel,'source.jpg',tmp_path,100,runner=transient,sleep=delays.append)
+    assert len(calls)==3 and not p.exists()
+    calls.clear()
+    def corrupt(args,**kw):
+        calls.append(args);(Path(args[-1])/'source.jpg').write_bytes(b'x'*len(data))
+        return subprocess.CompletedProcess(args,0,stderr='')
+    with pytest.raises(ValueError,match='SHA'):E.download_asset_exato(rel,'source.jpg',tmp_path,100,runner=corrupt,sleep=delays.append)
+    assert len(calls)==1 and not p.exists()

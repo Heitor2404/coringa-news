@@ -37,6 +37,15 @@ def prepare():
     clip=chosen[need['id']]['clip']
     assert E.selecionar_registrado(need,{'estado':'CANDIDATO_PRIVADO_REVISADO'},[packet])[0]['decisao']=='USAR_MIDIA_REAL'
     assert E.selecionar_registrado(need,report['cobertura'][0],[wrong])[1] is None
+    review={k:v for k,v in packet.items() if k not in ('renderer','sha256','referencia','local_source')}
+    selected,audit=E.selecionar_registrados(report,{need['id']:review},{key:str(src)})
+    assert selected[need['id']]['renderer']==key
+    assert audit['routes'][0]['status']=='CANDIDATO_PRIVADO_VERIFICADO'
+    assert not E.selecionar_registrados(report,{need['id']:review},{})[0]
+    assert not E.selecionar_registrados(report,{need['id']:{**review,'renderer':key}},{key:str(src)})[0]
+    _,gate2=P.preparar_cobertura(report,case,complementos_revisados=list(selected.values()))
+    assert gate2['capacidade_s']==8 and not gate2['pronto_para_tts']
+    write('registry-selection.json',audit)
     write('selection.json',gate)
     import sys
     if '--selection-only' in sys.argv:

@@ -11,6 +11,7 @@ from scripts.qa_pesquisa_documental_e246 import sample
 from scripts.qa_documentario_geografia_e219 import frame,probe
 ROOT=Path('qa_e403_wind')
 PAGES={
+ 'pexels_aerial':('https://www.pexels.com/video/aerial-view-of-wind-turbine-on-rural-landscape-34159260/','1080x1920','registro aéreo contextual de turbina; abertura candidata'),
  'vertical':('https://mixkit.co/free-stock-video/arid-sunny-countryside-with-wind-energy-mills-51789/','1080x1920','parque eólico, plano aéreo contextual'),
  'rotor':('https://mixkit.co/free-stock-video/wind-energy-generator-spinning-windfarm-4481/','1920x1080','rotor em ação; velocidade não medida'),
  'usgs':('https://www.usgs.gov/media/videos/mapping-nations-wind-power-using-us-wind-turbine-database',None,'registro contextual; não usar mapas do vídeo como ATLAS')
@@ -56,6 +57,66 @@ def mixkit(page,res,t,out):
     w,h,d=probe(p)
     if [w,h]!=[int(x) for x in res.split('x')]:raise ValueError('MIXKIT-RESOLUCAO-DIVERGENTE')
     return p,{'page_sha256':sha(raw),'sha256':sha(data),'bytes':len(data),'dimensions':[w,h],'duration_s':d,'license_declared':'Mixkit Stock Video Free License','credit':'Mixkit; creator individual pending','rights_status':'REVIEW_PENDING'}
+def pexels(page,res,t,out):
+    # Explicit public Free download link on the individual page, not API,
+    # guessed CDN paths, premium assets or a workaround for a denied request.
+    import re
+    raw=t.get(page,{'www.pexels.com'},5_000_000)
+    soup=BeautifulSoup(raw,'html.parser')
+    ident=re.search(r'-(\d+)/
+    import os
+    case=os.environ['MEDIA_CASE'];page,res,scope=PAGES[case]
+    out=ROOT;out.mkdir(exist_ok=True)
+    t=Transporte(max_http=4,max_bytes=82_000_000,max_wait=0)
+    r={'publish':False,'page':page,'case':case,'scope':scope,'review':'PENDING','rights_status':'REVIEW_PENDING','errors':[]}
+    try:
+        if case=='usgs':
+            c={'fonte':'usgs_pagina','tipo':'video','pagina':page,'url':page,'source_id':page,'credito':'USGS Energy Resources Program'}
+            a,_,p=sample(c,out,t,progressivo=True,max_variantes=1,min_video_px=700)
+            r.update(a,receipt=c['recibo_usgs'],dimensions=[a['width'],a['height']],credit=c['credito'],license_declared='Public Domain')
+        elif case.startswith('pexels_'):
+            p,a=pexels(page,res,t,out);r.update(a)
+        else:
+            p,a=mixkit(page,res,t,out);r.update(a)
+        w,h,d=probe(p)
+        subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(p),'-map','0:v:0','-f','null','-'],check=True)
+        # Preserve independent samples, with timestamps, not a guessed editorial window.
+        times=[round((d-.25)*i/11,3) for i in range(12)]
+        board=Image.new('RGB',(900,4*310),'#111');draw=ImageDraw.Draw(board)
+        for i,s in enumerate(times):
+            im=frame(p,s,width=640).convert('RGB');im.thumbnail((300,286))
+            x=i%3*300;y=i//3*310;board.paste(im,(x+(300-im.width)//2,y))
+            draw.text((x+5,y+289),f'{s:.2f}s',fill='white')
+        jpg=out/'contact.jpg';board.save(jpg,quality=86)
+        write(out/'contact-envelope.json',{'mime':'image/jpeg','base64':base64.b64encode(jpg.read_bytes()).decode()})
+        if p!=out/'original.mp4':p.rename(out/'original.mp4')
+        r.update(decode=True,sample_times=times)
+    except Exception as e:
+        r['errors'].append(str(e)[:300])
+        (out/'original.mp4').unlink(missing_ok=True)
+        r['review']='BLOCKED_NO_VALIDATED_BYTES'
+    finally:
+        r['network']=t.resumo();write(out/'acquisition.json',r)
+    if r['errors']:raise SystemExit('E403_MEDIA_BLOCKED: '+r['errors'][0])
+if __name__=='__main__':main()
+,page).group(1)
+    txt=soup.get_text(' ',strip=True)
+    if 'Matthias Groeneveld' not in txt or not any('license' in (a.get('href') or '').lower() and 'free' in a.get_text(' ',strip=True).lower() for a in soup.find_all('a',href=True)):
+        raise ValueError('PEXELS-CREDITO-LICENCA')
+    links=set()
+    for a in soup.find_all('a',href=True):
+        u=urljoin(page,a['href']);x=urlsplit(u)
+        if x.scheme=='https' and x.hostname=='www.pexels.com' and x.path==f'/download/video/{ident}/' and not x.query and 'free download' in a.get_text(' ',strip=True).lower():
+            links.add(u)
+    if len(links)!=1:raise ValueError('PEXELS-LINK-PUBLICO-AUSENTE')
+    def redirect(a,b):
+        x=urlsplit(b)
+        return x.hostname=='videos.pexels.com' and x.path.startswith('/video-files/'+ident+'/') and x.path.lower().endswith('.mp4')
+    data=t.get(next(iter(links)),{'www.pexels.com','videos.pexels.com'},70_000_000,redirect_policy=redirect)
+    p=out/'original.mp4';p.write_bytes(data)
+    w,h,d=probe(p)
+    if [w,h]!=[int(v) for v in res.split('x')] or not 20<d<40:raise ValueError('PEXELS-FORMATO')
+    return p,{'page_sha256':sha(raw),'sha256':sha(data),'bytes':len(data),'dimensions':[w,h],'duration_s':d,'license_declared':'Pexels free license','credit':'Matthias Groeneveld / Pexels','rights_status':'REVIEW_PENDING','public_download':next(iter(links))}
 def main():
     import os
     case=os.environ['MEDIA_CASE'];page,res,scope=PAGES[case]

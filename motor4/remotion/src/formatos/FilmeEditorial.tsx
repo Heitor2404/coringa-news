@@ -650,6 +650,10 @@ const ObservedDetail:React.FC<{shot:FilmShot;layout:DocLayout;t:number;probe?:bo
   const opacity=Math.min(1,Math.max(0,(t-.3)/.3));
   if(probe&&t>.65)console.log('E309_DETAIL '+JSON.stringify({shot:shot.id,box,opacity,media:layout.media}));
   if(!box||opacity<=0)return null;
+  // Separate renderer evidence for the canonical static reveal, never a
+  // semantic or pixel approval. Legacy E309 logs remain unchanged.
+  const reveal=shot.documentary_static_reveal;
+  if(probe&&reveal&&!reveal.detail_zoom&&opacity>=.99)console.log('E405_DETAIL '+JSON.stringify({shot:shot.id,at:reveal.at+t-.3,opacity,box,media:layout.media,sha256:reveal.sha256,revisao_id:reveal.revisao_id,label:reveal.label}));
   const [x,y,r,b]=box,k=Math.min(32,(r-x)/3,(b-y)/3);
   const path=`M ${x} ${y+k} V ${y} H ${x+k} M ${r-k} ${y} H ${r} V ${y+k} M ${r} ${b-k} V ${b} H ${r-k} M ${x+k} ${b} H ${x} V ${b-k}`;
   return <svg data-documentary-detail="observed" viewBox="0 0 1080 1920" style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity,pointerEvents:'none'}}>

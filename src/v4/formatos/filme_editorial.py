@@ -868,6 +868,9 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
              'page':source.get('page'),'license':source.get('license'),
              'rights_status':source.get('rights_status','NAO_DECLARADO_NO_CONTRATO'),
              'placement':'ON_SCREEN','visual_review':'PENDING'}
+        reveal=s.get('documentary_static_reveal')
+        if reveal and not reveal.get('detail_zoom'):
+            row['static_reveal']=deepcopy(reveal)
         if source.get('panel_derivation') is not None:
             row['panel_derivation']=source['panel_derivation']
         if kind=='animation_clip':

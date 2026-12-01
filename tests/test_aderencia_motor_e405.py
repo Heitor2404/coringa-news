@@ -66,3 +66,24 @@ def test_specialized_map_and_animation_have_real_fiscal_obligations():
     assert A.fiscalizar_cenas(p,identity,q)['status']=='PENDING'
     q.append({**q[0],'role':'source'})
     assert A.fiscalizar_cenas(p,identity,q)['status']=='FAIL'
+
+
+
+def test_static_reveal_requires_source_bound_renderer_measurement():
+    p,i,q=fixture()
+    h='a'*64
+    reveal={'at':1.,'label':'Observed region','bbox':[.2,.2,.4,.4],
+            'sha256':h,'revisao_id':'review','status':'PRIVATE_STATIC_REVEAL_PENDING'}
+    p['shots'][0].update(asset='film_editorial/'+h+'.jpg',photo_framing='integral',documentary_static_reveal=reveal)
+    i['routes'][0]['static_reveal']=dict(reveal)
+    def check(rows):
+        return A.fiscalizar_cenas(p,i,q,rows)['scenes'][0]['rules']['STATIC_REVEAL']
+    assert check([])['status']=='FAIL'
+    row={'shot':'p','at':1.5,'opacity':1,'box':[202,493.4,446,822.8],
+         'media':q[0]['media'],'sha256':h,'revisao_id':'review','label':'Observed region'}
+    assert check([row])['status']=='PENDING'
+    for change in ({'sha256':'b'*64},{'at':.9},{'opacity':0.1},{'box':[0,0,50,50]},{'media':[0,0,1080,1920]}):
+        assert check([{**row,**change}])['status']=='FAIL'
+    assert A.fiscalizar_cenas(p,i,q,[{**row,'shot':'unknown'}])['status']=='FAIL'
+    del p['shots'][0]['documentary_static_reveal']
+    assert check([row])['status']=='FAIL'

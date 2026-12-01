@@ -55,13 +55,48 @@ def _area(r):
     if not (0<=r[0]<r[2]<=1080.001 and 0<=r[1]<r[3]<=1920.001):return None
     return (r[2]-r[0])*(r[3]-r[1])
 
-def fiscalizar_cenas(props,identity,probes):
+def _static_reveal(shot,route,measurements,text_rows):
+    """Verify renderer geometry, not image semantics or continuous pixels."""
+    planned=route.get('static_reveal')
+    actual=shot.get('documentary_static_reveal')
+    if actual and actual.get('detail_zoom'):actual=None
+    if planned is None and actual is None:
+        return ('FAIL','UNEXPECTED_DETAIL_PROBE') if measurements else ('NA','NO_STATIC_REVEAL_REQUEST')
+    if not isinstance(planned,dict) or actual!=planned or shot.get('type')!='photo' or route.get('route')!='TAIWAN_MEDIA':
+        return 'FAIL','STATIC_REVEAL_CONTRACT_DIVERGENCE'
+    sha=planned.get('sha256')
+    asset=shot.get('asset','')
+    if not isinstance(sha,str) or len(sha)!=64 or not any(asset.endswith(sha+e) for e in ('.jpg','.png','.webp')) or shot.get('photo_crop_preview') or shot.get('photo_framing')!='integral':
+        return 'FAIL','STATIC_REVEAL_SOURCE_BINDING'
+    bbox=planned.get('bbox')
+    if not isinstance(bbox,list) or len(bbox)!=4 or any(type(x) not in (float,int) or not math.isfinite(x) for x in bbox) or not (0<bbox[0]<bbox[2]<1 and 0<bbox[1]<bbox[3]<1):
+        return 'FAIL','STATIC_REVEAL_SOURCE_REGION'
+    if not measurements:return 'FAIL','STATIC_REVEAL_RENDER_PROBE_MISSING'
+    onset=planned.get('at')
+    if type(onset) not in (int,float) or not math.isfinite(onset):return 'FAIL','STATIC_REVEAL_TIME'
+    for m in measurements:
+        at=m.get('at');opacity=m.get('opacity');media=m.get('media');box=m.get('box')
+        if any(m.get(k)!=planned.get(k) for k in ('sha256','revisao_id','label')):
+            return 'FAIL','STATIC_REVEAL_PROBE_BINDING'
+        if type(at) not in (int,float) or not math.isfinite(at) or not onset+.28<=at<shot['end']-shot['start']+.001 or type(opacity) not in (int,float) or not .99<=opacity<=1:
+            return 'FAIL','STATIC_REVEAL_TIME_OR_OPACITY'
+        if not _area(media) or not _area(box) or not any(p.get('media')==media for p in text_rows):
+            return 'FAIL','STATIC_REVEAL_VIEWPORT'
+        x,y,r,b=media;w=r-x;h=b-y
+        expected=[x+bbox[0]*w-14,y+bbox[1]*h-14,x+bbox[2]*w+14,y+bbox[3]*h+14]
+        if any(abs(a-b)>1 for a,b in zip(expected,box)) or not (x+4<=box[0]<box[2]<=r-4 and y+4<=box[1]<box[3]<=b-4):
+            return 'FAIL','STATIC_REVEAL_REGION_PROJECTION'
+    return 'PENDING','STATIC_REVEAL_MEASURED_PIXEL_REVIEW_REQUIRED'
+
+def fiscalizar_cenas(props,identity,probes,detail_probes=None):
     """Measured DOM geometry, not pixel/continuous semantic certification.
     Missing proof stays PENDING or FAIL; never collapse to a green total.
     """
     shots=props.get('shots') or [];routes=identity.get('routes') or []
     by_id={r.get('id'):r for r in routes};rows=[]
     errors=[]
+    detail_probes=detail_probes or []
+    if any(p.get('shot') not in by_id for p in detail_probes):errors.append('UNBOUND_DETAIL_PROBE')
     if not shots or len(by_id)!=len(routes) or len({s.get('id') for s in shots})!=len(shots) or set(by_id)!={s.get('id') for s in shots}:errors.append('IDENTITY_SCENE_BINDING')
     if any(p.get('shot') not in by_id for p in probes):errors.append('UNBOUND_PROBE')
     if props.get('private_review_only') is not True or props.get('preview') is not True:errors.append('NOT_PRIVATE')
@@ -135,6 +170,8 @@ def fiscalizar_cenas(props,identity,probes):
         else:
             add('ROUTE','PENDING','SPECIALIZED_ROUTE_REQUIRES_OWN_PROOF',route=r.get('route'))
             add('TAIWAN','PENDING','SPECIALIZED_IDENTITY_NOT_CERTIFIED')
+        status,reason=_static_reveal(s,r,[p for p in detail_probes if p.get('shot')==sid],q)
+        add('STATIC_REVEAL',status,reason)
         rows.append({'id':sid,'kind':kind,'rules':rules})
     states=[v['status'] for row in rows for v in row['rules'].values()]
     return {'schema':VERSION,'stage':'measured_layout','scenes':rows,'errors':errors,

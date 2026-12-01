@@ -61,7 +61,7 @@ def prepare():
     write('source-manifest.json',{'publish':False,'atlas_sha256':digest(clip),'panels':panels,'visual_approval':'PENDING','no_continuous_motion_claim':True})
 def finish():
     f=ROOT/'portrait.mp4';p=read('props.json');identity=read('identidade-documental.json');rows=read('text-probe.json')
-    r=A.fiscalizar_cenas(p,identity,rows);write('aderencia-cenas.json',r)
+    r=A.fiscalizar_cenas(p,identity,rows,read('detail-probe.json'));write('aderencia-cenas.json',r)
     v=next(s for s in json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(f)]))['streams'] if s['codec_type']=='video')
     errors=[]
     if (v['width'],v['height'],int(v['nb_frames']),v['r_frame_rate'])!=(720,1280,480,'30/1'):errors.append('VIDEO_GEOMETRY')

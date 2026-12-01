@@ -107,7 +107,7 @@ jobs:
           from pathlib import Path
           from src.v4.formatos.aderencia_motor_e405 import fiscalizar_cenas
           root=Path('stage_documental/e254')
-          q=fiscalizar_cenas(*[json.loads((root/n).read_text()) for n in ('props.json','identidade-documental.json','text-probe.json')])
+          q=fiscalizar_cenas(*[json.loads((root/n).read_text()) for n in ('props.json','identidade-documental.json','text-probe.json','detail-probe.json')])
           (root/'aderencia-cenas.json').write_text(json.dumps(q,ensure_ascii=False,indent=2))
           import hashlib
           qa=json.loads((root/'qa.json').read_text())

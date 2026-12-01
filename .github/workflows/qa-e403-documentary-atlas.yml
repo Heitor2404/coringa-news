@@ -1,0 +1,62 @@
+name: E403 - preparar mapa nativo para cobertura documental
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-e403-documentary-atlas.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  atlas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CAIXA_MAX_CHAMADAS: '0'
+      CAIXA_TETO_USD: '0'
+      REMOTION_CHROME: /usr/bin/google-chrome
+      CORINGA_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Validar e preparar mapa nativo por necessidade
+        run: |
+          python -m pip install -q -r requirements.txt beautifulsoup4 pytest
+          npm ci --prefix motor4 --no-audit --no-fund
+          python -m pytest -q tests/test_atlas_multiscale_e237.py tests/test_ponte_mapa_atlas_filme.py
+          python -m scripts.qa_e403_atlas_coverage benchmarks/e403/kilauea-atlas.json
+      - name: Preservar entrega e certificado privados
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          for d in qa_e403_atlas/*/; do
+            [[ -s "$d/mapa.mp4" && -s "$d/comprovante_atlas.json" ]] || continue
+            ident=$(basename "$d")
+            ident=${ident//_/-}
+            bash scripts/arquivar_cofre_review.sh "review-e403-atlas-$ident-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$d/mapa.mp4" "$d/comprovante_atlas.json" "$d/planejamento.json"
+          done
+          files=(qa_e403_atlas/*.json)
+          for d in qa_e403_atlas/*/; do
+            files+=("$d"/*.json)
+          done
+          if (( ${#files[@]} )); then
+            python -m scripts.espelhar_revisao_cofre "e403-atlas-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+          fi
+  alert:
+    needs: atlas
+    if: ${{ always() && (needs.atlas.result == 'failure' || needs.atlas.result == 'cancelled') }}
+    permissions:
+      actions: read
+      contents: none
+    uses: ./.github/workflows/notificar-falha-documental.yml
+    with:
+      result: ${{ needs.atlas.result }}
+      job_name: E403-atlas-coverage
+    secrets: inherit

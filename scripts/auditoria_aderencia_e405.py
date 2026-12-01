@@ -41,6 +41,7 @@ def inspect():
             elif path==hold['canonical_route']:
                 classification='CANONICAL_PRODUCTION_ON_HOLD'
                 if 'production_hold == false and .global_certification == true' not in body:errors.append('CANONICAL_HOLD_BYPASS')
+                if 'test "$RENDER_VERIFIED" = true' not in body or '.audio_sent_status == "MEASURED_PASS"' not in body:errors.append('CANONICAL_FINAL_GATE_MISSING')
             elif path==hold['known_legacy_route']:
                 classification='LEGACY_PRODUCTION_BRANCH_BLOCKED'
                 if "github.ref != 'refs/heads/atlas-direcao-visual-20261118'" not in body:errors.append('LEGACY_BRANCH_BYPASS')

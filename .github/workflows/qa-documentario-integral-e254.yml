@@ -134,7 +134,7 @@ jobs:
           from pathlib import Path
           from src.v4.formatos.aderencia_motor_e405 import fiscalizar_cenas
           root=Path('stage_documental/e254')
-          q=fiscalizar_cenas(*[json.loads((root/n).read_text()) for n in ('props.json','identidade-documental.json','text-probe.json','detail-probe.json')])
+          q=fiscalizar_cenas(*[json.loads((root/n).read_text()) for n in ('props.json','identidade-documental.json','text-probe.json','detail-probe.json','chart-probe.json','chart-context-probe.json')])
           (root/'aderencia-cenas.json').write_text(json.dumps(q,ensure_ascii=False,indent=2))
           import hashlib
           qa=json.loads((root/'qa.json').read_text())
@@ -167,12 +167,14 @@ jobs:
             python -m scripts.documentario_telegram "$root" --titulo "$E405_TITLE"
           elif [[ -f "$root/integral.json" ]]; then
             python - <<'PY'
+          import json
           from pathlib import Path
           from src.v3 import previa_telegram as T
           chat,_=T.chat_autorizado()
-          for p in [Path('stage_documental/e254/integral.json'),Path('stage_documental/e254/revisao.json')]:
-              r=T._api('sendDocument',{'chat_id':chat,'caption':'CORINGA E254 - preflight integral privado; filme ainda nao homologado.'},('document',p))
-              if not isinstance(r,dict) or not r.get('message_id'):raise RuntimeError('Entrega privada nao confirmada')
+          q=json.loads(Path('stage_documental/e254/integral.json').read_text())
+          reason=str(q.get('motivo') or 'COBERTURA OU PREFLIGHT INSUFICIENTE')[:300]
+          r=T._api('sendMessage',{'chat_id':chat,'text':'CORINGA E254: BLOQUEADO, sem filme verificado. Motivo: '+reason+'; diagnosticos no cofre privado.'})
+          if not isinstance(r,dict) or not r.get('message_id'):raise RuntimeError('Aviso privado nao confirmado')
           PY
           fi
       - name: Arquivar MP4 privado se validado
@@ -182,14 +184,20 @@ jobs:
         run: |
           root=stage_documental/e254
           if [[ "${{ steps.render.outputs.verificado }}" == true ]]; then
-            files=("$root/filme.mp4" "$root/qa.json" "$root/props.json" "$root/aderencia-cenas.json" "$root/identidade-documental.json")
+            files=("$root/filme.mp4" "$root/qa.json" "$root/props.json" "$root/aderencia-cenas.json" "$root/identidade-documental.json" "$root/audio-final.json" "$root/audio-master.json" "$root/operacao.json")
+            if [[ -f "$root/audio-telegram.json" ]]; then files+=("$root/audio-telegram.json"); fi
             if [[ -f "$root/delivery.json" ]]; then files+=("$root/delivery.json"); fi
             if [[ -f "$root/delivery-intent.json" ]]; then files+=("$root/delivery-intent.json"); fi
             bash scripts/arquivar_cofre_review.sh "review-e254-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
           fi
-      - name: Reportar reprovação sem ocultar a prévia entregue
-        if: ${{ !cancelled() && steps.render.outputs.verificado == 'true' }}
-        run: jq -e '.adherence_status != "FAIL" and .audio_status == "MEASURED_PASS"' stage_documental/e254/qa.json
+      - name: Portao final exige filme verificado e recibo
+        if: ${{ !cancelled() }}
+        env:
+          RENDER_VERIFIED: ${{ steps.render.outputs.verificado }}
+        run: |
+          test "$RENDER_VERIFIED" = true || { echo 'E405 BLOQUEADO: nenhum filme verificado'; exit 1; }
+          jq -e '.adherence_status != "FAIL" and .audio_status == "MEASURED_PASS"' stage_documental/e254/qa.json
+          jq -e '.enviado == true and .telegram_type == "video" and .audio_sent_status == "MEASURED_PASS"' stage_documental/e254/delivery.json
   avisar_falha:
     needs: documentary
     if: ${{ always() && (needs.documentary.result == 'failure' || needs.documentary.result == 'cancelled') }}

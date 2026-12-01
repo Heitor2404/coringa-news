@@ -66,6 +66,11 @@ def entregar(pasta,titulo):
         chat,info=T.chat_autorizado()
         envio=T._caber(video)
         verificar_video(envio,dur)
+        sent_audio=None
+        if qa.get('audio_status') is not None:
+            from scripts.audio_integral_e405 import final
+            sent_audio=final(envio,pasta/'audio-telegram.json')
+            if not sent_audio['ok']:label='REPROVADA NO FISCAL E405 (AUDIO DO ENVIO)'
         # Exclusive durable local intent prevents concurrent/retry duplicate sends.
         # A crash after API acceptance stays indeterminate, not safe to resend.
         with intent.open('x',encoding='utf8') as pending:
@@ -82,7 +87,7 @@ def entregar(pasta,titulo):
     except Exception:
         raise RuntimeError('E223-TELEGRAM: entrega privada não confirmada; consultar bot e configuração') from None
     r={'enviado':True,'publicado':False,'duracao':dur,'recomprimido':envio!=video,
-       'message_id':result['message_id'],'telegram_type':'video','video_sha256':sha(video),'props_sha256':qa['props_sha256'],
+       'message_id':result['message_id'],'telegram_type':'video','audio_sent_status':('MEASURED_PASS' if sent_audio['ok'] else 'FAIL') if sent_audio is not None else 'NOT_MEASURED','video_sha256':sha(video),'props_sha256':qa['props_sha256'],
        'sent_sha256':sha(envio),'adherence_status':status,'adherence_sha256':qa.get('adherence_sha256')}
     tmp=receipt.with_suffix('.tmp');tmp.write_text(json.dumps(r,ensure_ascii=False),encoding='utf8');tmp.replace(receipt)
     return r

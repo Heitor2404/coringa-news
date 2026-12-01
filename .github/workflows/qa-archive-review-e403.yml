@@ -27,7 +27,9 @@ jobs:
           pip install -q -r requirements.txt pillow numpy beautifulsoup4 pytest opencv-python-headless
           python -m pytest -q tests/test_e403_archive_receipts.py tests/test_e403_temporal_selection.py tests/test_documentario_integral_e254.py tests/test_cobertura_documental_e253.py tests/test_varredura_temporal_e283.py
           python -m py_compile scripts/qa_e403_archive_review.py
-          python -m scripts.qa_e403_archive_review benchmarks/e403/kilauea-archive-review.json
+          python -m py_compile scripts/qa_e403_reviewed_coverage.py
+          python -m scripts.qa_e403_reviewed_coverage benchmarks/e403/kilauea-reviewed-opening.json
+          python -m scripts.qa_documentario_integral_e254 qa_archive_review --somente-preflight
       - name: Preserve private review samples
         if: always()
         env:

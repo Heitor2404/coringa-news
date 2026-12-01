@@ -1,0 +1,61 @@
+{
+  "publish": false,
+  "case_id": "kilauea",
+  "need_id": "abertura",
+  "asset_folder": "e403-media-usgs-kilauea-fountain-46577642881-1",
+  "review_folder": "e403-archive-review-46578432997-1",
+  "packet_name": "lava-opening-a-packet.json",
+  "sha256": "1f24e2de4fdc9475b961188a412bba764c0bbeadff0345f3107a22bcf501a6cc",
+  "review_id": "55c46117feb1931a05438c424cf77809a55c01e3fb521e215ab35d629dd3be54",
+  "source_in_seconds": 0.3,
+  "duration_s": 3.6,
+  "review_origin": "ASSISTED_CONTACT_SHEET_INSPECTION",
+  "response": {
+    "veredito": "pertinente",
+    "inspecao": "Folha de contato P0.732, P2.100, P3.396 e nove amostras adicionais examinadas. Fonte incandescente à direita muda de contorno e altura diante do solo escuro estável; pluma cinza à esquerda. Data e localização vêm da página USGS, não dos pixels. Sem prova de reprodução contínua.",
+    "natureza_visual": "registro_compativel",
+    "mudanca_observada": true,
+    "indices_mudanca": [
+      0,
+      2
+    ],
+    "descricao_mudanca": "A fonte incandescente inicialmente larga e baixa passa a apresentar um jato mais alto e estreito, em relação à borda escura fixa.",
+    "correspondencia_acao": {
+      "estado": "direta",
+      "referente": "Fonte de lava incandescente à direita do quadro.",
+      "mudanca": "Contorno e altura do jato variam entre os quadros observados.",
+      "referencia_estavel": "Borda escura da abertura e terreno no primeiro plano permanecem na mesma posição aparente."
+    },
+    "evidencia_direta": {
+      "classe": "direta",
+      "detalhe": "Jato de lava incandescente claramente visível à direita, com mudanças no seu contorno.",
+      "escala": "xy_0_1000",
+      "bbox": {
+        "esquerda": 510,
+        "topo": 380,
+        "direita": 850,
+        "base": 760
+      }
+    },
+    "pontos": [
+      {
+        "indice": 0,
+        "observacao": "Fonte larga e baixa, pluma cinza à esquerda.",
+        "elementos": []
+      },
+      {
+        "indice": 1,
+        "observacao": "Jato se eleva na parte central da área incandescente.",
+        "elementos": []
+      },
+      {
+        "indice": 2,
+        "observacao": "Jato alto e estreito sobre a abertura escura.",
+        "elementos": []
+      }
+    ]
+  },
+  "framing": "SOURCE_INTEGRAL_ONLY",
+  "continuous_playback_reviewed": false,
+  "visual_approval": "PENDING"
+}

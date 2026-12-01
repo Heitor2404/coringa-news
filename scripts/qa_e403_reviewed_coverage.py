@@ -1,0 +1,72 @@
+"""Rehydrate an assisted review from exact original pixels and run canonical E254.
+No provider vision, TTS, origin downloads, new render or publication."""
+import copy,hashlib,json
+from pathlib import Path
+from scripts import qa_clean_compositor_e4022 as Q
+from scripts.qa_e4024_mixed import acquire
+from scripts.qa_documentario_geografia_e219 import frame,probe
+from src.v4.formatos import diretor_visual_e202 as D, direcao_eventos as DE, revisao_documental as R, amostragem_documental as AD, ponte_cobertura_filme as P
+
+def check(ok,reason):
+    if not ok:raise ValueError(reason)
+
+def bind_review(need,config,review,receipt,src):
+    check(config['publish'] is False and review['publish'] is False and receipt['publish'] is False,'E403-PRIVATE')
+    pk=copy.deepcopy(review['packet']);h=config['sha256']
+    check(pk['revisao_id']==config['review_id'] and pk['sha256_origem']==review['acquisition_sha256']==receipt['sha256']==h,'E403-REVIEW-SHA')
+    check(review['need_id']==config['need_id']==need['id'] and pk['necessidade']==need['mostrar'] and pk['fato_id']==need['fatos'][0],'E403-REVIEW-SCOPE')
+    check(pk['inicio_s']==config['source_in_seconds'] and pk['duracao_s']==config['duration_s'],'E403-REVIEW-TIME')
+    check(review['page']==receipt['page'] and review['credit']==receipt['credit'] and receipt['decode'] is True and not receipt['errors'],'E403-RECEIPT')
+    check(src.stat().st_size==receipt['bytes'] and P.sha(src)==h,'E403-ORIGINAL')
+    w,z,d=probe(src)
+    check([w,z]==receipt['dimensions'] and abs(d-receipt['duration_s'])<.1,'E403-DIMENSIONS')
+    scan=review['temporal_scan']
+    check(AD.continuidade_janela(scan,pk['inicio_s'],pk['duracao_s'])['estado']=='SEM_CORTE_DETECTADO','E403-CONTINUITY')
+    midia={'expected_sha256':h,'duration_s':d,'width':w,'height':z}
+    frames=[frame(src,a['fonte_s'],width=a['px'][0]) for a in pk['amostras']]
+    base={k:pk[k] for k in ('sha256_origem','inicio_s','duracao_s','fato_id','necessidade','amostras')}
+    check(hashlib.sha256(json.dumps(base,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()==pk['revisao_id'],'E403-REVIEW-ID')
+    # Existing parser validates exact pixels and attaches indices. Injected local
+    # response is an actual assisted observation, not a provider vision call.
+    q=DE.revisar_janela_visao(pk,frames,lambda prompt,images:copy.deepcopy(config['response']),permitir_chamada=True,evidencia_visual=need['evidencia_visual'],exigir_evidencia_direta=True)
+    q.update(sha256_origem=h,necessidade_id=need['id'],provedor='inspecao_assistida_folha',chamadas_logicas=0)
+    pk['revisao_assistida']=q
+    a={k:receipt[k] for k in ('sha256','bytes','width','height','duration_s','url_adquirida')}
+    candidate={'fonte':'usgs_pagina','source_id':receipt['page'],'url':receipt['page'],'pagina':receipt['page'],'tipo':'video',
+        'credito':receipt['credit'],'licenca':'Public domain','recibo_usgs':receipt['receipt'],'aquisicao':a,'local_source':str(src),
+        'exploracao_temporal':{'varredura_local':scan}}
+    decision=R.decidir(need,candidate,q,tipo='video')
+    check(decision['estado']=='PERTINENTE_PRIVADO','E403-SEMANTIC '+str(decision))
+    selection=DE.candidato_revisado(pk,midia,fato_id=need['fatos'][0])
+    check(selection['estado']=='CANDIDATO_PERTINENTE' and selection.get('video_framing') is None,'E403-WINDOW')
+    # No ROI crop authorization from contact-sheet inspection. Preserve the
+    # full image by default; no claim of verified vertical reframing.
+    candidate.update(decisao=decision,selecao_janela=selection,janelas=[{'pacote':pk,'decisao':decision}])
+    return candidate
+
+def main():
+    import sys
+    config=json.loads(Path(sys.argv[1]).read_text())
+    case=next(c for c in json.loads(Path('benchmarks/e403/documentarios.json').read_text())['cases'] if c['id']==config['case_id'])
+    tri=D.triagem_documental(case['necessidades'],case['fatos'],progressivo=True)
+    for n in tri:n.update(exigir_evidencia_direta=True,exigir_legibilidade=True)
+    need=next(n for n in tri if n['id']==config['need_id'])
+    check(Q.gh('api','repos/'+Q.COFRE,'--jq','.private and (.id == 1454059520)')=='true','E403-COFRE')
+    receipt=Q.read(config['asset_folder'],'acquisition.json')
+    review=Q.read(config['review_folder'],config['packet_name'])
+    src=acquire(config['asset_folder'],'original.mp4',config['sha256'],Path('stage_documental/e403-reviewed')/config['need_id'])
+    candidate=bind_review(need,config,review,receipt,src)
+    rows=[]
+    for n in tri:
+        if n['id']==need['id']:
+            rows.append({'necessidade_id':n['id'],'estado':'CANDIDATO_PRIVADO_REVISADO','selecionado':[candidate['fonte'],candidate['source_id']],'rodadas':[{'pesquisa':{'candidatos':[candidate]}}]})
+        else:rows.append({'necessidade_id':n['id'],'estado':'DELEGAR_ATLAS' if n['necessidade']=='territorio' else 'LACUNA_PENDENTE'})
+    report={'publish':False,'case':case,'triagem':tri,'cobertura':rows}
+    root=Path('qa_archive_review');root.mkdir(exist_ok=True)
+    (root/'revisao.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+    chosen,gate=P.preparar_cobertura(report,case)
+    (root/'coverage.json').write_text(json.dumps(gate,ensure_ascii=False,indent=2))
+    check(set(chosen)=={need['id']} and abs(gate['capacidade_s']-3.6)<.001 and not gate['pronto_para_tts'],'E403-COVERAGE '+str(gate['lacunas']))
+    check(chosen[need['id']]['kind']=='video','E403-ROUTE')
+    print('E403 AUTHENTICATED OPENING COVERAGE',gate['capacidade_s'],flush=True)
+if __name__=='__main__':main()

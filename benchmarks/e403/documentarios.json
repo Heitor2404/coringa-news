@@ -427,7 +427,7 @@
       "chapters": [
         {
           "title": "A abertura",
-          "speech": "Estas imagens foram registradas em janeiro de 2025, no Kīlauea. A lava é apenas uma parte de uma transformação que acontece ao longo do tempo.",
+          "speech": "Janeiro de 2025: o Kīlauea lança lava.",
           "needs": [
             "abertura"
           ],
@@ -435,7 +435,7 @@
         },
         {
           "title": "Onde acontece",
-          "speech": "O Kīlauea fica na ilha do Havaí. Seu cume tem uma caldeira, dentro da qual está a cratera Halemaʻumaʻu. O relevo amplo caracteriza um vulcão em escudo.",
+          "speech": "Essa atividade é parte de uma transformação geológica. O Kīlauea fica na ilha do Havaí. Seu cume tem uma caldeira, dentro da qual está a cratera Halemaʻumaʻu. O relevo amplo caracteriza um vulcão em escudo.",
           "needs": [
             "ilha",
             "caldeira",

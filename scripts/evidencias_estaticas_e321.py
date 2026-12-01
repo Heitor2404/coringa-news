@@ -60,7 +60,7 @@ def releases_exatas(tags,*,fetch=None,max_pages=30):
     Fallback scans bounded pages of 100, stopping when all tags are located.
     """
     fetch=fetch or api
-    if not tags or any(not re.fullmatch(r'review-e(?:320|323)-\\d+-\\d+',t) for t in tags):
+    if not tags or any(not re.fullmatch(r'review-e(?:320|323)-[0-9]+-[0-9]+',t) for t in tags):
         raise ValueError('E321-ESTATICO-RELEASE')
     if type(max_pages) is not int or not 1<=max_pages<=30:raise ValueError('E321-ESTATICO-PAGINACAO')
     found={}

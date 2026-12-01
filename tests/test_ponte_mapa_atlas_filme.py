@@ -229,5 +229,9 @@ def test_e403_stage_path_preserves_canonical_map_gate(tmp_path,monkeypatch):
 
 
 def test_e405_focal_map_uses_authorized_staging():
-    from scripts.qa_e405_explicacao import MAP
-    assert not MAP.is_absolute() and MAP.parts[0]=='stage_atlas' and '..' not in MAP.parts
+    import ast
+    tree=ast.parse((ROOT/'scripts/qa_e405_explicacao.py').read_text())
+    node=next(n for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='MAP' for t in n.targets))
+    assert isinstance(node.value,ast.Call) and isinstance(node.value.func,ast.Name) and node.value.func.id=='Path'
+    path=Path(ast.literal_eval(node.value.args[0]))
+    assert not path.is_absolute() and path.parts[0]=='stage_atlas' and '..' not in path.parts

@@ -9,6 +9,8 @@ on:
       - '.github/workflows/gerar-videos.yml'
       - '.github/workflows/qa-documentario-integral-e254.yml'
       - 'scripts/auditoria_aderencia_e405.py'
+      - 'scripts/evidencias_estaticas_e321.py'
+      - 'tests/test_evidencias_estaticas_e321.py'
       - 'src/v4/formatos/paineis_documentais_e405.py'
       - 'tests/test_paineis_documentais_e405.py'
       - 'scripts/orcamento_documental_e405.py'

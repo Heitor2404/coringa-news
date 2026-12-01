@@ -10,7 +10,7 @@ from src.v3.biblioteca import restaurar_catalogo
 from src.v4.aquisicao_documental import Transporte
 
 def variants(c):
-    cap=26_000_000 if c['tipo']=='foto' else 80_000_000
+    cap=26_000_000 if c['tipo']=='foto' else max_video_bytes
     v=[{'url':c['url'],'size':c.get('tamanho_declarado'),'width':c.get('largura_declarada'),'height':c.get('altura_declarada')}]+c.get('variantes',[])
     seen=set()
     for x in v:
@@ -194,7 +194,11 @@ def verificar_dependencias_video():
     if missing:raise RuntimeError('AMBIENTE_VIDEO_DEPENDENCIA_AUSENTE:'+','.join(missing))
 
 
-def sample(c,out,t,*,progressivo=False,max_variantes=None,min_video_px=360):
+def sample(c,out,t,*,progressivo=False,max_variantes=None,min_video_px=360,max_video_bytes=80_000_000):
+    if type(max_video_bytes) is not int or not 1<=max_video_bytes<=270_000_000:
+        raise ValueError('VIDEO_LIMITE_BYTES_INVALIDO')
+    if max_video_bytes>80_000_000 and (c.get('tipo')!='video' or c.get('fonte')!='usgs_pagina' or max_variantes!=1):
+        raise ValueError('VIDEO_LIMITE_EXTRA_REQUER_FONTE_OFICIAL_INDIVIDUAL')
     if c.get('tipo')=='video':verificar_dependencias_video()
     if c.get('natureza_preliminar')=='REPRESENTACAO_DECLARADA':raise ValueError('REPRESENTACAO_NAO_E_REGISTRO')
     if c['fonte'] in ('nasa','nasa_video'):

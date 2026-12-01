@@ -1,4 +1,4 @@
-name: E403 - adquirir fonte oficial candidata com recibo privado
+name: E403 - adquirir original USGS com limite individual comprovado
 on:
   push:
     branches: [atlas-direcao-visual-20261118]

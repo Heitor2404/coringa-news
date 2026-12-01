@@ -21,6 +21,8 @@ USGS_CREDITS={'usgs':'USGS Energy Resources Program',
               'usgs_kilauea_fountain':'USGS Hawaiian Volcano Observatory · M. Zoeller'}
 PAGES['usgs_kilauea_fountain']=('https://www.usgs.gov/media/videos/january-22-2025-kilauea-episode-5-lava-fountain-high-resolution-video',
                                None,'Historic January 22, 2025 eruption; lava fountain and vent context only')
+MEDIA_BYTE_CAPS={'usgs_kilauea_fountain':260_000_000} # HTTP 200, Content-Length 254720531, run 46576848375
+
 def sha(b):return hashlib.sha256(b).hexdigest()
 def write(p,obj):p.write_text(json.dumps(obj,ensure_ascii=False,indent=2))
 def mixkit(page,res,t,out):
@@ -110,13 +112,15 @@ def classify_failure(events,error):
     if 429 in statuses:return 'RATE_LIMITED'
     if 'LINK-PUBLICO' in error or 'DOWNLOAD-PUBLICO' in error:return 'DOWNLOAD_NOT_DISCOVERED'
     if 'LICENCA' in error:return 'LICENSE_UNVERIFIED'
+    if 'LIMITE_CONTENT_LENGTH' in error or 'LIMITE_BYTES' in error or 'LIMITE_DECLARADO_ANTES_HTTP' in error or any(x.get('resultado')=='LIMITE_CONTENT_LENGTH' for x in events):return 'FILE_SIZE_LIMIT'
     return 'ACQUISITION_ERROR'
 def main():
     import os
     case=os.environ['MEDIA_CASE'];page,res,scope=PAGES[case]
     out=ROOT;out.mkdir(exist_ok=True)
-    t=Transporte(max_http=4,max_bytes=82_000_000,max_wait=0)
-    r={'publish':False,'page':page,'case':case,'scope':scope,'review':'PENDING','rights_status':'REVIEW_PENDING','errors':[]}
+    file_cap=MEDIA_BYTE_CAPS.get(case,80_000_000)
+    t=Transporte(max_http=4,max_bytes=file_cap+2_000_000,max_wait=0)
+    r={'publish':False,'page':page,'case':case,'scope':scope,'review':'PENDING','rights_status':'REVIEW_PENDING','errors':[],'file_byte_cap':file_cap}
     try:
         if case in SOURCE_EXCLUSIONS:
             r['source_exclusion']=SOURCE_EXCLUSIONS[case]
@@ -126,7 +130,7 @@ def main():
             return
         if case in USGS_CREDITS:
             c={'fonte':'usgs_pagina','tipo':'video','pagina':page,'url':page,'source_id':page,'credito':USGS_CREDITS[case]}
-            a,_,p=sample(c,out,t,progressivo=True,max_variantes=1,min_video_px=700)
+            a,_,p=sample(c,out,t,progressivo=True,max_variantes=1,min_video_px=700,max_video_bytes=file_cap)
             r.update(a,receipt=c['recibo_usgs'],dimensions=[a['width'],a['height']],credit=c['credito'],license_declared='Public Domain')
         elif case.startswith('pexels_'):
             p,a=pexels(page,res,t,out);r.update(a)

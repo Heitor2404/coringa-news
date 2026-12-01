@@ -88,8 +88,40 @@ def test_new_official_candidate_uses_existing_usgs_contract(tmp_path,monkeypatch
         assert c['fonte']=='usgs_pagina' and c['pagina']==c['source_id']==c['url']
         assert c['credito'].endswith('M. Zoeller')
         assert kwargs['max_variantes']==1
+        assert kwargs['max_video_bytes']==260_000_000 and t.max_bytes==262_000_000
         raise ValueError('OFFLINE_TEST')
     monkeypatch.setattr(W,'sample',stop)
     with pytest.raises(SystemExit,match='OFFLINE_TEST'):W.main()
     assert len(seen)==1
     assert W.review_id('usgs_kilauea_fountain','123','1')=='e403-media-usgs-kilauea-fountain-123-1'
+
+
+def test_size_limit_classified_separately():
+    assert W.classify_failure([{'status':200,'resultado':'LIMITE_CONTENT_LENGTH'}],"SEM_VARIANTE ['LIMITE_CONTENT_LENGTH']")=='FILE_SIZE_LIMIT'
+
+def test_extended_file_cap_not_generalized(tmp_path):
+    from scripts.qa_pesquisa_documental_e246 import sample
+    for c,kwargs in [({'tipo':'video','fonte':'commons'},{'max_variantes':1,'max_video_bytes':260_000_000}),
+                     ({'tipo':'video','fonte':'usgs_pagina'},{'max_video_bytes':260_000_000}),
+                     ({'tipo':'video','fonte':'usgs_pagina'},{'max_variantes':1,'max_video_bytes':300_000_000})]:
+        with pytest.raises(ValueError,match='VIDEO_LIMITE'):sample(c,tmp_path,None,**kwargs)
+
+def test_scoped_usgs_cap_reaches_transport(tmp_path,monkeypatch):
+    from scripts import qa_pesquisa_documental_e246 as Q
+    c={'tipo':'video','fonte':'usgs_pagina'}
+    class Transport:
+        max_bytes=262_000_000
+        bytes=0
+        http=0
+        max_http=4
+        blocked=set()
+        def get(self,url,hosts,lim):
+            assert lim==260_000_000
+            return b'fixture'
+    monkeypatch.setattr(Q,'usgs_receipt',lambda c,t:([{'url':'https://example.org/original.mp4'}],{'example.org'}))
+    monkeypatch.setattr(Q,'progressive_stop',lambda t:False)
+    monkeypatch.setattr(Q,'verificar_dependencias_video',lambda:None)
+    monkeypatch.setattr(Q.E,'probe',lambda p:(1920,1080,30.))
+    monkeypatch.setattr(Q.E,'frame',lambda *a,**kw:None)
+    a,_,p=Q.sample(c,tmp_path,Transport(),progressivo=True,max_variantes=1,max_video_bytes=260_000_000)
+    assert p.is_file() and a['bytes']==7 and a['status']=='BYTES_VERIFIED_SEMANTICS_PENDING'

@@ -1,4 +1,4 @@
-name: E403 - adquirir fluxo ativo e rocha solidificada
+name: E403 - adquirir fluxo ativo com limite individual medido
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        source: [usgs_kilauea_flow, usgs_kilauea_solidified]
+        source: [usgs_kilauea_flow]
     env:
       MEDIA_CASE: ${{ matrix.source }}
       CAIXA_MAX_CHAMADAS: '0'

@@ -116,6 +116,35 @@
       "publish": false,
       "review_origin": "ASSISTED_CONTACT_PHOTO_INSPECTION",
       "visual_approval": "PENDING"
+    },
+    {
+      "need_id": "retorno",
+      "asset_folder": "e403-media-usgs-kilauea-solidified-46582458102-1",
+      "sha256": "ce7c94cb20887102a68e35739615a3790e00e312d12f345ec2c1cbd521074583",
+      "contact_blob": "b18f2b3a2240cd4aa6b75309521ab776f84ab526",
+      "response": {
+        "veredito": "pertinente",
+        "natureza_visual": "registro_compativel",
+        "inspecao": "Dois pesquisadores com roupas laranja sobre piso de rocha escura, rugosa e fraturada, um inclinado para coletar material. Paredes da cratera e plumas ao fundo. Data e identificação da lava solidificada vêm da fonte oficial; fotografia não mostra o processo de resfriamento.",
+        "evidencia_direta": {
+          "classe": "direta",
+          "detalhe": "Superfície de lava solidificada escura e irregular, discernível no primeiro plano e ao redor dos pesquisadores.",
+          "escala": "xy_0_1000",
+          "bbox": {
+            "esquerda": 20,
+            "topo": 460,
+            "direita": 980,
+            "base": 985
+          }
+        }
+      },
+      "mostrar": "Mostrar superfície de lava solidificada em registro identificado de Kīlauea",
+      "fatos": [
+        "acumulo"
+      ],
+      "publish": false,
+      "review_origin": "ASSISTED_CONTACT_PHOTO_INSPECTION",
+      "visual_approval": "PENDING"
     }
   ]
 }

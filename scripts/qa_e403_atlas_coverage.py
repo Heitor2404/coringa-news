@@ -2,7 +2,6 @@
 Use native renderer, never fabricate geography or treat a location map as footage."""
 import json,sys,re,shutil
 from pathlib import Path
-from scripts import qa_atlas_multiscale as G,qa_documentario_geografia_e219 as E
 from src.v4.formatos import ponte_cobertura_filme as P,ponte_mapa_atlas as B,diretor_visual_e202 as D
 
 def staging_path(item_id):
@@ -35,6 +34,7 @@ def restore_map(item,stage):
     return clip,proof
 
 def main():
+    from scripts import qa_atlas_multiscale as G,qa_documentario_geografia_e219 as E
     spec=json.loads(Path(sys.argv[1]).read_text())
     assert spec['publish'] is False
     case=next(c for c in json.loads(Path('benchmarks/e403/documentarios.json').read_text())['cases'] if c['id']==spec['case_id'])

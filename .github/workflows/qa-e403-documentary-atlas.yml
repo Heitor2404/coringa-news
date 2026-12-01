@@ -1,4 +1,4 @@
-name: E403 - restaurar mapa nativo e integrar cobertura multimeios
+name: E403 - consolidar cobertura e nova foto autenticada
 on:
   push:
     branches: [atlas-direcao-visual-20261118]

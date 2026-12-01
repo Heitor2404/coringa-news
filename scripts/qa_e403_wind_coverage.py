@@ -33,7 +33,7 @@ for ident,(page,scope,need) in PHOTO_CASES.items():
     PAGES[ident]=(page,None,scope)
     USGS_CREDITS[ident]='USGS Hawaiian Volcano Observatory · K. Lynn'
 USGS_CREDITS['usgs_kilauea_solidified']='USGS Hawaiian Volcano Observatory · J. Barnett'
-MEDIA_BYTE_CAPS={'usgs_kilauea_fountain':260_000_000} # HTTP 200, Content-Length 254720531, run 46576848375
+MEDIA_BYTE_CAPS={'usgs_kilauea_fountain':260_000_000,'usgs_kilauea_flow':120_000_000} # HTTP 200, Content-Length 254720531, run 46576848375
 
 def sha(b):return hashlib.sha256(b).hexdigest()
 def write(p,obj):p.write_text(json.dumps(obj,ensure_ascii=False,indent=2))

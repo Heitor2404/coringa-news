@@ -156,12 +156,12 @@ def test_photo_uses_bounded_official_intake_and_actual_decode(case,need,tmp_path
     assert (tmp_path/'original.jpg').is_file() and (tmp_path/'contact.jpg').is_file()
 
 
-def test_new_flow_candidate_respects_default_cap(tmp_path,monkeypatch):
+def test_new_flow_candidate_respects_receipt_bound_cap(tmp_path,monkeypatch):
     monkeypatch.setenv('MEDIA_CASE','usgs_kilauea_flow')
     monkeypatch.setattr(W,'ROOT',tmp_path)
     def stop(c,out,t,**kwargs):
         assert c['fonte']=='usgs_pagina' and c['credito'].endswith('M. Patrick')
-        assert kwargs['max_video_bytes']==80_000_000 and t.max_bytes==82_000_000
+        assert kwargs['max_video_bytes']==120_000_000 and t.max_bytes==122_000_000
         assert kwargs['max_variantes']==1
         raise ValueError('OFFLINE_TEST')
     monkeypatch.setattr(W,'sample',stop)

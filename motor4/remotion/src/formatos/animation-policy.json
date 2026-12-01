@@ -156,7 +156,10 @@
       "clean_layout": "E402_REFERENCE_NATIVE_PRIVATE",
       "credit": "PDB 1BNA · estrutura simplificada",
       "source": "https://www.rcsb.org/structure/1BNA",
-      "review_folder": "e402reference-dna-46516239102-1"
+      "review_folder": "e402reference-dna-46516239102-1",
+      "routing_actions": [
+        "Visualizar duas fitas e pares de bases"
+      ]
     },
     "reference_science_waves_e402": {
       "status": "CANDIDATO",

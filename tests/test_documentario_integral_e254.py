@@ -121,3 +121,39 @@ def test_e305_sync_failure_never_leaves_renderable_props(tmp_path):
         assert data['motivo']=='SINCRONIA_MEDIDA_REPROVADA'
     assert gate_sincronia(tmp_path,gate,{'ok':True},64)
     assert json.loads((tmp_path/'sincronia-medida.json').read_text())['ok'] is True
+
+
+def test_e403_registered_selection_prioritizes_real_and_refuses_ambiguity(monkeypatch):
+    from src.v4.formatos import complemento_integral_e314 as E
+    need={'id':'n','necessidade':'lacuna_explicativa','mostrar':'ação','fatos':['f'],'lacuna':'modelo'}
+    calls=[]
+    def proof(n,row,p):
+        calls.append(p['renderer'])
+        if p['renderer']=='wrong':raise ValueError('E314-ESCOPO')
+        return {'end':8.,'animation_proof':{'sha256':p['sha256'],'clean_layout':p.get('layout')}}
+    monkeypatch.setattr(E,'entrega',proof)
+    a={'necessidade_id':'n','renderer':'right','sha256':'a'*64,'layout':'E402_REFERENCE_NATIVE_PRIVATE','revisao_id':'r'}
+    b={**a,'renderer':'wrong'}
+    assert E.selecionar_registrado(need,{'estado':'CANDIDATO_PRIVADO_REVISADO'},[a])[0]['decisao']=='USAR_MIDIA_REAL'
+    assert E.selecionar_registrado(need,{'estado':'DELEGAR_ATLAS'},[a])[0]['decisao']=='ATLAS'
+    assert not calls
+    row={'estado':'LACUNA_PENDENTE'}
+    d,clip=E.selecionar_registrado(need,row,[b,a])
+    assert d['decisao']=='COMPLEMENTO_PRIVADO_VERIFICADO' and clip['end']==8.
+    assert d['rejeitados'][0]['renderer']=='wrong' and not d['pronto_para_render']
+    assert E.selecionar_registrado(need,row,[a,{**a,'sha256':'b'*64}])[0]['decisao']=='REVISAR_AMBIGUIDADE'
+    assert E.selecionar_registrado(need,row,[{**a,'layout':None}])[1] is None
+    assert E.selecionar_registrado(need,row,[{**a,'necessidade_id':'other'}])[1] is None
+
+
+def test_e403_coverage_selects_without_claiming_complete_film(monkeypatch):
+    from src.v4.formatos import complemento_integral_e314 as E
+    need={'id':'n','necessidade':'lacuna_explicativa','mostrar':'ação','fatos':['f'],'lacuna':'modelo'}
+    monkeypatch.setattr(E,'entrega',lambda n,r,p:{'end':8.,'animation_proof':{'sha256':'a'*64,'clean_layout':'E402_REFERENCE_NATIVE_PRIVATE'}})
+    case={'chapters':[{'needs':['n']}]}
+    report={'publish':False,'triagem':[need],'cobertura':[{'necessidade_id':'n','estado':'LACUNA_PENDENTE'}]}
+    packet={'necessidade_id':'n','renderer':'registered','revisao_id':'review'}
+    chosen,gate=P.preparar_cobertura(report,case,complementos_revisados=[packet])
+    assert chosen['n']['kind']=='animation_clip' and gate['capacidade_s']==8.
+    assert gate['decisoes_complemento'][0]['decisao']=='COMPLEMENTO_PRIVADO_VERIFICADO'
+    assert gate['pronto_para_tts'] is False

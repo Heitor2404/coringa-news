@@ -15,3 +15,22 @@ Portões comuns:
 - Usar compositor único e tipografia Taiwan comum; créditos no manifesto de descrição quando permitido, marcas e atribuições indispensáveis preservadas.
 - Validar direitos, legibilidade, região essencial, áudio e cortes; revisar quadros do MP4 final, depois entrega privada Telegram. Voz Gemini somente se disponível e autorizada pelo orçamento; laboratório nunca homologado como voz final.
 - Não publicar, não modificar main, não criar renderer por tema. Não gerar três filmes ruins em paralelo para cumprir quantidade; primeiro piloto integrado completo e depois os outros dois, compartilhando correções estruturais.
+
+
+## Primeiro piloto: energia eólica — preparação factual e visual (E403)
+
+Objetivo: mostrar a cadeia vento → rotor → gerador → eletricidade, sem sugerir que todas as turbinas têm caixa multiplicadora. Referências factuais DOE: [funcionamento](https://www.energy.gov/cmei/systems/how-do-wind-turbines-work) e [componentes](https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version). Decupagem editorial provisória, tempos ainda não medidos:
+- 0–10s: turbina real em rotação e contexto do parque; abertura em registro pertinente, prioridade a vertical nativa.
+- 10–22s: ação do vento e força aerodinâmica nas pás; evidência real ou explicação causal específica, sem inventar direção do vento por ângulo de câmera.
+- 22–30s: candidato 3D limpo E403 já autenticado, rotor/rotação/carcaça da nacele; exatamente 8s, sem retiming. Não mostra interior.
+- 30–43s: explicar transmissão direta ou por caixa de engrenagens, distinguindo configurações. Exige mídia técnica ou esquema causal com referência e revisão; não usar a animação externa para fingir corte interno.
+- 43–54s: gerador converte energia mecânica em elétrica; registro ou representação adequada ainda pendente.
+- 54–65s: conexão à rede e retorno ao parque real, com evidência contextual claramente delimitada; não atribuir produção de energia medida a filmagem genérica.
+
+Pistas independentes de mídia verificadas em páginas (bytes e conteúdo ainda não adquiridos): 
+- [Vista traseira Albany Wind Farm](https://commons.wikimedia.org/wiki/File:Rear_view_of_single_turbine_at_Albany_Wind_Farm,_September_2026.webm), 1080×1920, 9,9s, CC0 declarado por Aliceinthealice.
+- [Vista frontal Albany Wind Farm](https://commons.wikimedia.org/wiki/File:Front_view_of_single_turbine_at_Albany_Wind_Farm,_September_2026.webm), 1080×1920, 12s, CC0 declarado pela mesma autora. A descrição da página diverge do título (diz vista traseira); não usar como prova de orientação até inspeção.
+- [FWS Wind Power 1/2 B-roll](https://www.fws.gov/NCTC-people-and-places-b-rolls), listas de tomadas de 2013/2014 incluindo rotor, parques e subestações; verificar variante de download, dimensões e direitos por tomada. Não baixar coleção longa sem limite.
+- Commons teve 429 na rodada anterior: não insistir nem contornar limite; planejar aquisição normal somente se permitido e com parada imediata em 429/403. Candidatos não equivalem a mídia selecionada.
+
+Próxima execução do piloto deve usar a mesma cobertura E254, seleção E314 registrada, camada Taiwan E403, sem roteiro forçado a cobrir exatamente 65s por repetição. Antes de gerar voz, fechar lacunas de mecanismo interno/gerador e cobertura de abertura; depois narração real medida e revisão audiovisual.

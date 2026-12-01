@@ -158,7 +158,7 @@ function Asset({plan,measure,annotations,t,variant,perf}:{plan:ArtPlan;measure:R
  },[loaded,t,plan,camera,gl,scene,handle,measure,annotations,variant,perf]);
  return loaded?<><primitive object={loaded.wrapper}/><primitive object={loaded.person}/><primitive object={loaded.groundShadow}/><primitive object={loaded.personShadow}/></>:null;
 }
-const Preview:React.FC<{plan:ArtPlan;variant:Variant;perf:Perf;freeze?:boolean}>=({plan,variant,perf,freeze})=>{const frame=useCurrentFrame(),t=freeze?5.5:frame/FPS,beat=plan.beats[beatAt(plan,t)],measure=useRef<SVGPathElement>(null),annotations=useRef<SVGGElement>(null);
+const Preview:React.FC<{plan:ArtPlan;variant:Variant;perf:Perf;freeze?:boolean;cleanEditorial?:boolean}>=({plan,variant,perf,freeze,cleanEditorial=false})=>{const frame=useCurrentFrame(),t=freeze?5.5:frame/FPS,beat=plan.beats[beatAt(plan,t)],measure=useRef<SVGPathElement>(null),annotations=useRef<SVGGElement>(null);
  const sky=plan.environment==='sea'?'#163743':plan.environment==='field'?'#829DA8':'#9C9B90';
  return <AbsoluteFill style={{background:'#000',color:'#fff',fontFamily:'Arial,sans-serif'}}>
  <ThreeCanvas width={W} height={H} gl={{antialias:true}} camera={{position:[12,18,23],fov:37,near:.003,far:1200}}>
@@ -169,11 +169,11 @@ const Preview:React.FC<{plan:ArtPlan;variant:Variant;perf:Perf;freeze?:boolean}>
  {plan.environment==='sea'?<Water t={t}/>:<Land environment={plan.environment}/>}<Asset plan={plan} measure={measure} annotations={annotations} t={t} variant={variant} perf={perf}/>
  </ThreeCanvas>
  <AbsoluteFill style={{pointerEvents:'none',background:'linear-gradient(180deg,rgba(0,0,0,.53),rgba(0,0,0,.14) 23%,transparent 38%,transparent 62%,rgba(0,0,0,.56) 84%,rgba(0,0,0,.85))'}}/>
- <div style={{position:'absolute',left:44,top:185,fontSize:28,fontWeight:800,letterSpacing:1.4,textShadow:'0 1px 4px #000'}}>CORINGA EXPLICA</div>
+ {!cleanEditorial&&<><div style={{position:'absolute',left:44,top:185,fontSize:28,fontWeight:800,letterSpacing:1.4,textShadow:'0 1px 4px #000'}}>CORINGA EXPLICA</div>
  <div style={{position:'absolute',left:44,top:230,width:120,height:4,background:GOLD}}/>
- <div style={{position:'absolute',left:44,top:247,fontSize:25,fontWeight:900,lineHeight:1.1,padding:'7px 12px',borderLeft:'4px solid '+GOLD,background:'rgba(6,12,22,.84)'}}>{plan.title}</div>
+ <div style={{position:'absolute',left:44,top:247,fontSize:25,fontWeight:900,lineHeight:1.1,padding:'7px 12px',borderLeft:'4px solid '+GOLD,background:'rgba(6,12,22,.84)'}}>{plan.title}</div></>}
  <svg width={W} height={H} style={{position:'absolute',inset:0}}><path ref={measure} d="" stroke={GOLD} strokeWidth={3} fill="none" opacity={0}/><g ref={annotations}/></svg>
- <div style={{position:'absolute',left:44,top:946,width:620,fontSize:41,fontWeight:900,lineHeight:1.08,letterSpacing:-1,textShadow:'0 2px 9px #000'}}>{beat.caption.split(' ').map((w,i)=><span key={i} style={{color:w===beat.yellow?GOLD:'#fff'}}>{w}{' '}</span>)}</div>
- <div style={{position:'absolute',left:44,top:1070,fontSize:12,letterSpacing:.6,color:'#D1D9DE'}}>RECONSTRUÇÃO ILUSTRATIVA</div>
+ {!cleanEditorial&&<><div style={{position:'absolute',left:44,top:946,width:620,fontSize:41,fontWeight:900,lineHeight:1.08,letterSpacing:-1,textShadow:'0 2px 9px #000'}}>{beat.caption.split(' ').map((w,i)=><span key={i} style={{color:w===beat.yellow?GOLD:'#fff'}}>{w}{' '}</span>)}</div>
+ <div style={{position:'absolute',left:44,top:1070,fontSize:12,letterSpacing:.6,color:'#D1D9DE'}}>RECONSTRUÇÃO ILUSTRATIVA</div></>}
  </AbsoluteFill>;};
-registerRoot(()=> <Composition id="SpatialE40052" component={Preview} durationInFrames={300} fps={FPS} width={W} height={H} defaultProps={{plan:PLANS.find(p=>p.id==='wind')!,variant:'depth',perf:'optimized'}} calculateMetadata={({props})=>{const p=props.plan;if(!p.timeline||!p.annotations?.length||p.publish!==false)throw Error('E400-NARRATIVE-REQUIRED');const frames=p.timeline.duration*FPS;if(Math.abs(frames-Math.round(frames))>1e-6)throw Error('E400-FRAME-DURATION');return {durationInFrames:Math.round(frames)};}}/>);
+registerRoot(()=> <Composition id="SpatialE40052" component={Preview} durationInFrames={300} fps={FPS} width={W} height={H} defaultProps={{plan:PLANS.find(p=>p.id==='wind')!,variant:'depth',perf:'optimized'}} calculateMetadata={({props})=>{const p=props.plan;if(props.cleanEditorial&&props.freeze)throw Error('E403-CLEAN-FREEZE');if(!p.timeline||!p.annotations?.length||p.publish!==false)throw Error('E400-NARRATIVE-REQUIRED');const frames=p.timeline.duration*FPS;if(Math.abs(frames-Math.round(frames))>1e-6)throw Error('E400-FRAME-DURATION');return {durationInFrames:Math.round(frames)};}}/>);

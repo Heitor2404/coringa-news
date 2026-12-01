@@ -25,7 +25,22 @@ def prepare():
     action=entry['allowed_actions'][0]
     need={'id':'spatial','necessidade':'lacuna_explicativa','sujeito':'Rotor e nacele','mostrar':action,'lacuna':'Modelo idealizado com destaques e âncoras de partes, não registro literal de um equipamento.','fatos':['rotor','rotacao','nacele']}
     packet={'publicar':False,'direitos_aprovados':False,'origem':'INSPECAO_ASSISTIDA_PRIVADA','necessidade_id':need['id'],'fatos':need['fatos'],'acao':action,'lacuna':need['lacuna'],'midia_adequada':False,'revisao_id':'e403-'+digest[:16],'justificativa':'Prova privada de composição de uma reconstrução ilustrativa, não demonstração do interior do gerador.','motivo_lacuna':'IMPOSSIVEL_FILMAR','local_source':str(src),'renderer':key,'sha256':digest,'referencia':entry['source']}
-    clip=E.entrega(need,{'estado':'LACUNA_PENDENTE'},packet)
+    from src.v4.formatos import ponte_cobertura_filme as P
+    case={'tema':'Turbina eólica','chapters':[{'title':'Rotor e nacele','needs':[need['id']]}],
+          'documentary_identity':'TAIWAN_CURRENT_PRIVATE'}
+    report={'publish':False,'triagem':[need],'cobertura':[{'necessidade_id':need['id'],'estado':'LACUNA_PENDENTE'}]}
+    wrong={**packet,'acao':'Demonstrar engrenagens internas'}
+    chosen,gate=P.preparar_cobertura(report,case,complementos_revisados=[wrong,packet])
+    assert gate['capacidade_s']==8 and not gate['pronto_para_tts']
+    assert gate['decisoes_complemento'][0]['decisao']=='COMPLEMENTO_PRIVADO_VERIFICADO'
+    assert gate['decisoes_complemento'][0]['rejeitados']
+    clip=chosen[need['id']]['clip']
+    assert E.selecionar_registrado(need,{'estado':'CANDIDATO_PRIVADO_REVISADO'},[packet])[0]['decisao']=='USAR_MIDIA_REAL'
+    assert E.selecionar_registrado(need,report['cobertura'][0],[wrong])[1] is None
+    write('selection.json',gate)
+    import sys
+    if '--selection-only' in sys.argv:
+        return
     # Negative scope test, with the real proof and exact bytes.
     bad={**clip,'animation_proof':{**clip['animation_proof'],'acao':'Demonstrar engrenagens internas'}}
     assert not PA.avaliar([bad],privado=True)['permitido']

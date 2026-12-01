@@ -26,12 +26,10 @@ jobs:
         with: {python-version: '3.13', cache: pip}
       - uses: actions/setup-node@v4
         with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - uses: ./.github/actions/setup-ffmpeg
       - name: Dependencias (ffmpeg/ffprobe verificados antes de qualquer teste)
         run: |
           npm ci --prefix motor4 --no-audit --no-fund
-          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
-          fi
           python -m pip install -q -r requirements.txt beautifulsoup4 pytest pyyaml
           ffprobe -version | head -1; ls -la /usr/bin/google-chrome
       - name: Provas obrigatorias (estado registrado por prova; nenhuma ignorada)

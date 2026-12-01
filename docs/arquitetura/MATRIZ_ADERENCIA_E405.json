@@ -664,14 +664,16 @@
       ],
       "implementation": [
         "src/v4/formatos/amostragem_documental.py",
-        "src/v4/formatos/recuperacao_cache_e333.py"
+        "src/v4/formatos/recuperacao_cache_e333.py",
+        "scripts/recuperar_checkpoints_documentais.py"
       ],
       "tests": [
         "tests/test_varredura_limites_e284.py",
-        "tests/test_recuperacao_cache_e333.py"
+        "tests/test_recuperacao_cache_e333.py",
+        "tests/test_checkpoint_e259.py"
       ],
       "status": "PARCIAL",
-      "gap": "Revalidar contrato de reuso e limites no fluxo canônico.",
+      "gap": "E285.1 46745991510 falhou 4 provas dependentes de checkpoints: cofre cresceu para 313 releases (200 recentes sem pacotes), E258 original está na quarta página de 100, fora de 300. Catálogo paginado de metadados até 1200, limite explícito, orçamento bytes/pacotes preservado, manifesto ilegível não esconde cópia antiga; CI real pendente. Futuro índice incremental se atingir limite; não afirmar reuso recuperado até prova de 9 IDs.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

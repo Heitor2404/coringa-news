@@ -74,3 +74,31 @@ def test_exact_scope_review_precedes_historical_and_lexical_even_if_not_preferre
     row={'tipo':'foto','titulo':'IMG001','sha256':'a'*64,'analises':{'x':{'publicar':False,'direitos_aprovados':False,'revisao':q,'decisao':d,'escopo_pesquisa':n}}}
     assert R.relevances(row,[n])=={'n':3}
     assert R.relevances(row,[{**n,'fatos':['changed']}])=={'n':1.8}
+
+
+def test_catalogue_reaches_old_media_after_300_diagnostic_releases(monkeypatch):
+    from scripts import recuperar_checkpoints_documentais as R
+    rows=[{'tag_name':'review-diagnostic-'+str(i)} for i in range(313)]+[{'tag_name':'review-old-media'}]
+    calls=[]
+    def api(path):
+        import re
+        size,page=map(int,re.search(r'per_page=(\d+)&page=(\d+)',path).groups())
+        calls.append(page)
+        return rows[(page-1)*size:page*size]
+    monkeypatch.setattr(R,'api',api)
+    assert R.listar_releases()[-1]['tag_name']=='review-old-media'
+    assert calls==[1,2,3,4]
+def test_unreadable_new_manifest_does_not_hide_older_copy(monkeypatch,tmp_path):
+    from scripts import recuperar_checkpoints_documentais as R
+    package={'name':'cm-aaaaaaaaaaaa.zip','size':10,'digest':'sha256:'+'0'*64}
+    rel=lambda tag:{'tag_name':tag,'draft':True,'assets':[package,{'name':'manifesto-revisoes.jsonl','size':5}]}
+    monkeypatch.setattr(R,'api',lambda _: {'private':True,'id':1454059520})
+    monkeypatch.setattr(R,'listar_releases',lambda _: [rel('review-new'),rel('review-old')])
+    calls=[]
+    def dl(tag,a,root):
+        calls.append(tag)
+        if tag=='review-new':raise ValueError('bad')
+        p=tmp_path/'old.jsonl';p.write_text('');return p
+    monkeypatch.setattr(R,'verified_download',dl)
+    R.discover([],tmp_path)
+    assert calls==['review-new','review-old']

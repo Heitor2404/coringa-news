@@ -47,10 +47,12 @@ def verified_download(tag,a,root):
     p=root/name
     if p.stat().st_size!=a['size'] or P.sha(p)!=digest[7:]:raise ValueError('E259-DOWNLOAD-SHA')
     return p
-def listar_releases(max_releases):
+CATALOGUE_LIMIT=1200
+
+def listar_releases(max_releases=CATALOGUE_LIMIT):
     # Bounded catalogue pagination; count manifests separately from release rows.
-    if type(max_releases) is not int or not 1<=max_releases<=300:raise ValueError('E259-LIMITE-RELEASES')
-    size=min(20,max_releases);rows=[]
+    if type(max_releases) is not int or not 1<=max_releases<=CATALOGUE_LIMIT:raise ValueError('E259-LIMITE-RELEASES')
+    size=min(100 if max_releases>=100 else 20,max_releases);rows=[]
     for page in range(1,(max_releases+size-1)//size+1):
         batch=api('/releases?per_page='+str(size)+'&page='+str(page))
         if not isinstance(batch,list):raise ValueError('E259-LISTA')
@@ -59,7 +61,7 @@ def listar_releases(max_releases):
     return rows[:max_releases]
 
 
-def discover(needs,root,*,max_releases=300,max_bytes=100_000_000,max_packages=None,max_manifest_bytes=8_000_000):
+def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max_packages=None,max_manifest_bytes=8_000_000):
     # Separate bounded catalogue traffic from actual media packages. A large
     # index must not consume the last bytes required to restore reviewed media.
     if type(max_manifest_bytes) is not int or not 0<max_manifest_bytes<=8_000_000:raise ValueError('E259-LIMITE-MANIFESTOS')
@@ -83,16 +85,19 @@ def discover(needs,root,*,max_releases=300,max_bytes=100_000_000,max_packages=No
         if pacotes<=ids_vistos:
             events.append({'tag':tag,'motivo':'PACOTES_JA_CATALOGADOS'});continue
         if not manifest or not 0<manifest['size']<=8_000_000 or metadata_spent+manifest['size']>max_manifest_bytes:continue
-        ids_vistos|=pacotes
         folder=root/tag
         try:
             metadata_spent+=manifest['size']
             p=verified_download(tag,manifest,folder);manifests+=1
+            local=[]
             for line in p.read_text(encoding='utf8').splitlines():
                 row=json.loads(line);mid=row.get('id','');asset=assets.get(mid+'.zip')
                 if not asset or not re.fullmatch(r'cm-[0-9a-f]{12}',mid) or not 0<asset['size']<=P.MAX_TOTAL+10_000_000:continue
                 scores=relevances(row,needs)
-                if scores:ranked.append((scores,tag,asset))
+                if scores:local.append((scores,tag,asset))
+            ranked.extend(local)
+            # Only a successfully parsed catalogue can suppress later copies.
+            ids_vistos|=pacotes
         except (OSError,ValueError,subprocess.SubprocessError,KeyError) as e:events.append({'tag':tag,'motivo':type(e).__name__})
     dirs=[];seen=set()
     skipped={'duplicado':0,'limite_pacotes':0,'limite_bytes':0}
@@ -108,7 +113,7 @@ def discover(needs,root,*,max_releases=300,max_bytes=100_000_000,max_packages=No
             dirs.append(str(dest));seen.add(mid)
             events.append({'id':mid,'tag':tag,'score':max(scores.values()),'prioridades_por_necessidade':scores, 'pista_historica':any(v==2 for v in scores.values()),'estado':'PACOTE_LOCAL_VERIFICADO'})
         except (OSError,ValueError,subprocess.SubprocessError,KeyError) as e:events.append({'id':mid,'motivo':type(e).__name__})
-    return {'pacotes':dirs,'releases_examinadas':len(releases),'limite_releases':max_releases,'manifestos_lidos':manifests,'candidatos_ranqueados':len(ranked),'limite_pacotes':max_packages,'nao_restaurados':skipped,'bytes_reservados':spent+metadata_spent,'bytes_pacotes_reservados':spent,'bytes_manifestos_reservados':metadata_spent,'limite_bytes_pacotes':max_bytes,'limite_bytes_manifestos':max_manifest_bytes,'eventos':events,'publicar':False,'direitos_aprovados':False}
+    return {'pacotes':dirs,'releases_examinadas':len(releases),'limite_releases':max_releases,'catalogue_limit_reached':len(releases)>=max_releases,'manifestos_lidos':manifests,'candidatos_ranqueados':len(ranked),'limite_pacotes':max_packages,'nao_restaurados':skipped,'bytes_reservados':spent+metadata_spent,'bytes_pacotes_reservados':spent,'bytes_manifestos_reservados':metadata_spent,'limite_bytes_pacotes':max_bytes,'limite_bytes_manifestos':max_manifest_bytes,'eventos':events,'publicar':False,'direitos_aprovados':False}
 def main():
     spec=json.loads(Path(sys.argv[1]).read_text());case=next(c for c in spec['cases'] if c['id']==sys.argv[2])
     if spec.get('publish') is not False:raise ValueError('E259-PRIVADO')

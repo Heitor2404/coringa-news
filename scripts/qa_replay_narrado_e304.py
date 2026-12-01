@@ -36,7 +36,7 @@ def main():
     meta=api('')
     if meta.get('private') is not True or meta.get('id')!=1454059520:raise ValueError('E304-COFRE')
     tag=cfg['tag'];ref=cfg['ref'];folder=cfg['folder']
-    rel=next(r for r in listar_releases(300) if r['tag_name']==tag and r['draft'] is True)
+    rel=next(r for r in listar_releases() if r['tag_name']==tag and r['draft'] is True)
     assets={a['name']:a for a in rel['assets']}
     old=root/'historico';old.mkdir()
     for name in ('plano.json','props.json','narracao.json','qa.json','sincronia-medida.json'):
@@ -72,6 +72,10 @@ def main():
         m['local_source']=str(src);receipts.append({'sha256':h,'bytes':row['bytes'],'package':name})
     write(root/'restauracao.json',{'publish':False,'historical_tag':tag,'historical_ref':ref,'originals':receipts,'audio_origin':'DECODED_ARCHIVED_MP4_NOT_RAW_TTS','historical_mp4_sha256':qa['sha256'],'raw_voice_sha256_historical':narr['audio_sha256']})
     # Check the CURRENT structural and rendering contracts, not old props.
+    canonical='--canonical-audit' in sys.argv[3:]
+    if canonical:
+        from src.v4.formatos import aderencia_motor_e405 as A
+        plan['documentary_identity']=A.IDENTITY
     public=Path('motor4/remotion/public')
     write(root/'plano.json',plan)
     prepared=F.preparar(plan,root/'documental',public)
@@ -80,6 +84,13 @@ def main():
         raise ValueError('E304-MONTAGEM-ALTERADA')
     audio=root/'narracao-decodificada.wav'
     subprocess.run(['ffmpeg','-v','error','-y','-i',str(film),'-map','0:a:0','-ar','48000','-ac','1','-c:a','pcm_s16le',str(audio)],check=True,timeout=120)
+    if canonical:
+        from scripts.audio_integral_e405 import master
+        mastered=root/'narracao-master.wav'
+        master(audio,mastered,root/'audio-master.json')
+        audio=mastered
+        shutil.copyfile(root/'documental'/'identidade-documental.json',root/'identidade-documental.json')
+        new['documentary_text_probe']=True
     words,align=LS.alinhar_documental(narr['words'],audio,maximo=3)
     write(root/'realinhamento.json',align)
     if not align['final']['ok']:raise ValueError('E304-SINCRONIA-DECODE')
@@ -94,7 +105,7 @@ def main():
     h=P.sha(audio);asset='e202/'+h+'.wav';(public/'e202').mkdir(exist_ok=True);shutil.copyfile(audio,public/asset)
     new=D.anexar_audio_documental(new,asset,groups,public,'PALAVRAS_MEDIDAS')
     write(root/'props.json',new)
-    write(root/'narracao.json',{'audio_sha256':h,'duration_s':duration,'words':words,'publish':False,'origin':'DECODED_ARCHIVED_MP4'})
+    write(root/'narracao.json',{'audio_sha256':h,'duration_s':duration,'words':words,'publish':False,'origin':'MASTERED_DECODED_ARCHIVED_MP4' if canonical else 'DECODED_ARCHIVED_MP4'})
     sync=LS.conferir(root/'narracao.json',audio,maximo=3);write(root/'sincronia-medida.json',sync)
     if not sync['ok']:raise ValueError('E304-SINCRONIA')
     print('E304 READY',new['duracao'],len(new['shots']),flush=True)

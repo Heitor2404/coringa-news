@@ -107,7 +107,7 @@ function human(){
 type MatBinding={material:MeshStandardMaterial;original:Color;emissive:Color;intensity:number;node:Object3D};
 type Loaded={wrapper:Group;root:Group;person:Group;factor:number;whole:Box3;motions:ReturnType<typeof bindMotion>[];timelineBindings:ReturnType<typeof bindTimeline>;materials:MatBinding[];groundShadow:Mesh;personShadow:Mesh};
 function isUnder(node:Object3D,ancestor:Object3D){let o:Object3D|null=node;while(o){if(o===ancestor)return true;o=o.parent;}return false;}
-function Asset({plan,measure,annotations,t,variant,perf}:{plan:ArtPlan;measure:React.RefObject<SVGPathElement|null>;annotations:React.RefObject<SVGGElement|null>;t:number;variant:Variant;perf:Perf}){
+function Asset({plan,measure,annotations,t,variant,perf,cleanEditorial=false}:{cleanEditorial?:boolean;plan:ArtPlan;measure:React.RefObject<SVGPathElement|null>;annotations:React.RefObject<SVGGElement|null>;t:number;variant:Variant;perf:Perf}){
  const {gl,camera,scene}=useThree(),released=useRef(false);
  const [handle]=useState(()=>delayRender('E397M validated GLB')), [loaded,setLoaded]=useState<Loaded|null>(null);
  useEffect(()=>{let active=true;const ktx=new KTX2Loader().setTranscoderPath(staticFile('e397f/basis/')).detectSupport(gl);const loader=new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder);
@@ -154,8 +154,9 @@ function Asset({plan,measure,annotations,t,variant,perf}:{plan:ArtPlan;measure:R
  const x1=(p1.x+1)*W/2,y1=(1-p1.y)*H/2,x2=(p2.x+1)*W/2,y2=(1-p2.y)*H/2;
  if([x1,x2].every(x=>x>44&&x<675)&&[y1,y2].every(y=>y>320&&y<920)){measure.current.setAttribute('d',`M ${x1-8} ${y1} h 16 M ${x1} ${y1} L ${x2} ${y2} M ${x2-8} ${y2} h 16`);measure.current.style.opacity='1';}
  }
+ if(cleanEditorial&&annotations.current){const b=annotations.current.getBBox();console.log('E403_SPATIAL_GEOMETRY '+JSON.stringify({frame:Math.round(t*FPS),bbox:[b.x,b.y,b.width,b.height],measureVisible:measure.current?.style.opacity==='1'}));}
  scene.updateMatrixWorld(true);if(perf==='reference'||!released.current)gl.render(scene,camera);if(!released.current){released.current=true;requestAnimationFrame(()=>{scene.updateMatrixWorld(true);gl.render(scene,camera);continueRender(handle);});}
- },[loaded,t,plan,camera,gl,scene,handle,measure,annotations,variant,perf]);
+ },[loaded,t,plan,camera,gl,scene,handle,measure,annotations,variant,perf,cleanEditorial]);
  return loaded?<><primitive object={loaded.wrapper}/><primitive object={loaded.person}/><primitive object={loaded.groundShadow}/><primitive object={loaded.personShadow}/></>:null;
 }
 const Preview:React.FC<{plan:ArtPlan;variant:Variant;perf:Perf;freeze?:boolean;cleanEditorial?:boolean}>=({plan,variant,perf,freeze,cleanEditorial=false})=>{const frame=useCurrentFrame(),t=freeze?5.5:frame/FPS,beat=plan.beats[beatAt(plan,t)],measure=useRef<SVGPathElement>(null),annotations=useRef<SVGGElement>(null);
@@ -166,7 +167,7 @@ const Preview:React.FC<{plan:ArtPlan;variant:Variant;perf:Perf;freeze?:boolean;c
  <hemisphereLight args={['#DCEAF7','#A5A8A2',1.05]}/>
  <directionalLight position={[-14,22,9]} color="#FFF0D8" intensity={2.15}/>
  <directionalLight position={[10,9,-15]} color="#C4E6F4" intensity={1.15}/><directionalLight position={[3,8,18]} color="#E7E7E7" intensity={.45}/>
- {plan.environment==='sea'?<Water t={t}/>:<Land environment={plan.environment}/>}<Asset plan={plan} measure={measure} annotations={annotations} t={t} variant={variant} perf={perf}/>
+ {plan.environment==='sea'?<Water t={t}/>:<Land environment={plan.environment}/>}<Asset plan={plan} measure={measure} annotations={annotations} t={t} variant={variant} perf={perf} cleanEditorial={cleanEditorial}/>
  </ThreeCanvas>
  <AbsoluteFill style={{pointerEvents:'none',background:'linear-gradient(180deg,rgba(0,0,0,.53),rgba(0,0,0,.14) 23%,transparent 38%,transparent 62%,rgba(0,0,0,.56) 84%,rgba(0,0,0,.85))'}}/>
  {!cleanEditorial&&<><div style={{position:'absolute',left:44,top:185,fontSize:28,fontWeight:800,letterSpacing:1.4,textShadow:'0 1px 4px #000'}}>CORINGA EXPLICA</div>

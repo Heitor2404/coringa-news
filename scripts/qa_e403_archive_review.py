@@ -9,6 +9,21 @@ from scripts.qa_documentario_geografia_e219 import frame,probe
 from src.v4.formatos import direcao_eventos as D, amostragem_documental as A
 ROOT=Path('qa_archive_review')
 def write(path,value):path.write_text(json.dumps(value,ensure_ascii=False,indent=2))
+def license_from_receipt(receipt):
+    """Accept both historical intake and E246 receipt shapes; never infer rights."""
+    labels=[receipt[k] for k in ('license','license_declared') if k in receipt]
+    nested=(receipt.get('receipt') or {}).get('licenca_declarada')
+    if nested is not None:labels.append(nested)
+    if not labels or any(not isinstance(v,str) or not v.strip() for v in labels):
+        raise ValueError('ARCHIVE_LICENSE_MISSING')
+    if len({v.strip().casefold() for v in labels})!=1:
+        raise ValueError('ARCHIVE_LICENSE_CONFLICT')
+    return labels[0]
+
+def compact_scan(scan):
+    return {k:scan[k] for k in ('modo','fps','planos','transicoes','maior_lacuna_s','duracao_varrida_s')} | {
+        'tempos_cortes':[q['t'] for q in scan['pares'] if q.get('corte') or q.get('corte_inferido')]}
+
 def main():
     spec=json.loads(Path(sys.argv[1]).read_text())
     if spec.get('publish') is not False:raise ValueError('ARCHIVE_PRIVATE_ONLY')
@@ -17,13 +32,15 @@ def main():
     assets=[];ids=set();checks=[]
     for a in spec['assets']:
         receipt=Q.read(a['folder'],'acquisition.json')
-        assert receipt['sha256']==a['sha256'] and receipt['decode'] is True and not receipt['errors']
+        assert receipt['sha256']==a['sha256'] and receipt['decode'] is True and not receipt['errors'] and receipt.get('publish') is False
+        license=license_from_receipt(receipt)
         p=acquire(a['folder'],a['filename'],a['sha256'],Path('stage_documental/archive-review')/a['id'])
         assert p.stat().st_size==receipt['bytes']
         w,h,d=probe(p);assert [w,h]==receipt['dimensions'] and abs(d-receipt['duration_s'])<.1
         subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(p),'-map','0:v:0','-f','null','-'],check=True)
         scan=A.varrer(p,d,largura_origem=w,altura_origem=h)
         if not scan:raise ValueError('ARCHIVE_SCAN_UNAVAILABLE')
+        temporal=compact_scan(scan)
         for win in a['windows']:
             cid=win['id'];s=win['start'];span=win['duration']
             if cid in ids or not 1.4<=span<=8 or s<0 or s+span>d:raise ValueError('ARCHIVE_WINDOW')
@@ -49,7 +66,7 @@ def main():
                 draw.text((x+5,y+183),f'{kind} {v:.3f}s',fill='white')
             jpg=ROOT/(cid+'.jpg');board.save(jpg,quality=87)
             write(ROOT/(cid+'-envelope.json'),{'mime':'image/jpeg','base64':base64.b64encode(jpg.read_bytes()).decode()})
-            write(ROOT/(cid+'-packet.json'),{'publish':False,'asset_id':a['id'],'page':receipt['page'],'credit':receipt['credit'],'license':receipt['license'],'rights_status':'REVIEW_PENDING','packet':packet,'diagnostic':diagnostic,'dense_sample_times':dense,'continuous_playback_reviewed':False,'accepted':False})
+            write(ROOT/(cid+'-packet.json'),{'publish':False,'asset_id':a['id'],'page':receipt['page'],'credit':receipt['credit'],'license':license,'rights_status':'REVIEW_PENDING','packet':packet,'continuity':continuity,'temporal_scan':temporal,'need_id':win.get('need_id'),'acquisition_sha256':a['sha256'],'diagnostic':diagnostic,'dense_sample_times':dense,'continuous_playback_reviewed':False,'accepted':False})
         assets.append({'id':a['id'],'sha256':a['sha256'],'dimensions':[w,h],'duration_s':d,'windows':len(a['windows'])})
     write(ROOT/'summary.json',{'publish':False,'assets':assets,'windows':len(ids),'origin_http':0,'accepted_windows':0,'continuity_checks':checks,'status':'PENDING_SEMANTIC_REVIEW'})
 if __name__=='__main__':main()

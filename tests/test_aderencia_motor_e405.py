@@ -87,3 +87,10 @@ def test_static_reveal_requires_source_bound_renderer_measurement():
     assert A.fiscalizar_cenas(p,i,q,[{**row,'shot':'unknown'}])['status']=='FAIL'
     del p['shots'][0]['documentary_static_reveal']
     assert check([row])['status']=='FAIL'
+
+
+def test_plan_requires_registered_action_before_staging():
+    p={'documentary_identity':A.IDENTITY,'publicar':False,'tipo':'PROVA_VISUAL_PRIVADA','shots':[{'id':'a','type':'animation_clip','animation_proof':{'renderer':'reference_science_dna_e402','clean_layout':'E402_REFERENCE_NATIVE_PRIVATE','acao':'Explicar replicação'}}]}
+    assert 'ANIMATION_ACTION_NOT_REGISTERED:a' in A.validar_plano(p)['errors']
+    p['shots'][0]['animation_proof']['acao']='Visualizar duas fitas e pares de bases'
+    assert A.validar_plano(p)['ok']

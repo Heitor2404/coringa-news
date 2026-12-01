@@ -37,7 +37,12 @@ def validar_plano(plan):
     for s in shots:
         kind=s.get('type');sid=str(s.get('id'))
         if kind not in ('photo','video','atlas_map','animation_clip'):errors.append('ROUTE_NOT_INTEGRATED:'+sid)
-        if kind=='animation_clip' and (s.get('animation_proof') or {}).get('clean_layout') not in CLEAN_LAYOUTS:errors.append('ANIMATION_NOT_CLEAN:'+sid)
+        if kind=='animation_clip':
+            proof=s.get('animation_proof') or {}
+            if proof.get('clean_layout') not in CLEAN_LAYOUTS:errors.append('ANIMATION_NOT_CLEAN:'+sid)
+            from .politica_animacao import exigir_acao_canonica
+            try:exigir_acao_canonica(proof.get('renderer'),proof.get('acao'))
+            except ValueError:errors.append('ANIMATION_ACTION_NOT_REGISTERED:'+sid)
         if kind in ('photo','video','atlas_map') and not (plan.get('media') or {}).get(s.get('asset')):errors.append('SOURCE_MISSING:'+sid)
         if kind=='atlas_map':
             m=(plan.get('media') or {}).get(s.get('asset')) or {}

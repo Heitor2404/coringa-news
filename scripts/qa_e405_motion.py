@@ -57,11 +57,14 @@ def prepare():
     S.validate_media(m,cut)
     words,sync,audio,groups=stage_voice()
     assert ' '.join(w['w'] for w in words)==cut['speech']
+    # A distinct source-reviewed quantity, tied to the measured spoken phrase.
+    anchors=[w['s'] for w in words if w['w']=='TRINTA']
+    assert len(anchors)==1 and .35<=anchors[0]<=DURATION-1.4
     sid='context-area'
     shot={'id':sid,'type':'photo','asset':m['id'],'start':0.,'end':DURATION,
           'headline':m['label'],'subject':m['subject'],'lead':cut['lead'],'source_display':m['credit'],
           'photo_framing':'integral','evidence':'representative','focus':[.5,.5],
-          'cues':[{'at':.2,'label':cut['lead']}]}
+          'cues':[{'at':.2,'label':cut['lead']},{'at':anchors[0],'label':cut['reveal']['label']}]}
     plan={'formato':'filme_editorial','tipo':'PROVA_VISUAL_PRIVADA','publicar':False,'titulo':'Prova focal motion E405',
           'duracao':DURATION,'documentary_identity':A.IDENTITY,'documentary_framing':'ADAPTIVE_REVIEW_V1','media':{m['id']:m},'shots':[shot]}
     # This is a separate contextual storyboard, NOT a replacement of the historical protected reveal.

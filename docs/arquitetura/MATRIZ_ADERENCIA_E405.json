@@ -70,7 +70,7 @@
         "tests/test_paineis_documentais_e405.py"
       ],
       "status": "REPROVADO",
-      "gap": "Prova densa anterior reprovada; referência empilhada pode usar partição exata e sequencial revisada, sem perda de pixels no conjunto; layout integral tenta largura máxima antes de overlay. Nova prova pendente.",
+      "gap": "§641 prova densa dividida em painéis com largura integral, melhora visual localizada sem homologação geral; retrato comum e ROI ainda pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -228,7 +228,7 @@
         "tests/test_cartografia_global_e396g.py"
       ],
       "status": "PARCIAL",
-      "gap": "Perfil E396G específico; não presumir aplicação em todos maps.",
+      "gap": "Exportação documental agora usa perfil §505 E396G inferior direito (17895dc6), preserva geografia e atribuições; prova real, UI, legibilidade e migração de clipes baked antigos pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -345,7 +345,7 @@
         "scripts/test_relacoes_explicativas_e40052.py"
       ],
       "status": "PARCIAL",
-      "gap": "Contratos e provas específicas; falta integração automática de novos ativos na montagem.",
+      "gap": "Contratos espaciais existentes; destaque estático E322 sem zoom agora compatível com handoff Taiwan (b57d9bd2). Seleção factual automática, fiscal E309, prova visual e integração das demais modalidades pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

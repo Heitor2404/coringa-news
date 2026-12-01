@@ -534,10 +534,10 @@ const documentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
   if(shot.documentary_dense_reference){
     if(shot.type!=='photo'||shot.photo_framing!=='integral'||shot.photo_crop_preview||shot.documentary_static_reveal||shot.documentary_comparison_panel||cleanCredit(shot)||!shot.source_dimensions)throw Error('E403-DENSE-REFERENCE-CONTRACT');
     const kept=protectedTaiwanSlots([base.media],true);
-    if(kept)return {...base,slots:kept,protected:[base.media],roiStatus:'FULL_SOURCE_PROTECTED',subtitleFont:60,safeTrialStatus:'E403_TAIWAN_PROTECTED_PENDING'};
+    if(kept)return {...base,slots:kept,protected:[Array.from(base.media)],roiStatus:'FULL_SOURCE_PROTECTED',subtitleFont:60,safeTrialStatus:'E403_TAIWAN_PROTECTED_PENDING'};
     const d=denseReferenceStage(shot.source_dimensions);
     if(!d)throw Error('E403-DENSE-REFERENCE-GEOMETRY');
-    return {...base,mode:'CENTERED_INTEGRAL',slots:d.slots,media:d.media,protected:[d.media],roiStatus:'FULL_SOURCE_PROTECTED',centeredStage:d.stage,centeredFit:'contain',separateStage:undefined,subtitleFont:60,safeTrialStatus:'E403_TAIWAN_DENSE_REFLOW_PENDING'};
+    return {...base,mode:'CENTERED_INTEGRAL',slots:d.slots,media:d.media,protected:[Array.from(d.media)],roiStatus:'FULL_SOURCE_PROTECTED',centeredStage:d.stage,centeredFit:'contain',separateStage:undefined,subtitleFont:60,safeTrialStatus:'E403_TAIWAN_DENSE_REFLOW_PENDING'};
   }
   const protectedFallback=(credit:boolean):DocLayout&{safeTrialStatus?:string}=>{
     const slots=protectedTaiwanSlots(base.protected,credit);

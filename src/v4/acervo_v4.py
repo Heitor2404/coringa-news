@@ -378,6 +378,16 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                     if strength:options.append((-strength,i))
                 if options:
                     _,index=min(options);specialty_used=True;reason='AFINIDADE_FONTE'
+            # A two-call slice is common when the integral director shares 32
+            # discovery calls across 15 obligations. Do not spend both on
+            # near-identical wording at the same unsuccessful provider.
+            if default_routes and documental_budget<=2 and len(report['buscas'])==1 and reason is None and not report['buscas'][0].get('promissores',0):
+                first=report['buscas'][0]['fonte']
+                def family(name):
+                    return 'commons' if name in ('commons','commons_video','commons_video_retrato') else name
+                alternative=next((i for i,x in enumerate(schedule) if x[-1]==0 and
+                    family(route_info(x)[1])!=family(first) and route_info(x)[4] not in attempted),None)
+                if alternative is not None:index=alternative;reason='DIVERSIDADE_LOTE_CURTO'
             if default_routes and necessidade.get('preferir_imersao_vertical') is True and not portrait_used and len(report['buscas'])>=2 and not weak and reason is None:
                 # Reserve one explicit portrait search only if broad results
                 # have not offered a usable portrait and budget still exists.

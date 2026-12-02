@@ -4,7 +4,7 @@ from src.v4.formatos.revisao_documental import termos_consulta,relevancia_textua
 # remains eligible; no domain match falls back to the historical order.
 CAPABILITIES={
     'usgs_pagina':{'volcano','volcanic','lava','earthquake','geology','landslide','glacier','geological','erosion'},
-    'noaa_pagina':{'ocean','oceanic','submarine','underwater','deepsea','marine','octopus','coral','seafloor','hydrothermal'},
+    'noaa_pagina':{'ocean','oceanic','submarine','underwater','deepsea','marine','octopus','coral','seafloor','hydrothermal','estuary','estuarine','tidal','tide','salinity','coastal'},
     'nasa_video':{'spacecraft','space','astronaut','orbit','lunar','mars','satellite','rocket','spaceflight'},
     'nasa':{'spacecraft','space','astronaut','orbit','lunar','mars','satellite','rocket','spaceflight'},
     'inaturalist':{'wildlife','species','bird','hummingbird','insect','plant','butterfly','amphibian','reptile'},

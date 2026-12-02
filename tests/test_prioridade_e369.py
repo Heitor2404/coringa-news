@@ -55,3 +55,24 @@ def test_smithsonian_official_open_access_bucket_only():
                 'https://smithsonian-open-access.s3-us-west-2.amazonaws.com/metadata/123.jpg',
                 'https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/../123.jpg'):
         assert not smithsonian_redirect(start,bad)
+
+
+def test_short_empty_discovery_tries_different_provider(monkeypatch):
+    calls=[]
+    def commons(q):calls.append(('commons',q));return []
+    def alternate(q):calls.append(('alternate',q));return []
+    monkeypatch.setattr(A,'fontes_documentais',lambda kind,**kw:[('commons_video',commons),('figshare',alternate)])
+    n=dict(id='n',necessidade='registro',evidencia_visual='movimento',pesquisa={'consultas_en':['water flow','water flow vertical footage']})
+    r=A.pesquisar_cobertura(n,max_buscas=2,progressivo=True)
+    assert calls==[('commons','water flow'),('alternate','water flow')]
+    assert r['buscas'][1]['prioridade']=='DIVERSIDADE_LOTE_CURTO'
+    assert not r['publicar'] and not r['pronto_para_render']
+
+def test_empty_short_estuary_uses_affinity(monkeypatch):
+    calls=[]
+    def broad(q):calls.append('commons');return []
+    def specific(q,transport):calls.append('noaa');return []
+    monkeypatch.setattr(A,'fontes_documentais',lambda kind,**kw:[('commons_video',broad),('figshare',lambda q:[]),('noaa_pagina',RotaPublica('oceanexplorer.noaa.gov',specific))])
+    n=dict(id='n',necessidade='registro',evidencia_visual='movimento',pesquisa={'consultas_en':['estuary tidal channel','estuary tidal channel vertical footage']})
+    r=A.pesquisar_cobertura(n,max_buscas=2,progressivo=True)
+    assert calls==['commons','noaa'] and r['buscas'][1]['prioridade']=='AFINIDADE_FONTE'

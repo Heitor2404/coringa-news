@@ -1022,47 +1022,47 @@
       ]
     },
     {
-      "id": "respiracao",
-      "niche": "biologia",
-      "tema": "Como o oxigênio que respiramos chega ao sangue?",
+      "id": "jubartes",
+      "niche": "biologia_animal",
+      "tema": "Como as baleias-jubarte caçam usando bolhas?",
       "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
       "planning_status": "DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE",
       "fatos": [
         {
           "id": "f1",
           "tipo": "fato_documental",
-          "descricao": "A cada inspiração, o ar entra no sistema respiratório. Mas chegar aos pulmões é só parte da história: o oxigênio precisa atravessar uma barreira até alcançar o sangue.",
-          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+          "descricao": "Uma baleia-jubarte pode saltar para fora da água e bater suas nadadeiras na superfície. Mas alguns dos comportamentos mais surpreendentes dessa espécie acontecem durante a busca por alimento.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
         {
           "id": "f2",
           "tipo": "fato_documental",
-          "descricao": "O ar passa por vias que se dividem em tubos menores. Essa estrutura o distribui por diferentes regiões do pulmão, até chegar aos alvéolos.",
-          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+          "descricao": "Nas águas de alimentação, as jubartes procuram pequenos peixes e krill. Elas se alimentam filtrando a água do mar, em vez de mastigar suas presas como muitos outros mamíferos.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
         {
           "id": "f3",
           "tipo": "fato_documental",
-          "descricao": "Os alvéolos são pequenas estruturas onde ocorre a troca gasosa. Eles ficam em contato próximo com uma rede de vasos muito finos, os capilares.",
-          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+          "descricao": "Algumas jubartes usam bolhas para concentrar os peixes. Em grupos que adotam essa técnica, as cortinas de ar ajudam a reunir as presas antes do ataque.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
         {
           "id": "f4",
           "tipo": "fato_documental",
-          "descricao": "O oxigênio passa do ar nos alvéolos para o sangue. Essa passagem acontece através de uma barreira fina, e o sangue pode transportar o oxigênio pelo corpo.",
-          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+          "descricao": "Depois que os peixes se concentram, as baleias podem avançar para cima através da rede. A boca se abre e elas engolem grandes volumes de água junto com o alimento.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
         {
           "id": "f5",
           "tipo": "fato_documental",
-          "descricao": "Ao mesmo tempo, o dióxido de carbono passa do sangue para o ar dos alvéolos. Ele pode sair do corpo durante a expiração.",
-          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+          "descricao": "As jubartes migram entre regiões de alimentação e reprodução. Algumas populações percorrem milhares de quilômetros. No Pacífico Norte, certas baleias viajam entre o Alasca e o Havaí.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
         {
           "id": "f6",
           "tipo": "fato_documental",
-          "descricao": "Ao renovar o ar nos pulmões, a respiração permite que as trocas continuem. É a ligação entre ventilação e circulação que mantém o fornecimento de oxigênio ao organismo.",
-          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+          "descricao": "Em águas mais quentes, nascem filhotes. Eles ficam próximos das mães durante seus primeiros meses. Assim, o ciclo de alimentação, migração e reprodução continua.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale"
         }
       ],
       "necessidades": [
@@ -1071,19 +1071,18 @@
           "fatos": [
             "f1"
           ],
-          "sujeito": "Respiração",
-          "mostrar": "Mostrar movimento respiratório real ou demonstração identificada",
+          "sujeito": "Jubarte saltando",
+          "mostrar": "Mostrar salto real de jubarte",
           "necessidade": "registro",
           "evidencia_visual": "movimento",
           "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "breathing chest movement",
-            "respiration diaphragm demonstration"
+            "humpback whale breaching",
+            "Megaptera novaeangliae jump surface"
           ],
-          "dominio_busca": "biomedico",
           "referencias_video_commons": [
-            "File:Abdominal breathing.webm"
+            "File:WhalesKGS.webm"
           ]
         },
         {
@@ -1091,20 +1090,15 @@
           "fatos": [
             "f1"
           ],
-          "sujeito": "Vias respiratórias",
-          "mostrar": "Mostrar anatomia identificada das vias respiratórias",
+          "sujeito": "Nadadeiras",
+          "mostrar": "Mostrar batida real de nadadeira na superfície",
           "necessidade": "registro",
-          "evidencia_visual": "estatica",
-          "papel_visual": "estrutura",
-          "preferencia_midia": "adequada_ao_fato",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "OpenStax respiratory system anatomy",
-            "human respiratory tract anatomy"
-          ],
-          "dominio_busca": "biomedico",
-          "representacao_documentada": true,
-          "referencias_commons": [
-            "File:2301 Major Respiratory Organs.jpg"
+            "humpback whale pectoral fin slap",
+            "humpback whale flipper slapping"
           ]
         },
         {
@@ -1112,38 +1106,31 @@
           "fatos": [
             "f1"
           ],
-          "sujeito": "Entrada do ar",
-          "mostrar": "Demonstrar trajeto do ar em representação anatômica identificada",
-          "necessidade": "lacuna_explicativa",
+          "sujeito": "Mergulho",
+          "mostrar": "Mostrar jubarte mergulhando e desaparecendo sob a água",
+          "necessidade": "registro",
           "evidencia_visual": "movimento",
-          "papel_visual": "mecanismo",
+          "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "inhalation airflow animation",
-            "nasal airway lung airflow demonstration"
-          ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
-          "dominio_busca": "biomedico"
+            "humpback whale diving underwater",
+            "Megaptera novaeangliae dive fluke"
+          ]
         },
         {
           "id": "n2_1",
           "fatos": [
             "f2"
           ],
-          "sujeito": "Traqueia",
-          "mostrar": "Mostrar traqueia em representação anatômica identificada",
+          "sujeito": "Cardume",
+          "mostrar": "Mostrar deslocamento de cardume de pequenos peixes, identificado como presa potencial",
           "necessidade": "registro",
-          "evidencia_visual": "estatica",
-          "papel_visual": "estrutura",
-          "preferencia_midia": "adequada_ao_fato",
+          "evidencia_visual": "contexto",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "OpenStax trachea anatomy",
-            "trachea anatomy Gray"
-          ],
-          "dominio_busca": "biomedico",
-          "representacao_documentada": true,
-          "referencias_commons": [
-            "File:2308 The Trachea-b.jpg"
+            "herring school underwater",
+            "small schooling fish shoal"
           ]
         },
         {
@@ -1151,20 +1138,15 @@
           "fatos": [
             "f2"
           ],
-          "sujeito": "Brônquios",
-          "mostrar": "Mostrar ramificações brônquicas em imagem anatômica",
+          "sujeito": "Krill",
+          "mostrar": "Mostrar krill vivo nadando",
           "necessidade": "registro",
-          "evidencia_visual": "estatica",
-          "papel_visual": "detalhe",
-          "preferencia_midia": "adequada_ao_fato",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "OpenStax bronchial tree",
-            "bronchi anatomy Gray"
-          ],
-          "dominio_busca": "biomedico",
-          "representacao_documentada": true,
-          "referencias_commons": [
-            "File:2312 Gross Anatomy of the Lungs.jpg"
+            "krill swimming underwater",
+            "euphausiid swarm swimming"
           ]
         },
         {
@@ -1172,38 +1154,34 @@
           "fatos": [
             "f2"
           ],
-          "sujeito": "Bronquíolos",
-          "mostrar": "Demonstrar distribuição até as regiões alveolares em modelo validado",
-          "necessidade": "lacuna_explicativa",
+          "sujeito": "Alimentação",
+          "mostrar": "Mostrar jubarte emergindo com a boca aberta durante alimentação",
+          "necessidade": "registro",
           "evidencia_visual": "movimento",
-          "papel_visual": "mecanismo",
+          "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "bronchioles alveoli airflow",
-            "terminal airways ventilation animation"
-          ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
-          "dominio_busca": "biomedico"
+            "humpback whale lunge feeding",
+            "Megaptera novaeangliae surface feeding open mouth"
+          ]
         },
         {
           "id": "n3_1",
           "fatos": [
             "f3"
           ],
-          "sujeito": "Alvéolos",
-          "mostrar": "Mostrar imagem histológica ou modelo identificado de alvéolos",
+          "sujeito": "Bolhas",
+          "mostrar": "Mostrar bolhas liberadas por jubarte durante alimentação identificada",
           "necessidade": "registro",
-          "evidencia_visual": "estatica",
-          "papel_visual": "estrutura",
-          "preferencia_midia": "adequada_ao_fato",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "OpenStax alveoli",
-            "lung alveoli histology"
+            "humpback whale bubble release feeding",
+            "humpback whale underwater bubble net"
           ],
-          "dominio_busca": "biomedico",
-          "representacao_documentada": true,
-          "referencias_commons": [
-            "File:2310 Structures of the Respiratory Zone-a.jpg"
+          "referencias_video_commons": [
+            "File:So nutzen Wale Luftblasen.webm"
           ]
         },
         {
@@ -1211,20 +1189,18 @@
           "fatos": [
             "f3"
           ],
-          "sujeito": "Capilares",
-          "mostrar": "Mostrar capilares associados aos alvéolos em fonte anatômica",
+          "sujeito": "Rede",
+          "mostrar": "Mostrar a rede circular de bolhas na superfície durante alimentação",
           "necessidade": "registro",
-          "evidencia_visual": "estatica",
-          "papel_visual": "detalhe",
-          "preferencia_midia": "adequada_ao_fato",
+          "evidencia_visual": "movimento",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "OpenStax alveoli capillaries",
-            "alveolar capillary network anatomy"
+            "humpback whale bubble net aerial",
+            "bubble net feeding humpbacks overhead"
           ],
-          "dominio_busca": "biomedico",
-          "representacao_documentada": true,
-          "referencias_commons": [
-            "File:2309 The Respiratory Zone esp.jpg"
+          "referencias_video_commons": [
+            "File:Bubble net feeding.webm"
           ]
         },
         {
@@ -1232,21 +1208,15 @@
           "fatos": [
             "f3"
           ],
-          "sujeito": "Barreira alvéolo-capilar",
-          "mostrar": "Mostrar relação espacial entre ar e sangue em corte identificado",
-          "necessidade": "lacuna_explicativa",
-          "evidencia_visual": "contexto",
-          "papel_visual": "estrutura",
-          "preferencia_midia": "adequada_ao_fato",
+          "sujeito": "Grupo",
+          "mostrar": "Mostrar jubartes em alimentação coordenada",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "OpenStax respiratory membrane",
-            "blood air barrier cross section"
-          ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
-          "dominio_busca": "biomedico",
-          "representacao_documentada": true,
-          "referencias_commons": [
-            "File:2310 Structures of the Respiratory Zone.jpg"
+            "group coordinated humpback whale feeding",
+            "humpback whales cooperative bubble net feeding"
           ]
         },
         {
@@ -1254,57 +1224,47 @@
           "fatos": [
             "f4"
           ],
-          "sujeito": "Passagem de oxigênio",
-          "mostrar": "Demonstrar sentido da troca gasosa em representação validada",
-          "necessidade": "lacuna_explicativa",
+          "sujeito": "Subida",
+          "mostrar": "Mostrar subida de jubartes em rede de bolhas",
+          "necessidade": "registro",
           "evidencia_visual": "movimento",
-          "papel_visual": "mecanismo",
+          "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "alveolar gas exchange animation",
-            "oxygen diffusion lung capillary demonstration"
-          ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
-          "dominio_busca": "biomedico"
+            "humpback whales rising through bubble net",
+            "bubble net feeding upward lunge"
+          ]
         },
         {
           "id": "n4_2",
           "fatos": [
             "f4"
           ],
-          "sujeito": "Glóbulos vermelhos",
-          "mostrar": "Mostrar hemácias identificadas em microscopia",
+          "sujeito": "Captura",
+          "mostrar": "Mostrar boca aberta de jubarte no ataque",
           "necessidade": "registro",
-          "evidencia_visual": "estatica",
-          "papel_visual": "detalhe",
-          "preferencia_midia": "adequada_ao_fato",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "red blood cells microscopy",
-            "erythrocytes blood smear micrograph"
-          ],
-          "dominio_busca": "biomedico"
+            "humpback whale engulfing prey surface",
+            "humpback whale open mouth feeding close"
+          ]
         },
         {
           "id": "n4_3",
           "fatos": [
             "f4"
           ],
-          "sujeito": "Transporte no sangue",
-          "mostrar": "Explicar oxigênio no sangue com representação fundamentada",
-          "necessidade": "lacuna_explicativa",
-          "evidencia_visual": "contexto",
-          "papel_visual": "estrutura",
-          "preferencia_midia": "adequada_ao_fato",
+          "sujeito": "Fechamento",
+          "mostrar": "Mostrar encerramento do avanço alimentar na superfície",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "consequencia",
+          "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "OpenStax oxygen transport blood",
-            "hemoglobin oxygen binding illustration"
-          ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
-          "dominio_busca": "biomedico",
-          "representacao_documentada": true,
-          "referencias_commons": [
-            "File:1904 Hemoglobin.jpg",
-            "File:225 Peptide Bond-01 labeled.jpg"
+            "humpback whale closing mouth lunge feed",
+            "humpback surface feeding dive after lunge"
           ]
         },
         {
@@ -1312,56 +1272,47 @@
           "fatos": [
             "f5"
           ],
-          "sujeito": "Passagem do gás carbônico",
-          "mostrar": "Demonstrar sentido oposto ao oxigênio em modelo validado",
-          "necessidade": "lacuna_explicativa",
+          "sujeito": "Natação",
+          "mostrar": "Mostrar jubarte nadando em mar aberto",
+          "necessidade": "registro",
           "evidencia_visual": "movimento",
-          "papel_visual": "mecanismo",
+          "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "carbon dioxide gas exchange animation",
-            "carbon dioxide diffusion alveolus demonstration"
-          ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
-          "dominio_busca": "biomedico"
+            "humpback whale swimming ocean",
+            "humpback whale underwater travel"
+          ]
         },
         {
           "id": "n5_2",
           "fatos": [
             "f5"
           ],
-          "sujeito": "Dois sentidos",
-          "mostrar": "Distinguir sentidos das duas trocas sem inventar concentração",
-          "necessidade": "lacuna_explicativa",
+          "sujeito": "Águas frias",
+          "mostrar": "Mostrar jubarte em águas de alimentação do Alasca",
+          "necessidade": "registro",
           "evidencia_visual": "contexto",
-          "papel_visual": "comparacao",
-          "preferencia_midia": "adequada_ao_fato",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "OpenStax external respiration gas exchange",
-            "alveolar oxygen carbon dioxide diagram"
-          ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
-          "dominio_busca": "biomedico",
-          "representacao_documentada": true
+            "humpback whale Alaska feeding grounds",
+            "Alaska humpback whales ocean feeding"
+          ]
         },
         {
           "id": "n5_3",
           "fatos": [
             "f5"
           ],
-          "sujeito": "Expiração",
-          "mostrar": "Mostrar demonstração de expiração com movimento observável",
+          "sujeito": "Águas tropicais",
+          "mostrar": "Mostrar jubarte em águas do Havaí",
           "necessidade": "registro",
-          "evidencia_visual": "movimento",
-          "papel_visual": "acao",
+          "evidencia_visual": "contexto",
+          "papel_visual": "contexto",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "exhalation chest movement",
-            "expiration diaphragm demonstration"
-          ],
-          "dominio_busca": "biomedico",
-          "referencias_video_commons": [
-            "File:Breathing for the Sake of Science.webm"
+            "humpback whale Hawaii winter",
+            "Hawaiian humpback whale swimming"
           ]
         },
         {
@@ -1369,20 +1320,15 @@
           "fatos": [
             "f6"
           ],
-          "sujeito": "Circulação pulmonar",
-          "mostrar": "Mostrar circulação pulmonar em representação anatômica identificada",
+          "sujeito": "Mãe e filhote",
+          "mostrar": "Mostrar mãe jubarte acompanhando filhote",
           "necessidade": "registro",
-          "evidencia_visual": "estatica",
-          "papel_visual": "estrutura",
-          "preferencia_midia": "adequada_ao_fato",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "OpenStax pulmonary circulation",
-            "pulmonary circulation anatomy"
-          ],
-          "dominio_busca": "biomedico",
-          "representacao_documentada": true,
-          "referencias_commons": [
-            "File:2119 Pulmonary Circuit.jpg"
+            "humpback whale mother calf swimming",
+            "humpback whale cow calf underwater"
           ]
         },
         {
@@ -1390,100 +1336,94 @@
           "fatos": [
             "f6"
           ],
-          "sujeito": "Integração ventilação e circulação",
-          "mostrar": "Representar relação entre troca gasosa e circulação sem alegar medição",
-          "necessidade": "lacuna_explicativa",
+          "sujeito": "Contato",
+          "mostrar": "Mostrar contato observado entre mãe jubarte e filhote",
+          "necessidade": "registro",
           "evidencia_visual": "movimento",
-          "papel_visual": "mecanismo",
+          "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "pulmonary ventilation circulation animation",
-            "alveolar perfusion respiration demonstration"
-          ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
-          "dominio_busca": "biomedico"
+            "humpback mother calf flipper touching",
+            "humpback calf nuzzling mother"
+          ]
         },
         {
           "id": "n6_3",
           "fatos": [
             "f6"
           ],
-          "sujeito": "Ciclo respiratório",
-          "mostrar": "Mostrar novo registro real ou demonstração de ciclo completo",
+          "sujeito": "Desfecho",
+          "mostrar": "Mostrar mãe e filhote nadando juntos em plano aberto",
           "necessidade": "registro",
           "evidencia_visual": "movimento",
           "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "respiratory cycle demonstration",
-            "inspiration expiration breathing movement"
-          ],
-          "dominio_busca": "biomedico",
-          "referencias_video_commons": [
-            "File:So wichtig ist tiefes Atmen.webm"
+            "humpback mother calf aerial swimming",
+            "humpback whale pair calf ocean wide"
           ]
         }
       ],
       "chapters": [
         {
-          "title": "O caminho do ar",
-          "speech": "A cada inspiração, o ar entra no sistema respiratório. Mas chegar aos pulmões é só parte da história: o oxigênio precisa atravessar uma barreira até alcançar o sangue.",
+          "title": "O salto",
+          "speech": "Uma baleia-jubarte pode saltar para fora da água e bater suas nadadeiras na superfície. Mas alguns dos comportamentos mais surpreendentes dessa espécie acontecem durante a busca por alimento.",
           "needs": [
             "n1_1",
             "n1_2",
             "n1_3"
           ],
-          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
         {
-          "title": "As ramificações",
-          "speech": "O ar passa por vias que se dividem em tubos menores. Essa estrutura o distribui por diferentes regiões do pulmão, até chegar aos alvéolos.",
+          "title": "Em busca de comida",
+          "speech": "Nas águas de alimentação, as jubartes procuram pequenos peixes e krill. Elas se alimentam filtrando a água do mar, em vez de mastigar suas presas como muitos outros mamíferos.",
           "needs": [
             "n2_1",
             "n2_2",
             "n2_3"
           ],
-          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
         {
-          "title": "Os alvéolos",
-          "speech": "Os alvéolos são pequenas estruturas onde ocorre a troca gasosa. Eles ficam em contato próximo com uma rede de vasos muito finos, os capilares.",
+          "title": "A armadilha de bolhas",
+          "speech": "Algumas jubartes usam bolhas para concentrar os peixes. Em grupos que adotam essa técnica, as cortinas de ar ajudam a reunir as presas antes do ataque.",
           "needs": [
             "n3_1",
             "n3_2",
             "n3_3"
           ],
-          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
         {
-          "title": "O oxigênio",
-          "speech": "O oxigênio passa do ar nos alvéolos para o sangue. Essa passagem acontece através de uma barreira fina, e o sangue pode transportar o oxigênio pelo corpo.",
+          "title": "O ataque",
+          "speech": "Depois que os peixes se concentram, as baleias podem avançar para cima através da rede. A boca se abre e elas engolem grandes volumes de água junto com o alimento.",
           "needs": [
             "n4_1",
             "n4_2",
             "n4_3"
           ],
-          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
         {
-          "title": "O gás carbônico",
-          "speech": "Ao mesmo tempo, o dióxido de carbono passa do sangue para o ar dos alvéolos. Ele pode sair do corpo durante a expiração.",
+          "title": "Uma viagem enorme",
+          "speech": "As jubartes migram entre regiões de alimentação e reprodução. Algumas populações percorrem milhares de quilômetros. No Pacífico Norte, certas baleias viajam entre o Alasca e o Havaí.",
           "needs": [
             "n5_1",
             "n5_2",
             "n5_3"
           ],
-          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
         {
-          "title": "O processo se repete",
-          "speech": "Ao renovar o ar nos pulmões, a respiração permite que as trocas continuem. É a ligação entre ventilação e circulação que mantém o fornecimento de oxigênio ao organismo.",
+          "title": "A próxima geração",
+          "speech": "Em águas mais quentes, nascem filhotes. Eles ficam próximos das mães durante seus primeiros meses. Assim, o ciclo de alimentação, migração e reprodução continua.",
           "needs": [
             "n6_1",
             "n6_2",
             "n6_3"
           ],
-          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
         }
       ]
     }

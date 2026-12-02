@@ -351,7 +351,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                 c=_candidato_documental(item,'commons_video' if row['fonte']=='commons_video_retrato' else row['fonte'],row['tipo'])
                 if not c or c['url'] in vistos:continue
                 vistos.add(c['url']);c['consulta_origem']=row['consulta'];batch.append(c)
-                if discovery is not None:discovery.add(c,necessidade['id'])
+                if discovery is not None:discovery.add(c)
             row.update(estado='OK' if batch else 'SEM_NOVOS_CANDIDATOS',novos=len(batch),retidos=0,
                        promissores=sum(candidato_promissor(necessidade,c) for c in batch),
                        retrato_promissor=sum(candidato_promissor(necessidade,c) and c['tipo']=='video' and type(c.get('largura_declarada')) is int and type(c.get('altura_declarada')) is int and c['altura_declarada']>c['largura_declarada']>=360 for c in batch))
@@ -464,6 +464,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                 c=next(it,None)
                 if c is None:continue
                 report['candidatos'].append(c);row['retidos']+=1
+                if discovery is not None:discovery.add(c,necessidade['id'])
                 next_round.append((row,it))
             batches=next_round
         report['candidatos_nao_retidos']=sum(x.get('novos',0)-x.get('retidos',0) for x in report['buscas'])

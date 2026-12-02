@@ -1051,7 +1051,9 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
                 path=public_root/medias[c['asset']]['asset']
                 start=float(c.get('source_in_seconds',0))
             elif c['type']=='animation_clip':
-                path=Path(c['local_source'])
+                from . import complemento_integral_e314 as E
+                E.validar(c)
+                path=E.source_path(c['animation_local_source'])
                 start=0.
             else:continue
             result=FP.diagnosticar_janela_video(path,start,duration)

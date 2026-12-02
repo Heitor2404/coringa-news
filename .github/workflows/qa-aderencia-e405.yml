@@ -43,6 +43,8 @@ on:
       - 'motor4/remotion/src/formatos/animation-policy.json'
       - 'scripts/documentario_telegram.py'
       - 'src/v4/formatos/motion_postvoice_e3889.py'
+      - 'src/v4/formatos/revelacao_documental_e327.py'
+      - 'src/v4/formatos/fiscal_progressao.py'
   workflow_dispatch:
 permissions:
   contents: read

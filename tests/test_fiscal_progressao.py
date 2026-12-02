@@ -50,3 +50,11 @@ def test_comparacao_nao_e_automaticamente_tratada_como_duas_fotos_repetidas():
     media={'a':_src('https://archive.org/source','a'),
            'b':_src('https://archive.org/source','a')}
     assert F.verificar(s,media)==[]
+
+def test_semantic_review_not_evaded_by_renaming_role_or_modality():
+    p={'shots':[{'id':'a'},{'id':'b'},{'id':'c'}],'necessidades_direcao':[
+      {'id':'a','fatos':['f'],'mostrar':'Estrutura das pás','papel_visual':'estrutura','evidencia_visual':'estatica'},
+      {'id':'b','fatos':['f'],'mostrar':'Estrutura das pás','papel_visual':'acao','evidencia_visual':'movimento'},
+      {'id':'c','fatos':['f'],'mostrar':'Rotação das pás','papel_visual':'acao','evidencia_visual':'movimento'}]}
+    rows=F.revisar_ganho_semantico(p)
+    assert [r['cena'] for r in rows]==['b'] and rows[0]['aprova'] is False

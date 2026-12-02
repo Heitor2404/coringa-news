@@ -42,6 +42,14 @@ def test_general_bridge_reuses_exact_photo_review_without_extra_calls(tmp_path,m
         out=P.plano(case,bad,[108]);assert 'static_fact_reveal' not in out['shots'][0]
     old=deepcopy(chosen);old['n']['candidate']['revisao']['resposta'].pop('rotulo_detalhe')
     assert 'static_fact_reveal' not in P.plano(case,old,[108])['shots'][0]
+    sub=deepcopy(old);candidate=sub['n']['candidate'];q=candidate['revisao']
+    receipt={'schema':'coringa.photo.subdetail.private.v1','publish':False,'sha256':h,'parent_review':q['revisao_id'],'need_id':'n','facts':['f'],'obligation':n['mostrar'],'pixels_sha256':q['pixels_sha256'],'review_ref':'fixture explicitly reviewed','label':'PARTE OBSERVADA','observation':'Uma parte menor do referente visual anteriormente observado, para teste de contrato.','bbox':[.37,.22,.50,.32]}
+    candidate['reviewed_subdetail']=receipt
+    result=P.plano(case,sub,[108]);reveal=result['shots'][0]['static_fact_reveal']
+    assert reveal['bbox']==receipt['bbox'] and reveal['label']=='PARTE OBSERVADA' and not reveal.get('detail_zoom')
+    for key,value in [('bbox',[.1,.1,.5,.3]),('pixels_sha256','a'*64),('facts',['z']),('publish',True),('parent_review','b'*64)]:
+        bad=deepcopy(sub);bad['n']['candidate']['reviewed_subdetail'][key]=value
+        assert 'static_fact_reveal' not in P.plano(case,bad,[108])['shots'][0]
     wrong=deepcopy(chosen);wrong['n']['candidate']['revisao']['resposta']['rotulo_detalhe']='Paisagem'
     assert 'static_fact_reveal' not in P.plano(case,wrong,[108])['shots'][0]
     short=P.plano(case,chosen,[60]);assert not short['revelacoes_documentais']

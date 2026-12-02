@@ -88,7 +88,8 @@ def revisar_ganho_semantico(plan):
         facts=tuple(sorted(set(str(f) for f in n.get('fatos',[]) if f)))
         obligation=norm(n.get('mostrar'))
         if not facts or not obligation:continue
-        key=(facts,obligation,n.get('papel_visual'),n.get('evidencia_visual'))
+        # A different modality or role alone does not prove informational gain.
+        key=(facts,obligation)
         if key in seen:
             rows.append({'cena':s['id'],'anterior':seen[key],'fatos':list(facts),'codigo':'REVISAR_GANHO_SEMANTICO','motivo':'mesma obrigacao factual/visual; exigir observacao distinta ou etapa adicional, nao apenas outra midia','aprova':False,'publicar':False})
         else:seen[key]=s['id']

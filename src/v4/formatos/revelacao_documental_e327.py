@@ -14,6 +14,12 @@ def candidato(shot,need,c,media):
         return None
     d=c.get('decisao') or {};q=c.get('revisao') or {};raw=q.get('resposta') or {}
     label=raw.get('rotulo_detalhe');obs=raw.get('inspecao');digest=media.get('expected_sha256')
+    # Explicitly reviewed subdetail of an authenticated broader observation.
+    # Never infer a new region or label merely from the old bounding box.
+    sub=c.get('reviewed_subdetail')
+    if sub is not None:
+        if not isinstance(sub,dict) or sub.get('schema')!='coringa.photo.subdetail.private.v1' or sub.get('publish') is not False or sub.get('sha256')!=digest or sub.get('parent_review')!=q.get('revisao_id') or sub.get('need_id')!=need.get('id') or sub.get('facts')!=need.get('fatos') or sub.get('obligation')!=need.get('mostrar') or sub.get('pixels_sha256')!=q.get('pixels_sha256') or not isinstance(sub.get('review_ref'),str) or not sub['review_ref'].strip():return None
+        label=sub.get('label');obs=sub.get('observation')
     if not isinstance(label,str) or not 3<=len(label.strip())<=34 or not label.strip().isprintable():return None
     label=label.strip()
     if label.casefold() in {str(v or '').strip().casefold() for v in (need.get('sujeito'),shot.get('lead'),shot.get('headline'))}:return None
@@ -37,8 +43,16 @@ def candidato(shot,need,c,media):
         if span<2.4:return None
         # Scene-relative midpoint, not a claim about a measured spoken word.
         at=math.floor(span*30/2)/30
+        bbox=roi['bbox'];review_ref=rid
+        if sub is not None:
+            b=sub.get('bbox')
+            if not isinstance(b,list) or len(b)!=4 or any(type(v) not in (int,float) or not math.isfinite(v) for v in b):return None
+            if not bbox[0]<=b[0]<b[2]<=bbox[2] or not bbox[1]<=b[1]<b[3]<=bbox[3]:return None
+            if (b[2]-b[0])*(b[3]-b[1])>=(bbox[2]-bbox[0])*(bbox[3]-bbox[1]):return None
+            bbox=b
+            review_ref=rid+':'+hashlib.sha256(json.dumps(sub,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
         packet={'schema':'coringa.static.reveal.private.v1','publicar':False,'shot':shot['id'],
-            'sha256':digest,'review_ref':rid,'at':at,'label':label,'bbox':roi['bbox'],'observation':obs.strip()}
+            'sha256':digest,'review_ref':review_ref,'at':at,'label':label,'bbox':bbox,'observation':obs.strip()}
         trial={**shot,'static_fact_reveal':packet,'cues':[{'at':.2,'label':shot.get('lead') or need['sujeito']},{'at':at,'label':label}]}
         trial.pop('photo_roi_candidate',None)
         S.validar(trial,media,digest,private=True)
@@ -46,7 +60,7 @@ def candidato(shot,need,c,media):
         # E325's marginal 1.16x gain shrank the overview too much.
         zoom={**packet,'detail_zoom':True}
         try:
-            if S.validar({**trial,'static_fact_reveal':zoom},media,digest,private=True)['detail_gain']>=1.5:
+            if sub is None and S.validar({**trial,'static_fact_reveal':zoom},media,digest,private=True)['detail_gain']>=1.5:
                 trial['static_fact_reveal']=zoom
         except ValueError:pass
         return trial

@@ -1,4 +1,4 @@
-name: E405 - recuperacao real da matriz atual sem nova aquisicao
+name: E405 - recuperacao exata dos checkpoints da matriz 46919749590
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -13,11 +13,12 @@ jobs:
   replay:
     if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         case: [estuario, hidro_reversivel, jubartes]
+      max-parallel: 3
     env:
       CAIXA_TETO_USD: '0'
       CAIXA_MAX_CHAMADAS: '0'

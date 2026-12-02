@@ -126,7 +126,7 @@ def candidatos(bib,necessidade,limite=4):
             'pagina':d['url_pagina'],'credito':d['atribuicao'],'licenca':d['licenca'],
             'direitos':'QUARENTENA_REVISAO_PRIVADA','sha_catalogo':h,
             'natureza_preliminar':'NATUREZA_PENDENTE_INSPECAO','publicar':False,
-            'pista_memoria_semantica':score>1 and score!=2,
+            'pista_memoria_semantica':score>1 and score not in (2,2.5),
             'pista_aquisicao_mesmo_escopo':score==2.5,
             'pista_revisao_mesmo_escopo':score>=3,
             **({'pista_historica':vinculo_historico(necessidade,d)} if vinculo_historico(necessidade,d) else {})})

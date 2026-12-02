@@ -155,3 +155,14 @@ def test_exact_review_outranks_large_metadata_score_and_metadata_is_not_review(t
         assert rows[1]['pista_revisao_mesmo_escopo'] is False
         assert rows[1]['pista_memoria_semantica'] is False
     finally:b.fechar()
+
+def test_pending_local_candidate_has_distinct_flag(tmp_path):
+    b=Biblioteca(tmp_path/'db',tmp_path/'files')
+    try:
+        n=need()
+        f=tmp_path/'a.jpg';Image.new('RGB',(800,600),'blue').save(f)
+        d=b.ingerir(f,{'titulo':'IMG001','pagina':'https://example.org/a'})
+        b.gravar_analise(d['sha256'],'documental:'+'a'*64,{'publicar':False,'direitos_aprovados':False,'escopo_pesquisa':R.escopo(n),'pista_aquisicao_pendente':{'sha256':d['sha256'],'pagina':d['url_pagina'],'tipo':'foto','estado':'BYTES_VERIFIED_SEMANTICS_PENDING','publicar':False}})
+        c=R.candidatos(b,n)[0]
+        assert c['pista_aquisicao_mesmo_escopo'] and not c['pista_memoria_semantica'] and not c['pista_revisao_mesmo_escopo']
+    finally:b.fechar()

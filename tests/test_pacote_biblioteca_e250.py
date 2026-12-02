@@ -33,3 +33,23 @@ def test_refuse_manifest_promotion(tmp_path):
     i['manifesto_sha256']=P.sha(m);(p/'index.json').write_text(json.dumps(i))
     with pytest.raises(ValueError,match='E250-VINCULO'):
         P.restaurar(p,db=tmp_path/'b.db',armazem=tmp_path/'b')
+
+def test_restore_two_scoped_packages_preserves_distinct_analyses_without_recopy(tmp_path,monkeypatch):
+    b=Biblioteca(tmp_path/'a.db',tmp_path/'a')
+    f=tmp_path/'real.jpg';Image.new('RGB',(32,32),'red').save(f)
+    r=b.ingerir(f,{'titulo':'Example'})
+    h=r['sha256'];a='documental:'+'a'*64;z='documental:'+'b'*64
+    base={'publicar':False,'direitos_aprovados':False}
+    b.gravar_analise(h,a,{**base,'scope':'first'})
+    first=tmp_path/'first';P.exportar(b,[r['id']],first,incluir_analises_privadas=True)
+    b.con.execute('DELETE FROM analises');b.con.commit()
+    b.gravar_analise(h,z,{**base,'scope':'second'})
+    second=tmp_path/'second';P.exportar(b,[r['id']],second,incluir_analises_privadas=True);b.fechar()
+    kwargs={'db':tmp_path/'b.db','armazem':tmp_path/'b','restaurar_analises_privadas':True}
+    c,_=P.restaurar(first,**kwargs);c.fechar()
+    monkeypatch.setattr(P.shutil,'copyfile',lambda *a:pytest.fail('verified original was already restored'))
+    c,_=P.restaurar(second,**kwargs)
+    try:
+        assert c.analise(h,a)['scope']=='first' and c.analise(h,z)['scope']=='second'
+        assert c.obter(r['id'])['uso_comercial']=='indefinido'
+    finally:c.fechar()

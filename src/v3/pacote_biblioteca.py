@@ -81,6 +81,10 @@ def restaurar(pacote,*,db,armazem,restaurar_analises_privadas=False):
             d=bib.obter(e['id'])
             if d['ext']!=byid[e['id']]['ext']:raise ValueError('E250-EXT-CONFLITO')
             p=bib.caminho(d['sha256'],d['ext']);p.parent.mkdir(parents=True,exist_ok=True)
+            # A second verified package can add scoped analyses without
+            # copying an already authenticated original again.
+            if p.is_file() and not p.is_symlink() and p.stat().st_size==e['bytes'] and sha(p)==e['sha256']:
+                continue
             tmp=p.with_suffix(p.suffix+'.parcial')
             shutil.copyfile(root/e['arquivo'],tmp)
             if sha(tmp)!=e['sha256']:tmp.unlink(missing_ok=True);raise ValueError('E250-COPIA')

@@ -437,7 +437,7 @@ def _main(t):
                 if n['id'] not in local_checked:
                     local_checked.add(n['id'])
                     local=RE.candidatos(lib,n)
-                    if revisar_acervo:local=[c for c in local if c.get('pista_historica') or c.get('pista_memoria_semantica')]
+                    if revisar_acervo:local=[c for c in local if c.get('pista_historica') or c.get('pista_memoria_semantica') or c.get('pista_aquisicao_mesmo_escopo')]
                     if local:
                         r={'id':n['id'],'buscas':[],'candidatos':local,'biblioteca':[],'publicar':False,'pronto_para_render':False}
                         reports.append(r);return r
@@ -617,7 +617,7 @@ def _main(t):
                             if c not in st.setdefault('rever',[]):st['rever'].append(c)
                         return d
                     row=R.cobertura_progressiva(n,search_progress,turn_inspect,
-                        pode_buscar=lambda:fresh_ok() and calls<budget and total_search<phase_limit,
+                        pode_buscar=lambda:not revisar_acervo and fresh_ok() and calls<budget and total_search<phase_limit,
                         pode_inspecionar=lambda:fresh_ok() and calls<budget and calls-start<2,
                         max_buscas=search_limit,max_tentativas=attempted+4,parar_sem_progresso=True,estado=st,
                         pode_reusar=lambda c:c.get('fonte')=='biblioteca_v3',priorizar_novos=n['evidencia_visual']=='movimento')

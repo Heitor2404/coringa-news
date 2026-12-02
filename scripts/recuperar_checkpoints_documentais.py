@@ -125,21 +125,30 @@ def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max
             # Only a successfully parsed catalogue can suppress later copies.
             pacotes_vistos|=pacotes
         except (OSError,ValueError,subprocess.SubprocessError,KeyError) as e:events.append({'tag':tag,'motivo':type(e).__name__})
-    dirs=[];seen=set()
+    dirs=[];seen={};versions=set();complementary=0
     skipped={'duplicado':0,'limite_pacotes':0,'limite_bytes':0}
     for scores,tag,a in priorizar(ranked):
         mid=a['name'][:-4]
-        if mid in seen:skipped['duplicado']+=1;continue
+        version=(mid,a.get('digest') or tag)
+        previous=seen.get(mid,{})
+        # A different package can preserve an additional exact-need review or
+        # acquired-but-unreviewed lead for the same original. Do not download
+        # lexical-only duplicates or repeat the same ZIP.
+        adds_scope=any(v>=2.5 and v>previous.get(nid,0) for nid,v in scores.items())
+        if version in versions or (mid in seen and not adds_scope):
+            skipped['duplicado']+=1;continue
         if len(dirs)>=max_packages:skipped['limite_pacotes']+=1;continue
         if spent+a['size']>max_bytes:skipped['limite_bytes']+=1;continue
         try:
             spent+=a['size']
             p=verified_download(tag,a,root/tag)
             dest=P.extrair_checkpoint(p,root/tag/mid,expected_sha256=a['digest'][7:])
-            dirs.append(str(dest));seen.add(mid)
+            dirs.append(str(dest));versions.add(version)
+            complementary+=int(mid in seen)
+            seen[mid]={nid:max(scores.get(nid,0),previous.get(nid,0)) for nid in set(scores)|set(previous)}
             events.append({'id':mid,'tag':tag,'score':max(scores.values()),'prioridades_por_necessidade':scores, 'pista_historica':any(v==2 for v in scores.values()),'estado':'PACOTE_LOCAL_VERIFICADO'})
         except (OSError,ValueError,subprocess.SubprocessError,KeyError) as e:events.append({'id':mid,'motivo':type(e).__name__})
-    return {'pacotes':dirs,'releases_examinadas':len(releases),'limite_releases':max_releases,'catalogue_limit_reached':len(releases)>=max_releases,'manifestos_lidos':manifests,'manifestos_reutilizados':manifest_reuses,'candidatos_ranqueados':len(ranked),'limite_pacotes':max_packages,'nao_restaurados':skipped,'bytes_reservados':spent+metadata_spent,'bytes_pacotes_reservados':spent,'bytes_manifestos_reservados':metadata_spent,'limite_bytes_pacotes':max_bytes,'limite_bytes_manifestos':max_manifest_bytes,'eventos':events,'publicar':False,'direitos_aprovados':False}
+    return {'pacotes':dirs,'releases_examinadas':len(releases),'limite_releases':max_releases,'catalogue_limit_reached':len(releases)>=max_releases,'manifestos_lidos':manifests,'manifestos_reutilizados':manifest_reuses,'candidatos_ranqueados':len(ranked),'originais_distintos':len(seen),'pacotes_complementares_por_escopo':complementary,'limite_pacotes':max_packages,'nao_restaurados':skipped,'bytes_reservados':spent+metadata_spent,'bytes_pacotes_reservados':spent,'bytes_manifestos_reservados':metadata_spent,'limite_bytes_pacotes':max_bytes,'limite_bytes_manifestos':max_manifest_bytes,'eventos':events,'publicar':False,'direitos_aprovados':False}
 def main():
     spec=json.loads(Path(sys.argv[1]).read_text());case=next(c for c in spec['cases'] if c['id']==sys.argv[2])
     if spec.get('publish') is not False:raise ValueError('E259-PRIVADO')

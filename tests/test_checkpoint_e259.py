@@ -161,3 +161,23 @@ def test_current_focal_acquisition_and_review_archives_share_case_priority():
     tags=['review-other','review-e254-coverage-same-case-100-1','review-e405-refs-same-case-200-1','review-e405-local-review-same-case-300-1']
     rows=[{'tag_name':t} for t in tags]
     assert [r['tag_name'] for r in R.ordenar_releases(rows,'same_case')]==list(reversed(tags))
+
+def test_same_original_distinct_exact_scopes_are_restored_not_lexical_duplicates(monkeypatch,tmp_path):
+    import json
+    from scripts import recuperar_checkpoints_documentais as R
+    def release(tag,dig):
+        return {'tag_name':tag,'draft':True,'assets':[{'name':'cm-aaaaaaaaaaaa.zip','size':10,'digest':'sha256:'+dig*64},{'name':'manifesto-revisoes.jsonl','size':5}]}
+    rows=[release('review-a','1'),release('review-b','2'),release('review-c','3'),release('review-a-copy','1')]
+    scores={'review-a':{'a':3},'review-b':{'b':2.5},'review-c':{'c':1},'review-a-copy':{'a':3}}
+    monkeypatch.setattr(R,'api',lambda _: {'private':True,'id':1454059520})
+    monkeypatch.setattr(R,'listar_releases',lambda _: rows)
+    def dl(tag,a,root):
+        root.mkdir(parents=True,exist_ok=True);p=root/a['name']
+        p.write_text(json.dumps({'id':'cm-aaaaaaaaaaaa','tag':tag})+'\n')
+        return p
+    monkeypatch.setattr(R,'verified_download',dl)
+    monkeypatch.setattr(R,'relevances',lambda row,needs:scores[row['tag']])
+    monkeypatch.setattr(R.P,'extrair_checkpoint',lambda p,dest,**kw: dest)
+    r=R.discover([{'id':i} for i in 'abc'],tmp_path)
+    assert r['originais_distintos']==1 and r['pacotes_complementares_por_escopo']==1
+    assert [e['tag'] for e in r['eventos'] if e.get('estado')=='PACOTE_LOCAL_VERIFICADO']==['review-a','review-b']

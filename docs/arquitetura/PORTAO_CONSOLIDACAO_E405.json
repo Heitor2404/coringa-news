@@ -42,10 +42,10 @@
         "tts": "tts-e405-validacao-hidro-reversivel",
         "acquisition": "e405-validacao-hidro-reversivel"
       },
-      "respiracao": {
-        "vision": "e405-validacao-respiracao",
-        "tts": "tts-e405-validacao-respiracao",
-        "acquisition": "e405-validacao-respiracao"
+      "jubartes": {
+        "vision": "e405-validacao-jubartes",
+        "tts": "tts-e405-validacao-jubartes",
+        "acquisition": "e405-validacao-jubartes"
       }
     },
     "manual_dispatch_only": true,
@@ -54,17 +54,17 @@
     "paid_api_allowed": false,
     "existing_budget_books_required": true,
     "single_launch_request": {
-      "id": "e405-validacao-20261202-retomada",
-      "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_RETOMADA.json",
+      "id": "e405-validacao-20261202-animal",
+      "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_ANIMAL.json",
       "initial_attempt_only": true
     },
     "politica_recursos": "CONTABILIZACAO_SEM_COTA",
     "resource_policy_authorization": "2026-12-02 owner: retire essas cotas de uma vez por todas e vamos focar no problema de eficiência",
     "previous_launch_request": {
-      "id": "e405-validacao-20261202-primeira",
-      "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202.json",
+      "id": "e405-validacao-20261202-retomada",
+      "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_RETOMADA.json",
       "initial_attempt_only": true
     },
-    "continuation_authorization": "2026-12-02 owner: pode fazer isso de uma vez so? Para nao enrolarmos / Prossiga — three existing private cases only, accounting-only policy, production hold unchanged"
+    "continuation_authorization": "2026-12-02 owner: congelar anatomia humana; substituir pelo reino animal, corrigir enquadramento, direção e dinamismo no motor; faça isso agora. Private validation only, zero paid APIs, accounting only."
   }
 }

@@ -33,21 +33,44 @@ def find_recent(tag,run,pause,*,pages=1):
         if len(matches)>1:raise ValueError('COFRE_TAG_DUPLICADA')
         if matches:
             rel=matches[0]
-            # List-release responses may contain only an embedded subset of
-            # assets. Verify the complete paginated asset inventory by ID.
-            rid=rel.get('id')
-            if type(rid) is not int or rid<=0:raise ValueError('COFRE_RELEASE_ID')
-            if rel.get('draft') is not True:raise ValueError('COFRE_RELEASE_NAO_PRIVADA')
-            assets=[]
-            for p in range(1,101):
-                batch=json.loads(retry_read(['api',f'repos/{REPO}/releases/{rid}/assets?per_page=100&page={p}'],run,pause))
-                if not isinstance(batch,list):raise ValueError('COFRE_ASSETS_INVALIDOS')
-                assets.extend(batch)
-                if len(batch)<100:break
-            else:raise ValueError('COFRE_ASSETS_PAGINACAO_INCOMPLETA')
-            return {**rel,'assets':assets}
+            return inventory(rel,run,pause)
         if len(rows)<100:break
     return None
+
+def inventory(rel,run,pause):
+    rid=rel.get('id')
+    if type(rid) is not int or rid<=0:raise ValueError('COFRE_RELEASE_ID')
+    if rel.get('draft') is not True:raise ValueError('COFRE_RELEASE_NAO_PRIVADA')
+    assets=[]
+    for p in range(1,101):
+        batch=json.loads(retry_read(['api',f'repos/{REPO}/releases/{rid}/assets?per_page=100&page={p}'],run,pause))
+        if not isinstance(batch,list):raise ValueError('COFRE_ASSETS_INVALIDOS')
+        assets.extend(batch)
+        if len(batch)<100:break
+    else:raise ValueError('COFRE_ASSETS_PAGINACAO_INCOMPLETA')
+    return {**rel,'assets':assets}
+
+
+def exact_release(tag,run,pause,view=None,*,pages=12):
+    """Prefer the REST release identity exposed by gh, not a possibly stale list."""
+    if view is None:view=run(['release','view',tag,'--repo',REPO,'--json','isDraft,tagName,apiUrl'])
+    if success(view):
+        v=json.loads(view.stdout)
+        if v.get('isDraft') is not True or v.get('tagName')!=tag:raise ValueError('COFRE_TAG_DIVERGENTE')
+        url=v.get('apiUrl')
+        if url:
+            match=re.fullmatch(r'https://api\.github\.com/repos/'+re.escape(REPO)+r'/releases/([1-9][0-9]*)',url,re.I)
+            if not match:raise ValueError('COFRE_API_URL_DIVERGENTE')
+            rid=int(match[1])
+            resp=run(['api',f'repos/{REPO}/releases/{rid}'])
+            if success(resp):
+                rel=json.loads(resp.stdout)
+                if rel.get('id')!=rid or rel.get('tag_name')!=tag:raise ValueError('COFRE_RELEASE_ID_DIVERGENTE')
+                return inventory(rel,run,pause)
+            if not transient(resp) and not re.search(r'HTTP\s+404',resp.stderr or '',re.I):checked(resp)
+    elif not transient(view) and not re.search(r'HTTP\s+404|release not found',view.stderr or '',re.I):checked(view)
+    return find_recent(tag,run,pause,pages=pages)
+
 
 def missing_files(rel,expected):
     if rel.get('draft') is not True:raise ValueError('COFRE_RELEASE_NAO_PRIVADA')
@@ -73,11 +96,11 @@ def archive(tag,paths,*,run=invoke,pause=time.sleep):
         with p.open('rb') as f:h=hashlib.file_digest(f,'sha256').hexdigest()
         expected[p.name]=(p,p.stat().st_size,h)
     if not expected:raise ValueError('COFRE_SEM_ARQUIVOS')
-    view=run(['release','view',tag,'--repo',REPO,'--json','isDraft,tagName'])
+    view=run(['release','view',tag,'--repo',REPO,'--json','isDraft,tagName,apiUrl'])
     if success(view):
         v=json.loads(view.stdout)
         if v.get('isDraft') is not True or v.get('tagName')!=tag:raise ValueError('COFRE_TAG_DIVERGENTE')
-        rel=find_recent(tag,run,pause,pages=12)
+        rel=exact_release(tag,run,pause,view)
         if rel is None:raise ValueError('COFRE_RELEASE_NAO_LOCALIZADA')
     elif re.search(r'HTTP\s+404|release not found',view.stderr or '',re.I):
         rel=find_recent(tag,run,pause)
@@ -102,7 +125,7 @@ def archive(tag,paths,*,run=invoke,pause=time.sleep):
         # A successful upload can precede API visibility. Read-only
         # reconciliation; never issue a second write after ambiguous success.
         for check in range(4 if success(r) else 1):
-            rel=find_recent(tag,run,pause,pages=12)
+            rel=exact_release(tag,run,pause)
             if rel is not None:
                 missing=missing_files(rel,expected)
                 if not missing:

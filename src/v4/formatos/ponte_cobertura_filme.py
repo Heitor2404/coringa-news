@@ -347,7 +347,7 @@ def credito_em_tela(credito):
 
 
 def plano(case,chosen,tempos):
-    shots=[];media={};start=0;maps=[]
+    shots=[];media={};start=0;maps=[];attachment_reviews={}
     for ch,end in zip(case['chapters'],tempos,strict=True):
         ids=ch['needs'];length=end-start
         # Distribute actual measured chapter time in whole frames; no speed change.
@@ -396,6 +396,10 @@ def plano(case,chosen,tempos):
             if x.get('framing') and (x['framing'].get('modo')=='fonte_integral' or all(p['at']<span for p in x['framing']['pontos'])):
                 shot['video_framing']=x['framing']
             if x.get('progressao'):shot['progressao_visual']=x['progressao']
+            from .revisao_documental import extrair_ancoragem
+            review=extrair_ancoragem(n,c,x.get('window'))
+            if review and (x['kind']=='photo' or (review['source_in']==shot.get('source_in_seconds') and isinstance(review['reviewed_span'],(int,float)) and review['reviewed_span']>=span)):
+                attachment_reviews[i]=review
             shots.append(shot);start+=count
     result={'formato':'filme_editorial','tipo':'PROVA_VISUAL_PRIVADA','publicar':False,
             'titulo':case['tema'],'duracao':start/30,'media':media,'shots':shots,'documentary_framing':'ADAPTIVE_REVIEW_V1',
@@ -409,5 +413,6 @@ def plano(case,chosen,tempos):
     if case.get('composicao_documental') in ('PRIVATE_V2','PRIVATE_V3','PRIVATE_V4'):result['composicao_documental']=case['composicao_documental']
     from .aderencia_motor_e405 import aplicar_plano_canonico
     aplicar_plano_canonico(result,case)
+    if attachment_reviews:result['motion_observed_reviews']=attachment_reviews
     from .motion_intake_e3888 import integrar
     return integrar(case,result)

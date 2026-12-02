@@ -116,6 +116,31 @@ jobs:
           jq -e '.ok == true' "$root/sincronia-medida.json" >/dev/null
           jq -e '.documentary_contract_version == "coringa.aderencia.e405.v1"' "$root/props.json" >/dev/null
           (cd motor4 && node scripts/qa_clean_compositor_e4022.mjs ../"$root" filme.mp4 0.5)
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from src.v4.formatos.aderencia_motor_e405 import fiscalizar_cenas
+          from src.v4.formatos.autocorrecao import restaurar_motion_documental
+          root=Path('stage_documental/e254')
+          names=('props.json','identidade-documental.json','text-probe.json','detail-probe.json','chart-probe.json','chart-context-probe.json')
+          read=lambda n:json.loads((root/n).read_text())
+          write=lambda n,x:(root/n).write_text(json.dumps(x,ensure_ascii=False,indent=2))
+          current=[read(n) for n in names]
+          fiscal=fiscalizar_cenas(*current)
+          write('aderencia-primeira-tentativa.json',fiscal)
+          if fiscal['status']=='FAIL' and (root/'motion-original-props.json').is_file() and (root/'motion-original-identity.json').is_file():
+              candidate,identity,receipt=restaurar_motion_documental(*current[:2],read('motion-original-props.json'),read('motion-original-identity.json'),fiscal)
+              write('autocorrecao-documental.json',receipt)
+              if candidate is not None:
+                  write('props-tentativa-reprovada.json',current[0])
+                  write('identidade-tentativa-reprovada.json',current[1])
+                  write('props.json',candidate)
+                  write('identidade-documental.json',identity)
+          PY
+          if [[ -f "$root/autocorrecao-documental.json" ]] && jq -e '.attempts == 1' "$root/autocorrecao-documental.json" >/dev/null; then
+            rm -f "$root/filme.mp4"
+            (cd motor4 && node scripts/qa_clean_compositor_e4022.mjs ../"$root" filme.mp4 0.5)
+          fi
           python -m scripts.audio_integral_e405 "$root/filme.mp4" "$root/audio-final.json"
           ffprobe -v error -show_streams -show_format -of json "$root/filme.mp4" > "$root/probe.json"
           python - <<'PY'
@@ -143,6 +168,11 @@ jobs:
           qa.update(adherence_status=q['status'],adherence_sha256=hashlib.sha256((root/'aderencia-cenas.json').read_bytes()).hexdigest())
           (root/'qa.json').write_text(json.dumps(qa,indent=2))
           print('E405 layout status:',q['status'],'private only, no editorial approval')
+          if q['status']=='FAIL' or not audio['ok']:
+              gate=json.loads((root/'integral.json').read_text())
+              gate.update(motivo='E405-FISCAL-OU-AUDIO-REPROVADO',pronto_para_render_privado=False)
+              (root/'integral.json').write_text(json.dumps(gate,indent=2))
+              raise SystemExit('E405: filme reprovado, entrega bloqueada')
           PY
           ffmpeg -v error -y -i "$root/filme.mp4" -vf "fps=1/4,scale=216:384,tile=5x5" -frames:v 1 "$root/contato.jpg"
           echo "verificado=true" >> "$GITHUB_OUTPUT"

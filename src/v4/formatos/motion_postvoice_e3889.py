@@ -41,6 +41,14 @@ def measured_anchor(shot,review,words,caps):
     if len(hits)!=1:return None,'CAPTION_BINDING'
     return {'schema':'coringa.motion.anchor.private.v1','publish':False,'at':at,'word':hits[0]},'MEASURED_PHRASE'
 
+def visual_review_for(case,plan,need_id,fact_id,quantity,shot):
+    explicit=(case.get('motion_attached_reviews') or {}).get(need_id,quantity.get('visual_attachment_review'))
+    if explicit is not None:return explicit
+    observed=(plan.get('motion_observed_reviews') or {}).get(need_id)
+    if not isinstance(observed,dict) or observed.get('need_id')!=need_id or fact_id not in observed.get('fact_ids',[]):return None
+    if shot.get('type')=='video' and (observed.get('source_in')!=shot.get('source_in_seconds',0) or not realnum(observed.get('reviewed_span')) or observed['reviewed_span']<shot['end']-shot['start']):return None
+    return observed
+
 def preparar_alternativa(case,plan,props,words,sync,public_root):
     report={'schema':'coringa.motion.postvoice.private.v1','publish':False,'canonical_unchanged':True,'render_authorized':False,'rows':[]}
     if case.get('motion_private_alternatives') is False or not plan.get('motion_claims'):return None,report
@@ -84,7 +92,7 @@ def preparar_alternativa(case,plan,props,words,sync,public_root):
         if not realnum(source_in) or source_in<0 or not isinstance(credit,str) or not 0<len(credit)<=200:
             row['reason']='CONTEXT_CONTRACT';continue
         dims=s.get('source_dimensions')
-        visual_review=(case.get('motion_attached_reviews') or {}).get(nid,r.get('visual_attachment_review'))
+        visual_review=visual_review_for(case,plan,nid,fid,r,s)
         if props.get('documentary_contract_version')=='coringa.aderencia.e405.v1' and (not isinstance(dims,(list,tuple)) or len(dims)!=2 or not all(realnum(x) and x>0 for x in dims) or (dims[0]<dims[1] and visual_review is None)):
             row['reason']='PRESERVE_PORTRAIT_OR_UNKNOWN_CONTEXT';continue
         a,reason=measured_anchor(s,r,words,caps)
@@ -107,7 +115,8 @@ def preparar_alternativa(case,plan,props,words,sync,public_root):
     if props.get('documentary_contract_version')==VERSION:
         for nid,chart in replacements.items():
             context=chart['documentary_chart_context']
-            review=(case.get('motion_attached_reviews') or {}).get(nid,(facts[rows[nid]['fact_id']].get('quantitative_review') or {}).get('visual_attachment_review'))
+            fid=rows[nid]['fact_id']
+            review=visual_review_for(case,plan,nid,fid,facts[fid].get('quantitative_review') or {},original[nid])
             attached=select_attached_quantity_layout(context.get('dimensions'),review,context['sha256'],chart['documentary_chart_trial'],chart.get('documentary_chart_relation'))
             if attached:
                 context['presentation']=attached;rows[nid]['presentation']=copy.deepcopy(attached)

@@ -30,6 +30,7 @@ Necessidade: """+json.dumps({'mostrar':necessidade['mostrar'],'sujeito':necessid
         prompt+='\nDistinga evidencia diretamente legivel da mera associacao tematica. Nao aceite uma paisagem generica, uma colina, um objeto ou uma legenda se o componente solicitado nao for discernivel. Acrescente evidencia_direta: {"classe":"direta|contextual|incerta","detalhe":"componente especifico realmente visivel e como atende ao pedido","escala":"xy_0_1000","bbox":{"esquerda":100,"topo":200,"direita":800,"base":900}}. Use inteiros de 0 a 1000, X horizontal, Y vertical, relativos a imagem inteira. Nao use lista nem troque os eixos; se nao localizar, use null e classe contextual/incerta.'
     if necessidade.get('exigir_evidencia_direta') and necessidade.get('papel_visual') in ('detalhe','estrutura','mecanismo','consequencia') and necessidade.get('evidencia_visual')=='estatica':
         prompt+='\\nOpcional: rotulo_detalhe (3–34 caracteres), apenas nome do detalhe diretamente legível dentro da mesma bbox. Não invente medidas, relações, movimento, datas ou causalidade; se não houver informação específica distinta do sujeito, use null.'
+    prompt+=prompt_ancoragem()
     r=chamar(prompt,[_jpeg(im)])
     if not isinstance(r,dict) or r.get('veredito') not in ('pertinente','contexto','insuficiente') or r.get('natureza_visual') not in NATUREZAS or not isinstance(r.get('inspecao'),str) or len(r['inspecao'].strip())<35:
         raise ValueError('E247-RESPOSTA-FOTO')
@@ -468,3 +469,54 @@ def cobertura_progressiva(necessidade,pesquisar,inspecionar,*,pode_buscar,pode_i
     return {'estado':'LACUNA_PENDENTE','rodadas':rounds,'tentativas':tentativas,
             'diagnostico':diagnostico_cobertura(rounds,parada),'pendentes':len(pending),
             'pronto_para_render':False,'publicar':False}
+
+
+def prompt_ancoragem():
+    """Optional fields in the already budgeted review; never another call."""
+    return ('\nOpcional, somente quando um referente da necessidade for claramente visível: '
+            'ancoragem_visual: {referente: "nome do elemento", target: [x0,y0,x1,y1], '
+            'protected: [[x0,y0,x1,y1]], overlay_safe_regions: [[x0,y0,x1,y1]], '
+            'crop_candidates: [[x0,y0,x1,y1]]}. Coordenadas normalizadas 0..1 na imagem inteira. '
+            'Proteja todos os elementos essenciais, textos originais, escalas e atribuições obrigatórias; '
+            'regiões livres devem ser explicitamente observadas e não ocultar informação. '
+            'Para três quadros, use somente regiões livres e recortes válidos em TODOS os quadros, '
+            'target deve abranger a posição do mesmo referente nos três, não inferir rastreamento contínuo. '
+            'Se incerto ou não houver espaço, omita o campo. Não invente medida, causa ou identidade.')
+
+def extrair_ancoragem(need,candidate,window=None):
+    """Reuse the selected assisted review, binding geometry to source/need/window.
+    The declaration is a private candidate; it is not continuous pixel proof.
+    """
+    from copy import deepcopy
+    a=candidate.get('aquisicao') or {};d=candidate.get('decisao') or {}
+    sha=a.get('sha256');rid=d.get('revisao_id')
+    if d.get('estado')!='PERTINENTE_PRIVADO' or d.get('necessidade_id')!=need.get('id') or not re.fullmatch('[a-f0-9]{64}',str(sha)) or not rid:return None
+    try:
+        if candidate.get('tipo')=='foto':
+            q=candidate['revisao'];raw=q['resposta']
+            if q.get('sha256_origem')!=sha or q.get('necessidade_id')!=need['id'] or q.get('revisao_id')!=rid or q.get('mostrar')!=need['mostrar']:return None
+            samples=[q['pixels_sha256']];start=None;span=None
+        elif candidate.get('tipo')=='video':
+            if not window or window.get('revisao_id')!=rid:return None
+            pk=next(x['pacote'] for x in candidate['janelas'] if x['pacote']['revisao_id']==rid)
+            if pk.get('sha256_origem')!=sha or pk.get('necessidade')!=need['mostrar'] or pk.get('fato_id') not in need.get('fatos',[]) or pk.get('inicio_s')!=window.get('source_in_seconds'):return None
+            raw=pk['revisao_assistida']['resposta_observada']
+            if DE.aceitar_observacao(pk,raw)['veredito']!='pertinente':return None
+            samples=[x['pixels_sha256'] for x in pk['amostras']];start=pk['inicio_s'];span=pk['duracao_s']
+        else:return None
+        if raw.get('veredito')!='pertinente' or not all(re.fullmatch('[a-f0-9]{64}',str(v)) for v in samples):return None
+        g=raw.get('ancoragem_visual')
+        if not isinstance(g,dict):return None
+        def box(b):return isinstance(b,list) and len(b)==4 and all(type(v) in (int,float) and math.isfinite(v) for v in b) and 0<=b[0]<b[2]<=1 and 0<=b[1]<b[3]<=1
+        def contains(a,b):return a[0]<=b[0] and a[1]<=b[1] and a[2]>=b[2] and a[3]>=b[3]
+        target=g.get('target');protected=g.get('protected');safe=g.get('overlay_safe_regions');crops=g.get('crop_candidates',[[0,0,1,1]])
+        if not box(target) or any(not isinstance(v,list) or not 1<=len(v)<=lim or not all(box(b) for b in v) for v,lim in ((protected,24),(safe,8),(crops,24))):return None
+        direct=(d.get('evidencia_direta_normalizada') or {}).get('bbox')
+        if direct is not None and (not box(direct) or not any(contains(b,direct) for b in protected)):return None
+        name=g.get('referente')
+        if not isinstance(name,str) or not 1<=len(name.strip())<=64:return None
+        return {'schema':'coringa.motion.attached.review.v1','publish':False,'sha256':sha,'review_ref':rid,
+            'target':deepcopy(target),'protected':deepcopy(protected),'overlay_safe_regions':deepcopy(safe),'crop_candidates':deepcopy(crops),
+            'label':name.strip(),'need_id':need['id'],'fact_ids':list(need.get('fatos',[])),
+            'sample_sha256':samples,'source_in':start,'reviewed_span':span,'continuous_pixel_review':False}
+    except (KeyError,TypeError,ValueError,StopIteration,AttributeError):return None

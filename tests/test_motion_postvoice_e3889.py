@@ -282,3 +282,43 @@ def test_director_generates_safe_positions_and_fiscal_rechecks_best_choice(tmp_p
     layout['selection_count']+=1
     manifest['routes'][0]['chart_context']['presentation']['selection_count']+=1
     assert check(chart,final,[start,end])['status']=='FAIL'
+
+
+def test_reuse_assisted_review_without_another_vision_request():
+    from src.v4.formatos.revisao_documental import extrair_ancoragem
+    from src.v4.formatos.motion_postvoice_e3889 import visual_review_for
+    h='a'*64
+    need={'id':'n','fatos':['f'],'mostrar':'Estrutura observada'}
+    g={'referente':'Estrutura','target':[.1,.35,.35,.48],'protected':[[.1,.35,.35,.48]],'overlay_safe_regions':[[.45,.43,.85,.56]]}
+    c={'tipo':'foto','aquisicao':{'sha256':h},'decisao':{'estado':'PERTINENTE_PRIVADO','necessidade_id':'n','revisao_id':'r'},'revisao':{'sha256_origem':h,'necessidade_id':'n','mostrar':need['mostrar'],'revisao_id':'r','pixels_sha256':'b'*64,'resposta':{'veredito':'pertinente','ancoragem_visual':g}}}
+    a=extrair_ancoragem(need,c)
+    assert a['target']==g['target'] and a['continuous_pixel_review'] is False
+    plan={'motion_observed_reviews':{'n':a}}
+    assert visual_review_for({},plan,'n','f',{}, {'type':'photo'})==a
+    assert visual_review_for({},plan,'n','other',{}, {'type':'photo'}) is None
+    assert visual_review_for({},plan,'n','f',{}, {'type':'video','start':0,'end':4}) is None
+    c['revisao']['sha256_origem']='c'*64
+    assert extrair_ancoragem(need,c) is None
+    c['revisao']['sha256_origem']=h
+    c['decisao']['evidencia_direta_normalizada']={'bbox':[.2,.2,.6,.6]}
+    assert extrair_ancoragem(need,c) is None
+
+
+def test_single_optional_motion_rollback_preserves_original_source_voice_and_other_scenes(tmp_path):
+    from src.v4.formatos.aderencia_motor_e405 import VERSION
+    from src.v4.formatos.motion_postvoice_e3889 import selecionar_ancorados_aprovados
+    from src.v4.formatos.autocorrecao import restaurar_motion_documental
+    c,p,props,w=fixture(tmp_path)
+    props['documentary_contract_version']=VERSION
+    props['shots'][0]['source_dimensions']=[1080,1920]
+    h=c['fatos'][0]['quantitative_review']['source_sha256']
+    c['motion_attached_reviews']={'n':{'schema':'coringa.motion.attached.review.v1','publish':False,'sha256':h,'review_ref':'fixture','target':[.1,.35,.35,.48],'protected':[[.1,.35,.35,.48]],'overlay_safe_regions':[[.45,.43,.85,.56]],'label':'Medida documentada'}}
+    alt,report=preparar_alternativa(c,p,props,w,{'ok':True},tmp_path)
+    identity={'publish':False,'routes':[{'id':'n','type':'video','route':'TAIWAN_MEDIA','placement':'POST_DESCRIPTION','credit':'Fixture','page':'https://example.org/context'}]}
+    selected,manifest=selecionar_ancorados_aprovados(props,alt,identity,report)
+    fiscal={'publish':False,'status':'FAIL','errors':[],'scenes':[{'id':'n','rules':{'CHART':{'status':'FAIL'}}}]}
+    candidate,restored,receipt=restaurar_motion_documental(selected,manifest,props,identity,fiscal)
+    assert candidate==props and restored['routes']==identity['routes'] and receipt['attempts']==1
+    assert restaurar_motion_documental(selected,manifest,props,identity,{**fiscal,'errors':['UNBOUND_PROBE']})[0] is None
+    assert restaurar_motion_documental(selected,manifest,{**props,'scene_narration_asset':'changed'},identity,fiscal)[0] is None
+    assert restaurar_motion_documental(candidate,restored,props,identity,fiscal)[0] is None

@@ -135,6 +135,32 @@ def executar(plano_arq: Path, saida: Path, chamar=None, reavaliar=None) -> dict:
     return registro
 
 
+
+def restaurar_motion_documental(props,identity,original,original_identity,fiscal):
+    """One private deterministic correction: restore only failed optional
+    anchored overlays to their exact original scenes. No new media or voice.
+    Never waive failures, never repair an unbound/global error.
+    """
+    if fiscal.get('status')!='FAIL' or fiscal.get('errors') or any(x.get('publish') is not False for x in (identity,original_identity,fiscal)):
+        return None,None,{'decision':'BLOCKED_OR_NOT_REQUIRED','attempts':0,'publish':False}
+    if any(x.get('private_review_only') is not True or x.get('preview') is not True for x in (props,original)) or {k:v for k,v in props.items() if k!='shots'}!={k:v for k,v in original.items() if k!='shots'}:
+        return None,None,{'decision':'ORIGINAL_DIVERGENCE','attempts':0,'publish':False}
+    ids=[x['id'] for x in props['shots']]
+    if len(ids)!=len(set(ids)) or ids!=[x['id'] for x in original['shots']] or ids!=[x['id'] for x in identity['routes']] or ids!=[x['id'] for x in original_identity['routes']] or set(ids)!={x['id'] for x in fiscal.get('scenes',[])}:
+        return None,None,{'decision':'SCENE_DIVERGENCE','attempts':0,'publish':False}
+    failed={x['id'] for x in fiscal['scenes'] if any(v['status']=='FAIL' for v in x['rules'].values())}
+    if not failed:return None,None,{'decision':'NO_SCENE_FAILURE','attempts':0,'publish':False}
+    candidate=copy.deepcopy(props);manifest=copy.deepcopy(identity)
+    for i,sid in enumerate(ids):
+        if sid not in failed:continue
+        s=props['shots'][i];o=original['shots'][i];r=identity['routes'][i];ro=original_identity['routes'][i]
+        c=s.get('documentary_chart_context') or {};v=c.get('presentation') or {}
+        if r.get('route')!='NATIVE_CHART_ALTERNATIVE' or v.get('composition')!='BALANCED_PRIVATE_CANDIDATE' or r.get('chart_context')!=c or ro.get('route')!='TAIWAN_MEDIA' or ro.get('placement')!='POST_DESCRIPTION' or c.get('asset')!=o.get('asset') or c.get('kind')!=o.get('type') or (s.get('start'),s.get('end'))!=(o.get('start'),o.get('end')):
+            return None,None,{'decision':'NOT_OPTIONAL_ANCHORED_FAILURE','attempts':0,'publish':False}
+        candidate['shots'][i]=copy.deepcopy(o);manifest['routes'][i]=copy.deepcopy(ro)
+    return candidate,manifest,{'decision':'RESTORE_VERIFIED_ORIGINAL_AND_REJUDGE','attempts':1,'restored':sorted(failed),'publish':False,'visual_approval':'PENDING'}
+
+
 def main(argv=None) -> int:
     args = argv or sys.argv[1:]
     if len(args) != 2:

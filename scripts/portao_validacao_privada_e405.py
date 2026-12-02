@@ -4,14 +4,15 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 BRANCH='atlas-direcao-visual-20261118'
 SPEC='benchmarks/e405/validacao_integral_nova.json'
-CASES=('estuario','hidro_reversivel','respiracao')
-REQUEST='docs/arquitetura/execucoes/E405_VALIDACAO_20261202_RETOMADA.json'
-REQUEST_ID='e405-validacao-20261202-retomada'
+CASES=('estuario','hidro_reversivel','jubartes')
+FROZEN_CASES=('respiracao',)
+REQUEST='docs/arquitetura/execucoes/E405_VALIDACAO_20261202_ANIMAL.json'
+REQUEST_ID='e405-validacao-20261202-animal'
 def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     if ref!='refs/heads/'+BRANCH or (event!='workflow_dispatch' and not (event=='push' and mode=='private_validation' and launch==REQUEST_ID)):raise ValueError('E405-VALIDACAO-REF-EVENTO')
     if mode=='production':
         if hold.get('production_hold') is not False or hold.get('global_certification') is not True:raise ValueError('E405-PRODUCAO-BLOQUEADA')
-        if case in CASES:raise ValueError('E405-PAUTA-VALIDACAO-EXCLUSIVA')
+        if case in (*CASES,*FROZEN_CASES):raise ValueError('E405-PAUTA-VALIDACAO-EXCLUSIVA')
         return {'mode':mode,'publish':False}
     if mode!='private_validation':raise ValueError('E405-VALIDACAO-MODO')
     if hold.get('schema')!='coringa.consolidation.hold.v1' or hold.get('production_hold') is not True or hold.get('publication_allowed') is not False or hold.get('global_certification') is not False:raise ValueError('E405-VALIDACAO-HOLD')

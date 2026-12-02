@@ -27,3 +27,13 @@ def test_private_selection_scoped(case):
     assert select(case,mode='private_validation')['case_id']==case
     with pytest.raises(ValueError):select(case)
     with pytest.raises(ValueError):select('ondas',mode='private_validation')
+
+
+def test_matrix_evidence_names_are_scoped_to_case():
+    from pathlib import Path
+    workflow=Path('.github/workflows/qa-documentario-integral-e254.yml').read_text()
+    for prefix in ('review-e254-coverage-', 'review-e254-', 'e254-'):
+        assert '"'+prefix+'${E405_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"' in workflow
+        assert '"'+prefix+'${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"' not in workflow
+    assert 'CORINGA_ACQUISITION_ATTEMPT: e254-${{ matrix.case_id }}-${{ github.run_id }}-${{ github.run_attempt }}' in workflow
+    assert "os.environ['E405_CASE']+']: BLOQUEADO" in workflow

@@ -1,8 +1,6 @@
 name: E405 - direcao factual sobre acao filmada
 on:
-  push:
-    branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/qa-e405-real-action.yml','scripts/qa_e405_real_action.py']
+  # Historical focal proof; no automatic re-render during integral validation.
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,12 +25,12 @@ jobs:
         with: {python-version: '3.13', cache: pip}
       - uses: actions/setup-node@v4
         with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - uses: ./.github/actions/setup-ffmpeg
       - run: |
           python -m pip install -q -r requirements.txt pytest pillow beautifulsoup4
           python -m pytest -q tests/test_observacao_temporal_e315.py tests/test_fiscal_progressao.py tests/test_aderencia_motor_e405.py tests/test_cofre_release_resiliente.py
           npm ci --prefix motor4 --no-audit --no-fund
           ./motor4/node_modules/.bin/tsc -p motor4/remotion/tsconfig.json --noEmit
-      - uses: ./.github/actions/setup-ffmpeg
       - name: Restaurar filmagem autenticada e aplicar observacao
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}

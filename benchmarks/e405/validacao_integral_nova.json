@@ -1,0 +1,1219 @@
+{
+  "publish": false,
+  "scope": "PRIVATE_FRESH_VALIDATION_PLANNING_ONLY",
+  "min_duration_s": 60,
+  "cases": [
+    {
+      "id": "estuario",
+      "niche": "geografia",
+      "tema": "O que acontece quando um rio encontra o mar?",
+      "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "planning_status": "DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE",
+      "fatos": [
+        {
+          "id": "f1",
+          "tipo": "fato_documental",
+          "descricao": "Onde o rio chega ao litoral, água doce e água salgada podem formar um estuário. Não é apenas uma linha separando o rio do oceano: existe uma região inteira de transição.",
+          "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "id": "f2",
+          "tipo": "fato_documental",
+          "descricao": "A água do mar contém sais dissolvidos. Em muitos estuários, a água mais salgada pode avançar por baixo da água menos salgada, dependendo das condições locais.",
+          "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "id": "f3",
+          "tipo": "fato_documental",
+          "descricao": "As marés alteram a circulação. Na enchente, a água pode avançar para dentro do estuário; na vazante, parte dela retorna em direção ao mar.",
+          "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "id": "f4",
+          "tipo": "fato_documental",
+          "descricao": "O formato da costa, a profundidade, o vento, o volume do rio e as marés influenciam a mistura. Por isso, dois estuários podem ter estruturas de salinidade muito diferentes.",
+          "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "id": "f5",
+          "tipo": "fato_documental",
+          "descricao": "As condições da água mudam com o tempo e ao longo do estuário. Para saber quanto sal existe em cada ponto, cientistas precisam medir, não apenas observar a cor da água.",
+          "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "id": "f6",
+          "tipo": "fato_documental",
+          "descricao": "A mistura muda com o lugar e as condições do momento. Um estuário é uma região de circulação e transição, não uma fronteira imóvel entre dois tipos de água.",
+          "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        }
+      ],
+      "necessidades": [
+        {
+          "id": "n1_1",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Foz de rio",
+          "mostrar": "Encontro real das águas em uma foz",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "river mouth estuary aerial vertical",
+            "river mouth estuary aerial vertical vertical footage"
+          ]
+        },
+        {
+          "id": "n1_2",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Estuário",
+          "mostrar": "Localizar um estuário costeiro identificado por fonte oficial",
+          "necessidade": "territorio",
+          "evidencia_visual": "contexto",
+          "papel_visual": "localizacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "estuary satellite river mouth",
+            "estuary satellite river mouth vertical footage"
+          ],
+          "objetivo_geografico": "localizacao"
+        },
+        {
+          "id": "n1_3",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Canais do estuário",
+          "mostrar": "Mostrar canais conectados ao mar",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "estuary tidal channel aerial vertical",
+            "estuary tidal channel aerial vertical vertical footage"
+          ]
+        },
+        {
+          "id": "n2_1",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Rio de água doce",
+          "mostrar": "Mostrar o rio a montante sem inferir salinidade pelos pixels",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "contexto",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "freshwater river flowing vertical",
+            "freshwater river flowing vertical vertical footage"
+          ]
+        },
+        {
+          "id": "n2_2",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Camadas de água",
+          "mostrar": "Demonstrar camadas de densidade em experimento ou modelo identificado",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "saltwater freshwater density stratification experiment",
+            "saltwater freshwater density stratification experiment vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n2_3",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Medição de salinidade",
+          "mostrar": "Mostrar instrumento ou amostragem real de salinidade",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "estuary salinity sampling conductivity probe",
+            "estuary salinity sampling conductivity probe vertical footage"
+          ]
+        },
+        {
+          "id": "n3_1",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Maré enchente",
+          "mostrar": "Mostrar avanço observado da maré sobre referência fixa",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "estuary flood tide timelapse",
+            "estuary flood tide timelapse vertical footage"
+          ]
+        },
+        {
+          "id": "n3_2",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Maré vazante",
+          "mostrar": "Mostrar retirada da água em referência fixa",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "estuary ebb tide timelapse",
+            "estuary ebb tide timelapse vertical footage"
+          ]
+        },
+        {
+          "id": "n3_3",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Fluxo de maré",
+          "mostrar": "Representar sentidos opostos de circulação sem inventar vetores locais",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "estuary tidal circulation educational diagram",
+            "estuary tidal circulation educational diagram vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n4_1",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Forma costeira",
+          "mostrar": "Localizar outro estuário verificado com formato contrastante",
+          "necessidade": "territorio",
+          "evidencia_visual": "contexto",
+          "papel_visual": "localizacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "estuary coastal shape satellite",
+            "estuary coastal shape satellite vertical footage"
+          ],
+          "objetivo_geografico": "localizacao"
+        },
+        {
+          "id": "n4_2",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Canal largo ou estreito",
+          "mostrar": "Mostrar geometria real de canal sem inferir fluxo",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "estuary channel coast drone vertical",
+            "estuary channel coast drone vertical vertical footage"
+          ]
+        },
+        {
+          "id": "n4_3",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Padrões de mistura",
+          "mostrar": "Comparar esquemas científicos de mistura parcial e estratificada",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "comparacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "NOAA estuary circulation partially mixed stratified",
+            "NOAA estuary circulation partially mixed stratified vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n5_1",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Coleta de água",
+          "mostrar": "Mostrar coleta real de amostra estuarina",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "estuary field water sampling video",
+            "estuary field water sampling video vertical footage"
+          ]
+        },
+        {
+          "id": "n5_2",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Instrumento de medição",
+          "mostrar": "Mostrar sensor de salinidade identificado",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "salinity conductivity instrument field",
+            "salinity conductivity instrument field vertical footage"
+          ]
+        },
+        {
+          "id": "n5_3",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Distribuição da salinidade",
+          "mostrar": "Mostrar perfil de salinidade publicado, sem inventar valores",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "estuary salinity profile NOAA",
+            "estuary salinity profile NOAA vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n6_1",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Circulação estuarina",
+          "mostrar": "Mostrar água em movimento em outro canal pertinente",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "tidal estuary current aerial video",
+            "tidal estuary current aerial video vertical footage"
+          ]
+        },
+        {
+          "id": "n6_2",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Paisagem costeira",
+          "mostrar": "Mostrar área de transição entre rio e mar em novo plano",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "estuary coastal landscape vertical",
+            "estuary coastal landscape vertical vertical footage"
+          ]
+        },
+        {
+          "id": "n6_3",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Conexão rio-mar",
+          "mostrar": "Retomar a conexão geográfica com informação espacial adicional",
+          "necessidade": "territorio",
+          "evidencia_visual": "contexto",
+          "papel_visual": "localizacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "estuary watershed ocean map",
+            "estuary watershed ocean map vertical footage"
+          ],
+          "objetivo_geografico": "localizacao"
+        }
+      ],
+      "chapters": [
+        {
+          "title": "O encontro",
+          "speech": "Onde o rio chega ao litoral, água doce e água salgada podem formar um estuário. Não é apenas uma linha separando o rio do oceano: existe uma região inteira de transição.",
+          "needs": [
+            "n1_1",
+            "n1_2",
+            "n1_3"
+          ],
+          "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "title": "A água salgada",
+          "speech": "A água do mar contém sais dissolvidos. Em muitos estuários, a água mais salgada pode avançar por baixo da água menos salgada, dependendo das condições locais.",
+          "needs": [
+            "n2_1",
+            "n2_2",
+            "n2_3"
+          ],
+          "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "title": "As marés",
+          "speech": "As marés alteram a circulação. Na enchente, a água pode avançar para dentro do estuário; na vazante, parte dela retorna em direção ao mar.",
+          "needs": [
+            "n3_1",
+            "n3_2",
+            "n3_3"
+          ],
+          "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "title": "Nem todos são iguais",
+          "speech": "O formato da costa, a profundidade, o vento, o volume do rio e as marés influenciam a mistura. Por isso, dois estuários podem ter estruturas de salinidade muito diferentes.",
+          "needs": [
+            "n4_1",
+            "n4_2",
+            "n4_3"
+          ],
+          "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "title": "A salinidade varia",
+          "speech": "As condições da água mudam com o tempo e ao longo do estuário. Para saber quanto sal existe em cada ponto, cientistas precisam medir, não apenas observar a cor da água.",
+          "needs": [
+            "n5_1",
+            "n5_2",
+            "n5_3"
+          ],
+          "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "title": "Uma região dinâmica",
+          "speech": "A mistura muda com o lugar e as condições do momento. Um estuário é uma região de circulação e transição, não uma fronteira imóvel entre dois tipos de água.",
+          "needs": [
+            "n6_1",
+            "n6_2",
+            "n6_3"
+          ],
+          "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        }
+      ]
+    },
+    {
+      "id": "hidro_reversivel",
+      "niche": "engenharia",
+      "tema": "Como uma usina pode armazenar eletricidade usando água?",
+      "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "planning_status": "DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE",
+      "fatos": [
+        {
+          "id": "f1",
+          "tipo": "fato_documental",
+          "descricao": "Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia. A água pode descer para gerar eletricidade ou subir novamente durante a recarga.",
+          "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "id": "f2",
+          "tipo": "fato_documental",
+          "descricao": "Durante a geração, a água desce do reservatório superior por uma passagem hidráulica. Esse fluxo aciona uma turbina ligada ao gerador.",
+          "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "id": "f3",
+          "tipo": "fato_documental",
+          "descricao": "A turbina transforma parte da energia da água em movimento de rotação. O gerador converte energia mecânica em elétrica, que pode ser encaminhada à rede.",
+          "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "id": "f4",
+          "tipo": "fato_documental",
+          "descricao": "Quando há eletricidade disponível para recarregar o sistema, uma bomba usa energia para elevar a água do reservatório inferior de volta ao superior.",
+          "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "id": "f5",
+          "tipo": "fato_documental",
+          "descricao": "A água elevada pode voltar a descer posteriormente. O armazenamento é na forma de energia potencial gravitacional, e não na forma de eletricidade dentro da água.",
+          "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "id": "f6",
+          "tipo": "fato_documental",
+          "descricao": "O sistema alterna entre geração e bombeamento de acordo com a operação da instalação. A energia usada para bombear não é criada pela água; ela é armazenada para uso posterior.",
+          "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        }
+      ],
+      "necessidades": [
+        {
+          "id": "n1_1",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Usina reversível",
+          "mostrar": "Mostrar uma instalação identificada como reversível",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped storage hydropower plant aerial",
+            "pumped storage hydropower plant aerial vertical footage"
+          ]
+        },
+        {
+          "id": "n1_2",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Reservatórios",
+          "mostrar": "Mostrar diferença de elevação de instalação identificada",
+          "necessidade": "territorio",
+          "evidencia_visual": "contexto",
+          "papel_visual": "relevo",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped storage upper lower reservoir map",
+            "pumped storage upper lower reservoir map vertical footage"
+          ],
+          "objetivo_geografico": "relevo"
+        },
+        {
+          "id": "n1_3",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Barragem superior",
+          "mostrar": "Mostrar reservatório superior da instalação identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped storage upper reservoir vertical",
+            "pumped storage upper reservoir vertical vertical footage"
+          ]
+        },
+        {
+          "id": "n2_1",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Entrada de água",
+          "mostrar": "Mostrar tomada de água identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "hydropower intake structure",
+            "hydropower intake structure vertical footage"
+          ]
+        },
+        {
+          "id": "n2_2",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Caminho da água",
+          "mostrar": "Demonstrar percurso hidráulico descendente em modelo identificado",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "pumped storage generation water flow animation",
+            "pumped storage generation water flow animation vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n2_3",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Turbina",
+          "mostrar": "Mostrar rotor de turbina hidráulica identificado",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "hydropower turbine runner",
+            "hydropower turbine runner vertical footage"
+          ]
+        },
+        {
+          "id": "n3_1",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Turbina em funcionamento",
+          "mostrar": "Mostrar ação real ou demonstração identificada da turbina",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "hydraulic turbine operation demonstration",
+            "hydraulic turbine operation demonstration vertical footage"
+          ]
+        },
+        {
+          "id": "n3_2",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Gerador",
+          "mostrar": "Demonstrar conversão mecânica e elétrica sem inventar interior específico",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "electric generator rotating magnet coil demonstration",
+            "electric generator rotating magnet coil demonstration vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n3_3",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Rede elétrica",
+          "mostrar": "Mostrar equipamentos de conexão elétrica",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "contexto",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "hydropower electrical substation video",
+            "hydropower electrical substation video vertical footage"
+          ]
+        },
+        {
+          "id": "n4_1",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Reservatório inferior",
+          "mostrar": "Mostrar reservatório inferior identificado",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped storage lower reservoir",
+            "pumped storage lower reservoir vertical footage"
+          ]
+        },
+        {
+          "id": "n4_2",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Bomba hidráulica",
+          "mostrar": "Demonstrar a água sendo elevada em um modelo fundamentado",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "pumped storage pumping mode animation",
+            "pumped storage pumping mode animation vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n4_3",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Conjunto reversível",
+          "mostrar": "Mostrar conjunto bomba-turbina identificado",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "reversible pump turbine cross section",
+            "reversible pump turbine cross section vertical footage"
+          ]
+        },
+        {
+          "id": "n5_1",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Níveis dos reservatórios",
+          "mostrar": "Mostrar relação espacial real dos níveis",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped storage upper reservoir overview",
+            "pumped storage upper reservoir overview vertical footage"
+          ]
+        },
+        {
+          "id": "n5_2",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Energia armazenada",
+          "mostrar": "Comparar estado elevado e estado inferior em diagrama conceitual",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "comparacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped storage stored potential energy diagram",
+            "pumped storage stored potential energy diagram vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n5_3",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Controle da passagem",
+          "mostrar": "Mostrar comporta ou válvula hidráulica identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "hydropower penstock valve gate",
+            "hydropower penstock valve gate vertical footage"
+          ]
+        },
+        {
+          "id": "n6_1",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Ciclo reversível",
+          "mostrar": "Mostrar alternância de geração e recarga sem sugerir energia infinita",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "pumped storage charge discharge cycle",
+            "pumped storage charge discharge cycle vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n6_2",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Casa de máquinas",
+          "mostrar": "Mostrar casa de máquinas de instalação reversível identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped storage powerhouse interior",
+            "pumped storage powerhouse interior vertical footage"
+          ]
+        },
+        {
+          "id": "n6_3",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Sistema completo",
+          "mostrar": "Mostrar nova perspectiva de instalação identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "contexto",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped storage power station aerial video",
+            "pumped storage power station aerial video vertical footage"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "title": "A bateria de água",
+          "speech": "Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia. A água pode descer para gerar eletricidade ou subir novamente durante a recarga.",
+          "needs": [
+            "n1_1",
+            "n1_2",
+            "n1_3"
+          ],
+          "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "title": "A geração",
+          "speech": "Durante a geração, a água desce do reservatório superior por uma passagem hidráulica. Esse fluxo aciona uma turbina ligada ao gerador.",
+          "needs": [
+            "n2_1",
+            "n2_2",
+            "n2_3"
+          ],
+          "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "title": "Da rotação à rede",
+          "speech": "A turbina transforma parte da energia da água em movimento de rotação. O gerador converte energia mecânica em elétrica, que pode ser encaminhada à rede.",
+          "needs": [
+            "n3_1",
+            "n3_2",
+            "n3_3"
+          ],
+          "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "title": "A recarga",
+          "speech": "Quando há eletricidade disponível para recarregar o sistema, uma bomba usa energia para elevar a água do reservatório inferior de volta ao superior.",
+          "needs": [
+            "n4_1",
+            "n4_2",
+            "n4_3"
+          ],
+          "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "title": "O armazenamento",
+          "speech": "A água elevada pode voltar a descer posteriormente. O armazenamento é na forma de energia potencial gravitacional, e não na forma de eletricidade dentro da água.",
+          "needs": [
+            "n5_1",
+            "n5_2",
+            "n5_3"
+          ],
+          "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "title": "O ciclo",
+          "speech": "O sistema alterna entre geração e bombeamento de acordo com a operação da instalação. A energia usada para bombear não é criada pela água; ela é armazenada para uso posterior.",
+          "needs": [
+            "n6_1",
+            "n6_2",
+            "n6_3"
+          ],
+          "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        }
+      ]
+    },
+    {
+      "id": "respiracao",
+      "niche": "biologia",
+      "tema": "Como o oxigênio que respiramos chega ao sangue?",
+      "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "planning_status": "DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE",
+      "fatos": [
+        {
+          "id": "f1",
+          "tipo": "fato_documental",
+          "descricao": "A cada inspiração, o ar entra no sistema respiratório. Mas chegar aos pulmões é só parte da história: o oxigênio precisa atravessar uma barreira até alcançar o sangue.",
+          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "id": "f2",
+          "tipo": "fato_documental",
+          "descricao": "O ar passa por vias que se dividem em tubos menores. Essa estrutura o distribui por diferentes regiões do pulmão, até chegar aos alvéolos.",
+          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "id": "f3",
+          "tipo": "fato_documental",
+          "descricao": "Os alvéolos são pequenas estruturas onde ocorre a troca gasosa. Eles ficam em contato próximo com uma rede de vasos muito finos, os capilares.",
+          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "id": "f4",
+          "tipo": "fato_documental",
+          "descricao": "O oxigênio passa do ar nos alvéolos para o sangue. Essa passagem acontece através de uma barreira fina, e o sangue pode transportar o oxigênio pelo corpo.",
+          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "id": "f5",
+          "tipo": "fato_documental",
+          "descricao": "Ao mesmo tempo, o dióxido de carbono passa do sangue para o ar dos alvéolos. Ele pode sair do corpo durante a expiração.",
+          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "id": "f6",
+          "tipo": "fato_documental",
+          "descricao": "Ao renovar o ar nos pulmões, a respiração permite que as trocas continuem. É a ligação entre ventilação e circulação que mantém o fornecimento de oxigênio ao organismo.",
+          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        }
+      ],
+      "necessidades": [
+        {
+          "id": "n1_1",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Respiração",
+          "mostrar": "Mostrar movimento respiratório real ou demonstração identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "breathing chest movement educational footage",
+            "breathing chest movement educational footage vertical footage"
+          ]
+        },
+        {
+          "id": "n1_2",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Vias respiratórias",
+          "mostrar": "Mostrar anatomia identificada das vias respiratórias",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "respiratory tract anatomy NIH",
+            "respiratory tract anatomy NIH vertical footage"
+          ]
+        },
+        {
+          "id": "n1_3",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Entrada do ar",
+          "mostrar": "Demonstrar trajeto do ar em representação anatômica identificada",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "airway inhalation anatomy animation",
+            "airway inhalation anatomy animation vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n2_1",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Traqueia",
+          "mostrar": "Mostrar traqueia em representação anatômica identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "trachea respiratory anatomy",
+            "trachea respiratory anatomy vertical footage"
+          ]
+        },
+        {
+          "id": "n2_2",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Brônquios",
+          "mostrar": "Mostrar ramificações brônquicas em imagem anatômica",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "bronchial tree anatomy",
+            "bronchial tree anatomy vertical footage"
+          ]
+        },
+        {
+          "id": "n2_3",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Bronquíolos",
+          "mostrar": "Demonstrar distribuição até as regiões alveolares em modelo validado",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "bronchioles alveoli airflow animation",
+            "bronchioles alveoli airflow animation vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n3_1",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Alvéolos",
+          "mostrar": "Mostrar imagem histológica ou modelo identificado de alvéolos",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "alveoli lung histology image",
+            "alveoli lung histology image vertical footage"
+          ]
+        },
+        {
+          "id": "n3_2",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Capilares",
+          "mostrar": "Mostrar capilares associados aos alvéolos em fonte anatômica",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "alveolar capillary network anatomy",
+            "alveolar capillary network anatomy vertical footage"
+          ]
+        },
+        {
+          "id": "n3_3",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Barreira alvéolo-capilar",
+          "mostrar": "Mostrar relação espacial entre ar e sangue em corte identificado",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "alveolar capillary membrane cross section NIH",
+            "alveolar capillary membrane cross section NIH vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n4_1",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Passagem de oxigênio",
+          "mostrar": "Demonstrar sentido da troca gasosa em representação validada",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "oxygen alveoli capillaries gas exchange animation",
+            "oxygen alveoli capillaries gas exchange animation vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n4_2",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Glóbulos vermelhos",
+          "mostrar": "Mostrar hemácias identificadas em microscopia",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "red blood cells microscopy",
+            "red blood cells microscopy vertical footage"
+          ]
+        },
+        {
+          "id": "n4_3",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Transporte no sangue",
+          "mostrar": "Explicar oxigênio no sangue com representação fundamentada",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "oxygen blood transport educational diagram",
+            "oxygen blood transport educational diagram vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n5_1",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Passagem do gás carbônico",
+          "mostrar": "Demonstrar sentido oposto ao oxigênio em modelo validado",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "carbon dioxide alveoli capillary exchange animation",
+            "carbon dioxide alveoli capillary exchange animation vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n5_2",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Dois sentidos",
+          "mostrar": "Distinguir sentidos das duas trocas sem inventar concentração",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "comparacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "NIH oxygen carbon dioxide exchange diagram",
+            "NIH oxygen carbon dioxide exchange diagram vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n5_3",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Expiração",
+          "mostrar": "Mostrar demonstração de expiração com movimento observável",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "exhalation chest movement demonstration",
+            "exhalation chest movement demonstration vertical footage"
+          ]
+        },
+        {
+          "id": "n6_1",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Circulação pulmonar",
+          "mostrar": "Mostrar circulação pulmonar em representação anatômica identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pulmonary circulation NIH diagram",
+            "pulmonary circulation NIH diagram vertical footage"
+          ]
+        },
+        {
+          "id": "n6_2",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Integração ventilação e circulação",
+          "mostrar": "Representar relação entre troca gasosa e circulação sem alegar medição",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "pulmonary ventilation circulation animation",
+            "pulmonary ventilation circulation animation vertical footage"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n6_3",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Ciclo respiratório",
+          "mostrar": "Mostrar novo registro real ou demonstração de ciclo completo",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "respiratory cycle breathing demonstration",
+            "respiratory cycle breathing demonstration vertical footage"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "title": "O caminho do ar",
+          "speech": "A cada inspiração, o ar entra no sistema respiratório. Mas chegar aos pulmões é só parte da história: o oxigênio precisa atravessar uma barreira até alcançar o sangue.",
+          "needs": [
+            "n1_1",
+            "n1_2",
+            "n1_3"
+          ],
+          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "title": "As ramificações",
+          "speech": "O ar passa por vias que se dividem em tubos menores. Essa estrutura o distribui por diferentes regiões do pulmão, até chegar aos alvéolos.",
+          "needs": [
+            "n2_1",
+            "n2_2",
+            "n2_3"
+          ],
+          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "title": "Os alvéolos",
+          "speech": "Os alvéolos são pequenas estruturas onde ocorre a troca gasosa. Eles ficam em contato próximo com uma rede de vasos muito finos, os capilares.",
+          "needs": [
+            "n3_1",
+            "n3_2",
+            "n3_3"
+          ],
+          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "title": "O oxigênio",
+          "speech": "O oxigênio passa do ar nos alvéolos para o sangue. Essa passagem acontece através de uma barreira fina, e o sangue pode transportar o oxigênio pelo corpo.",
+          "needs": [
+            "n4_1",
+            "n4_2",
+            "n4_3"
+          ],
+          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "title": "O gás carbônico",
+          "speech": "Ao mesmo tempo, o dióxido de carbono passa do sangue para o ar dos alvéolos. Ele pode sair do corpo durante a expiração.",
+          "needs": [
+            "n5_1",
+            "n5_2",
+            "n5_3"
+          ],
+          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "title": "O processo se repete",
+          "speech": "Ao renovar o ar nos pulmões, a respiração permite que as trocas continuem. É a ligação entre ventilação e circulação que mantém o fornecimento de oxigênio ao organismo.",
+          "needs": [
+            "n6_1",
+            "n6_2",
+            "n6_3"
+          ],
+          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        }
+      ]
+    }
+  ]
+}

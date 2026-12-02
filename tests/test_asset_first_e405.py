@@ -1,0 +1,53 @@
+import copy
+from src.v4.formatos import asset_first_e405 as A
+
+def case():
+    return {'id':'x','tema':'Ação documentada','fatos':[{'id':'f','descricao':'O animal emerge para respirar.','fonte':'https://example.org/source'}],
+            'necessidades':[{'id':'old','fatos':['f']}],'chapters':[{'title':'Ação','needs':['old']}],
+            'editorial_asset_first':{'schema':A.VERSION,'core_units':['f:1'],'motion_units':['f:1'],'subject_queries':['animal surfacing']}}
+
+def test_metadata_proposals_cannot_grant_coverage_or_invent_fact():
+    c=case();v={'tipo':'video','pagina':'https://example.org/v','titulo':'Animal surfacing'}
+    pool=A.inventory([v,{**v,'fonte':'biblioteca_v3'}]);i=next(iter(pool))
+    p={'asset':i,'unit':'f:1','subject':'Animal','show':'Mostrar animal emergindo para respirar','evidence':'movimento','role':'acao'}
+    items=A.proposals(c,pool,{'options':[p,p,{**p,'unit':'invented'},{**p,'role':'contexto'},{**p,'asset':'invented'}]})
+    assert len(items)==1 and items[0]['candidate']['fonte']=='biblioteca_v3'
+    assert 'O animal emerge para respirar.' in items[0]['need']['mostrar']
+    assert A.proposals(c,{i:{**v,'tipo':'foto'}},{'options':[p]})==[]
+
+def fixture():
+    c=case();p={'tipo':'video','pagina':'https://example.org/v','fonte':'commons_video','source_id':'x'}
+    ident='af-test';n={'id':ident,'necessidade':'registro','fatos':['f'],'mostrar':'O animal emerge para respirar.','sujeito':'Animal','evidencia_visual':'movimento','papel_visual':'acao','exigir_evidencia_direta':True}
+    row={'necessidade_id':ident,'estado':'CANDIDATO_PRIVADO_REVISADO','selecionado':['commons_video','x'],'rodadas':[{'pesquisa':{'candidatos':[p]}}]}
+    return c,{'publish':False,'case':c,'triagem':[n],'cobertura':[row],'asset_first':{'schema':A.VERSION,'publish':False,'options':[{'id':ident,'unit':'f:1','page':p['pagina']}]}}
+
+def test_bridge_and_source_sentence_required():
+    c,r=fixture()
+    def bridge(r,c):return {'af-test':{'kind':'video','cap':3.8,'min':1.4}},{'pronto_para_tts':True,'capacidade_s':3.8,'diagnostico_direcao':{}}
+    _,new,_,gate,a=A.choose(r,c,bridge,minimum=2)
+    assert a['applied'] and gate['pronto_para_tts'] and new['chapters'][0]['speech']==c['fatos'][0]['descricao']
+    assert not A.choose(r,c,bridge,minimum=60)[3]['pronto_para_tts']
+    assert c['chapters'][0]['needs']==['old']
+    r['cobertura'][0]['estado']='LACUNA_PENDENTE'
+    assert not A.choose(r,c,bridge,minimum=2)[3]['pronto_para_tts']
+
+def test_wrong_source_and_core_context_rejected():
+    import pytest
+    c,r=fixture();r['asset_first']['options'][0]['page']='https://example.org/other'
+    with pytest.raises(ValueError,match='ASSET'):A.binding(c,r)
+    c,r=fixture();r['triagem'][0]['evidencia_visual']='contexto'
+    with pytest.raises(ValueError,match='MOTION'):A.binding(c,r)
+
+def test_real_capacity_combinations_not_fixed_count():
+    ch={'a':{'kind':'video','min':3.2,'cap':3.8},'b':{'kind':'video','min':4,'cap':6},'c':{'kind':'photo','min':1.4,'cap':3.8}}
+    selected=A.combinations(list(ch),ch,20)
+    assert selected and len(selected[3])>=2
+    assert A.combinations(['b'],ch,2) is None
+
+def test_all_benchmark_policies_reference_real_source_sentences():
+    import json
+    from pathlib import Path
+    for c in json.loads(Path('benchmarks/e405/validacao_integral_nova.json').read_text())['cases']:
+        u=A.units(c);p=c['editorial_asset_first'];n={x['id']:x for x in c['necessidades']}
+        for i,k in p['complement_units'].items():
+            assert n[i]['fatos']==[u[k]['fact']]

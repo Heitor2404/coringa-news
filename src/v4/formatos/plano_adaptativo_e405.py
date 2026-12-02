@@ -31,6 +31,9 @@ def factual_context_options(case,chosen):
     return out
 
 def choose(report,case,prepare,*,minimum=60):
+    if report.get('asset_first') is not None:
+        from .asset_first_e405 import choose as evidence_first
+        return evidence_first(report,case,prepare,minimum=minimum)
     original,gate=prepare(report,case)
     audit={'publish':False,'script_changed':False,'applied':False,'dropped':[],
            'before_capacity':gate.get('capacidade_s',0),'before_ready':gate.get('pronto_para_tts',False)}

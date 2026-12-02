@@ -442,8 +442,23 @@ def _main(t):
                     if c.get('pagina'):used_pages.add(c['pagina'])
                 return dec
         return {'estado':'INSUFICIENTE','motivo':'SEM_JANELA_PERTINENTE_NO_ORCAMENTO'}
+    asset_first_result=None
     try:
-        if progressive:
+        if livre and progressive and integral and not (replay or revisar_acervo or preview_pending) and case.get('editorial_asset_first'):
+            from src.v4.formatos import asset_first_e405 as AF
+            from src.v4 import acervo_v4 as A
+            phase=1;reports=[];attempted=set()
+            def af_search(n):
+                r=A.pesquisar_cobertura(n,biblioteca=None,max_buscas=4,max_candidatos=64,progressivo=True,buscas_vistas=attempted,discovery=discovery)
+                reports.append({'id':n['id'],'buscas':r['buscas'],'candidatos':[],'publicar':False})
+                return list(discovery.pool.values())
+            asset_first_result=AF.run(case,tri,local=lambda n:RE.candidatos(lib,n,limite=None),search=af_search,reference=A.referencias_video_commons,propose=ask,inspect=inspect,prepare=PF.preparar_cobertura,can_continue=lambda:fresh_ok() and calls<budget,register_order=lambda i,order:story_order.update({i:order}))
+            tri=asset_first_result['triagem'];results=asset_first_result['cobertura']
+            from src.v4.formatos import cobertura_documental as C
+            for n,row in zip(tri,results):row['encaminhamento']=C.encaminhar(n,row)
+            aggregate={'cobertura':results,'total':len(results),'resumo':{k:sum(x['estado']==k for x in results) for k in ('CANDIDATO_PRIVADO_REVISADO','LACUNA_PENDENTE','DELEGAR_ATLAS')},'consumo':{'visao':calls,'http':t.http,'bytes':t.bytes,'buscas':discovery.report()['provider_calls']},'publicar':False,'pronto_para_render':False}
+            Q.write(out/'asset-first-discovery.json',asset_first_result['asset_first'])
+        elif progressive:
             from src.v4 import acervo_v4 as A
             reports=[];states={};results_by_id={};total_search=0;local_checked=set();pages_checked=set();related_checked=set();reference_checked=set()
             curated=case.get('paginas_oficiais_curadas') or []
@@ -777,9 +792,13 @@ def _main(t):
     if review_previews:Q.write(out/'observacoes-previas.json',{'case':caseid,'publicar':False,'direitos_aprovados':False,'observacoes':preview_observations,'visao':preview_vision,'cobertura_nova':0,'status':preview_review_status,'encadeamento':chain_status,'reservadas':sorted(reserved)})
     if discovery is not None:
         Q.write(out/'descoberta-compartilhada.json',discovery.report())
-        if case.get('chapters'):Q.write(out/'diagnostico-editorial-e405.json',editorial_diagnostic(case,results))
+        if asset_first_result is not None:
+            from src.v4.formatos import asset_first_e405 as AF
+            Q.write(out/'diagnostico-editorial-e405.json',AF.choose(asset_first_result,case,PF.preparar_cobertura)[4])
+        elif case.get('chapters'):Q.write(out/'diagnostico-editorial-e405.json',editorial_diagnostic(case,results))
     from scripts.relatorio_documental_e405 import write_standard
     write_standard(out/'revisao.json',{'case':case,'triagem':tri,'pesquisa':reports,'cobertura':results,
+        **({'asset_first':asset_first_result['asset_first']} if asset_first_result is not None else {}),
         'restauracao':rest,'rede_aquisicao':t.resumo(),'visao_chamadas_logicas':calls,
         'visao_limite':None if livre and budget==float('inf') else budget,'politica_recursos':'CONTABILIZACAO_SEM_COTA' if livre else 'COTA_LEGADA','provedor_interrompido':provider_stopped,'telemetria_visao':telemetry,'reusos_analises':cache_hits,'reusos_ids':reuse_ids,'angulos_adiados':deferred_angles,'checkpoints':checkpoint_rows,'modo_adaptativo':adaptive,'modo_progressivo':progressive,'modo_replay_privado':replay,'modo_somente_acervo':somente_acervo,'modo_revisar_acervo':revisar_acervo,'modo_multicenas':multi,'modo_qualidade':qualidade,'replanejamento_editorial':replanejamento,'cobertura_documentario':aggregate,'reuso_bytes_validado':reuses>0,'reusos_bytes':reuses,'publish':False,'pronto_para_render':False})
     for i,(c,ims,verdict) in enumerate(boards):

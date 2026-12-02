@@ -51,3 +51,26 @@ def test_all_benchmark_policies_reference_real_source_sentences():
         u=A.units(c);p=c['editorial_asset_first'];n={x['id']:x for x in c['necessidades']}
         for i,k in p['complement_units'].items():
             assert n[i]['fatos']==[u[k]['fact']]
+
+
+def test_proposal_array_normalized_without_weakening_claim_checks():
+    c=case();pool=A.inventory([{'tipo':'video','pagina':'https://example.org/v'}]);i=next(iter(pool))
+    p={'asset':i,'unit':'f:1','subject':'Animal','show':'Mostrar animal emergindo para respirar','evidence':'movimento','role':'acao'}
+    assert A.proposals(c,pool,[p])==A.proposals(c,pool,{'options':[p]})
+    assert A.proposals(c,pool,[{**p,'unit':'invented'}])==[]
+    assert A.proposals(c,pool,[])==[]
+    import pytest
+    with pytest.raises(ValueError,match='E405-AF-JSON'):A.proposals(c,pool,{'unrelated':[]})
+
+
+def test_identical_invalid_proposal_batches_do_not_repeat():
+    c=case();n={'id':'old','necessidade':'registro','fatos':['f'],'pesquisa':{}}
+    v={'tipo':'video','pagina':'https://example.org/v'};calls=[]
+    def malformed(prompt,images):
+        calls.append(prompt);return {'wrong':[]}
+    def forbidden(*args):raise AssertionError('unvalidated option')
+    r=A.run(c,[n],local=lambda n:[v],search=lambda n:[v],reference=lambda n:[],propose=malformed,inspect=forbidden,prepare=forbidden,can_continue=lambda:True,register_order=forbidden)
+    assert len(calls)==1
+    assert r['cobertura']==[] and r['asset_first']['options']==[]
+    assert r['asset_first']['events'][0]['status']=='PROPOSAL_SCHEMA_FAILED'
+    assert r['asset_first']['events'][0]['response_keys']==['wrong']

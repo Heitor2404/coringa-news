@@ -31,7 +31,21 @@ def find_recent(tag,run,pause,*,pages=1):
         rows=json.loads(retry_read(['api',f'repos/{REPO}/releases?per_page=100&page={page}'],run,pause))
         matches=[r for r in rows if r.get('tag_name')==tag]
         if len(matches)>1:raise ValueError('COFRE_TAG_DUPLICADA')
-        if matches:return matches[0]
+        if matches:
+            rel=matches[0]
+            # List-release responses may contain only an embedded subset of
+            # assets. Verify the complete paginated asset inventory by ID.
+            rid=rel.get('id')
+            if type(rid) is not int or rid<=0:raise ValueError('COFRE_RELEASE_ID')
+            if rel.get('draft') is not True:raise ValueError('COFRE_RELEASE_NAO_PRIVADA')
+            assets=[]
+            for p in range(1,101):
+                batch=json.loads(retry_read(['api',f'repos/{REPO}/releases/{rid}/assets?per_page=100&page={p}'],run,pause))
+                if not isinstance(batch,list):raise ValueError('COFRE_ASSETS_INVALIDOS')
+                assets.extend(batch)
+                if len(batch)<100:break
+            else:raise ValueError('COFRE_ASSETS_PAGINACAO_INCOMPLETA')
+            return {**rel,'assets':assets}
         if len(rows)<100:break
     return None
 
@@ -85,12 +99,16 @@ def archive(tag,paths,*,run=invoke,pause=time.sleep):
         if not success(r):
             print('COFRE_HTTP_TRANSITORIO tentativa',attempt+1,flush=True)
             pause(2**(attempt+1))
-        rel=find_recent(tag,run,pause)
-        if rel is not None:
-            if not missing_files(rel,expected):
-                print('COFRE_RELEASE_VERIFICADA',tag,flush=True);return
-        # A successful creation/upload with an invisible receipt must not
-        # blindly create another release or reupload ambiguous assets.
+        # A successful upload can precede API visibility. Read-only
+        # reconciliation; never issue a second write after ambiguous success.
+        for check in range(4 if success(r) else 1):
+            rel=find_recent(tag,run,pause,pages=12)
+            if rel is not None:
+                missing=missing_files(rel,expected)
+                if not missing:
+                    print('COFRE_RELEASE_VERIFICADA',tag,flush=True);return
+                print('COFRE_RECIBO_PENDENTE',len(expected)-len(missing),'/',len(expected),flush=True)
+            if success(r) and check<3:pause(2**(check+1))
         if success(r):raise ValueError('COFRE_RECIBO_INCOMPLETO_APOS_SUCESSO')
     raise RuntimeError('COFRE_TENTATIVAS_ESGOTADAS')
 

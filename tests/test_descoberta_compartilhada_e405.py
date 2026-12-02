@@ -1,0 +1,89 @@
+from copy import deepcopy
+from src.v4.descoberta_compartilhada_e405 import Discovery,seed_for,editorial_diagnostic
+from src.v4.formatos.plano_adaptativo_e405 import choose
+from src.v4.fontes_catalogos_e405 import marine_pages,NOAA
+from src.v4 import acervo_v4 as A
+
+def need(i,query):
+    return {'id':i,'sujeito':'whale','mostrar':query,'fatos':['f'+i],
+            'necessidade':'registro','evidencia_visual':'movimento',
+            'preferencia_midia':'video_preferencial',
+            'pesquisa':{'consultas_en':[query],'consultas':[]}}
+
+def raw(i):
+    return {'titulo':'Humpback whale swimming diving','descricao':'Humpback whale swimming diving in ocean',
+            'url':f'https://upload.wikimedia.org/test{i}.webm',
+            'pagina':f'https://commons.wikimedia.org/wiki/File:Test{i}.webm',
+            'source_id':i,'credito':'Example (CC BY 4.0)','licenca':'CC BY 4.0',
+            'w':1920,'h':1080,'dur':20}
+
+def test_cache_and_pool_reuse_cross_need_without_approval():
+    d=Discovery();calls=[]
+    def source(q):
+        calls.append(q);return [raw(1),raw(2)]
+    routes=lambda kind:[('commons_video',source)]
+    a=need('a','humpback whale swimming')
+    b=need('b','humpback whale diving')
+    first=A.pesquisar_cobertura(a,fontes=routes,progressivo=True,max_buscas=1,discovery=d)
+    assert len(first['candidatos'])==2 and calls==['humpback whale swimming']
+    pool=d.candidates(b)
+    assert len(pool)==2 and all(c['publicar'] is False and c['estado']=='CANDIDATO_NAO_INSPECIONADO' for c in pool)
+    pool[0]['decisao']={'estado':'PERTINENTE_PRIVADO'}
+    assert not any('decisao' in c for c in d.pool.values())
+    assert d.candidates(b)==[]
+    repeated=A.pesquisar_cobertura({**a,'id':'c'},fontes=routes,progressivo=True,max_buscas=1,discovery=d)
+    assert len(calls)==1 and repeated['buscas'][0]['cache_metadados']
+    assert d.report()['provider_stats']['commons_video']['hits']==1
+
+def test_full_commons_batch_keeps_metadata_beyond_three(monkeypatch):
+    from src import midia
+    pages=[{'pageid':i,'title':f'File:IMG_{i}.webm','videoinfo':[{'url':f'https://upload.wikimedia.org/test{i}.webm','descriptionurl':f'https://commons.wikimedia.org/wiki/File:IMG_{i}.webm',
+        'width':1920,'height':1080,'duration':20,'mime':'video/webm','size':1000,
+        'extmetadata':{'LicenseShortName':{'value':'CC BY 4.0'},'Artist':{'value':'Example'},'ImageDescription':{'value':'Humpback whale swimming'}}}]} for i in range(1,7)]
+    monkeypatch.setattr(midia,'_commons',lambda *args,**kwargs:pages)
+    assert midia.candidatos_arquivo('humpback whale swimming',estrito=True,preferir_vertical=True)==[]
+    assert len(midia.candidatos_arquivo('humpback whale swimming',estrito=True,preferir_vertical=True,discovery_pool=True))==6
+
+def test_source_priority_and_seed_and_scan():
+    d=Discovery()
+    ns=[need(str(i),'humpback whale '+x) for i,x in enumerate(['swimming','feeding','breaching'])]
+    n=ns[0]
+    assert seed_for(d,n,ns)=='humpback whale'
+    assert seed_for(d,ns[1],ns) is None
+    assert d.priority(n,'video','noaa_pagina','humpback whale')<d.priority(n,'video','nasa_video','humpback whale')
+    d.record('video','commons_video','whale',[])
+    assert d.get('video','commons_video',' Whale ')==[]
+    d.record('video','noaa_pagina','bad',[],error=True)
+    assert d.get('video','noaa_pagina','bad') is None
+    calls=[]
+    assert d.scan('sha',lambda:calls.append(1) or {'scan':True})==d.scan('sha',lambda:calls.append(2))
+    assert calls==[1] and d.report()['technical_scan_reuses']==1
+
+def test_editorial_diagnostic_does_not_claim_atlas_or_search_lead():
+    case={'necessidades':[{'id':'a','fatos':['f1']},{'id':'b','fatos':['f2']}],
+          'chapters':[{'needs':['a','b']}]}
+    r=editorial_diagnostic(case,[{'necessidade_id':'a','estado':'CANDIDATO_PRIVADO_REVISADO'},{'necessidade_id':'b','estado':'DELEGAR_ATLAS'}])
+    assert r['chapters'][0]['facts_without_reviewed_media']==['f2']
+    assert r['render_authorized'] is False
+
+def test_adaptive_plan_requires_explicit_optional_and_preserves_speech_facts_and_gate():
+    core={'id':'a','fatos':['f1'],'papel_visual':'acao','necessidade':'registro','evidencia_visual':'movimento'}
+    optional={'id':'b','fatos':['f1'],'papel_visual':'detalhe','necessidade':'registro','evidencia_visual':'estatica'}
+    case={'necessidades':[core,optional],'chapters':[{'needs':['a','b'],'speech':'same speech'}],'editorial_optional_needs':['b']}
+    report={'case':case,'triagem':[core,optional],'cobertura':[{'necessidade_id':'a'},{'necessidade_id':'b'}]}
+    def bridge(r,c):
+        return {'a':{}},{'pronto_para_tts':len(c['necessidades'])==1,'capacidade_s':60}
+    _,new,_,gate,audit=choose(report,case,bridge)
+    assert audit['applied'] and gate['pronto_para_tts'] and new['chapters'][0]['speech']=='same speech'
+    assert new['chapters'][0]['needs']==['a'] and len(case['necessidades'])==2
+    for changed in ({**case,'editorial_optional_needs':[]},
+                    {**case,'necessidades':[core,{**optional,'fatos':['f2']}]},
+                    {**case,'necessidades':[core,{**optional,'evidencia_visual':'movimento'}]}):
+        assert not choose(report,changed,bridge)[4]['applied']
+    assert not choose(report,case,lambda r,c:({'a':{}},{'pronto_para_tts':len(c['necessidades'])==1,'capacidade_s':59}))[4]['applied']
+
+def test_catalogue_only_returns_official_broll_leads():
+    html='<a href="/detail/video/123/b-roll-whale">B-Roll: Humpback whale swimming</a><a href="https://example.com/detail/video/456/a">B-Roll: Humpback whale</a><a href="/detail/video/789/a">Humpback whale narrative</a><a href="?page=2">Next Page</a>'
+    leads,next_page=marine_pages(html,NOAA,['humpback whale swimming'])
+    assert len(leads)==1 and leads[0]['coverage_credit'] is False and not leads[0]['publish']
+    assert next_page==NOAA+'?page=2'

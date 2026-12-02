@@ -166,25 +166,20 @@ jobs:
               bash scripts/arquivar_cofre_review.sh "review-e254-atlas-${E405_CASE_SLUG}-${need}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
             fi
           done
-      - name: Prova privada de complemento inedito em lacuna real
+      - name: Registrar lacunas explicativas sem render de laboratorio nem envio
         if: ${{ success() && matrix.operation_mode == 'private_validation' }}
-        env:
-          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          python -m scripts.prova_complemento_novo_e405 stage_documental/e254
-          shopt -s nullglob
-          root=stage_documental/e254/complementos-laboratorio
-          for folder in "$root"/*; do
-            [[ -d "$folder" ]] || continue
-            files=("$folder"/*.json "$folder"/*.jpg "$folder"/*.mp4)
-            if (( ${#files[@]} > 0 )); then
-              need=$(basename "$folder")
-              need=${need//_/-}
-              bash scripts/arquivar_cofre_review.sh "review-e405-novo-${E405_CASE_SLUG}-${need}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
-            fi
-          done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('stage_documental/e254')
+          report=json.loads((root/'revisao.json').read_text())
+          covered={x['necessidade_id'] for x in json.loads((root/'entregas_verificadas.json').read_text()).get('complementos_revisados',[])}
+          pending={x['necessidade_id'] for x in report['cobertura'] if x['estado']=='LACUNA_PENDENTE'}
+          rows=[{'id':n['id'],'status':'BLOCKED_UNREVIEWED_ANIMATION','owner_delivery_allowed':False,'coverage_credit':False}
+                for n in report['triagem'] if n['necessidade']=='lacuna_explicativa' and n['id'] in pending-covered]
+          (root/'prova-complementos-novos.json').write_text(json.dumps({'publish':False,'coverage_credit':False,'cases':rows},indent=2))
+          PY
       - name: Preflight e voz somente se houver cobertura
         env:
           CORINGA_TTS_AUTORIZACAO: ${{ matrix.tts_authorization }}
@@ -283,7 +278,7 @@ jobs:
         run: |
           root=stage_documental/e254
           if [[ "${{ steps.render.outputs.verificado }}" == true ]]; then
-            python -m scripts.documentario_telegram "$root" --titulo "$E405_TITLE"
+            python -m scripts.documentario_telegram "$root" --titulo "$E405_TITLE" --canonical
           elif [[ -f "$root/integral.json" ]]; then
             python - <<'PY'
           import json,os

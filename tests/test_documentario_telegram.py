@@ -83,3 +83,31 @@ def test_canonical_historical_slideshow_never_resends_even_if_old_report_was_pen
     q=tmp_path/'qa.json';a=json.loads(q.read_text());a.update(props_sha256=D.sha(p),adherence_sha256=D.sha(report),adherence_status='PENDING');q.write_text(json.dumps(a))
     monkeypatch.setattr(D.T,'chat_autorizado',lambda:pytest.fail('bot called'))
     with pytest.raises(ValueError,match='DIRECAO-INTEGRAL'):D.entregar(tmp_path,'reprovado')
+
+
+@pytest.mark.parametrize('field',['adherence_status','audio_status'])
+def test_rejected_film_never_calls_bot(tmp_path,monkeypatch,field):
+    fixture(tmp_path)
+    q=tmp_path/'qa.json';a=json.loads(q.read_text());a[field]='FAIL';q.write_text(json.dumps(a))
+    monkeypatch.setattr(D.T,'chat_autorizado',lambda:pytest.fail('rejected film cannot be sent'))
+    with pytest.raises(ValueError,match='ENTREGA-REPROVADA'):D.entregar(tmp_path,'reprovado')
+
+
+def test_canonical_cannot_fall_back_to_legacy_delivery(tmp_path,monkeypatch):
+    fixture(tmp_path)
+    monkeypatch.setattr(D.T,'chat_autorizado',lambda:pytest.fail('missing identity proof'))
+    with pytest.raises(ValueError,match='CANONICA-SEM-PROVA'):D.entregar(tmp_path,'legacy',canonical=True)
+
+
+@pytest.mark.parametrize('identity',['PENDING','FAIL',None])
+def test_every_scene_requires_measured_taiwan(tmp_path,monkeypatch,identity):
+    fixture(tmp_path)
+    from src.v4.formatos.aderencia_motor_e405 import VERSION
+    p=tmp_path/'props.json';d=json.loads(p.read_text());d['documentary_contract_version']=VERSION;p.write_text(json.dumps(d))
+    row={'id':'x','kind':'video','rules':{'TAIWAN':{'status':identity}} if identity else {}}
+    report=tmp_path/'aderencia-cenas.json'
+    report.write_text(json.dumps({'schema':VERSION,'publish':False,'status':'PENDING','scenes':[row],'errors':[],
+        'direction':{'schema':'coringa.direction.integral.v1','full_documentary':True,'status':'PENDING','dynamic_candidates':['x']}}))
+    q=tmp_path/'qa.json';a=json.loads(q.read_text());a.update(props_sha256=D.sha(p),adherence_sha256=D.sha(report),adherence_status='PENDING');q.write_text(json.dumps(a))
+    monkeypatch.setattr(D.T,'chat_autorizado',lambda:pytest.fail('unverified Taiwan identity'))
+    with pytest.raises(ValueError,match='TAIWAN-REPROVADA'):D.entregar(tmp_path,'unverified')

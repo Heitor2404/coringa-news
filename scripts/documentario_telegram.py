@@ -10,7 +10,7 @@ from src.v4.formatos import politica_animacao as P
 def sha(p):
     with Path(p).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 
-def validar(pasta):
+def validar(pasta,*,canonical=False):
     pasta=Path(pasta)
     video=pasta/'filme.mp4';props=pasta/'props.json'
     qa=json.loads((pasta/'qa.json').read_text(encoding='utf8'))
@@ -20,6 +20,9 @@ def validar(pasta):
         or p.get('preview') is not True):
         raise ValueError('E223-ESCOPO-PRIVADO')
     P.validar_entrega_privada(props,video,qa)
+    if qa.get('adherence_status')=='FAIL' or qa.get('audio_status')=='FAIL':raise ValueError('E405-ENTREGA-REPROVADA')
+    if canonical and (not p.get('documentary_contract_version') or not qa.get('adherence_sha256') or qa.get('audio_status')!='MEASURED_PASS'):
+        raise ValueError('E405-ENTREGA-CANONICA-SEM-PROVA')
     if p.get('documentary_contract_version') or qa.get('adherence_sha256'):
         from src.v4.formatos.aderencia_motor_e405 import VERSION
         report=pasta/'aderencia-cenas.json'
@@ -31,6 +34,13 @@ def validar(pasta):
         direction=a.get('direction') or {}
         if direction.get('schema')!='coringa.direction.integral.v1' or direction.get('full_documentary') is not True or direction.get('status')!='PENDING' or not direction.get('dynamic_candidates'):
             raise ValueError('E405-ENTREGA-DIRECAO-INTEGRAL')
+        # A PENDING semantic review is acceptable for an owner preview only
+        # after every scene has passed the measured Taiwan identity contract.
+        scenes=a.get('scenes') or []
+        ids=[s.get('id') for s in p.get('shots',[])]
+        if not ids or len(ids)!=len(set(ids)) or len(scenes)!=len(ids) or {s.get('id') for s in scenes}!=set(ids):raise ValueError('E405-ENTREGA-TAIWAN-IDS')
+        if a.get('errors') or any(s.get('kind')!=next(x['type'] for x in p['shots'] if x['id']==s['id']) or (s.get('rules') or {}).get('TAIWAN',{}).get('status')!='PASS' or any(r.get('status')=='FAIL' for r in (s.get('rules') or {}).values()) for s in scenes):
+            raise ValueError('E405-ENTREGA-TAIWAN-REPROVADA')
     if qa.get('audio_status') is not None:
         a=pasta/'audio-final.json'
         if not a.is_file() or qa.get('audio_report_sha256')!=sha(a):raise ValueError('E405-AUDIO-HASH')
@@ -51,9 +61,9 @@ def verificar_video(video,dur):
         or abs(float(q['format']['duration'])-dur)>.2):
         raise ValueError('E223-MP4-DIVERGENTE')
 
-def entregar(pasta,titulo):
+def entregar(pasta,titulo,*,canonical=False):
     pasta=Path(pasta)
-    video,dur=validar(pasta)
+    video,dur=validar(pasta,canonical=canonical)
     qa=json.loads((pasta/'qa.json').read_text(encoding='utf8'))
     status=qa.get('adherence_status')
     receipt=pasta/'delivery.json'
@@ -73,7 +83,7 @@ def entregar(pasta,titulo):
         if qa.get('audio_status') is not None:
             from scripts.audio_integral_e405 import final
             sent_audio=final(envio,pasta/'audio-telegram.json')
-            if not sent_audio['ok']:label='REPROVADA NO FISCAL E405 (AUDIO DO ENVIO)'
+            if not sent_audio['ok']:raise ValueError('E405-AUDIO-ENVIO-REPROVADO')
         # Exclusive durable local intent prevents concurrent/retry duplicate sends.
         # A crash after API acceptance stays indeterminate, not safe to resend.
         with intent.open('x',encoding='utf8') as pending:
@@ -98,6 +108,7 @@ def entregar(pasta,titulo):
 def main():
     a=argparse.ArgumentParser()
     a.add_argument('pasta',type=Path);a.add_argument('--titulo',required=True)
+    a.add_argument('--canonical',action='store_true')
     args=a.parse_args()
-    print(json.dumps(entregar(args.pasta,args.titulo),ensure_ascii=False))
+    print(json.dumps(entregar(args.pasta,args.titulo,canonical=args.canonical),ensure_ascii=False))
 if __name__=='__main__':main()

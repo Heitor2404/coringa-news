@@ -406,6 +406,7 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,
         elif r.get('route')=='NATIVE_CHART_ALTERNATIVE':
             status,reason=_chart_alternative(s,r,[x for x in chart_probes if x.get('shot')==sid],[x for x in context_probes if x.get('shot')==sid],q,props)
             add('CHART',status,reason)
+            add('TAIWAN','PASS' if status=='PENDING' else 'FAIL','MEASURED_CHART_TAIWAN' if status=='PENDING' else 'CHART_IDENTITY_NOT_PROVED')
             presentation=(s.get('documentary_chart_context') or {}).get('presentation') or {}
             if presentation.get('composition')=='BALANCED_PRIVATE_CANDIDATE':
                 measured=[_area(x.get('media')) for x in context_probes if x.get('shot')==sid]
@@ -499,7 +500,7 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,
             add('ROI','PENDING','CLIP_PIXEL_REVIEW_REQUIRED')
         else:
             add('ROUTE','PENDING','SPECIALIZED_ROUTE_REQUIRES_OWN_PROOF',route=r.get('route'))
-            add('TAIWAN','PENDING','SPECIALIZED_IDENTITY_NOT_CERTIFIED')
+            add('TAIWAN','FAIL' if props.get('documentary_contract_version')==VERSION else 'PENDING','SPECIALIZED_IDENTITY_NOT_CERTIFIED')
         if r.get('route')!='NATIVE_CHART_ALTERNATIVE':
             status,reason=_supplement(s,r,[p for p in chart_probes if p.get('shot')==sid],[p for p in context_probes if p.get('shot')==sid],q,props)
             add('MOTION_SUPPLEMENT',status,reason)

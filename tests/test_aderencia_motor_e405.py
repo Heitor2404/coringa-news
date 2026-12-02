@@ -138,3 +138,12 @@ def test_archived_phases_bound_to_manifest_and_duration(key):
     assert rule()['status']=='FAIL'
     r['phase_evidence']=good;p['shots'][0]['end']-=.5
     assert rule()['status']=='FAIL'
+
+
+def test_unregistered_scene_graph_is_canonical_identity_failure():
+    p,i,q=fixture()
+    p['documentary_contract_version']=A.VERSION
+    p['shots'][0]['type']='scene_graph'
+    i['routes'][0].update(type='scene_graph',route='LAB')
+    a=A.fiscalizar_cenas(p,i,q)
+    assert a['status']=='FAIL' and a['scenes'][0]['rules']['TAIWAN']['status']=='FAIL'

@@ -21,15 +21,18 @@ def test_assisted_proposals_compile_without_coverage_or_paid_api():
             with pytest.raises(ValueError):compile_proposal(case,n,bad)
 
 
-def test_candidate_delivery_uses_real_private_transport_contract(monkeypatch,tmp_path):
+def test_lab_candidate_never_reaches_owner(monkeypatch,tmp_path):
     from scripts.prova_complemento_novo_e405 import send_candidate
     from src.v3 import previa_telegram as T
     path=tmp_path/'candidate.mp4';path.write_bytes(b'fixture')
-    monkeypatch.setattr(T,'chat_autorizado',lambda:('private',{}))
-    def call(method,data,arquivo=None,**kw):
-        assert method=='sendVideo' and data['chat_id']=='private'
-        assert arquivo==('video',str(path)) and kw['retry_ambiguous'] is False
-        assert 'não homologado' in data['caption']
-        return {'message_id':41}
-    monkeypatch.setattr(T,'_api',call)
-    assert send_candidate(path,'estuario','n3_3')==41
+    monkeypatch.setattr(T,'chat_autorizado',lambda:pytest.fail('chat must not be resolved'))
+    monkeypatch.setattr(T,'_api',lambda *a,**k:pytest.fail('raw animation must never be sent'))
+    with pytest.raises(ValueError,match='LAB-ENTREGA-PROIBIDA'):
+        send_candidate(path,'estuario','n3_3')
+
+
+def test_canonical_workflow_never_generates_raw_lab_video():
+    wf=Path('.github/workflows/qa-documentario-integral-e254.yml').read_text()
+    assert 'python -m scripts.prova_complemento_novo_e405' not in wf
+    assert 'BLOCKED_UNREVIEWED_ANIMATION' in wf
+    assert '--canonical' in wf

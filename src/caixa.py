@@ -325,7 +325,10 @@ def antes(provedor: str, etapa: str, pior_usd: float | None = None, futuros_usd:
     decorrido = lv['segundos'] + time.time() - c['inicio']
     if decorrido > MAX_SEGUNDOS:
         _negar(f'tempo de execução esgotado ({decorrido:.0f}s > {MAX_SEGUNDOS:.0f}s)', **info)
-    if lv['chamadas'] + len(c['_pendentes_locais']) >= MAX_CHAMADAS:
+    livre=(os.getenv('CORINGA_E405_CANONICAL')=='1' and os.getenv('CORINGA_SEM_COTA_DOCUMENTAL')=='1')
+    if livre and fat!='cota':
+        _negar('rota documental sem cota interna aceita somente provedor gratuito configurado', **info)
+    if not livre and lv['chamadas'] + len(c['_pendentes_locais']) >= MAX_CHAMADAS:
         _negar(f'limite de chamadas do vídeo atingido ({MAX_CHAMADAS})', **info)
     if fat == 'desconhecido':
         _negar(f'provedor "{provedor}" sem faturamento declarado: não chamo', **info)

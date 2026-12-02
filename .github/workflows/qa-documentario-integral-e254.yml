@@ -17,15 +17,15 @@ on:
         type: choice
         options: [estuario, hidro_reversivel, respiracao, gelo_paisagem, kilauea, eolica, ondas]
       vision_authorization:
-        description: 'Autorizacao de visao existente, sem ampliar saldo'
+        description: 'Livro de contabilizacao de visao existente'
         required: true
         type: string
       tts_authorization:
-        description: 'Autorizacao TTS existente, sem ampliar saldo'
+        description: 'Livro de contabilizacao TTS existente'
         required: true
         type: string
       acquisition_scope:
-        description: 'Escopo persistente existente e reconciliado (sem criar saldo)'
+        description: 'Livro persistente de aquisicao existente e reconciliado'
         required: true
         type: string
 permissions:
@@ -117,7 +117,7 @@ jobs:
           if python -m scripts.recuperar_checkpoints_documentais "$E405_SPEC" "$E405_CASE" qa_e254_checkpoints; then
             echo "CORINGA_CHECKPOINTS_DESCOBERTOS=qa_e254_checkpoints/descoberta.json" >> "$GITHUB_ENV"
           else
-            echo "::warning::Cofre indisponivel; pesquisa externa permanece permitida dentro do teto existente"
+            echo "::warning::Cofre indisponivel; pesquisa externa permanece permitida pela política autorizada"
           fi
       - name: Cobertura real das necessidades da pauta
         env:
@@ -127,7 +127,6 @@ jobs:
           CORINGA_ACQUISITION_SCOPE: ${{ matrix.acquisition_scope }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
-          CAIXA_MAX_CHAMADAS: '20'
           CAIXA_TETO_USD: '0'
           USAR_CLAUDE: '0'
         run: |
@@ -171,7 +170,6 @@ jobs:
         env:
           CORINGA_TTS_AUTORIZACAO: ${{ matrix.tts_authorization }}
           CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
-          CAIXA_MAX_CHAMADAS: '2'
           CAIXA_TETO_USD: '0'
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}

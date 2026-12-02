@@ -97,8 +97,8 @@ def _main(t):
     # there is surplus for both observation and formal review. Explicit
     # preview-only modes and archive replay retain their original behavior.
     auto_chain = integral and progressive and not (replay or revisar_acervo or preview_pending)
-    chain_candidates={n['id'] for n in tri if n['necessidade']=='registro' and n['evidencia_visual']=='estatica'} if livre else reservar_encadeamento(tri,budget)
-    if auto_chain and chain_candidates:
+    chain_candidates=({n['id'] for n in tri if n['necessidade']=='registro' and n['evidencia_visual']=='estatica'} if budget>0 else set()) if livre else reservar_encadeamento(tri,budget)
+    if auto_chain and budget>0 and chain_candidates:
         preview_pending = review_previews = chain_previews = True
     total_budget=budget
     reserved=chain_candidates if chain_previews else set()
@@ -124,7 +124,9 @@ def _main(t):
         if autorizacao:
             from src.v4 import orcamento_visao as OV
             try:ticket=OV.reservar(autorizacao,os.getenv('CORINGA_FINALIDADE_VISAO') or 'geral',limite_finalidade=int(os.environ['CORINGA_LIMITE_FINALIDADE_VISAO']) if os.getenv('CORINGA_LIMITE_FINALIDADE_VISAO') else None)
-            except OV.SaldoEsgotado as e:raise RuntimeError('E247-ORCAMENTO-VISAO '+str(e)[:80])
+            except OV.SaldoEsgotado as e:
+                if livre:provider_stopped=True
+                raise RuntimeError('E247-ORCAMENTO-VISAO '+str(e)[:80])
         calls+=1
         from src import gemini
         rows=telemetry if progressive or ticket else []
@@ -510,7 +512,7 @@ def _main(t):
                         n=needs_by_id[row['id']]
                         if chain_previews and n['id'] not in reserved:continue
                         if not row['amostras'] or n['necessidade']!='registro':continue
-                        if calls>=budget or (chain_previews and budget-calls<2):
+                        if not fresh_ok() or calls>=budget or (chain_previews and budget-calls<2):
                             preview_review_status.append({'id':n['id'],'estado':'ORCAMENTO_PENDENTE'});continue
                         try:
                             observations=revisar_folhas_lote(n,row['amostras'],out,ask)
@@ -527,7 +529,7 @@ def _main(t):
                         for i,n in enumerate(tri):
                             if n['id'] not in reserved or results[i]['estado']!='LACUNA_PENDENTE':continue
                             choice=choice_byid.get(n['id'])
-                            if not choice or calls>=budget:
+                            if not choice or calls>=budget or not fresh_ok():
                                 chain_status.append({'id':n['id'],'estado':'SEM_PRIORIDADE_OU_SALDO','publicar':False});continue
                             try:
                                 c=candidato_priorizado(n,choice,byid[n['id']],states[n['id']]['pendentes'])
@@ -555,7 +557,7 @@ def _main(t):
                                     key = (candidate.get('fonte'), candidate.get('source_id') or candidate.get('url'))
                                     if key in state['vistos'] or candidate.get('pagina') in observed_pages:
                                         continue
-                                    if calls >= budget or results[i]['estado'] != 'LACUNA_PENDENTE':
+                                    if calls >= budget or not fresh_ok() or results[i]['estado'] != 'LACUNA_PENDENTE':
                                         break
                                     state['vistos'].add(key)
                                     results[i] = revisar_prioridade(n, results[i], candidate, inspect, lambda: calls < budget)
@@ -588,8 +590,8 @@ def _main(t):
                     return RP.fila_alternativa(n,states[nid],
                         lambda need,limit,attempted:search_progress(need,limit,attempted,somente_video=True),
                         lambda c,need:inspect(c,need,cache_only=calls>=budget),
-                        pode_buscar=lambda:total_search<search_limit and calls<budget,
-                        pode_inspecionar=lambda:calls<budget,
+                        pode_buscar=lambda:fresh_ok() and total_search<search_limit and calls<budget,
+                        pode_inspecionar=lambda:fresh_ok() and calls<budget,
                         pode_reusar=lambda c:c.get('fonte')=='biblioteca_v3')
                 def finish(accept):
                     pages,hashes,reservations=snapshots.pop()

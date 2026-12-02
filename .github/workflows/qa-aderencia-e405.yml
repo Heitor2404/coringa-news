@@ -33,6 +33,7 @@ on:
       - 'scripts/reserva_cofre_e404.py'
       - 'src/v4/formatos/revisao_documental.py'
       - 'src/voz.py'
+      - 'src/caixa.py'
       - 'tests/test_recursos_sem_cota_e405.py'
       - 'scripts/qa_revisao_documental_e247.py'
       - 'scripts/qa_documentario_integral_e254.py'

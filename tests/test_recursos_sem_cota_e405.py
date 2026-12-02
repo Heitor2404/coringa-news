@@ -47,3 +47,33 @@ def test_discovery_stops_on_empty_batches_not_fixed_documentary_quota():
         return {'id':'n','buscas':[{'fonte':'fixture','consulta':str(len(calls))}],'candidatos':[]}
     r=D.cobertura_progressiva(n,search,lambda *a:pytest.fail('no candidate'),pode_buscar=lambda:True,pode_inspecionar=lambda:True,max_buscas=float('inf'),max_tentativas=float('inf'),parar_sem_progresso=True)
     assert len(calls)==3 and r['diagnostico']['parada']=='REPLANEJAR_SEM_NOVOS_CANDIDATOS'
+
+
+def test_canonical_workflow_has_no_hidden_total_call_caps():
+    from pathlib import Path
+    wf=Path('.github/workflows/qa-documentario-integral-e254.yml').read_text()
+    assert 'CAIXA_MAX_CHAMADAS:' not in wf
+    assert "CAIXA_TETO_USD: '0'" in wf
+
+def test_unlimited_transfer_wrapper_preserves_receipt(tmp_path):
+    from scripts.orcamento_documental_e405 import executar
+    class Store:
+        def __init__(self):
+            self.s=R.initial('scope',100,0,history_complete=True)
+            self.s['politica']='CONTABILIZACAO_SEM_COTA'
+            self.v=0
+        def read(self):return copy.deepcopy(self.s),self.v
+        def cas(self,v,s):
+            assert v==self.v
+            self.s=copy.deepcopy(s);self.v+=1
+    class Transport:
+        def __init__(self,**kw):self.__dict__.update(kw);self.bytes=0
+    st=Store()
+    env={'CORINGA_ACQUISITION_SCOPE':'scope','CORINGA_ACQUISITION_ATTEMPT':'run-a','GH_TOKEN':'fake','CORINGA_SEM_COTA_DOCUMENTAL':'1'}
+    def work(t):
+        assert t.max_bytes==float('inf') and t.max_http==float('inf')
+        t.bytes=500
+    executar(['e247','spec',str(tmp_path),'case','--integral','--progressiva'],work,env=env,connect=lambda *a:st,factory=Transport)
+    rec=json.loads((tmp_path/'reserva-aquisicao.json').read_text())
+    assert rec['entry']['reserved_bytes'] is None and rec['totals']['spent_bytes']==500
+    assert rec['totals']['available_bytes'] is None

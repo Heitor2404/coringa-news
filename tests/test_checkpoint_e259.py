@@ -128,3 +128,30 @@ def test_same_brief_first_and_same_original_changed_package_is_examined(monkeypa
     monkeypatch.setattr(R,'verified_download',download)
     R.discover([need],tmp_path,case_id='same_case')
     assert [t for t,n in calls if n.endswith('.jsonl')]==[exact['tag_name'],earlier['tag_name'],old['tag_name']]
+
+def test_catalogue_default_does_not_starve_old_manifest_and_reuses_digest(monkeypatch,tmp_path):
+    import json
+    from scripts import recuperar_checkpoints_documentais as R
+    def release(tag,mid,mdig,pdig,size):
+        return {'tag_name':tag,'draft':True,'assets':[{'name':mid+'.zip','size':10,'digest':'sha256:'+pdig*64},{'name':'manifesto-revisoes.jsonl','size':size,'digest':'sha256:'+mdig*64}]}
+    rows=[release('review-new-a','cm-aaaaaaaaaaaa','1','2',5_000_000),
+          release('review-new-b','cm-aaaaaaaaaaaa','1','3',5_000_000),
+          release('review-old','cm-bbbbbbbbbbbb','4','5',5_000_000)]
+    monkeypatch.setattr(R,'api',lambda _: {'private':True,'id':1454059520})
+    monkeypatch.setattr(R,'listar_releases',lambda _: rows)
+    calls=[]
+    def download(tag,a,root):
+        calls.append((tag,a['name']))
+        root.mkdir(parents=True,exist_ok=True);p=root/a['name']
+        if a['name'].endswith('.jsonl'):
+            p.write_text(json.dumps({'id':'cm-bbbbbbbbbbbb' if tag=='review-old' else 'cm-aaaaaaaaaaaa','tipo':'foto','titulo':'glacier' if tag=='review-old' else 'unrelated'})+'\n')
+        else:p.write_bytes(b'fixture')
+        return p
+    monkeypatch.setattr(R,'verified_download',download)
+    monkeypatch.setattr(R.P,'extrair_checkpoint',lambda p,dest,**kw: dest)
+    need={'id':'n','necessidade':'registro','evidencia_visual':'estatica','consultas_en':['glacier']}
+    r=R.discover([need],tmp_path)
+    assert r['bytes_manifestos_reservados']==10_000_000
+    assert r['manifestos_reutilizados']==1 and len(r['pacotes'])==1
+    assert [tag for tag,name in calls if name.endswith('.jsonl')]==['review-new-a','review-old']
+    assert r['limite_bytes_manifestos'] is None

@@ -72,16 +72,17 @@ def ordenar_releases(releases,case_id=None):
         return (0,-int(match[1]),-int(match[2])) if match else (1,0,0)
     return sorted(releases,key=key)
 
-def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max_packages=None,max_manifest_bytes=8_000_000,case_id=None):
-    # Separate bounded catalogue traffic from actual media packages. A large
-    # index must not consume the last bytes required to restore reviewed media.
-    if type(max_manifest_bytes) is not int or not 0<max_manifest_bytes<=8_000_000:raise ValueError('E259-LIMITE-MANIFESTOS')
+def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max_packages=None,max_manifest_bytes=None,case_id=None):
+    # Catalogue metadata is accounted separately; the default must not
+    # starve older evidence simply because newer archives grew. Retain the
+    # per-file validation and optional explicit legacy budget.
+    if max_manifest_bytes is not None and (type(max_manifest_bytes) is not int or max_manifest_bytes<=0):raise ValueError('E259-LIMITE-MANIFESTOS')
     # Scale the package count with the actual obligations, within the same byte budget.
     if max_packages is None:max_packages=max(6,min(36,2*len(needs)))
     if type(max_packages) is not int or not 1<=max_packages<=100:raise ValueError('E259-LIMITE-PACOTES')
     root=Path(root);meta=api('')
     if meta.get('private') is not True or meta.get('id')!=1454059520:raise ValueError('E259-COFRE')
-    releases=ordenar_releases(listar_releases(max_releases),case_id);ranked=[];events=[];spent=0;metadata_spent=0;manifests=0;pacotes_vistos=set()
+    releases=ordenar_releases(listar_releases(max_releases),case_id);ranked=[];events=[];spent=0;metadata_spent=0;manifests=0;pacotes_vistos=set();manifest_cache={};manifest_reuses=0
     for rel in releases:
         tag=rel.get('tag_name','')
         if rel.get('draft') is not True or not re.fullmatch(r'review-[a-z0-9-]+',tag):continue
@@ -95,17 +96,31 @@ def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max
         # identical ZIP digests; a later review of the same bytes may add proof.
         if pacotes<=pacotes_vistos:
             events.append({'tag':tag,'motivo':'PACOTES_JA_CATALOGADOS'});continue
-        if not manifest or not 0<manifest['size']<=8_000_000 or metadata_spent+manifest['size']>max_manifest_bytes:continue
+        if not manifest or not 0<manifest['size']<=8_000_000:continue
         folder=root/tag
         try:
-            metadata_spent+=manifest['size']
-            p=verified_download(tag,manifest,folder);manifests+=1
+            digest=manifest.get('digest') or ''
+            key=(digest,manifest['size']) if re.fullmatch(r'sha256:[0-9a-f]{64}',digest) else None
+            if key is not None and key in manifest_cache:
+                rows=manifest_cache[key];manifest_reuses+=1
+            else:
+                if max_manifest_bytes is not None and metadata_spent+manifest['size']>max_manifest_bytes:continue
+                metadata_spent+=manifest['size']
+                p=verified_download(tag,manifest,folder);manifests+=1
+                # Store only rows relevant to this request, not the whole catalogue.
+                rows=[]
+                for line in p.read_text(encoding='utf8').splitlines():
+                    row=json.loads(line)
+                    mid=row.get('id','')
+                    if not re.fullmatch(r'cm-[0-9a-f]{12}',mid):continue
+                    scores=relevances(row,needs)
+                    if scores:rows.append((mid,scores))
+                if key is not None:manifest_cache[key]=rows
             local=[]
-            for line in p.read_text(encoding='utf8').splitlines():
-                row=json.loads(line);mid=row.get('id','');asset=assets.get(mid+'.zip')
+            for mid,scores in rows:
+                asset=assets.get(mid+'.zip')
                 if not asset or not re.fullmatch(r'cm-[0-9a-f]{12}',mid) or not 0<asset['size']<=P.MAX_TOTAL+10_000_000:continue
-                scores=relevances(row,needs)
-                if scores:local.append((scores,tag,asset))
+                local.append((scores,tag,asset))
             ranked.extend(local)
             # Only a successfully parsed catalogue can suppress later copies.
             pacotes_vistos|=pacotes
@@ -124,7 +139,7 @@ def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max
             dirs.append(str(dest));seen.add(mid)
             events.append({'id':mid,'tag':tag,'score':max(scores.values()),'prioridades_por_necessidade':scores, 'pista_historica':any(v==2 for v in scores.values()),'estado':'PACOTE_LOCAL_VERIFICADO'})
         except (OSError,ValueError,subprocess.SubprocessError,KeyError) as e:events.append({'id':mid,'motivo':type(e).__name__})
-    return {'pacotes':dirs,'releases_examinadas':len(releases),'limite_releases':max_releases,'catalogue_limit_reached':len(releases)>=max_releases,'manifestos_lidos':manifests,'candidatos_ranqueados':len(ranked),'limite_pacotes':max_packages,'nao_restaurados':skipped,'bytes_reservados':spent+metadata_spent,'bytes_pacotes_reservados':spent,'bytes_manifestos_reservados':metadata_spent,'limite_bytes_pacotes':max_bytes,'limite_bytes_manifestos':max_manifest_bytes,'eventos':events,'publicar':False,'direitos_aprovados':False}
+    return {'pacotes':dirs,'releases_examinadas':len(releases),'limite_releases':max_releases,'catalogue_limit_reached':len(releases)>=max_releases,'manifestos_lidos':manifests,'manifestos_reutilizados':manifest_reuses,'candidatos_ranqueados':len(ranked),'limite_pacotes':max_packages,'nao_restaurados':skipped,'bytes_reservados':spent+metadata_spent,'bytes_pacotes_reservados':spent,'bytes_manifestos_reservados':metadata_spent,'limite_bytes_pacotes':max_bytes,'limite_bytes_manifestos':max_manifest_bytes,'eventos':events,'publicar':False,'direitos_aprovados':False}
 def main():
     spec=json.loads(Path(sys.argv[1]).read_text());case=next(c for c in spec['cases'] if c['id']==sys.argv[2])
     if spec.get('publish') is not False:raise ValueError('E259-PRIVADO')

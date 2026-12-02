@@ -113,7 +113,58 @@ def registered_sources(report,reviews,root,fetch):
             except (ValueError,RuntimeError,OSError,AssertionError,subprocess.SubprocessError) as exc:audit.append({'id':i,'status':'RESTAURACAO_FALHOU','renderer':k,'error':type(exc).__name__})
     return sources,audit
 
-def prepare(report,operation,root,*,map_producer,fetch):
+def animation_leads(report,packets,search):
+    """Discover existing explanatory clips before requesting new geometry.
+    This metadata lane is separate from literal footage and cannot earn coverage.
+    One shared query cache per operation; a provider error stops this pass.
+    """
+    from src.v4.acervo_v4 import _candidato_documental
+    from src.v3.biblioteca import classificar_licenca
+    rows={r['necessidade_id']:r for r in report['cobertura']}
+    cache={};blocked=False;audit=[]
+    for n in report['triagem']:
+        i=n['id']
+        if n.get('necessidade')!='lacuna_explicativa' or rows[i]['estado']!='LACUNA_PENDENTE' or i in packets:continue
+        q=n.get('pesquisa') or {}
+        queries=list(dict.fromkeys(x.strip() for x in q.get('consultas_en',[]) if isinstance(x,str) and 2<=len(x.strip())<=120))
+        if not queries:queries=[' '.join((n['sujeito'],n['mostrar']))[:120]]
+        # Search terms are hypotheses, not semantic review. Two distinct initial
+        # queries are a batch, not a cumulative quota or permission to synthesize.
+        leads={};attempted=[];error=None
+        for base in queries[:2]:
+            query=base if re.search(r'\banimation\b',base,re.I) else base+' animation'
+            if query not in cache:
+                if blocked:break
+                try:cache[query]=search(query)
+                except Exception as exc:
+                    blocked=True;error=type(exc).__name__;break
+            attempted.append(query)
+            for raw in cache[query]:
+                if not isinstance(raw,dict):continue
+                label=' '.join(str(raw.get(k) or '') for k in ('titulo','descricao','descricao_integral','categories','source_title'))
+                if not re.search(r'\b(animat(?:ion|ed|ing)|simulation|cgi|computer.generated|3d render(?:ing)?)\b',label,re.I):continue
+                c=_candidato_documental(raw,'commons_video','video')
+                if not c or c['direitos']!='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA' or not c.get('source_id'):continue
+                lic=classificar_licenca(c)
+                if lic['uso_comercial']!='sim' or not c['credito'] or 'autor desconhecido' in c['credito'].casefold() or c.get('restricoes'):continue
+                u=urlsplit(c['url']);master=urlsplit(c.get('url_master') or c['url'])
+                if any(x.scheme!='https' or x.hostname!='upload.wikimedia.org' or x.username or x.password or x.port not in (None,443) for x in (u,master)):continue
+                if lic['licenca'] not in ('CC0','domínio público','CC BY','CC BY-SA'):continue
+                leads[c['source_id']]={**c,'natureza_preliminar':'REPRESENTACAO_DECLARADA',
+                    'estado':'PISTA_ANIMACAO_NAO_INSPECIONADA','revisao_direitos':lic,
+                    'exige_revisao_adaptacao':True,'literal_identity':False}
+        status=('REVISAR_ANIMACAO_EXISTENTE' if leads else
+                'BUSCA_INTERROMPIDA' if blocked else 'AMPLIAR_BUSCA_OU_REVISAR_ATIVO_EXISTENTE')
+        audit.append({'id':i,'fatos':n['fatos'],'acao':n['mostrar'],'status':status,
+            'consultas':attempted,'candidatos':list(leads.values()),'erro':error,
+            'publicar':False,'credita_cobertura':False,'autoriza_geometria':False})
+    return audit
+
+def commons_animation_search(query):
+    from src import midia
+    return midia.candidatos_arquivo(query,estrito=True,preferir_vertical=True)
+
+def prepare(report,operation,root,*,map_producer,fetch,animation_search=None):
     case=report['case'];cid=case['id']
     if report.get('publish') is not False or operation.get('publish') is not False or operation.get('case_id')!=cid or operation.get('authorization',{}).get('mode')!='private_validation':
         raise ValueError('E405-ENTREGAS-ESCOPO')
@@ -135,7 +186,8 @@ def prepare(report,operation,root,*,map_producer,fetch):
     reviews=case.get('revisoes_complemento') or {}
     sources,ar=registered_sources(report,reviews,root,fetch)
     packets,decision=E.selecionar_registrados(report,reviews,sources)
-    return {'atlas':atlas,'complementos_revisados':list(packets.values())},{'publish':False,'case_id':cid,'atlas':audit,'restauracao_complementos':ar,'complementos':decision,'visual_approval':'PENDING','render_authorized':False}
+    leads=animation_leads(report,packets,animation_search) if animation_search is not None else []
+    return {'atlas':atlas,'complementos_revisados':list(packets.values())},{'publish':False,'descoberta_animacoes_prontas':leads,'case_id':cid,'atlas':audit,'restauracao_complementos':ar,'complementos':decision,'visual_approval':'PENDING','render_authorized':False}
 
 def main():
     from scripts.operacao_integral_e405 import select
@@ -147,7 +199,7 @@ def main():
     chosen=select(op['case_id'],mode='private_validation')
     if op['spec_sha256']!=chosen['spec_sha256'] or report['case']!=next(c for c in json.loads(Path(chosen['spec']).read_text())['cases'] if c['id']==op['case_id']):raise ValueError('E405-ENTREGAS-SPEC')
     if gh('api','repos/'+COFRE,'--jq','.private and (.id == 1454059520)')!='true':raise ValueError('E405-ENTREGAS-COFRE')
-    deliveries,audit=prepare(report,op,root,map_producer=reserved_map,fetch=acquire)
+    deliveries,audit=prepare(report,op,root,map_producer=reserved_map,fetch=acquire,animation_search=commons_animation_search)
     (root/'roteamento-entregas.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2))
     target.write_text(json.dumps(deliveries,ensure_ascii=False,indent=2))
 if __name__=='__main__':main()

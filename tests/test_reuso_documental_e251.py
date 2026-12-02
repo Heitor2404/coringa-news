@@ -166,3 +166,27 @@ def test_pending_local_candidate_has_distinct_flag(tmp_path):
         c=R.candidatos(b,n)[0]
         assert c['pista_aquisicao_mesmo_escopo'] and not c['pista_memoria_semantica'] and not c['pista_revisao_mesmo_escopo']
     finally:b.fechar()
+
+
+def test_video_related_action_memory_is_hint_not_topic_only():
+    from types import SimpleNamespace
+    import sqlite3,json
+    sha='a'*64
+    n={'id':'new','sujeito':'humpback whale','mostrar':'whale feeding in groups','necessidade':'registro','evidencia_visual':'movimento','fatos':['new-fact'],'pesquisa':{'consultas_en':['humpback whale group feeding']}}
+    scope={**n,'id':'old','mostrar':'whale feeding together','fatos':['old-fact'],'consultas_en':['humpback whale group feeding']}
+    obs={'sha256_origem':sha,'necessidade_id':'old','publicar':False,'resposta_observada':{'mudanca_observada':True,'indices_mudanca':[0,2],'descricao_mudanca':'Whales visibly move together while feeding'}}
+    dec={'estado':'PERTINENTE_PRIVADO','publicar':False,'direitos_aprovados':False,'revisao_id':'r'}
+    pk={'sha256_origem':sha,'inicio_s':12.34567,'revisao_id':'r','revisao_assistida':obs}
+    rec={'publicar':False,'direitos_aprovados':False,'escopo_pesquisa':scope,'janelas':[{'pacote':pk,'decisao':dec}]}
+    row={'tipo':'video','sha256':sha,'analises':{'x':rec}}
+    assert R.prioridade_memoria(n,row)==1.4
+    assert R.prioridade_memoria({**n,'mostrar':'whale jumping'},row)==0
+    with sqlite3.connect(':memory:') as con:
+        con.execute('CREATE TABLE analises (sha256 TEXT,tipo TEXT,conteudo TEXT)')
+        con.execute('INSERT INTO analises VALUES (?,?,?)',(sha,'documental:old',json.dumps(rec)))
+        bib=SimpleNamespace(con=con,por_sha=lambda h:row if h==sha else None)
+        assert R.inicios_memoria(bib,n,sha)=={12.3457:[12.34567]}
+        assert R.inicios_memoria(bib,{**n,'mostrar':'whale jumping'},sha)=={}
+        pk['sha256_origem']='b'*64
+        con.execute('UPDATE analises SET conteudo=?',(json.dumps(rec),))
+        assert R.inicios_memoria(bib,n,sha)=={}

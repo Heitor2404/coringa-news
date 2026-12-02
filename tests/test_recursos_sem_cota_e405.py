@@ -77,3 +77,27 @@ def test_unlimited_transfer_wrapper_preserves_receipt(tmp_path):
     rec=json.loads((tmp_path/'reserva-aquisicao.json').read_text())
     assert rec['entry']['reserved_bytes'] is None and rec['totals']['spent_bytes']==500
     assert rec['totals']['available_bytes'] is None
+
+
+def test_recovery_waves_are_fair_and_stop_completed_or_stalled():
+    needs=[{'id':i} for i in ('a','b','c')]
+    rows={i:{'estado':'LACUNA_PENDENTE'} for i in ('a','b','c')}
+    states={i:{} for i in rows}
+    order=[]
+    for n in D.ondas_pendentes(needs,rows,states,lambda:True):
+        i=n['id'];order.append(i)
+        if i=='a':
+            states[i].setdefault('buscas_vistas',set()).add(len(order))
+            if order.count(i)==2:rows[i]={'estado':'CANDIDATO_PRIVADO_REVISADO'}
+        elif i=='c':rows[i]={'estado':'LACUNA_PENDENTE','diagnostico':{'parada':'REPLANEJAR_SEM_NOVOS_CANDIDATOS'}}
+    assert order==['a','b','c','a']
+
+def test_no_progress_accumulates_across_turns():
+    n={'id':'n','necessidade':'registro','pesquisa':{'consultas_en':['river']}}
+    st={};calls=[]
+    def search(n,limit,attempted):
+        calls.append(limit)
+        return {'id':'n','buscas':[{'fonte':'fixture','consulta':str(len(calls))}],'candidatos':[]}
+    for turn in range(1,5):
+        r=D.cobertura_progressiva(n,search,lambda *a:pytest.fail('no candidate'),pode_buscar=lambda:True,pode_inspecionar=lambda:True,max_buscas=turn,max_tentativas=1,parar_sem_progresso=True,estado=st)
+    assert len(calls)==3 and r['diagnostico']['parada']=='REPLANEJAR_SEM_NOVOS_CANDIDATOS'

@@ -425,6 +425,7 @@ def _main(t):
             curated=case.get('paginas_oficiais_curadas') or []
             if not isinstance(curated,list) or any(not isinstance(x,dict) or x.get('necessidade_id') not in {n['id'] for n in tri} for x in curated):raise ValueError('E263-CURADORIA')
             search_limit=float('inf') if livre else 32 if integral else 16
+            post_preview=False
             def search_progress(n,limit,attempted,*,somente_video=False):
                 nonlocal total_search
                 if n['id'] not in local_checked:
@@ -435,7 +436,7 @@ def _main(t):
                         r={'id':n['id'],'buscas':[],'candidatos':local,'biblioteca':[],'publicar':False,'pronto_para_render':False}
                         reports.append(r);return r
                 if phase<0:return {'id':n['id'],'buscas':[],'candidatos':[],'biblioteca':[]}
-                if integral and not (replay or revisar_acervo or preview_pending) and calls<budget and (phase,n['id']) not in related_checked:
+                if integral and not (replay or revisar_acervo) and (not preview_pending or post_preview) and calls<budget and (phase,n['id']) not in related_checked:
                     from src.v4.formatos import fonte_relacionada_e317 as FR
                     related_checked.add((phase,n['id']))
                     related=FR.pista(n,case,tri,results_by_id,acquired,story_order,estado=states[n['id']])
@@ -451,14 +452,15 @@ def _main(t):
                 if replay or revisar_acervo or not fresh_ok() or total_search>=phase_limit:return {'id':n['id'],'buscas':[],'candidatos':[],'biblioteca':[]}
                 # The no-vision preview run never acquires a master. Keep normal
                 # resolution variants for any run that can inspect full media.
-                preview_routes=preview_pending and (budget==0 or n['id'] in reserved) and not somente_video
+                preview_routes=preview_pending and not post_preview and (budget==0 or n['id'] in reserved) and not somente_video
                 r=A.pesquisar_cobertura(n,biblioteca=lib,pretriagem=preview_routes,somente_video=somente_video,max_buscas=min(limit,search_limit-total_search,phase_limit-total_search),max_candidatos=64,progressivo=True,buscas_vistas=attempted)
                 total_search+=len(r['buscas']);reports.append(r);return r
             # First pass: one logical review for each obligation if available.
             # Second pass: pool all unused budget across unresolved obligations.
             # Restored cache is inspected across all obligations before fresh vision or remote discovery.
             # The same queue resumes cache misses; they are not semantic negatives.
-            for phase in ((-1,0,1) if pack and not replay and not revisar_acervo else (0,1)):
+            phases=((-1,0) if pack else (0,)) if livre and budget>0 else ((-1,0,1) if pack and not replay and not revisar_acervo else (0,1))
+            for phase in phases:
                 for index,n in enumerate(tri):
                     nid=n['id'];old=results_by_id.get(nid)
                     if old and old['estado']!='LACUNA_PENDENTE':continue
@@ -545,7 +547,7 @@ def _main(t):
                                 chain_status.append({'id':n['id'],'estado':results[i]['estado'],'publicar':False})
                             except Exception as e:
                                 chain_status.append({'id':n['id'],'estado':'REVISAO_PENDENTE','motivo':str(e)[:160],'publicar':False})
-                        if auto_chain and calls < budget:
+                        if auto_chain and calls < budget and not livre:
                             # A provider without a thumbnail remains eligible for ordinary review.
                             # Never retry a thumbnail rejected by the observer as a master here.
                             for i, n in enumerate(tri):
@@ -562,6 +564,47 @@ def _main(t):
                                     state['vistos'].add(key)
                                     results[i] = revisar_prioridade(n, results[i], candidate, inspect, lambda: calls < budget)
                         for n,row in zip(tri,results):row['encaminhamento']=C.encaminhar(n,row)
+            if livre and budget>0 and fresh_ok():
+                # Resume the SAME queues, including stills with no useful preview.
+                # Every unresolved obligation gets a turn before any receives
+                # another. A failed preview is not proof of absent real media.
+                post_preview=True;phase=1
+                for n,row in zip(tri,results):
+                    nid=n['id'];st=states[nid]
+                    results_by_id[nid]=row
+                    st['rodadas']=row.get('rodadas',[])
+                    # Formal preview review already attempted these exact assets.
+                    for rr in st['rodadas']:
+                        if rr.get('pesquisa',{}).get('origem')=='PREVIA_OBSERVADA':
+                            for cc in rr['pesquisa']['candidatos']:
+                                st.setdefault('vistos',set()).add((cc.get('fonte'),cc.get('source_id') or cc.get('url')))
+                    # Only explicit negative preview decisions are skipped.
+                    declined={o['pagina'] for o in preview_observations if o['id']==nid and o['decisao']=='NAO_PRIORIZAR'}
+                    for cc in st.get('pendentes',[]):
+                        if cc.get('pagina') in declined:st.setdefault('vistos',set()).add((cc.get('fonte'),cc.get('source_id') or cc.get('url')))
+                    if nid in reserved and row['estado']=='LACUNA_PENDENTE':
+                        # First real master-review wave, not another preview.
+                        st.pop('lotes_vazios',None);st.pop('lotes_negativos',None)
+                    st['pendentes']=[cc for cc in st.get('pendentes',[]) if (cc.get('fonte'),cc.get('source_id') or cc.get('url')) not in st.get('vistos',set())]
+                for n in R.ondas_pendentes(tri,results_by_id,states,lambda:fresh_ok() and calls<budget):
+                    nid=n['id'];st=states[nid];start=calls
+                    phase_limit=total_search+4
+                    R.reabrir_pendentes(st)
+                    attempted=sum(r['cobertura']['tentativas'] for r in st.get('rodadas',[]))
+                    def turn_inspect(c,need):
+                        d=inspect(c,need,cache_only=not fresh_ok() or calls>=budget)
+                        if c.get('revisao_adicional_possivel'):
+                            if c not in st.setdefault('rever',[]):st['rever'].append(c)
+                        return d
+                    row=R.cobertura_progressiva(n,search_progress,turn_inspect,
+                        pode_buscar=lambda:fresh_ok() and calls<budget and total_search<phase_limit,
+                        pode_inspecionar=lambda:fresh_ok() and calls<budget and calls-start<2,
+                        max_buscas=search_limit,max_tentativas=attempted+4,parar_sem_progresso=True,estado=st,
+                        pode_reusar=lambda c:c.get('fonte')=='biblioteca_v3',priorizar_novos=n['evidencia_visual']=='movimento')
+                    results_by_id[nid]={**row,'necessidade_id':nid,'fatos':n['fatos']}
+                results=[results_by_id[n['id']] for n in tri]
+                for n,row in zip(tri,results):row['encaminhamento']=C.encaminhar(n,row)
+                phase_limit=search_limit
             # E308: a structurally approved photo can still be an editorial
             # fallback. Reuse the same queue, receipts, counters and authorization.
             if integral and not (replay or revisar_acervo) and (not preview_pending or auto_chain):

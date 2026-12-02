@@ -396,6 +396,30 @@ def reabrir_pendentes(st):
         vistos.discard(k)
         if c not in pending:pending.insert(0,c)
 
+def ondas_pendentes(necessidades,resultados,estados,pode_continuar):
+    """Fair, finite-progress recovery; a yield is one turn, not a total quota.
+    Caller updates the shared row and discovery state before requesting the
+    next turn. Never reopen a completed or delegated need.
+    """
+    stopped=set()
+    terminal={'REPLANEJAR_SEM_NOVOS_CANDIDATOS','REPLANEJAR_SEM_GANHO_DE_COBERTURA',
+              'CONSULTAS_DISPONIVEIS_ESGOTADAS','SEM_NOVOS_CANDIDATOS','SEM_CANDIDATO_ELEGIVEL'}
+    def signature(st):
+        return (len(st.get('buscas_vistas',())),len(st.get('vistos',())),
+                sum(r['cobertura']['tentativas'] for r in st.get('rodadas',())))
+    while pode_continuar():
+        active=[n for n in necessidades if n['id'] not in stopped and
+                resultados[n['id']]['estado']=='LACUNA_PENDENTE']
+        if not active:return
+        for n in active:
+            if not pode_continuar():return
+            i=n['id'];before=signature(estados[i])
+            yield n
+            row=resultados[i]
+            if (row['estado']!='LACUNA_PENDENTE' or row.get('diagnostico',{}).get('parada') in terminal
+                    or signature(estados[i])==before):
+                stopped.add(i)
+
 def cobertura_progressiva(necessidade,pesquisar,inspecionar,*,pode_buscar,pode_inspecionar,
                            max_buscas,passo_buscas=4,max_tentativas=24,estado=None,pode_reusar=None,priorizar_novos=False,parar_sem_progresso=False):
     """Bounded progressive scheduler. Discovery and inspection have distinct
@@ -416,7 +440,11 @@ def cobertura_progressiva(necessidade,pesquisar,inspecionar,*,pode_buscar,pode_i
     buscas=sum(len(r['pesquisa']['buscas']) for r in rounds)
     parada='ORCAMENTO_ESGOTADO'
     explored_before_retry=False
-    empty_batches=0;negative_batches=0
+    empty_batches=st.get('lotes_vazios',0) if parar_sem_progresso else 0
+    negative_batches=st.get('lotes_negativos',0) if parar_sem_progresso else 0
+    if parar_sem_progresso and (empty_batches>=3 or negative_batches>=3):
+        parada='REPLANEJAR_SEM_NOVOS_CANDIDATOS' if empty_batches>=3 else 'REPLANEJAR_SEM_GANHO_DE_COBERTURA'
+        return {'estado':'LACUNA_PENDENTE','rodadas':rounds,'tentativas':tentativas,'diagnostico':diagnostico_cobertura(rounds,parada),'pendentes':len(pending),'pronto_para_render':False,'publicar':False}
     while tentativas<max_tentativas:
         available=pode_inspecionar()
         reusable=[c for c in pending if pode_reusar is not None and pode_reusar(c)]
@@ -444,7 +472,7 @@ def cobertura_progressiva(necessidade,pesquisar,inspecionar,*,pode_buscar,pode_i
             if result['estado']=='CANDIDATO_PRIVADO_REVISADO':
                 return {**result,'rodadas':rounds,'tentativas':tentativas,'diagnostico':diagnostico_cobertura(rounds,'EVIDENCIA_REVISADA')}
             if parar_sem_progresso and result['tentativas'] and not any(c.get('revisao_adicional_possivel') for c in pending):
-                negative_batches+=1
+                negative_batches+=1;st['lotes_negativos']=negative_batches
                 if negative_batches>=3:
                     parada='REPLANEJAR_SEM_GANHO_DE_COBERTURA';break
             if result['tentativas']==0 and pending and pode_inspecionar():
@@ -471,6 +499,7 @@ def cobertura_progressiva(necessidade,pesquisar,inspecionar,*,pode_buscar,pode_i
         rounds.append({'rodada':len(rounds)+1,'pesquisa':report,'cobertura':{'estado':'LACUNA_PENDENTE','tentativas':0,'trilha':[]}})
         if parar_sem_progresso:
             empty_batches=0 if new_count else empty_batches+1
+            st['lotes_vazios']=empty_batches
             if empty_batches>=3 and not pending:
                 parada='REPLANEJAR_SEM_NOVOS_CANDIDATOS';break
         if not pode_inspecionar():st['descoberta_sem_visao']=True

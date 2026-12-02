@@ -1401,7 +1401,7 @@ const validSupplementWindow=(s:FilmShot):boolean=>{
   return Number.isFinite(v.window.from)&&Number.isFinite(v.window.until)&&Math.abs(v.window.from-from)<1e-8&&Math.abs(v.window.until-until)<1e-8;
 };
 
-const MotionSupplement:React.FC<{shot:FilmShot;now:number;probe:boolean}>=({shot,now,probe})=>{
+export const MotionSupplement:React.FC<{shot:FilmShot;now:number;probe:boolean}>=({shot,now,probe})=>{
   const v=shot.documentary_motion_supplement;if(!v)return null;
   const l=shot.type==='atlas_map'?atlasTaiwanLayout:shot.type==='animation_clip'?cleanAnimationLayout(shot):documentaryLayout(shot);
   const native=shot.type==='atlas_map'||shot.type==='animation_clip';

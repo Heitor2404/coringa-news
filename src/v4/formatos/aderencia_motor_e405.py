@@ -282,7 +282,13 @@ def supplement_geometry(shot,review,sha,claim):
     """No crop or replacement: project observed regions through the existing
     integral viewport. Refuse specialized or moving transforms not modeled here.
     """
-    if not isinstance(review,dict) or review.get('schema')!='coringa.motion.attached.review.v1' or review.get('publish') is not False or review.get('sha256')!=sha or not review.get('review_ref') or claim.get('fixture') is not False or claim.get('shape') not in ('scalar','interval','area'):return None
+    if claim.get('fixture') is not False or claim.get('shape') not in ('scalar','interval','area'):return None
+    return _supplement_geometry(shot,review,sha)
+
+def _supplement_geometry(shot,review,sha):
+    """Pure geometric projection, also used by isolated silent pixel QA.
+    This helper does NOT authorize a factual or narrated supplement."""
+    if not isinstance(review,dict) or review.get('schema')!='coringa.motion.attached.review.v1' or review.get('publish') is not False or review.get('sha256')!=sha or not review.get('review_ref'):return None
     kind=shot.get('type')
     if kind in ('photo','video'):
         if not shot.get('documentary_clean_credit') or any(shot.get(k) for k in ('documentary_chart_trial','documentary_reported_fact','documentary_static_reveal','documentary_comparison_panel','documentary_causal_stage','photo_crop_preview','framing_positions','documentary_viewport','documentary_observed_label','documentary_detail_roi')):return None

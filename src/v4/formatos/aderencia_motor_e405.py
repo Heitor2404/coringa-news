@@ -132,17 +132,26 @@ def attached_quantity_layout(dims,review,sha,claim,relation=None):
     if not all(contains(crop,b) for b in [target,slot,*protect]) or any(hit(slot,b) for b in [target,*protect]):return None
     label=review.get('label')
     if not isinstance(label,str) or len(label)>64 or not label.strip():return None
+    balanced=review.get('composition')=='BALANCED_PRIVATE_CANDIDATE'
+    crop_only=review.get('crop_only',[])
+    if not isinstance(crop_only,list) or not all(box(b) and contains(crop,b) for b in crop_only):return None
     w,h=dims;cw=(crop[2]-crop[0])*w;ch=(crop[3]-crop[1])*h
-    scale=min(1080/cw,1080/ch);width=cw*scale;height=ch*scale
-    top=280 if crop!=[0,0,1,1] else 450
+    scale=min(1080/cw,(1920 if balanced else 1080)/ch);width=cw*scale;height=ch*scale
+    top=(max(0,min(100,(1920-height)/2)) if balanced else 280) if crop!=[0,0,1,1] else 450
     media=[(1080-width)/2,top,(1080+width)/2,top+height]
-    if media[3]>1360.001:return None
+    if media[3]>(1920.001 if balanced else 1360.001):return None
     def project(b):return [round(media[0]+(b[0]-crop[0])*w*scale,4),round(top+(b[1]-crop[1])*h*scale,4),round(media[0]+(b[2]-crop[0])*w*scale,4),round(top+(b[3]-crop[1])*h*scale,4)]
     rect=project(slot);anchor=project(target)
     reserved=[[64,300,520,342],[64,346,204,351],[64,370,1008,440],[64,1360,906,1510]]
     if any(hit(r,b) for r in reserved for b in [rect,anchor,*map(project,protect)]):return None
-    if rect[2]-rect[0]<190 or rect[3]-rect[1]<70:return None
-    return {'mode':'OVER_MEDIA_ATTACHED','rect':rect,'target':anchor,'media':[round(v,4) for v in media],'crop':crop,'label':label,'review':review}
+    if rect[2]-rect[0]<(320 if balanced else 190) or rect[3]-rect[1]<(110 if balanced else 70):return None
+    out={'mode':'OVER_MEDIA_ATTACHED','rect':rect,'target':anchor,'media':[round(v,4) for v in media],'crop':crop,'label':label,'review':review}
+    if balanced:
+        # Explicit private trial. Header/caption may overlay ordinary pixels,
+        # never the reviewed essential regions, target or callout.
+        if not 650<=(rect[1]+rect[3])/2<=1250:return None
+        out['composition']='BALANCED_PRIVATE_CANDIDATE'
+    return out
 
 def _chart_alternative(s,r,measurements,contexts,q,props):
     """Source-bound native chart candidate; no semantic or pixel approval."""
@@ -203,7 +212,7 @@ def _chart_alternative(s,r,measurements,contexts,q,props):
     final=[m for m in measurements if m['opacity']>=.99 and m['progress']>=.99]
     if not final or not any(m['progress']<.5 for m in measurements):
         return 'FAIL','CHART_PROGRESS_NOT_OBSERVED'
-    if compact and any(type(m.get('value_font')) not in (int,float) or m['value_font']<(30 if attached else 42) or type(m.get('scope_font')) not in (int,float) or m['scope_font']<(18 if attached else 24) for m in final):return 'FAIL','CHART_CONTEXTUAL_FONT'
+    if compact and any(type(m.get('value_font')) not in (int,float) or m['value_font']<(42 if attached and presentation.get('composition') else 30 if attached else 42) or type(m.get('scope_font')) not in (int,float) or m['scope_font']<(24 if attached and presentation.get('composition') else 18 if attached else 24) for m in final):return 'FAIL','CHART_CONTEXTUAL_FONT'
     if any(m['ink'][2]<.5 or m['ink'][3]<.35 for m in final):
         return 'FAIL','CHART_INK_UNDERSIZED'
     if not q or any(m.get('safeTrialStatus')!='E3885_TAIWAN_CHART_PENDING' or m.get('role')!='subtitle' or m.get('fits') is not True or m.get('evidenceCollision') is True or type(m.get('font')) not in (int,float) or m['font']<46 for m in q):

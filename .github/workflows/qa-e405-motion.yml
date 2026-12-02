@@ -1,4 +1,4 @@
-name: E405 - provas focais agrupadas motion ancorado A+B
+name: E405 - prova conjunta de harmonia A+B
 on:
   push:
     branches: [atlas-direcao-visual-20261118]

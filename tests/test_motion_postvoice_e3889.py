@@ -200,3 +200,18 @@ def test_attached_geometry_requires_source_bound_review_and_preserves_crop():
     assert attached_quantity_layout([1920,1080],{**review,'crop':[.2,0,.7625,1]},h,claim) is None
     assert attached_quantity_layout([1920,1080],{**review,'target':None},h,claim) is None
     assert attached_quantity_layout([1920,1080],review,h,claim,{'role':'total'}) is None
+
+def test_balanced_trial_allows_caption_overlay_but_protects_target_and_source_crop():
+    from src.v4.formatos.aderencia_motor_e405 import attached_quantity_layout
+    h='a'*64
+    claim={'fixture':False,'shape':'interval'}
+    review={'schema':'coringa.motion.attached.review.v1','publish':False,'sha256':h,'review_ref':'fixture',
+        'composition':'BALANCED_PRIVATE_CANDIDATE','crop':[.135,0,.51,1],'target':[.27,.32,.47,.61],
+        'slot':[.14,.54,.265,.67],'protected':[[.27,.32,.47,.61]],'crop_only':[[.24,.32,.50,1]],'label':'Dado documentado'}
+    out=attached_quantity_layout([1920,1080],review,h,claim)
+    assert out['composition']=='BALANCED_PRIVATE_CANDIDATE'
+    assert out['media']==[0,100,1080,1720]
+    assert out['rect'][2]-out['rect'][0]>=320
+    assert attached_quantity_layout([1920,1080],{**review,'crop_only':[[0,0,.1,1]]},h,claim) is None
+    assert attached_quantity_layout([1920,1080],{**review,'slot':[.14,.17,.265,.30]},h,claim) is None
+    assert attached_quantity_layout([1920,1080],{**review,'slot':[.14,.85,.265,.97]},h,claim) is None

@@ -260,13 +260,13 @@ export const EditorialChart:React.FC<{claim:Claim;p:number;probe?:boolean;relati
 };
 
 /** Compact source-bound quantity; not a map measurement or live counter. */
-export const ContextualQuantity:React.FC<{claim:Claim;p:number;rect:readonly number[];target?:readonly number[];label?:string;sceneId:string;sceneTime:number;probe?:boolean}>=({claim,p,rect,target,label,sceneId,sceneTime,probe})=>{
+export const ContextualQuantity:React.FC<{claim:Claim;p:number;rect:readonly number[];target?:readonly number[];label?:string;balanced?:boolean;sceneId:string;sceneTime:number;probe?:boolean}>=({claim,p,rect,target,label,balanced=false,sceneId,sceneTime,probe})=>{
  const host=React.useRef<HTMLDivElement>(null),valueRef=React.useRef<HTMLDivElement>(null),scopeRef=React.useRef<HTMLDivElement>(null);
  const value=valueText(claim);
  React.useLayoutEffect(()=>{
    const h=host.current,v=valueRef.current,d=scopeRef.current;if(!h||!v||!d)return;
-   let fit=false,font=target?54:60;
-   for(;font>=(target?30:42);font--){
+   let fit=false,font=balanced?66:target?54:60;
+   for(;font>=(balanced?42:target?30:42);font--){
      v.style.fontSize=font+'px';
      fit=v.scrollWidth<=v.clientWidth+1&&d.scrollWidth<=d.clientWidth+1&&h.scrollHeight<=h.clientHeight+1;
      if(fit)break;
@@ -276,13 +276,13 @@ export const ContextualQuantity:React.FC<{claim:Claim;p:number;rect:readonly num
    range.selectNodeContents(d);const c=range.getBoundingClientRect();
    const ink=[(Math.min(b.left,c.left)-a.left)/a.width,(Math.min(b.top,c.top)-a.top)/a.height,
     (Math.max(b.right,c.right)-Math.min(b.left,c.left))/a.width,(Math.max(b.bottom,c.bottom)-Math.min(b.top,c.top))/a.height];
-   if(probe)console.log('E405_CHART '+JSON.stringify({shot:sceneId,at:sceneTime,claim,relation:null,fit,rect:Array.from(rect),opacity:1,progress:p,ink,presentation:target?'OVER_MEDIA_ATTACHED':'ADJACENT',target,leader:Boolean(target),value_font:font,scope_font:target?18:24}));
- },[claim,p,rect,target,label,sceneId,sceneTime,probe]);
+   if(probe)console.log('E405_CHART '+JSON.stringify({shot:sceneId,at:sceneTime,claim,relation:null,fit,rect:Array.from(rect),opacity:1,progress:p,ink,presentation:target?'OVER_MEDIA_ATTACHED':'ADJACENT',target,leader:Boolean(target),value_font:font,scope_font:balanced?24:target?18:24}));
+ },[claim,p,rect,target,label,balanced,sceneId,sceneTime,probe]);
  const tx=target?(target[0]+target[2])/2:0,ty=target?(target[1]+target[3])/2:0;
  const cx=(rect[0]+rect[2])/2,cy=(rect[1]+rect[3])/2;
- return <>{target&&<svg viewBox="0 0 1080 1920" style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none'}}><rect x={target[0]} y={target[1]} width={target[2]-target[0]} height={target[3]-target[1]} fill="none" stroke="#111" strokeWidth={8}/><rect x={target[0]} y={target[1]} width={target[2]-target[0]} height={target[3]-target[1]} fill="none" stroke={GOLD} strokeWidth={4}/><path d={`M ${cx} ${cy} L ${cx+(tx-cx)*p} ${cy+(ty-cy)*p}`} stroke={GOLD} strokeWidth={4} fill="none"/></svg>}<div ref={host} data-editorial-chart="contextual-quantity" style={{position:'absolute',left:rect[0],top:rect[1],width:rect[2]-rect[0],height:rect[3]-rect[1],padding:target?'4px 6px':'8px 12px',boxSizing:'border-box',overflow:'hidden',color:WHITE,background:'#111',borderLeft:'4px solid '+GOLD,fontFamily:'Inter,Arial,sans-serif'}}>
+ return <>{target&&<svg viewBox="0 0 1080 1920" style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none'}}><rect x={target[0]} y={target[1]} width={target[2]-target[0]} height={target[3]-target[1]} fill="none" stroke="#111" strokeWidth={8}/><rect x={target[0]} y={target[1]} width={target[2]-target[0]} height={target[3]-target[1]} fill="none" stroke={GOLD} strokeWidth={4}/><path d={`M ${cx} ${cy} L ${cx+(tx-cx)*p} ${cy+(ty-cy)*p}`} stroke={GOLD} strokeWidth={4} fill="none"/></svg>}<div ref={host} data-editorial-chart="contextual-quantity" style={{position:'absolute',left:rect[0],top:rect[1],width:rect[2]-rect[0],height:rect[3]-rect[1],padding:balanced?'8px 10px':target?'4px 6px':'8px 12px',boxSizing:'border-box',overflow:'hidden',color:WHITE,background:'#111',borderLeft:'4px solid '+GOLD,fontFamily:'Inter,Arial,sans-serif'}}>
    <div ref={valueRef} style={{fontSize:60,fontWeight:900,letterSpacing:-1.5,color:GOLD,whiteSpace:'nowrap',lineHeight:1.05}}>{value}</div>
    <div style={{height:4,width:(p*100)+'%',background:GOLD,margin:'6px 0'}}/>
-   <div ref={scopeRef} style={{fontSize:target?18:24,lineHeight:1.13,fontWeight:650,overflowWrap:'break-word'}}>{label??claim.scope}</div>
+   <div ref={scopeRef} style={{fontSize:balanced?24:target?18:24,lineHeight:1.13,fontWeight:650,overflowWrap:'break-word'}}>{label??claim.scope}</div>
  </div></>;
 };

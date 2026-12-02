@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   replay:
-    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
+    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
@@ -77,6 +77,48 @@ jobs:
             python -m scripts.espelhar_revisao_cofre "e405-recovery-${E405_CASE//_/-}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
             bash scripts/arquivar_cofre_review.sh "review-e405-recovery-${E405_CASE//_/-}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
           fi
+  reconcile_receipt:
+    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Validar relatorios ja espelhados, sem baixar midia novamente
+        run: |
+          python - <<'PY'
+          import base64,hashlib,json,subprocess
+          from pathlib import Path
+          repo='Heitor2404/coringa-cofre'
+          def api(path):
+              return json.loads(subprocess.check_output(['gh','api','repos/'+repo+path],timeout=60))
+          meta=api('')
+          assert meta['private'] is True and meta['id']==1454059520
+          root=Path('qa_e405_recovery_receipt');root.mkdir()
+          for case in ('estuario','hidro-reversivel','jubartes'):
+              prefix='/contents/revisoes/e405-recovery-'+case+'-46928736489-1/'
+              def read(name):
+                  response=api(prefix+name+'?ref=revisao-privada')
+                  return base64.b64decode(response['content'])
+              idx=json.loads(read('index.json'))
+              assert idx['publicar'] is False and idx['origem_run_id']=='46928736489'
+              for row in idx['arquivos']:
+                  name=row['arquivo']
+                  if name not in ('summary.json','descoberta.json'):continue
+                  data=read(name)
+                  assert len(data)==row['bytes'] and hashlib.sha256(data).hexdigest()==row['sha256']
+                  report=json.loads(data)
+                  assert report['publicar'] is False
+                  (root/(case+'-'+name)).write_bytes(data)
+              assert (root/(case+'-descoberta.json')).is_file()
+              if case!='jubartes':assert (root/(case+'-summary.json')).is_file()
+          print('E405 MIRROR HASHES VERIFIED',len(list(root.iterdir())),flush=True)
+          PY
+      - name: Provar recibo de release com relatorios existentes
+        run: |
+          bash scripts/arquivar_cofre_review.sh "review-e405-receipt-proof-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" qa_e405_recovery_receipt/*.json
   alert:
     needs: replay
     if: ${{ always() && (needs.replay.result == 'failure' || needs.replay.result == 'cancelled') }}

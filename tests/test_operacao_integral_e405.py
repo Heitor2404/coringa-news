@@ -33,7 +33,20 @@ def test_matrix_evidence_names_are_scoped_to_case():
     from pathlib import Path
     workflow=Path('.github/workflows/qa-documentario-integral-e254.yml').read_text()
     for prefix in ('review-e254-coverage-', 'review-e254-', 'e254-'):
-        assert '"'+prefix+'${E405_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"' in workflow
+        assert '"'+prefix+'${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"' in workflow
         assert '"'+prefix+'${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"' not in workflow
-    assert 'CORINGA_ACQUISITION_ATTEMPT: e254-${{ matrix.case_id }}-${{ github.run_id }}-${{ github.run_attempt }}' in workflow
+    assert 'export CORINGA_ACQUISITION_ATTEMPT="e254-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"' in workflow
     assert "os.environ['E405_CASE']+']: BLOQUEADO" in workflow
+
+
+def test_all_case_slugs_pass_real_ledger_and_archive_contracts():
+    import re
+    from scripts.operacao_integral_e405 import case_slug,CASES,PRIVATE_CASES
+    from src.v4.reserva_aquisicao import ident
+    slugs=[case_slug(c) for c in (*CASES,*PRIVATE_CASES)]
+    assert len(set(slugs))==len(slugs)
+    for slug in slugs:
+        assert ident('e254-'+slug+'-46813493897-1')
+        assert re.fullmatch(r'review-[a-z0-9-]+','review-e254-atlas-'+slug+'-n1-2-46813493897-1')
+    assert case_slug('hidro_reversivel')=='hidro-reversivel'
+    with pytest.raises(ValueError):case_slug('wrong_case')

@@ -176,7 +176,8 @@ def test_e279_full_progressive_path_selects_preview_then_reviews_distinct_bytes(
     original='https://upload.wikimedia.org/fixture-master.jpg';thumb='https://thumb.wikimedia.org/fixture-preview.jpg'
     raw={'titulo':'mountain structure','desc':'mountain landscape','url_original':original,'url':thumb,'pagina':page,'source_id':11,'licenca':'CC BY 4.0','credito':'Fixture author (CC BY 4.0)','w':1200,'h':900,'variantes':[{'url':thumb,'width':640,'height':480}]}
     widths=[]
-    def sources(kind,*,pretriagem=False):
+    def sources(kind,*,pretriagem=False,preferir_vertical=False,expandir=False):
+        assert expandir is True
         widths.append((kind,pretriagem))
         return [('commons',lambda _: [raw])] if kind=='foto' else []
     monkeypatch.setattr(A,'fontes_documentais',sources)

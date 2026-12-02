@@ -125,13 +125,14 @@ jobs:
           CORINGA_AUTORIZACAO_VISAO: ${{ matrix.vision_authorization }}
           CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
           CORINGA_ACQUISITION_SCOPE: ${{ matrix.acquisition_scope }}
-          CORINGA_ACQUISITION_ATTEMPT: e254-${{ matrix.case_id }}-${{ github.run_id }}-${{ github.run_attempt }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           CAIXA_MAX_CHAMADAS: '20'
           CAIXA_TETO_USD: '0'
           USAR_CLAUDE: '0'
-        run: python -m scripts.qa_revisao_documental_e247 "$E405_SPEC" stage_documental/e254 "$E405_CASE" --progressiva --multicenas --integral
+        run: |
+          export CORINGA_ACQUISITION_ATTEMPT="e254-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          python -m scripts.qa_revisao_documental_e247 "$E405_SPEC" stage_documental/e254 "$E405_CASE" --progressiva --multicenas --integral
       - name: Preservar relatorio original no cofre antes do espelho
         if: ${{ !cancelled() }}
         env:
@@ -144,7 +145,7 @@ jobs:
             if [[ -s "$root/reserva-aquisicao.json" ]]; then files+=("$root/reserva-aquisicao.json"); fi
             if [[ -s "$root/manifesto-revisoes.jsonl" ]]; then files+=("$root/manifesto-revisoes.jsonl"); fi
             if [[ -s qa_e254_checkpoints/descoberta.json ]]; then files+=(qa_e254_checkpoints/descoberta.json); fi
-            bash scripts/arquivar_cofre_review.sh "review-e254-coverage-${E405_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+            bash scripts/arquivar_cofre_review.sh "review-e254-coverage-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
           fi
       - name: Produzir entregas ATLAS e complementos verificados antes da voz
         if: ${{ success() && matrix.operation_mode == 'private_validation' }}
@@ -162,7 +163,8 @@ jobs:
             files=("$folder"/*.json "$folder"/*.mp4)
             if (( ${#files[@]} > 0 )); then
               need=$(basename "$folder")
-              bash scripts/arquivar_cofre_review.sh "review-e254-atlas-${E405_CASE}-${need}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+              need=${need//_/-}
+              bash scripts/arquivar_cofre_review.sh "review-e254-atlas-${E405_CASE_SLUG}-${need}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
             fi
           done
       - name: Preflight e voz somente se houver cobertura
@@ -255,7 +257,7 @@ jobs:
           root=stage_documental/e254
           files=("$root"/*.json "$root"/*.jpg)
           if [[ "${{ steps.render.outputs.verificado }}" == true ]]; then files+=("$root/filme.mp4"); fi
-          if (( ${#files[@]} > 0 )); then python scripts/espelhar_revisao_cofre.py "e254-${E405_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+          if (( ${#files[@]} > 0 )); then python scripts/espelhar_revisao_cofre.py "e254-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
       - name: Entregar filme ou relatorio privado
         if: ${{ !cancelled() }}
         env:
@@ -288,7 +290,7 @@ jobs:
             if [[ -f "$root/audio-telegram.json" ]]; then files+=("$root/audio-telegram.json"); fi
             if [[ -f "$root/delivery.json" ]]; then files+=("$root/delivery.json"); fi
             if [[ -f "$root/delivery-intent.json" ]]; then files+=("$root/delivery-intent.json"); fi
-            bash scripts/arquivar_cofre_review.sh "review-e254-${E405_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+            bash scripts/arquivar_cofre_review.sh "review-e254-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
           fi
       - name: Portao final exige filme verificado e recibo
         if: ${{ !cancelled() }}

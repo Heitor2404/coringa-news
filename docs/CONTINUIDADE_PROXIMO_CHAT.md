@@ -2289,3 +2289,6 @@ Auditoria 46888291093 SUCCESS, 388 passed/1 skipped, 36 regras/361 workflows, se
 
 
 **Complemento §691:** ATLAS relevo job 143485176829 SUCCESS, 165 quadros, 5.5 s, 366.674 m, Telegram 891 e release privada arquivada. Auditoria 46889110448: 389 passed, 1 skipped, 1 failed por fixture que usava url_pagina no retorno resumido de Biblioteca.ingerir; corrigido para consultar Biblioteca.obter, sem alterar assertiva. Incluído teste de restauração de dois pacotes E250 na suíte E405 (não estava incluído). Multitema 46889110404 SUCCESS. Revisão local 46888292198 ainda pendente; não repetir relevo. CI nova pendente.
+
+
+**§691 — confirmação CI:** 46889838153 SUCCESS, 393 testes aprovados, 1 skipped, 36 regras/361 workflows sem inconsistências. Corrigida falha do fixture e teste E250 realmente executado. Revisão 46888292198: relevo concluído; respiração ainda no setup-ffmpeg, hidro/estuário aguardam slot; E285.1 46889110568 em dependências. API de logs dos jobs ativos retornou 404 BlobNotFound, portanto não há diagnóstico de erro interno nem prova de execução semântica ainda. Não relançar matriz ou render de relevo; aguardar evidência terminal do runner para decidir se há falha de infraestrutura ou código. Nenhuma nova execução de produção neste checkpoint.

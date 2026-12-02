@@ -33,11 +33,17 @@ class Discovery:
         stat=self.stats[name];stat['calls']+=1
         if error:stat['errors']+=1;return
         self.cache[self.key(kind,name,query)]=deepcopy(raw)
-        stat['leads']+=len(raw);stat['empty']+=int(not raw)
+        stat['raw_leads']=stat.get('raw_leads',0)+len(raw)
+        # Count yield after normalization rather than raw search noise.
+        stat['empty']+=int(not raw)
+    def yield_result(self,name,count):
+        self.stats[name]['leads']+=count
     def add(self,c,need_id):
         k=identity(c)
         if not k[1]:return
         self.pool.setdefault(k,deepcopy(c))
+        # Only retained or actually returned leads count as offered; the
+        # pool remains available across the other obligations.
         self.offered[need_id].add(k)
     def candidates(self,n,*,video_only=False):
         if n.get('necessidade')=='territorio':return []

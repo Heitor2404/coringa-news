@@ -45,7 +45,7 @@ def revalidate(n,c,src):
     check(fresh['estado']=='PERTINENTE_PRIVADO' and fresh['revisao_id']==rid and fresh.get('evidencia_direta_normalizada')==d.get('evidencia_direta_normalizada'),'E330-REVISAO-INCOMPATIVEL')
     return samples
 
-def run_one(row,ref,releases,root,*,composition='PRIVATE_V2'):
+def run_one(row,ref,releases,root,*,composition='PRIVATE_V2',subdetail=None):
     folder=root/row['id'];folder.mkdir()
     h=row['sha256'];name='cm-'+h[:12]+'.zip'
     item=api('/contents/revisoes/'+row['folder']+'/revisao.json?ref='+ref)
@@ -69,6 +69,10 @@ def run_one(row,ref,releases,root,*,composition='PRIVATE_V2'):
     src=dest/m['arquivo'];check(src.stat().st_size==m['bytes'],'E330-BYTES')
     c={**c,'local_source':str(src)}
     samples=revalidate(n,c,src)
+    if subdetail is not None:
+        check(c['tipo']=='foto','E405-SUBDETAIL-PHOTO')
+        n={**n,'papel_visual':'estrutura'}
+        c={**c,'reviewed_subdetail':subdetail}
     # Keep the exact original obligation and reviewed source; only create a
     # one-scene technical replay, never claim this is a complete documentary.
     case={'tema':n['sujeito'],'chapters':[{'title':n['sujeito'],'needs':[n['id']]}],'composicao_documental':composition}
@@ -78,12 +82,19 @@ def run_one(row,ref,releases,root,*,composition='PRIVATE_V2'):
     x=chosen[n['id']]
     end=math.floor(x['cap']*30+1e-6)
     plan=B.plano(case,chosen,[end])
-    check(not plan['revelacoes_documentais'],'E330-ROTULO-HISTORICO-INVENTADO')
+    if subdetail is None:check(not plan['revelacoes_documentais'],'E330-ROTULO-HISTORICO-INVENTADO')
+    else:check(len(plan['revelacoes_documentais'])==1 and plan['shots'][0]['static_fact_reveal']['label']==subdetail['label'],'E405-SUBDETAIL-NOT-SELECTED')
     write(folder/'plano.json',plan)
     public=Path('motor4/remotion/public')
     F.preparar(plan,folder,public,fragmento_misto=True)
     props=read(folder/'props.json')
-    check(props['private_review_only'] and props['preview'] and props['documentary_media_preview'] and props['shots'][0]['documentary_composition_v2'],'E330-PROPS')
+    check(props['private_review_only'] and props['preview'] and props['documentary_media_preview'],'E330-PROPS')
+    if subdetail is not None:
+        check(props['shots'][0]['documentary_static_reveal']['label']==subdetail['label'],'E405-SUBDETAIL-PROPS')
+        props['documentary_text_probe']=True
+        write(folder/'props.json',props)
+        return {'id':row['id'],'status':'READY_PRIVATE_FACTUAL_DETAIL','sha256':h,'source_samples':samples,'review':subdetail,'publish':False}
+    check(props['shots'][0]['documentary_composition_v2'],'E330-PROPS-COMPOSITION')
     audio=folder/'silence.wav'
     with wave.open(str(audio),'wb') as f:
         f.setnchannels(1);f.setsampwidth(2);f.setframerate(48000);f.writeframes(bytes(end*1600*2))

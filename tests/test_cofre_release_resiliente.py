@@ -81,3 +81,27 @@ def test_complete_inventory_uses_paginated_assets_not_embedded_subset(tmp_path):
     archive('review-test',paths,run=run,pause=lambda _:None)
     assert any('/assets?' in q[1] and q[1].endswith('page=2') for q in queries)
     assert not any(q[:2] in (['release','create'],['release','upload']) for q in queries)
+
+
+def test_exact_release_id_reconciles_when_catalogue_is_stale(tmp_path):
+    p=tmp_path/'report.json';p.write_text('{}')
+    assets=[{'name':p.name,'size':p.stat().st_size,'digest':'sha256:'+hashlib.sha256(p.read_bytes()).hexdigest()}]
+    created=False;calls=[]
+    def run(args):
+        nonlocal created
+        calls.append(args)
+        code=0;err=''
+        if args[:2]==['api','repos/Heitor2404/coringa-cofre']:out={'private':True,'id':1454059520}
+        elif args[:2]==['release','view']:
+            if created:out={'isDraft':True,'tagName':'review-test','apiUrl':'https://api.github.com/repos/Heitor2404/coringa-cofre/releases/42'}
+            else:out=None;code=1;err='release not found'
+        elif args[:2]==['release','create']:created=True;out=None
+        elif args[0]=='api' and args[1].endswith('/releases/42'):out={'id':42,'tag_name':'review-test','draft':True}
+        elif args[0]=='api' and '/releases/42/assets?' in args[1]:out=assets
+        elif args[0]=='api' and '/releases?' in args[1]:out=[]
+        else:raise AssertionError(args)
+        return SimpleNamespace(returncode=code,stdout=json.dumps(out) if out is not None else '',stderr=err)
+    archive('review-test',[p],run=run,pause=lambda _:None)
+    assert sum(a[:2]==['release','create'] for a in calls)==1
+    assert sum(a[0]=='api' and a[1].endswith('/releases/42') for a in calls)==1
+    assert not any(a[:2]==['release','upload'] for a in calls)

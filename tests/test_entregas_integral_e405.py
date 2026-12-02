@@ -26,7 +26,7 @@ def test_wrong_objective_or_fact_refused():
     review_scope(n,m,case['id'])
     for patch in ({'fatos':['wrong']},{'publish':True},{'case_id':'wrong'},{'objective':'relevo'}):
         with pytest.raises(ValueError):review_scope(n,{**m,**patch},case['id'])
-    with pytest.raises(ValueError):review_scope({**n,'objetivo_geografico':'relevo'},m,case['id'])
+    with pytest.raises(ValueError):review_scope({**n,'solicitacao_atlas':{'objetivo':'relevo'}},m,case['id'])
 
 def test_scoped_raster_cannot_fall_back_to_unmetered(monkeypatch):
     from PIL import Image

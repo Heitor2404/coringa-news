@@ -2,13 +2,13 @@
 Map inputs are independently reviewed geography, not coordinates from a director.
 Registered animation clips require a current independent gap review and exact action.
 """
-import json,os,re,sys,math
+import json,os,re,sys,math,subprocess
 from pathlib import Path
 from urllib.parse import urlsplit
 from src.v4.formatos import politica_animacao as PA,complemento_integral_e314 as E
 
 def review_scope(n,m,case_id):
-    if (n.get('necessidade')!='territorio' or n.get('objetivo_geografico')!='localizacao'
+    if (n.get('necessidade')!='territorio' or (n.get('solicitacao_atlas') or {}).get('objetivo')!='localizacao'
         or m.get('case_id')!=case_id or m.get('need_id')!=n['id'] or m.get('fatos')!=n['fatos']
         or m.get('mostrar')!=n['mostrar'] or m.get('objective')!='localizacao'
         or m.get('publish') is not False or m.get('origin')!='INSPECAO_ASSISTIDA_PRIVADA'
@@ -33,7 +33,7 @@ def review_scope(n,m,case_id):
 def map_render(n,m,root,transport):
     from scripts import qa_atlas_multiscale as G,qa_documentario_geografia_e219 as Geo,formatos_raster as R
     from src.v4.formatos import ponte_mapa_atlas as B
-    dest=root/'atlas'/n['id'];dest.mkdir(parents=True,exist_ok=True)
+    dest=Path('stage_atlas/e405-integral')/m['case_id']/n['id'];dest.mkdir(parents=True,exist_ok=True)
     old=Geo.MAP;Geo.MAP=dest
     try:
         with R.transporte_documental(transport):
@@ -66,7 +66,7 @@ def reserved_map(n,m,root,operation):
     try:return run_reserved(store,attempt,cap,work,transport_factory=factory)
     finally:
         state,revision=store.read()
-        dest=root/'atlas'/n['id'];dest.mkdir(parents=True,exist_ok=True)
+        dest=Path('stage_atlas/e405-integral')/m['case_id']/n['id'];dest.mkdir(parents=True,exist_ok=True)
         (dest/'reserva.json').write_text(json.dumps({'publish':False,'scope':scope,'attempt':attempt,'entry':state['attempts'].get(attempt),'ledger_commit':revision},indent=2))
 
 def registered_sources(report,reviews,root,fetch):
@@ -98,7 +98,7 @@ def registered_sources(report,reviews,root,fetch):
             if k in sources:continue
             v=PA.POLICY['external_candidates'][k]
             try:sources[k]=str(fetch(v['review_folder'],'portrait.mp4',v['reference_sha256'],root/'complementos'/k))
-            except (ValueError,RuntimeError,OSError,AssertionError) as exc:audit.append({'id':i,'status':'RESTAURACAO_FALHOU','renderer':k,'error':type(exc).__name__})
+            except (ValueError,RuntimeError,OSError,AssertionError,subprocess.SubprocessError) as exc:audit.append({'id':i,'status':'RESTAURACAO_FALHOU','renderer':k,'error':type(exc).__name__})
     return sources,audit
 
 def prepare(report,operation,root,*,map_producer,fetch):
@@ -118,7 +118,7 @@ def prepare(report,operation,root,*,map_producer,fetch):
             m=review_scope(n,spec[i],cid)
             atlas[i]=map_producer(n,m,root,operation)
             audit.append({'id':i,'status':'COMPROVANTE_GERADO'})
-        except (ValueError,RuntimeError,OSError,AssertionError) as exc:
+        except (ValueError,RuntimeError,OSError,AssertionError,subprocess.SubprocessError) as exc:
             audit.append({'id':i,'status':'ATLAS_BLOQUEADO','reason':str(exc)[:200]})
     reviews=case.get('revisoes_complemento') or {}
     sources,ar=registered_sources(report,reviews,root,fetch)

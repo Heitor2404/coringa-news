@@ -157,7 +157,7 @@ jobs:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
           shopt -s nullglob
-          for folder in stage_documental/e254/atlas/*; do
+          for folder in stage_atlas/e405-integral/"$E405_CASE"/*; do
             [[ -d "$folder" ]] || continue
             files=("$folder"/*.json "$folder"/*.mp4)
             if (( ${#files[@]} > 0 )); then

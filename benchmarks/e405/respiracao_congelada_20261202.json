@@ -1,0 +1,473 @@
+{
+  "publish": false,
+  "scope": "PRIVATE_FRESH_VALIDATION_PLANNING_ONLY",
+  "min_duration_s": 60,
+  "cases": [
+    {
+      "id": "respiracao",
+      "niche": "biologia",
+      "tema": "Como o oxigênio que respiramos chega ao sangue?",
+      "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "planning_status": "DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE",
+      "fatos": [
+        {
+          "id": "f1",
+          "tipo": "fato_documental",
+          "descricao": "A cada inspiração, o ar entra no sistema respiratório. Mas chegar aos pulmões é só parte da história: o oxigênio precisa atravessar uma barreira até alcançar o sangue.",
+          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "id": "f2",
+          "tipo": "fato_documental",
+          "descricao": "O ar passa por vias que se dividem em tubos menores. Essa estrutura o distribui por diferentes regiões do pulmão, até chegar aos alvéolos.",
+          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "id": "f3",
+          "tipo": "fato_documental",
+          "descricao": "Os alvéolos são pequenas estruturas onde ocorre a troca gasosa. Eles ficam em contato próximo com uma rede de vasos muito finos, os capilares.",
+          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "id": "f4",
+          "tipo": "fato_documental",
+          "descricao": "O oxigênio passa do ar nos alvéolos para o sangue. Essa passagem acontece através de uma barreira fina, e o sangue pode transportar o oxigênio pelo corpo.",
+          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "id": "f5",
+          "tipo": "fato_documental",
+          "descricao": "Ao mesmo tempo, o dióxido de carbono passa do sangue para o ar dos alvéolos. Ele pode sair do corpo durante a expiração.",
+          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "id": "f6",
+          "tipo": "fato_documental",
+          "descricao": "Ao renovar o ar nos pulmões, a respiração permite que as trocas continuem. É a ligação entre ventilação e circulação que mantém o fornecimento de oxigênio ao organismo.",
+          "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        }
+      ],
+      "necessidades": [
+        {
+          "id": "n1_1",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Respiração",
+          "mostrar": "Mostrar movimento respiratório real ou demonstração identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "breathing chest movement",
+            "respiration diaphragm demonstration"
+          ],
+          "dominio_busca": "biomedico",
+          "referencias_video_commons": [
+            "File:Abdominal breathing.webm"
+          ]
+        },
+        {
+          "id": "n1_2",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Vias respiratórias",
+          "mostrar": "Mostrar anatomia identificada das vias respiratórias",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "OpenStax respiratory system anatomy",
+            "human respiratory tract anatomy"
+          ],
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:2301 Major Respiratory Organs.jpg"
+          ]
+        },
+        {
+          "id": "n1_3",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Entrada do ar",
+          "mostrar": "Demonstrar trajeto do ar em representação anatômica identificada",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "inhalation airflow animation",
+            "nasal airway lung airflow demonstration"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico"
+        },
+        {
+          "id": "n2_1",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Traqueia",
+          "mostrar": "Mostrar traqueia em representação anatômica identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "OpenStax trachea anatomy",
+            "trachea anatomy Gray"
+          ],
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:2308 The Trachea-b.jpg"
+          ]
+        },
+        {
+          "id": "n2_2",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Brônquios",
+          "mostrar": "Mostrar ramificações brônquicas em imagem anatômica",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "OpenStax bronchial tree",
+            "bronchi anatomy Gray"
+          ],
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:2312 Gross Anatomy of the Lungs.jpg"
+          ]
+        },
+        {
+          "id": "n2_3",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Bronquíolos",
+          "mostrar": "Demonstrar distribuição até as regiões alveolares em modelo validado",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "bronchioles alveoli airflow",
+            "terminal airways ventilation animation"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico"
+        },
+        {
+          "id": "n3_1",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Alvéolos",
+          "mostrar": "Mostrar imagem histológica ou modelo identificado de alvéolos",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "OpenStax alveoli",
+            "lung alveoli histology"
+          ],
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:2310 Structures of the Respiratory Zone-a.jpg"
+          ]
+        },
+        {
+          "id": "n3_2",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Capilares",
+          "mostrar": "Mostrar capilares associados aos alvéolos em fonte anatômica",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "OpenStax alveoli capillaries",
+            "alveolar capillary network anatomy"
+          ],
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:2309 The Respiratory Zone esp.jpg"
+          ]
+        },
+        {
+          "id": "n3_3",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Barreira alvéolo-capilar",
+          "mostrar": "Mostrar relação espacial entre ar e sangue em corte identificado",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "OpenStax respiratory membrane",
+            "blood air barrier cross section"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:2310 Structures of the Respiratory Zone.jpg"
+          ]
+        },
+        {
+          "id": "n4_1",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Passagem de oxigênio",
+          "mostrar": "Demonstrar sentido da troca gasosa em representação validada",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "alveolar gas exchange animation",
+            "oxygen diffusion lung capillary demonstration"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico"
+        },
+        {
+          "id": "n4_2",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Glóbulos vermelhos",
+          "mostrar": "Mostrar hemácias identificadas em microscopia",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "red blood cells microscopy",
+            "erythrocytes blood smear micrograph"
+          ],
+          "dominio_busca": "biomedico"
+        },
+        {
+          "id": "n4_3",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Transporte no sangue",
+          "mostrar": "Explicar oxigênio no sangue com representação fundamentada",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "OpenStax oxygen transport blood",
+            "hemoglobin oxygen binding illustration"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:1904 Hemoglobin.jpg",
+            "File:225 Peptide Bond-01 labeled.jpg"
+          ]
+        },
+        {
+          "id": "n5_1",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Passagem do gás carbônico",
+          "mostrar": "Demonstrar sentido oposto ao oxigênio em modelo validado",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "carbon dioxide gas exchange animation",
+            "carbon dioxide diffusion alveolus demonstration"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico"
+        },
+        {
+          "id": "n5_2",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Dois sentidos",
+          "mostrar": "Distinguir sentidos das duas trocas sem inventar concentração",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "comparacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "OpenStax external respiration gas exchange",
+            "alveolar oxygen carbon dioxide diagram"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true
+        },
+        {
+          "id": "n5_3",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Expiração",
+          "mostrar": "Mostrar demonstração de expiração com movimento observável",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "exhalation chest movement",
+            "expiration diaphragm demonstration"
+          ],
+          "dominio_busca": "biomedico",
+          "referencias_video_commons": [
+            "File:Breathing for the Sake of Science.webm"
+          ]
+        },
+        {
+          "id": "n6_1",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Circulação pulmonar",
+          "mostrar": "Mostrar circulação pulmonar em representação anatômica identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "OpenStax pulmonary circulation",
+            "pulmonary circulation anatomy"
+          ],
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:2119 Pulmonary Circuit.jpg"
+          ]
+        },
+        {
+          "id": "n6_2",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Integração ventilação e circulação",
+          "mostrar": "Representar relação entre troca gasosa e circulação sem alegar medição",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "pulmonary ventilation circulation animation",
+            "alveolar perfusion respiration demonstration"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico"
+        },
+        {
+          "id": "n6_3",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Ciclo respiratório",
+          "mostrar": "Mostrar novo registro real ou demonstração de ciclo completo",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "respiratory cycle demonstration",
+            "inspiration expiration breathing movement"
+          ],
+          "dominio_busca": "biomedico",
+          "referencias_video_commons": [
+            "File:So wichtig ist tiefes Atmen.webm"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "title": "O caminho do ar",
+          "speech": "A cada inspiração, o ar entra no sistema respiratório. Mas chegar aos pulmões é só parte da história: o oxigênio precisa atravessar uma barreira até alcançar o sangue.",
+          "needs": [
+            "n1_1",
+            "n1_2",
+            "n1_3"
+          ],
+          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "title": "As ramificações",
+          "speech": "O ar passa por vias que se dividem em tubos menores. Essa estrutura o distribui por diferentes regiões do pulmão, até chegar aos alvéolos.",
+          "needs": [
+            "n2_1",
+            "n2_2",
+            "n2_3"
+          ],
+          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "title": "Os alvéolos",
+          "speech": "Os alvéolos são pequenas estruturas onde ocorre a troca gasosa. Eles ficam em contato próximo com uma rede de vasos muito finos, os capilares.",
+          "needs": [
+            "n3_1",
+            "n3_2",
+            "n3_3"
+          ],
+          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "title": "O oxigênio",
+          "speech": "O oxigênio passa do ar nos alvéolos para o sangue. Essa passagem acontece através de uma barreira fina, e o sangue pode transportar o oxigênio pelo corpo.",
+          "needs": [
+            "n4_1",
+            "n4_2",
+            "n4_3"
+          ],
+          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "title": "O gás carbônico",
+          "speech": "Ao mesmo tempo, o dióxido de carbono passa do sangue para o ar dos alvéolos. Ele pode sair do corpo durante a expiração.",
+          "needs": [
+            "n5_1",
+            "n5_2",
+            "n5_3"
+          ],
+          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        },
+        {
+          "title": "O processo se repete",
+          "speech": "Ao renovar o ar nos pulmões, a respiração permite que as trocas continuem. É a ligação entre ventilação e circulação que mantém o fornecimento de oxigênio ao organismo.",
+          "needs": [
+            "n6_1",
+            "n6_2",
+            "n6_3"
+          ],
+          "source": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+        }
+      ]
+    }
+  ]
+}

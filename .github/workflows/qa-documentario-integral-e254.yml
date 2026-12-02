@@ -2,7 +2,7 @@ name: E254 - documentario integral privado
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
-    paths: ['docs/arquitetura/execucoes/E405_VALIDACAO_20261202_PILOTO_ANIMAL.json']
+    paths: ['docs/arquitetura/execucoes/E405_VALIDACAO_20261202_ASSET_FIRST_ANIMAL.json']
   workflow_dispatch:
     inputs:
       operation_mode:

@@ -23,6 +23,7 @@ Atualizado 02/12/2026 (UTC; 01/12 em São Paulo). Branch `atlas-direcao-visual-2
 | 5 Homologação/versão estável | PENDENTE | Direitos por fonte, audição da voz, UI real Reels/Shorts/TikTok, autorizações persistentes integradas, entrega persistente/reconciliação, seleção inédita, revisão de regressões e autorização expressa do proprietário. PORTAO_CONSOLIDACAO_E405 permanece fechado. |
 
 ## Próximo checkpoint obrigatório
+§674: Coliseu técnico e entrega confirmados, estética não aprovada; prova filmada USGS recuo da água em validação. Não repetir focais entregues. Fechar direção/fiscal e preparar integrais sob hold.
 §673: CI do cofre aprovado; subdetalhe qualitativo e fiscalização de repetição transversal em validação. Prova factual contrastante Coliseu é candidata, ainda não renderizada. 
 §672: DNA renderizado e enviado, arquivo falhou HTTP500; relatório e aprovação jq não recuperados. Corrigida resiliência do cofre; validar CI offline sem duplicar vídeo. Próxima prova contrastante factual em mídia real e direção explicativa; avaliação DNA depende da mídia recebida. 
 §671: ATLAS fictício entregue tecnicamente, não aprovado editorialmente; DNA falhou por resolução, correção genérica e prova factual muda de duas fitas em execução a confirmar. Não repetir números fictícios; alvo móvel sem rastreamento validado não recebe callout fixo. Conferir CI, cofre/recibos e pixels. Prova narrada e foto/filmagem real ainda pendentes. 

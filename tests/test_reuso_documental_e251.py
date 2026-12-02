@@ -162,7 +162,7 @@ def test_pending_local_candidate_has_distinct_flag(tmp_path):
         n=need()
         f=tmp_path/'a.jpg';Image.new('RGB',(800,600),'blue').save(f)
         d=b.ingerir(f,{'titulo':'IMG001','pagina':'https://example.org/a'})
-        b.gravar_analise(d['sha256'],'documental:'+'a'*64,{'publicar':False,'direitos_aprovados':False,'escopo_pesquisa':R.escopo(n),'pista_aquisicao_pendente':{'sha256':d['sha256'],'pagina':d['url_pagina'],'tipo':'foto','estado':'BYTES_VERIFIED_SEMANTICS_PENDING','publicar':False}})
+        b.gravar_analise(d['sha256'],'documental:'+'a'*64,{'publicar':False,'direitos_aprovados':False,'escopo_pesquisa':R.escopo(n),'pista_aquisicao_pendente':{'sha256':d['sha256'],'pagina':b.obter(d['id'])['url_pagina'],'tipo':'foto','estado':'BYTES_VERIFIED_SEMANTICS_PENDING','publicar':False}})
         c=R.candidatos(b,n)[0]
         assert c['pista_aquisicao_mesmo_escopo'] and not c['pista_memoria_semantica'] and not c['pista_revisao_mesmo_escopo']
     finally:b.fechar()

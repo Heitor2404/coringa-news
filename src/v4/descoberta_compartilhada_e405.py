@@ -21,6 +21,7 @@ class Discovery:
         self.scans={}
         self.scan_hits=0
         self.suspended=set()
+        self.seeded=set()
     @staticmethod
     def key(kind,name,query):
         return kind,name,' '.join(query.casefold().split())
@@ -38,13 +39,13 @@ class Discovery:
         stat['empty']+=int(not raw)
     def yield_result(self,name,count):
         self.stats[name]['leads']+=count
-    def add(self,c,need_id):
+    def add(self,c,need_id=None):
         k=identity(c)
         if not k[1]:return
         self.pool.setdefault(k,deepcopy(c))
         # Only retained or actually returned leads count as offered; the
         # pool remains available across the other obligations.
-        self.offered[need_id].add(k)
+        if need_id is not None:self.offered[need_id].add(k)
     def candidates(self,n,*,video_only=False):
         if n.get('necessidade')=='territorio':return []
         out=[]
@@ -98,3 +99,34 @@ def editorial_diagnostic(case,coverage):
             'action':'REPLANEJAR_COM_EVIDENCIA' if missing else 'VALIDAR_CAPACIDADE_E_DIREITOS'})
     return {'publicar':False,'script_changed':False,'render_authorized':False,'chapters':blocks,
             'policy':'PRESERVAR_FATOS_E_GANCHO; PROPOR_CENAS_ALTERNATIVAS_SEM_PROMOVER_PISTAS'}
+
+
+def topic_seeds(needs):
+    """Find repeated English phrases across obligations. A broad discovery
+    query supplements exact-action queries, not the underlying fact review."""
+    import re
+    from collections import Counter
+    counts=Counter()
+    for n in needs:
+        if n.get('necessidade')=='territorio':continue
+        phrases=set()
+        for q in (n.get('pesquisa') or {}).get('consultas_en',[]):
+            tokens=re.findall(r'[a-z0-9]+',q.casefold())
+            for size in (2,3):
+                for i in range(len(tokens)-size+1):
+                    p=tuple(tokens[i:i+size])
+                    if len(set(termos_consulta(' '.join(p))))>=2:phrases.add(p)
+        counts.update(phrases)
+    return [' '.join(p) for p,c in sorted(counts.items(),key=lambda x:(-x[1],-len(x[0]),x[0])) if c>=3]
+
+def seed_for(session,n,needs):
+    q=n.get('pesquisa') or {}
+    # One broad search per coherent phrase and media type, not per scene.
+    # Prefer the most common phrase that this need actually mentions.
+    typ='video' if n.get('evidencia_visual')=='movimento' or n.get('preferencia_midia')=='video_preferencial' else 'mixed'
+    words=[set(termos_consulta(x)) for x in q.get('consultas_en',[])]
+    for phrase in topic_seeds(needs):
+        if not any(set(termos_consulta(phrase))<=w for w in words):continue
+        if (typ,phrase) in session.seeded:return None
+        session.seeded.add((typ,phrase));return phrase
+    return None

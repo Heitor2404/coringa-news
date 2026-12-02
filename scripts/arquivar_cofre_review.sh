@@ -14,9 +14,4 @@ for file in "$@"; do
 done
 # A checkpoint without its discovery index is an unusable investment.
 python -m scripts.validar_arquivo_documental "$@"
-if gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then
-  echo "Release de revisão já existe; não sobrescrever"
-  exit 1
-fi
-gh release create "$tag" "$@" --repo "$repo" --draft --title "Revisão documental privada $tag" --notes "Arquivos de trabalho para revisão humana. Não publicados em redes." >/dev/null
-echo "COFRE: arquivos anexados a release privada em rascunho"
+python -m scripts.cofre_release_resiliente "$tag" "$@"

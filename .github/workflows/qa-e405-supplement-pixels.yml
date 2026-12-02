@@ -2,7 +2,7 @@ name: E405 - pixels do suplemento nativo privado sem voz
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
-    paths: ['.github/workflows/qa-e405-supplement-pixels.yml','scripts/qa_e405_supplement_pixels.py','motor4/remotion/src/qaSupplementRoot.tsx','motor4/scripts/qa_e405_supplement_pixels.mjs']
+    paths: ['scripts/qa_e405_supplement_pixels.py','motor4/remotion/src/qaSupplementRoot.tsx','motor4/scripts/qa_e405_supplement_pixels.mjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,7 +51,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -m scripts.qa_e405_supplement_pixels deliver
-      - name: Arquivar evidencias
+      - name: Arquivar MP4 privados
         if: always()
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
@@ -60,10 +60,36 @@ jobs:
           d=qa_e405_supplement
           videos=("$d"/*.mp4)
           if (( ${#videos[@]} )); then bash scripts/arquivar_cofre_review.sh "review-e405-supplement-${SUPPLEMENT_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${videos[@]}"; fi
+      - name: Espelhar relatorios e recibos independentemente do MP4
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          d=qa_e405_supplement
           files=("$d"/*.json "$d"/*.jpg)
           if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "e405-supplement-${SUPPLEMENT_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
       - name: Portao tecnico, nao editorial
+        if: always()
         run: jq -e '.technical_gate == true' qa_e405_supplement/qa.json
+      - name: Preservar pacote cifrado se alguma etapa falhar
+        if: failure()
+        run: |
+          test -d qa_e405_supplement || exit 0
+          export GNUPGHOME=$(mktemp -d)
+          gpg --batch --quiet --import .github/piloto/chave_publica.asc
+          dest=$(gpg --list-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')
+          test -n "$dest"
+          tar -czf /tmp/e405-supplement.tgz qa_e405_supplement
+          gpg --batch --yes --trust-model always --encrypt -r "$dest" -o /tmp/e405-supplement.tgz.gpg /tmp/e405-supplement.tgz
+          sha256sum /tmp/e405-supplement.tgz.gpg
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e405-supplement-${{ matrix.case }}-cifrado
+          path: /tmp/e405-supplement.tgz.gpg
+          retention-days: 14
+          if-no-files-found: warn
   alert:
     needs: proof
     if: ${{ always() && (needs.proof.result == 'failure' || needs.proof.result == 'cancelled') }}

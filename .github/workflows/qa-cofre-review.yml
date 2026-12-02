@@ -1,8 +1,6 @@
 name: E224 - preservar revisoes cifradas no cofre privado
 on:
-  push:
-    branches: [atlas-direcao-visual-20261118]
-    paths: ['scripts/arquivar_cofre_review.sh']
+  # Historical one-off recovery; do not rearchive it for every shared helper fix.
   workflow_dispatch:
 permissions:
   contents: read

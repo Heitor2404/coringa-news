@@ -54,15 +54,15 @@
     "paid_api_allowed": false,
     "existing_budget_books_required": true,
     "single_launch_request": {
-      "id": "e405-validacao-20261202-eficiencia",
-      "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_EFICIENCIA.json",
+      "id": "e405-validacao-20261202-piloto-animal",
+      "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_PILOTO_ANIMAL.json",
       "initial_attempt_only": true
     },
     "politica_recursos": "CONTABILIZACAO_SEM_COTA",
     "resource_policy_authorization": "2026-12-02 owner: retire essas cotas de uma vez por todas e vamos focar no problema de eficiência",
     "previous_launch_request": {
-      "id": "e405-validacao-20261202-animal",
-      "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_ANIMAL.json",
+      "id": "e405-validacao-20261202-eficiencia",
+      "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_EFICIENCIA.json",
       "initial_attempt_only": true
     },
     "continuation_authorization": "2026-12-02 owner: congelar anatomia humana; substituir pelo reino animal, corrigir enquadramento, direção e dinamismo no motor; faça isso agora. Private validation only, zero paid APIs, accounting only.",
@@ -71,8 +71,14 @@
         "id": "e405-validacao-20261202-retomada",
         "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_RETOMADA.json",
         "initial_attempt_only": true
+      },
+      {
+        "id": "e405-validacao-20261202-animal",
+        "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_ANIMAL.json",
+        "initial_attempt_only": true
       }
     ],
-    "efficiency_validation_record": "2026-12-02: owner requested completion of the corrective block; same three previously authorized private cases, existing books, no paid API, no production or publication."
+    "efficiency_validation_record": "2026-12-02: owner requested completion of the corrective block; same three previously authorized private cases, existing books, no paid API, no production or publication.",
+    "pilot_validation_record": "2026-12-02 owner requested next corrective step; single hardest already authorized case (jubartes), same books and free API only. Other cases preserved, no production release."
   }
 }

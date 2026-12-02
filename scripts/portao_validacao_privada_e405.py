@@ -6,8 +6,9 @@ BRANCH='atlas-direcao-visual-20261118'
 SPEC='benchmarks/e405/validacao_integral_nova.json'
 CASES=('estuario','hidro_reversivel','jubartes')
 FROZEN_CASES=('respiracao',)
-REQUEST='docs/arquitetura/execucoes/E405_VALIDACAO_20261202_EFICIENCIA.json'
-REQUEST_ID='e405-validacao-20261202-eficiencia'
+REQUEST='docs/arquitetura/execucoes/E405_VALIDACAO_20261202_PILOTO_ANIMAL.json'
+REQUEST_ID='e405-validacao-20261202-piloto-animal'
+REQUEST_CASES=('jubartes',)
 def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     if ref!='refs/heads/'+BRANCH or (event!='workflow_dispatch' and not (event=='push' and mode=='private_validation' and launch==REQUEST_ID)):raise ValueError('E405-VALIDACAO-REF-EVENTO')
     if mode=='production':
@@ -18,6 +19,7 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     if hold.get('schema')!='coringa.consolidation.hold.v1' or hold.get('production_hold') is not True or hold.get('publication_allowed') is not False or hold.get('global_certification') is not False:raise ValueError('E405-VALIDACAO-HOLD')
     v=hold.get('private_validation') or {}
     if (v.get('schema')!='coringa.validation.private.exception.v1' or v.get('authorized') is not True or not v.get('authorization_record') or v.get('branch')!=BRANCH or v.get('spec')!=SPEC or v.get('manual_dispatch_only') is not True or v.get('production_release') is not False or v.get('publish') is not False or v.get('paid_api_allowed') is not False or v.get('existing_budget_books_required') is not True):raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
+    if event=='push' and case not in REQUEST_CASES:raise ValueError('E405-VALIDACAO-PILOTO-ESCOPO')
     if event=='push' and v.get('single_launch_request')!={'id':REQUEST_ID,'path':REQUEST,'initial_attempt_only':True}:raise ValueError('E405-VALIDACAO-PEDIDO')
     books=v.get('cases') or {}
     if set(books)!=set(CASES) or case not in CASES:raise ValueError('E405-VALIDACAO-PAUTA')
@@ -29,7 +31,7 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
 def validate_launch(document,*,ref,attempt,event,before,after,parent,changed):
     if ref!='refs/heads/'+BRANCH or attempt!='1' or event.get('forced') or event.get('created') or event.get('deleted') or event.get('ref')!=ref or event.get('before')!=before or event.get('after')!=after or before!=parent or changed!='A\t'+REQUEST:
         raise ValueError('E405-VALIDACAO-PUSH-NAO-UNITARIO')
-    expected={'schema':'coringa.validation.private.launch.v1','id':REQUEST_ID,'cases':list(CASES),'mode':'private_validation','publish':False,'production_release':False}
+    expected={'schema':'coringa.validation.private.launch.v1','id':REQUEST_ID,'cases':list(REQUEST_CASES),'mode':'private_validation','publish':False,'production_release':False}
     if document!=expected:raise ValueError('E405-VALIDACAO-PEDIDO-DIVERGENTE')
     return REQUEST_ID
 
@@ -51,7 +53,7 @@ def matrix(env=None):
     if e.get('GITHUB_EVENT_NAME')=='push':
         launch_proof(e)
         rows=[]
-        for case in CASES:
+        for case in REQUEST_CASES:
             base='e405-validacao-'+case.replace('_','-')
             rows.append({'case_id':case,'operation_mode':'private_validation','vision_authorization':base,'tts_authorization':'tts-'+base,'acquisition_scope':base})
     else:

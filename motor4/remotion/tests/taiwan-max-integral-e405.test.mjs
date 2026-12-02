@@ -54,3 +54,25 @@ test('full-size contextual media retains adjacent quantity without overlap',()=>
  const dense=maximumChartLayout([3300,2550]);
  assert.equal(contextualFactSlot(dense.context,[],dense.slots,false,false),null);
 });
+
+
+import {adaptiveTaiwanCaption} from '../src/formatos/taiwanProtectedLayout.ts';
+test('caption follows the actual edge without changing the Taiwan header or image size',()=>{
+  const original=maximumIntegralStage([1920,1080],false);
+  const adjusted=maximumIntegralStage([1920,1080],false,true);
+  assert.deepEqual(adjusted.media,original.media);
+  assert.deepEqual(adjusted.slots.brand,original.slots.brand);
+  assert.deepEqual(adjusted.slots.section,original.slots.section);
+  assert.ok(adjusted.slots.subtitle[0]===original.slots.subtitle[0]);
+  assert.ok(adjusted.slots.subtitle[1]-adjusted.media[3]>=36&&adjusted.slots.subtitle[1]-adjusted.media[3]<37);
+  assert.ok(!intersect(adjusted.slots.subtitle,adjusted.media));
+});
+test('observed overlay only when adjacent space does not fit and evidence stays visible',()=>{
+  const base=maximumIntegralStage([1920,1080],false).slots;
+  const full=[0,0,1080,1920],roi=[[150,510,900,1050]];
+  const adjusted=adaptiveTaiwanCaption(full,roi,base,false,true);
+  assert.ok(intersect(adjusted.subtitle,full));
+  assert.ok(!intersect(adjusted.subtitle,roi[0]));
+  assert.deepEqual(adaptiveTaiwanCaption(full,[full],base,false,true),base);
+  assert.deepEqual(adaptiveTaiwanCaption(full,[],base,false,true),base);
+});

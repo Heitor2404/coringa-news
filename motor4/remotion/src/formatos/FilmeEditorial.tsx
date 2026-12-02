@@ -1,6 +1,6 @@
 import {SourceStageView} from './SourceStageE389';
 import {chartPresentation} from './chartPresentationE405';
-import {protectedTaiwanSlots,denseReferenceStage,maximumIntegralStage,maximumChartLayout} from './taiwanProtectedLayout';
+import {protectedTaiwanSlots,denseReferenceStage,maximumIntegralStage,maximumChartLayout,maximumObservedViewport} from './taiwanProtectedLayout';
 import {validateSourceStage} from './SourceStageCoreE389';
 /** FILME EDITORIAL — compositor visual-first independente do ATLAS de cartões.
  * Stage 0: documentação real preenchendo a tela; câmera e revelações de cada assunto.
@@ -557,6 +557,13 @@ const documentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
   }
   if(shot.documentary_reported_fact||shot.documentary_static_reveal?.detail_zoom||shot.documentary_comparison_panel)
     return {...base,taiwanTrialBlocked:'SPECIALIZED_LANE'};
+  // E405 A: use the largest already validated aspect ratio, not an older
+  // 900px text-driven stage. Never infer a crop from missing observations.
+  if(cleanCredit(shot)&&shot.type==='video'&&!shot.documentary_integral_required&&shot.video_context_layout==='recorte_relacional_seguro'&&shot.documentary_roi_points?.length&&shot.framing_positions?.length){
+    const height=shot.documentary_viewport==='4:5'?1350:shot.documentary_viewport==='1:1'?1080:1920;
+    const chosen=maximumObservedViewport(height,base.media,stage=>documentaryProtected(shot,stage),false,Boolean(shot.lead?.trim()));
+    if(chosen)return {...base,mode:'CENTERED_CROP_OBSERVED',media:chosen.stage,protected:chosen.protected.map(b=>Array.from(b)),slots:chosen.slots,roiStatus:'OBSERVED',centeredStage:chosen.stage,centeredFit:'cover',separateStage:undefined,ordinaryOverlayReview:true,subtitleFont:60,safeTrialStatus:'E388_TAIWAN_OVERLAY_PENDING'};
+  }
   // For reviewed integral landscape stills, try full source width before
   // allowing text over unobserved image content. No crop or aspect distortion.
   if(cleanCredit(shot)&&!shot.photo_crop_preview&&shot.source_dimensions&&((shot.type==='photo'&&shot.photo_framing==='integral')||(shot.type==='video'&&base.centeredFit==='contain'))){

@@ -56,7 +56,8 @@
         356,
         464,
         632,
-        633
+        633,
+        658
       ],
       "implementation": [
         "motor4/remotion/src/formatos/FilmeEditorial.tsx",
@@ -73,7 +74,7 @@
         "tests/test_motion_postvoice_e3889.py"
       ],
       "status": "PROVA_LIMITADA",
-      "gap": "Provas focais 46736299284/46739925966 renderizadas e entregues; mapa integral 1080px e sem corte nas amostras. Regressão compartilhada aprovada, demais mídias/ROI/UI pendentes.",
+      "gap": "Kīlauea 2018 46768875981 entregue mas ocupação reprovada. §658 seleção do viewport observado compartilhada no compositor; prova real e comparação de alternativas pendentes. Sem crop cego.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -120,7 +121,8 @@
       "history": [
         577,
         586,
-        655
+        655,
+        658
       ],
       "implementation": [
         "src/v4/formatos/direcao_short_e306.py",
@@ -135,7 +137,7 @@
         "tests/test_documentario_telegram.py"
       ],
       "status": "PARCIAL",
-      "gap": "Owner rejeitou geleiras run 46760586684/Telegram 851: desconsiderar editorial e homologação integral. Replay ignorava E306. Regra comum no plano/fiscal/entrega, quarentena dos replays fotográficos; candidato dinâmico não equivale a aprovação, revisão de pertinência e ritmo ainda obrigatória. CI pendente.",
+      "gap": "Veto slideshow validado 46764027705/721/808; Kīlauea não slideshow, mas direção editorial insuficiente. Sem quota; novas provas focais e multitema necessárias.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -376,7 +378,8 @@
       "history": [
         464,
         478,
-        479
+        479,
+        658
       ],
       "implementation": [
         "src/v4/formatos/motion_intake_e3888.py",
@@ -396,7 +399,7 @@
         "motor4/remotion/tests/chart-presentation-e405.test.mjs"
       ],
       "status": "PROVA_LIMITADA",
-      "gap": "46739925966 SUCCESS, 114 frames, Telegram 846; progressão 0→1, ink normalizado 90,3% largura/97,7% altura do SVG, seis quadros inspecionados, áudio medido mas não ouvido; somente área focal, demais tipos e promoção pendentes.",
+      "gap": "Kīlauea 2018 confirma motion independente e transição; owner solicita integração. §658 helper contextualFactSlot geométrico, não ligado ao render; manifesto, sincronização e probes integrados pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },
@@ -742,7 +745,8 @@
       "history": [
         346,
         348,
-        418
+        418,
+        658
       ],
       "implementation": [
         "scripts/qa_documentario_integral_e254.py",
@@ -756,7 +760,7 @@
         "tests/test_operacao_integral_e405.py"
       ],
       "status": "PARCIAL",
-      "gap": "Master de canal reutilizado antes da medição de legendas; AAC final decodificado e medido, hash e status vinculados à entrega. Prova real e audição pendentes.",
+      "gap": "46768875981 master e MP4 final -14,7 LUFS/-4,9 dBTP, envio confirmado sem recompressão. Audição e prova de voz inédita ainda pendentes.",
       "canonical_execution_proven": false,
       "global_approval": false
     },

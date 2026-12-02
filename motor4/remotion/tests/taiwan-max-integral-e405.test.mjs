@@ -21,3 +21,27 @@ for(const dims of [[1920,1080],[3300,2550],[1500,1500],[4000,1000],[1010,1000]])
 test('preserve native portrait and refuse unknown dimensions',()=>{
   for(const dims of [[720,1280],[0,0],[],[Infinity,1]])assert.equal(maximumChartLayout(dims),null);
 });
+
+
+import {maximumObservedViewport,contextualFactSlot} from '../src/formatos/taiwanProtectedLayout.ts';
+test('larger reviewed viewport survives typography without blind crop',()=>{
+  const baseline=[0,450,1080,1057.5];
+  const r=maximumObservedViewport(1350,baseline,s=>[[500,s[1]+450,750,s[1]+700]],false,true);
+  assert.ok(r);assert.equal(r.stage[3]-r.stage[1],1350);
+  for(const b of r.protected)for(const key of ['brand','section','subtitle'])assert.ok(!intersect(b,r.slots[key]));
+  assert.equal(maximumObservedViewport(1350,baseline,()=>null,false,true),null);
+  assert.equal(maximumObservedViewport(1350,baseline,()=>[[0,0,1080,1920]],false,true),null);
+  assert.equal(maximumObservedViewport(1080,[0,0,1080,1350],()=>[[500,600,700,800]],false,true),null);
+});
+test('contextual motion preserves evidence and media geometry',()=>{
+  const slots={brand:[64,300,520,342],section:[64,370,1008,440],subtitle:[64,1190,906,1340],source:[64,1350,906,1438]};
+  const media=[0,450,1080,1150],roi=[[0,550,420,1050]];
+  const x=contextualFactSlot(media,roi,slots,true,false);
+  assert.ok(x);assert.equal(x.mode,'OVER_MEDIA');
+  assert.ok(!intersect(x.rect,roi[0])&&!intersect(x.rect,slots.subtitle));
+  const y=contextualFactSlot(media,[],slots,false,false);
+  if(y){assert.equal(y.mode,'ADJACENT');assert.ok(!intersect(y.rect,media));}
+  const z=contextualFactSlot([0,0,1080,1920],[],slots,false,false);
+  assert.equal(z,null);
+  assert.equal(contextualFactSlot(media,[[0,0,NaN,800]],slots,true,false),null);
+});

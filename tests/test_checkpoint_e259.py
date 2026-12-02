@@ -102,3 +102,29 @@ def test_unreadable_new_manifest_does_not_hide_older_copy(monkeypatch,tmp_path):
     monkeypatch.setattr(R,'verified_download',dl)
     R.discover([],tmp_path)
     assert calls==['review-new','review-old']
+
+
+def test_same_brief_first_and_same_original_changed_package_is_examined(monkeypatch,tmp_path):
+    import json
+    from scripts import recuperar_checkpoints_documentais as R
+    need={'id':'n','sujeito':'ice','mostrar':'glacier surface','fatos':['f'],'necessidade':'registro','evidencia_visual':'estatica'}
+    def rel(tag,digest):
+        return {'tag_name':tag,'draft':True,'assets':[{'name':'cm-aaaaaaaaaaaa.zip','size':10,'digest':'sha256:'+digest*64},{'name':'manifesto-revisoes.jsonl','size':5}]}
+    old=rel('review-other','1')
+    exact=rel('review-e254-coverage-same-case-200-1','2')
+    duplicate=rel('review-other-copy','2')
+    earlier=rel('review-e254-coverage-same-case-100-1','3')
+    monkeypatch.setattr(R,'api',lambda _: {'private':True,'id':1454059520})
+    monkeypatch.setattr(R,'listar_releases',lambda _: [old,duplicate,earlier,exact])
+    calls=[]
+    def download(tag,a,root):
+        calls.append((tag,a['name']))
+        root.mkdir(parents=True,exist_ok=True)
+        p=root/a['name']
+        if a['name'].endswith('.jsonl'):
+            p.write_text(json.dumps({'id':'cm-aaaaaaaaaaaa','tipo':'foto','sha256':'a'*64})+'\n')
+        else:p.write_bytes(b'fixture')
+        return p
+    monkeypatch.setattr(R,'verified_download',download)
+    R.discover([need],tmp_path,case_id='same_case')
+    assert [t for t,n in calls if n.endswith('.jsonl')]==[exact['tag_name'],earlier['tag_name'],old['tag_name']]

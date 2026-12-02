@@ -61,7 +61,18 @@ def listar_releases(max_releases=CATALOGUE_LIMIT):
     return rows[:max_releases]
 
 
-def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max_packages=None,max_manifest_bytes=8_000_000):
+def ordenar_releases(releases,case_id=None):
+    # Prefer prior executions of the same brief before unrelated archives.
+    # Draft API ordering is not necessarily chronological.
+    slug=str(case_id or '').replace('_','-')
+    prefix='review-e254-coverage-'+slug+'-'
+    def key(rel):
+        tag=rel.get('tag_name','')
+        match=re.fullmatch(re.escape(prefix)+r'(\d+)-(\d+)',tag) if slug else None
+        return (0,-int(match[1]),-int(match[2])) if match else (1,0,0)
+    return sorted(releases,key=key)
+
+def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max_packages=None,max_manifest_bytes=8_000_000,case_id=None):
     # Separate bounded catalogue traffic from actual media packages. A large
     # index must not consume the last bytes required to restore reviewed media.
     if type(max_manifest_bytes) is not int or not 0<max_manifest_bytes<=8_000_000:raise ValueError('E259-LIMITE-MANIFESTOS')
@@ -70,7 +81,7 @@ def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max
     if type(max_packages) is not int or not 1<=max_packages<=100:raise ValueError('E259-LIMITE-PACOTES')
     root=Path(root);meta=api('')
     if meta.get('private') is not True or meta.get('id')!=1454059520:raise ValueError('E259-COFRE')
-    releases=listar_releases(max_releases);ranked=[];events=[];spent=0;metadata_spent=0;manifests=0;ids_vistos=set()
+    releases=ordenar_releases(listar_releases(max_releases),case_id);ranked=[];events=[];spent=0;metadata_spent=0;manifests=0;pacotes_vistos=set()
     for rel in releases:
         tag=rel.get('tag_name','')
         if rel.get('draft') is not True or not re.fullmatch(r'review-[a-z0-9-]+',tag):continue
@@ -78,11 +89,11 @@ def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max
         manifest=assets.get('manifesto-revisoes.jsonl')
         if not manifest and any(re.fullmatch(r'cm-[0-9a-f]{12}\.zip',k) for k in assets):
             events.append({'tag':tag,'motivo':'MANIFESTO_AUSENTE_COM_PACOTES'})
-        pacotes={k[:-4] for k in assets if re.fullmatch(r'cm-[0-9a-f]{12}\.zip',k)}
+        pacotes={(k,a.get('digest') or tag) for k,a in assets.items() if re.fullmatch(r'cm-[0-9a-f]{12}\.zip',k)}
         if not pacotes:continue
-        # E284: re-archived packages (same ids in newer releases) must not consume the manifest budget nor push
-        # older, still-relevant archives out of the bounded window (CI 45675321541: E259 PACOTES 0).
-        if pacotes<=ids_vistos:
+        # A stable original ID is not an immutable review package. Only skip
+        # identical ZIP digests; a later review of the same bytes may add proof.
+        if pacotes<=pacotes_vistos:
             events.append({'tag':tag,'motivo':'PACOTES_JA_CATALOGADOS'});continue
         if not manifest or not 0<manifest['size']<=8_000_000 or metadata_spent+manifest['size']>max_manifest_bytes:continue
         folder=root/tag
@@ -97,7 +108,7 @@ def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max
                 if scores:local.append((scores,tag,asset))
             ranked.extend(local)
             # Only a successfully parsed catalogue can suppress later copies.
-            ids_vistos|=pacotes
+            pacotes_vistos|=pacotes
         except (OSError,ValueError,subprocess.SubprocessError,KeyError) as e:events.append({'tag':tag,'motivo':type(e).__name__})
     dirs=[];seen=set()
     skipped={'duplicado':0,'limite_pacotes':0,'limite_bytes':0}
@@ -118,7 +129,7 @@ def main():
     spec=json.loads(Path(sys.argv[1]).read_text());case=next(c for c in spec['cases'] if c['id']==sys.argv[2])
     if spec.get('publish') is not False:raise ValueError('E259-PRIVADO')
     root=Path(sys.argv[3]);root.mkdir(parents=True,exist_ok=True)
-    report=discover(case['necessidades'],root)
+    report=discover(case['necessidades'],root,case_id=case['id'])
     (root/'descoberta.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
     print('E259 PACOTES',len(report['pacotes']))
 if __name__=='__main__':main()

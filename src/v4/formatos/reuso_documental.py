@@ -98,21 +98,22 @@ def candidatos(bib,necessidade,limite=4):
     for h in historicos(necessidade):
         d=bib.obter('cm-'+h['sha256'][:12])
         if d and not d.get('ia') and vinculo_historico(necessidade,d):
-            ranked[h['sha256']]=(2,d['tipo'],d)
+            ranked[h['sha256']]=((2,0),d['tipo'],d)
     # Existing SQLite analyses are also a search surface, independent of metadata hits.
     if hasattr(bib,'con'):
         for row in bib.con.execute("SELECT sha256,conteudo FROM analises WHERE tipo LIKE 'documental:%' AND tipo NOT LIKE 'documental:recibo:%'"):
             rec=json.loads(row[1]);d=bib.por_sha(row[0])
             if not d or d.get('ia'):continue
             score=prioridade_memoria(necessidade,{**d,'analises':{'r':rec}})
-            if score and (row[0] not in ranked or score>ranked[row[0]][0]):ranked[row[0]]=(score,d['tipo'],d)
+            if score and (row[0] not in ranked or (score,0)>ranked[row[0]][0]):ranked[row[0]]=((score,0),d['tipo'],d)
     for q in queries:
         for tipo in tipos:
             # Rank metadata first, but only count verified local files against the review quota.
             for d in bib.buscar(q,tipo=tipo,so_comercial=False,limite=None):
                 h=d['sha256'];score=d.get('pontos',0)
-                if h not in ranked or score>ranked[h][0]:ranked[h]=(score,tipo,d)
-    for score,tipo,d in sorted(ranked.values(),key=lambda x:-x[0]):
+                priority=(ranked[h][0][0] if h in ranked else 0,score)
+                if h not in ranked or priority>ranked[h][0]:ranked[h]=(priority,tipo,d)
+    for (score,_metadata),tipo,d in sorted(ranked.values(),key=lambda x:x[0],reverse=True):
         h=d['sha256']
         if h in seen or d['uso_comercial']=='nao':continue
         if tipo=='video' and d['ext'] not in ('.mp4','.webm','.mov'):continue

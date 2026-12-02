@@ -135,3 +135,23 @@ def test_pending_acquisition_is_scoped_retrieval_hint_not_approval():
     assert R.prioridade_memoria({**n,'fatos':['other']},row)==0
     assert R.prioridade_memoria({**n,'evidencia_visual':'movimento'},row)==0
     assert R.prioridade_memoria(n,{**row,'url_pagina':'https://example.org/b'})==0
+
+
+def test_exact_review_outranks_large_metadata_score_and_metadata_is_not_review(tmp_path,monkeypatch):
+    b=Biblioteca(tmp_path/'db',tmp_path/'files')
+    try:
+        n=need()
+        f=tmp_path/'a.jpg';Image.new('RGB',(800,600),'blue').save(f)
+        a=b.ingerir(f,{'titulo':'glacier'})
+        f=tmp_path/'b.jpg';Image.new('RGB',(800,600),'red').save(f)
+        z=b.ingerir(f,{'titulo':'glacier'})
+        q={'publicar':False,'sha256_origem':a['sha256'],'necessidade_id':'n','mostrar':'glacier','pixels_sha256':'b'*64,'revisao_id':'r'}
+        dec={'estado':'PERTINENTE_PRIVADO','publicar':False,'direitos_aprovados':False,'revisao_id':'r'}
+        b.gravar_analise(a['sha256'],'documental:'+'a'*64,{'publicar':False,'direitos_aprovados':False,'revisao':q,'decisao':dec,'escopo_pesquisa':R.escopo(n)})
+        monkeypatch.setattr(b,'buscar',lambda *args,**kwargs:[{**b.obter(z['id']),'pontos':100}] if kwargs.get('tipo')=='foto' else [])
+        rows=R.candidatos(b,n)
+        assert [c['sha_catalogo'] for c in rows]==[a['sha256'],z['sha256']]
+        assert rows[0]['pista_revisao_mesmo_escopo'] is True
+        assert rows[1]['pista_revisao_mesmo_escopo'] is False
+        assert rows[1]['pista_memoria_semantica'] is False
+    finally:b.fechar()

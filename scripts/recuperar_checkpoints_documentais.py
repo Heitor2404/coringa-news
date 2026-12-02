@@ -65,10 +65,10 @@ def ordenar_releases(releases,case_id=None):
     # Prefer prior executions of the same brief before unrelated archives.
     # Draft API ordering is not necessarily chronological.
     slug=str(case_id or '').replace('_','-')
-    prefix='review-e254-coverage-'+slug+'-'
+    prefixes=['review-e254-coverage-'+slug+'-','review-e405-refs-'+slug+'-','review-e405-local-review-'+slug+'-']
     def key(rel):
         tag=rel.get('tag_name','')
-        match=re.fullmatch(re.escape(prefix)+r'(\d+)-(\d+)',tag) if slug else None
+        match=next((m for prefix in prefixes if (m:=re.fullmatch(re.escape(prefix)+r'(\d+)-(\d+)',tag))),None) if slug else None
         return (0,-int(match[1]),-int(match[2])) if match else (1,0,0)
     return sorted(releases,key=key)
 

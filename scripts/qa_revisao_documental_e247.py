@@ -13,6 +13,11 @@ def main():
     from scripts.orcamento_documental_e405 import executar
     return executar(sys.argv,_main)
 
+def modo_contabilizacao_integral(integral,replay,env):
+    # A private local-only semantic review is also subject to the same
+    # accounting policy, not the historical numeric budget.
+    return integral and env.get('CORINGA_E405_CANONICAL')=='1' and env.get('CORINGA_SEM_COTA_DOCUMENTAL')=='1' and not replay
+
 def _main(t):
     spec=E.read(sys.argv[1]);out=Path(sys.argv[2]);caseid=sys.argv[3]
     if spec.get('publish') is not False:raise ValueError('PRIVATE_ONLY')
@@ -62,20 +67,20 @@ def _main(t):
         for n in tri:
             n['exigir_evidencia_direta']=True
             n['exigir_legibilidade']=True
-    if integral and not (replay or revisar_acervo):
+    if integral and not replay:
         for n in tri:n['preferir_imersao_vertical']=True
     # Transport is allocated by the shared budget wrapper before acquisition.
     adaptive='--adaptativa' in sys.argv[4:] or progressive
     multi='--multicenas' in sys.argv[4:]
     if multi and not adaptive:raise ValueError('E253-ADAPTATIVA')
     if integral and not multi:raise ValueError('E254-MULTICENAS')
-    livre=integral and os.getenv('CORINGA_E405_CANONICAL')=='1' and os.getenv('CORINGA_SEM_COTA_DOCUMENTAL')=='1' and not (replay or revisar_acervo)
+    livre=modo_contabilizacao_integral(integral,replay,os.environ)
     budget=0 if replay or '--visao-zero' in sys.argv[4:] else float('inf') if livre else min(20,len(tri)+2) if integral else 4 if multi else 2
     if os.getenv('CORINGA_LIMITE_VISAO_DOCUMENTAL') is not None:
         limite=int(os.environ['CORINGA_LIMITE_VISAO_DOCUMENTAL'])
         if not 0<=limite<=budget:raise ValueError('E264-COTA-DOCUMENTAL')
         budget=limite
-    if revisar_acervo:
+    if revisar_acervo and not livre:
         limite=int(os.getenv('CORINGA_LIMITE_REVISAO_LOCAL',str(budget)))
         if not 1<=limite<=budget:raise ValueError('E264-COTA-LOCAL')
         budget=limite

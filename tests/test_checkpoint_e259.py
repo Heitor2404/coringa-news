@@ -155,3 +155,9 @@ def test_catalogue_default_does_not_starve_old_manifest_and_reuses_digest(monkey
     assert r['manifestos_reutilizados']==1 and len(r['pacotes'])==1
     assert [tag for tag,name in calls if name.endswith('.jsonl')]==['review-new-a','review-old']
     assert r['limite_bytes_manifestos'] is None
+
+def test_current_focal_acquisition_and_review_archives_share_case_priority():
+    from scripts import recuperar_checkpoints_documentais as R
+    tags=['review-other','review-e254-coverage-same-case-100-1','review-e405-refs-same-case-200-1','review-e405-local-review-same-case-300-1']
+    rows=[{'tag_name':t} for t in tags]
+    assert [r['tag_name'] for r in R.ordenar_releases(rows,'same_case')]==list(reversed(tags))

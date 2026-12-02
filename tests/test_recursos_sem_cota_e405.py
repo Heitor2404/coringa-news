@@ -101,3 +101,11 @@ def test_no_progress_accumulates_across_turns():
     for turn in range(1,5):
         r=D.cobertura_progressiva(n,search,lambda *a:pytest.fail('no candidate'),pode_buscar=lambda:True,pode_inspecionar=lambda:True,max_buscas=turn,max_tentativas=1,parar_sem_progresso=True,estado=st)
     assert len(calls)==3 and r['diagnostico']['parada']=='REPLANEJAR_SEM_NOVOS_CANDIDATOS'
+
+def test_local_integral_review_uses_accounting_without_legacy_cap():
+    from scripts.qa_revisao_documental_e247 import modo_contabilizacao_integral
+    env={'CORINGA_E405_CANONICAL':'1','CORINGA_SEM_COTA_DOCUMENTAL':'1'}
+    assert modo_contabilizacao_integral(True,False,env)
+    assert not modo_contabilizacao_integral(True,True,env)
+    assert not modo_contabilizacao_integral(False,False,env)
+    assert not modo_contabilizacao_integral(True,False,{})

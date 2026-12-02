@@ -88,9 +88,9 @@ def quadro_do_meio(clipe: Path) -> bytes | None:
 
 
 # ───────────────────────── candidatos de cada fonte ─────────────────────────
-def _commons(busca: str, video: bool, *, portrait_search=False, titles=None) -> list[dict]:
+def _commons(busca: str, video: bool, *, portrait_search=False, titles=None, discovery_pool=False) -> list[dict]:
     params = {'action': 'query', 'format': 'json', 'formatversion': 2, 'generator': 'search', 'gsrnamespace': 6,
-              'gsrlimit': 15, 'gsrsearch': f'{busca} filetype:{"video" if video else "bitmap"}'}
+              'gsrlimit': 50 if discovery_pool else 15, 'gsrsearch': f'{busca} filetype:{"video" if video else "bitmap"}'}
     if titles is not None:
         if not video or portrait_search or not isinstance(titles,list) or not 1<=len(titles)<=8 or any(not isinstance(t,str) or not re.fullmatch(r'File:[^|\r\n]{1,180}\.(?:webm|ogv|mp4)',t,re.I) for t in titles):
             raise ValueError('E405-REFERENCIAS-VIDEO-COMMONS')
@@ -169,10 +169,10 @@ def candidatos_foto(busca: str, ano_max=None) -> list[dict]:
     return out
 
 
-def candidatos_arquivo(busca: str, *, estrito=False, preferir_vertical=False, pesquisa_retrato=False, titulos=None, explicativo=False) -> list[dict]:
+def candidatos_arquivo(busca: str, *, estrito=False, preferir_vertical=False, pesquisa_retrato=False, titulos=None, explicativo=False, discovery_pool=False) -> list[dict]:
     out = []
     try:
-        pages=_commons(busca,video=True,titles=titulos) if titulos is not None else (_commons(busca,video=True,portrait_search=True) if pesquisa_retrato else _commons(busca,video=True))
+        pages=_commons(busca,video=True,titles=titulos) if titulos is not None else (_commons(busca,video=True,portrait_search=pesquisa_retrato,discovery_pool=True) if discovery_pool else (_commons(busca,video=True,portrait_search=True) if pesquisa_retrato else _commons(busca,video=True)))
         for p in pages:
             info = (p.get('videoinfo') or [{}])[0]
             meta = info.get('extmetadata') or {}
@@ -182,7 +182,7 @@ def candidatos_arquivo(busca: str, *, estrito=False, preferir_vertical=False, pe
                 from urllib.parse import urlsplit
                 u=urlsplit(info.get('url') or '')
                 if u.scheme!='https' or u.hostname!='upload.wikimedia.org' or u.username or u.password:continue
-            if (titulos is None and not explicativo and not _relevante(p.get('title', ''), busca)) or not _licenca_ok(lic):
+            if (titulos is None and not explicativo and not discovery_pool and not _relevante(p.get('title', ''), busca)) or not _licenca_ok(lic):
                 continue
             if preferir_vertical:
                 ders=[d for d in info.get('derivatives') or [] if d.get('src') and type(d.get('width')) is int and type(d.get('height')) is int and 360<=min(d['width'],d['height'])<=1080 and max(d['width'],d['height'])<=2560]
@@ -220,12 +220,12 @@ def candidatos_arquivo(busca: str, *, estrito=False, preferir_vertical=False, pe
                         'credit':_txt(meta,'Credit')[:4000], 'categories':_txt(meta,'Categories')[:4000],
                         'variantes':[{'url':x['src'],'width':x.get('width'),'height':x.get('height'),'size':x.get('size')} for x in ders],
                         'tamanho_original':info.get('size') if not ders else None})
-            if len(out) >= POR_FONTE and not preferir_vertical and titulos is None:
+            if len(out) >= POR_FONTE and not preferir_vertical and titulos is None and not discovery_pool:
                 break
     except Exception as e:
         if estrito:raise
         print(f'  [mídia/arquivo] {busca!r} falhou: {str(e)[:120]}')
-    return out if titulos is not None or explicativo else reter_video_vertical(out,POR_FONTE) if preferir_vertical else out
+    return out if titulos is not None or explicativo or discovery_pool else reter_video_vertical(out,POR_FONTE) if preferir_vertical else out
 
 def reter_video_vertical(rows,limit):
     """Keep the strongest provider leads, reserve one slot for a usable native

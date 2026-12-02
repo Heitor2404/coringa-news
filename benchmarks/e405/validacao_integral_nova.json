@@ -1081,7 +1081,10 @@
             "breathing chest movement",
             "respiration diaphragm demonstration"
           ],
-          "dominio_busca": "biomedico"
+          "dominio_busca": "biomedico",
+          "referencias_video_commons": [
+            "File:Abdominal breathing.webm"
+          ]
         },
         {
           "id": "n1_2",
@@ -1356,7 +1359,10 @@
             "exhalation chest movement",
             "expiration diaphragm demonstration"
           ],
-          "dominio_busca": "biomedico"
+          "dominio_busca": "biomedico",
+          "referencias_video_commons": [
+            "File:Breathing for the Sake of Science.webm"
+          ]
         },
         {
           "id": "n6_1",
@@ -1412,7 +1418,10 @@
             "respiratory cycle demonstration",
             "inspiration expiration breathing movement"
           ],
-          "dominio_busca": "biomedico"
+          "dominio_busca": "biomedico",
+          "referencias_video_commons": [
+            "File:So wichtig ist tiefes Atmen.webm"
+          ]
         }
       ],
       "chapters": [

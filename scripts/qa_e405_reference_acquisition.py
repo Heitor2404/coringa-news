@@ -22,6 +22,10 @@ def main():
     if spec['publish'] is not False:raise ValueError('E405-FOCAL-PRIVATE')
     tri=D.triagem_documental(case['necessidades'],case['fatos'],progressivo=True)
     needs=[n for n in tri if n.get('referencias_commons') or n.get('referencias_video_commons')]
+    selected=sys.argv[3:]
+    if selected:
+        if len(set(selected))!=len(selected) or set(selected)-{n['id'] for n in needs}:raise ValueError('E405-FOCAL-NEED-ID')
+        needs=[n for n in needs if n['id'] in selected]
     if not needs:raise ValueError('E405-FOCAL-EMPTY')
     for n in needs:n.update(exigir_evidencia_direta=True,exigir_legibilidade=True,preferir_imersao_vertical=True)
     store=Store.connect(books['acquisition'],os.environ['GH_TOKEN'])

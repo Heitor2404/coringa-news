@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        case: [estuario, hidro_reversivel, respiracao]
+        case: ${{ fromJSON(github.event_name == 'push' && '["respiracao"]' || '["estuario","hidro_reversivel","respiracao"]') }}
     env:
       CAIXA_TETO_USD: '0'
       CAIXA_MAX_CHAMADAS: '0'
@@ -37,7 +37,12 @@ jobs:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python -m scripts.qa_e405_reference_acquisition "$E405_CASE" qa_refs
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            python -m scripts.qa_e405_reference_acquisition "$E405_CASE" qa_refs n1_1 n5_3 n6_3
+          else
+            python -m scripts.qa_e405_reference_acquisition "$E405_CASE" qa_refs
+          fi
       - name: Arquivar prova privada mesmo em falha
         if: ${{ !cancelled() }}
         env:
@@ -46,14 +51,29 @@ jobs:
           shopt -s nullglob
           files=(qa_refs/*.json qa_refs/*.jsonl qa_refs/*.jpg qa_refs/checkpoints/*.zip)
           if (( ${#files[@]} )); then bash scripts/arquivar_cofre_review.sh "review-e405-refs-${E405_CASE//_/-}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+  inspect:
+    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: ./.github/actions/setup-ffmpeg
+      - run: python -m pip install -q requests pillow
+      - name: Recuperar provas existentes para inspecao privada, sem render
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.qa_e405_inspect_existing
   alert:
-    needs: proof
-    if: ${{ always() && (needs.proof.result == 'failure' || needs.proof.result == 'cancelled') }}
+    needs: [proof, inspect]
+    if: ${{ always() && (contains(needs.*.result,'failure') || contains(needs.*.result,'cancelled')) }}
     permissions:
       actions: read
       contents: none
     uses: ./.github/workflows/notificar-falha-documental.yml
     with:
-      result: ${{ needs.proof.result }}
+      result: ${{ contains(needs.*.result,'failure') && 'failure' || 'cancelled' }}
       job_name: E405-reference-acquisition
     secrets: inherit

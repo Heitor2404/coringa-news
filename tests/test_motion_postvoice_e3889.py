@@ -385,9 +385,17 @@ def test_protected_direct_evidence_accepts_only_same_scene_supplement(tmp_path):
     native={'type':'animation_clip','animation_proof':{'clean_layout':'E402_REFERENCE_NATIVE_PRIVATE','dimensions':[1080,1920]}}
     assert supplement_geometry(native,review,h,v['claim']) is not None
     assert supplement_geometry(native,{**review,'source_dimensions':[1920,1080]},h,v['claim']) is None
+    for dims in ([720,1280],[540,960],[2160,3840]):
+        other={**native,'animation_proof':{**native['animation_proof'],'dimensions':dims}}
+        assert supplement_geometry(other,{**review,'source_dimensions':dims},h,v['claim'])==supplement_geometry(native,review,h,v['claim'])
+        assert supplement_geometry(other,review,h,v['claim']) is None
+    other={**native,'animation_proof':{**native['animation_proof'],'dimensions':[720,1200]}}
+    assert supplement_geometry(other,{**review,'source_dimensions':[720,1200]},h,v['claim']) is None
     atlas={'type':'atlas_map','documentary_atlas_taiwan':True}
     ar={**review,'target':[.1,.32,.25,.39],'protected':[[.1,.32,.25,.39]],'slot_candidates':[[.25,1040/1920,.65,1150/1920]]}
     ar.pop('overlay_safe_regions')
+    assert supplement_geometry(atlas,ar,h,v['claim']) is None # unknown moving target
+    ar['target_motion']='STATIC_SCREEN_TARGET_REVIEWED'
     assert supplement_geometry(atlas,ar,h,v['claim']) is not None
     assert supplement_geometry(atlas,{**ar,'slot_candidates':[[.2,.4,.7,.6]]},h,v['claim']) is None
 

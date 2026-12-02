@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [dna, atlas]
+        case: [dna]
     env:
       SUPPLEMENT_CASE: ${{ matrix.case }}
       CAIXA_MAX_CHAMADAS: '0'
@@ -38,7 +38,7 @@ jobs:
           npm ci --prefix motor4 --no-audit --no-fund
           ./motor4/node_modules/.bin/tsc -p motor4/remotion/tsconfig.json --noEmit
       - uses: ./.github/actions/setup-ffmpeg
-      - name: Restaurar clipes privados e preparar fixture explicito
+      - name: Restaurar clipe privado e preparar fato revisado
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: python -m scripts.qa_e405_supplement_pixels prepare

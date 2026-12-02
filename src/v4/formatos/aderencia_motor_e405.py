@@ -301,9 +301,13 @@ def _supplement_geometry(shot,review,sha):
             w,h=dims;scale=min(1080/w,1920/h);media=[(1080-w*scale)/2,(1920-h*scale)/2,(1080+w*scale)/2,(1920+h*scale)/2]
         # All possible canonical text lanes, conservative rather than moving them.
         blocked=[[60,295,1010,445],[60,1095,910,1515]]
-    elif kind=='atlas_map' and shot.get('documentary_atlas_taiwan') and review.get('source_dimensions')==[1080,1920]:
+    elif kind=='atlas_map' and shot.get('documentary_atlas_taiwan') and review.get('source_dimensions')==[1080,1920] and review.get('target_motion')=='STATIC_SCREEN_TARGET_REVIEWED':
         media=[0,0,1080,1920];blocked=[[60,295,1010,445],[60,1260,910,1410],[150,540,770,1040],[160,1150,760,1240],[454,1574,1037,1766]]
-    elif kind=='animation_clip' and (shot.get('animation_proof') or {}).get('clean_layout') in CLEAN_LAYOUTS and (shot.get('animation_proof') or {}).get('dimensions')==[1080,1920] and review.get('source_dimensions')==[1080,1920]:
+    elif kind=='animation_clip' and (shot.get('animation_proof') or {}).get('clean_layout') in CLEAN_LAYOUTS:
+        # Normalized observations project identically for exact 9:16 sources.
+        # Require the actual registered raster dimensions, not canvas dimensions.
+        dims=shot['animation_proof'].get('dimensions')
+        if not isinstance(dims,list) or len(dims)!=2 or any(type(x) is not int or x<=0 for x in dims) or dims[0]*1920!=dims[1]*1080 or review.get('source_dimensions')!=dims:return None
         media=[0,0,1080,1920];blocked=[[60,295,1010,445],[60,1190,910,1580]]
         # Native mechanism itself is protected; only explicitly reviewed free regions outside its reserved stage.
         mode=shot['animation_proof']['clean_layout']

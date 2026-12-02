@@ -1,48 +1,45 @@
 """Isolated SILENT pixel regression, not a narrated or autonomous episode.
 Reuses native archived clips and the exact production motion component.
-Fixture values are explicitly fictional, never facts or production props.
+Uses a real, source-bound explanatory quantity; silent timing is editorial QA, never measured speech.
 """
 import base64,copy,json,os,subprocess,sys
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageChops,ImageStat
-from scripts import qa_e405_animation_phases as N,qa_e405_cartografia_integrada as C
+from scripts import qa_e405_animation_phases as N
 from scripts.qa_e4022_integrity import frame
 from src.v4.formatos import aderencia_motor_e405 as A
 from src.v4.formatos.stage_bytes_e405 import digest
 ROOT=Path('qa_e405_supplement');PUBLIC=Path('motor4/remotion/public')
 CASE=os.environ['SUPPLEMENT_CASE']
-assert CASE in ('dna','atlas')
+assert CASE=='dna'
 def read(p):return json.loads(Path(p).read_text())
 def write(name,data):(ROOT/name).write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf8')
 def prepare():
     ROOT.mkdir(exist_ok=True)
-    if CASE=='dna':
-        os.environ['MAP_CASE']='dna';N.prepare()
-        film=read(N.ROOT/'props.json');manifest=read(N.ROOT/'identity.json')
-        target=[.36,.38,.68,.49];slot=[.015,.365,.325,.455];start=0.;length=4.;anchor=1.2
-        source_ref='e405-animation-dna-46743726287-1/contact.jpg, 0.44–4.0s; candidate for pixel QA only'
-    else:
-        C.prepare()
-        film=read(C.ROOT/'props.json');manifest=read(C.ROOT/'identidade-documental.json')
-        film['shots']=film['shots'][:1];film['duracao']=film['shots'][0]['end']
-        film['documentary_captions']=film['documentary_captions'][:1]
-        manifest['routes']=manifest['routes'][:1]
-        # Native map reserved lanes constrain the slot to this exact gap.
-        target=[.35,.40,.59,.53];slot=[.015,1040/1920,.335,1150/1920];start=3.;length=2.5;anchor=3.65
-        source_ref='e405-carto-46716608162-1/portrait-contact.jpg, atlas 3.85s; candidate for pixel QA only'
+    os.environ['MAP_CASE']='dna';N.prepare()
+    film=read(N.ROOT/'props.json');manifest=read(N.ROOT/'identity.json')
     shot=film['shots'][0];asset=PUBLIC/shot['asset'];h=digest(asset)
-    assert asset.stem==h and shot['type']==('animation_clip' if CASE=='dna' else 'atlas_map')
+    proof=shot['animation_proof'];dims=proof['dimensions']
+    assert asset.stem==h==proof['sha256'] and shot['type']=='animation_clip'
     assert film['documentary_contract_version']==A.VERSION and film.get('scene_narration_asset') is None
-    review={'schema':'coringa.motion.attached.review.v1','publish':False,'sha256':h,'review_ref':source_ref,'source_dimensions':[1080,1920],'target':target,'protected':[target],'slot_candidates':[slot],'source_in':start,'reviewed_span':length}
-    claim={'schema':'coringa.motion.claim.private.v1','publish':False,'fixture':True,'shape':'scalar','title':'PROVA TÉCNICA','scope':'QA · valor fictício','unit':'','values':[{'label':'Teste','value':42}],'source':None,'relation':'exact'}
-    assert A.supplement_geometry(shot,review,h,claim) is None # no production bypass
-    geom=A._supplement_geometry(shot,review,h)
+    assert proof['source']=='https://www.rcsb.org/structure/1BNA'
+    # The existing reference is a simplified double helix, with two strands
+    # and base pairs. The reviewed envelope covers both strands, not a moving
+    # individual base; no claim of tracking or molecular measurement.
+    source_ref='e405-animation-dna-46743726287-1/contact.jpg, 0.44–4.0s; both strands visible in central envelope'
+    target=[.35,.40,.74,.52];slot=[.008,.39,.31,.50]
+    review={'schema':'coringa.motion.attached.review.v1','publish':False,'sha256':h,'review_ref':source_ref,'source_dimensions':dims,'target':target,'protected':[target],'slot_candidates':[slot],'source_in':0.,'reviewed_span':4.}
+    from src.v4.formatos.motion_intake_e3888 import claim_from_fact
+    fact={'id':'dna-strands','fonte':proof['source'],'quantitative_review':{'schema':'coringa.fact.quantity.review.private.v1','publish':False,'reviewed':True,'fact_id':'dna-strands','relevance':'central','source_url':proof['source'],'source_sha256':h,'source_date':'1981','statement':'The registered 1BNA double-helix model depicts two DNA strands; this is a structural count, not a measurement of a video.','review_id':'e405-animation-dna-46743726287-1/contact.jpg; 1BNA model','measurement':{'kind':'measurement','title':'DUPLA HÉLICE','scope':'Estrutura do DNA','unit':'fitas','qualifier':'exact','values':[{'label':'Fitas de DNA','value':2}]}}}
+    claim,reason=claim_from_fact(fact);assert claim is not None,reason
+    geom=A.supplement_geometry(shot,review,h,claim)
     assert geom is not None,('E405-QA-GEOMETRY',CASE,review)
-    a={'schema':'coringa.motion.anchor.private.v1','publish':False,'at':anchor,'word':'QA_NO_SPEECH'}
+    a={'schema':'coringa.motion.anchor.private.v1','publish':False,'at':1.2,'word':'QA_NO_SPEECH'}
     window=A.supplement_window(shot,review,a,geom)
     assert window is not None
     overlay={'schema':'coringa.motion.supplement.private.v1','publish':False,'asset':shot['asset'],'kind':shot['type'],'sha256':h,'claim':claim,'anchor':a,'review':review,'geometry':geom,'window':window}
-    write('fixture.json',{'publish':False,'scope':'SILENT_SYNTHETIC_OVERLAY_ON_AUTHENTIC_NATIVE_MEDIA','film':film,'overlay':overlay})
+    # QA only: do not populate production measured-voice metadata.
+    write('fixture.json',{'publish':False,'scope':'SILENT_FACTUAL_PIXEL_QA_ONLY','film':film,'overlay':overlay,'fact':fact})
     write('identity.json',manifest)
 def finish():
     d=read(ROOT/'fixture.json');film=d['film'];ov=d['overlay'];w=ov['window'];g=ov['geometry'];span=film['duracao'];errors=[]
@@ -78,25 +75,25 @@ def finish():
         for k,img in enumerate((a,b)):
             img.thumbnail((270,480));sheet.paste(img,(270*k,502*i));draw.text((270*k+4,502*i+480),('BASE' if k==0 else 'MOTION QA')+' '+str(round(t,2))+'s',fill='white')
     sheet.save(ROOT/'contact.jpg',quality=90)
-    # Keep the baseline canonical fiscal separate; a synthetic overlay is not
+    # Keep the baseline canonical fiscal separate; a silent overlay is not
     # eligible for the ordinary narrated fiscal or editorial approval.
     fiscal=A.fiscalizar_cenas(film,read(ROOT/'identity.json'),read(ROOT/'baseline-text.json'))
     write('baseline-fiscal.json',fiscal)
     if fiscal['status']=='FAIL':errors.append('BASELINE_FISCAL')
-    write('qa.json',{'publish':False,'technical_gate':not errors,'errors':errors,'case':CASE,'scope':'SILENT_SYNTHETIC_PIXEL_QA_ONLY','sha256':digest(out),'baseline_sha256':digest(base),'window':w,'sample_diffs':diffs,'voice_alignment':'NOT_TESTED','editorial_approval':'PENDING','new_ai':0,'new_tts':0})
+    write('qa.json',{'publish':False,'technical_gate':not errors,'errors':errors,'case':CASE,'scope':'SILENT_FACTUAL_PIXEL_QA_ONLY','sha256':digest(out),'baseline_sha256':digest(base),'window':w,'sample_diffs':diffs,'voice_alignment':'NOT_TESTED','editorial_approval':'PENDING','new_ai':0,'new_tts':0})
 def deliver():
     from src.v3 import previa_telegram as T
     q=read(ROOT/'qa.json');f=ROOT/'portrait.mp4';assert q['sha256']==digest(f)
     chat,_=T.chat_autorizado();label='REVISÃO PENDENTE' if q['technical_gate'] else 'REPROVADA PELO FISCAL'
     receipts=[]
-    for name in ('baseline','portrait'):
+    for name in ('portrait',):
         source=ROOT/(name+'.mp4');target=ROOT/'telegram'/(name+'.mp4');target.parent.mkdir(exist_ok=True)
         subprocess.run(['ffmpeg','-v','error','-y','-i',str(source),'-f','lavfi','-i','anullsrc=channel_layout=stereo:sample_rate=48000','-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-shortest','-movflags','+faststart',str(target)],check=True)
         sent=T._caber(target)
-        r=T._api('sendVideo',{'chat_id':chat,'caption':'CORINGA · E405 · '+CASE+' · '+name+' · QA SEM VOZ / VALOR FICTÍCIO · '+label,'supports_streaming':'true'},('video',sent))
+        r=T._api('sendVideo',{'chat_id':chat,'caption':'CORINGA · E405 · '+CASE+' · '+name+' · PROVA FACTUAL SEM VOZ · '+label,'supports_streaming':'true'},('video',sent))
         if not isinstance(r,dict) or not r.get('message_id'):raise ValueError('E405-QA-DELIVERY')
         receipts.append({'name':name,'message_id':r['message_id'],'sha256':digest(source),'sent_sha256':digest(sent)})
-        write('delivery.json',{'publish':False,'status':'DELIVERED' if len(receipts)==2 else 'PARTIAL','receipts':receipts})
+        write('delivery.json',{'publish':False,'status':'PARTIAL','receipts':receipts})
     # The side-by-side contact is also an explicit review asset.
     sheet=ROOT/'contact.jpg'
     r=T._api('sendDocument',{'chat_id':chat,'caption':'CORINGA · E405 · '+CASE+' · comparação de quadros base/motion QA'},('document',sheet))

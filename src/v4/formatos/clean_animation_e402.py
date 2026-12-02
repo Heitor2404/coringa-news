@@ -17,3 +17,44 @@ def validate_reference(proof,sha):
     if g.get('caption_overlay_allowed') is not True or not (g.get('canvas')==[0,0,720,1280] or g.get('panel')==[36,329,684,889]):
         raise ValueError('E402-REFERENCE-GEOMETRY')
     return {'layout':'E402_REFERENCE_NATIVE_PRIVATE','sha256':sha,'geometry':g,'publish':False}
+
+
+def external_window_plan(review, source_sha, width, height, duration):
+    """Prepare a source-faithful external clip for the existing Taiwan shell.
+
+    A real inspected time window is required; a provider hit or download receipt
+    cannot authorize this export. This is not a registered E213 candidate.
+    """
+    import math
+    if (not isinstance(review,dict) or review.get('publish') is not False
+        or review.get('origin') not in ('CURADORIA_HUMANA','INSPECAO_ASSISTIDA_PRIVADA')
+        or review.get('decision')!='EXPORTAR_CANDIDATO_PRIVADO'
+        or review.get('source_sha256')!=source_sha
+        or not re.fullmatch('[a-f0-9]{64}',str(source_sha))
+        or review.get('literal_identity') is not False
+        or review.get('preserve_full_source') is not True
+        or review.get('rights_review') not in ('CC0_VERIFICADO','CC_BY_VERIFICADO','CC_BY_SA_ADAPTACAO_REVISADA','DOMINIO_PUBLICO_REVISADO')
+        or not isinstance(review.get('action'),str) or len(review['action'].strip())<10
+        or not isinstance(review.get('inspection'),str) or len(review['inspection'].strip())<30
+        or not isinstance(review.get('source_credit'),str) or not review['source_credit'].strip()):
+        raise ValueError('E402-EXTERNAL-REVIEW')
+    a,b=review.get('start_s'),review.get('end_s')
+    if not all(type(x) in (float,int) and math.isfinite(x) for x in (a,b,duration)) or not 0<=a<b<=duration or b-a<3 or abs((b-a)*30-round((b-a)*30))>1e-5:
+        raise ValueError('E402-EXTERNAL-WINDOW')
+    if type(width) is not int or type(height) is not int or min(width,height)<360:
+        raise ValueError('E402-EXTERNAL-DIMENSIONS')
+    # Existing expanded Taiwan stage; never crop source labels or invent ROI.
+    # A portrait source needs a separately reviewed native layout rather than
+    # being silently reduced to a small image here.
+    if height>width:raise ValueError('E402-EXTERNAL-NATIVE-REVIEW')
+    factor=min(720/width,600/height)
+    w=max(2,int(width*factor)//2*2);h=max(2,int(height*factor)//2*2)
+    x=(720-w)//2;y=300+(600-h)//2
+    return {'schema':'coringa.external.clip.plan.private.v1','publish':False,
+        'source_sha256':source_sha,'source_credit':review['source_credit'],
+        'action':review['action'],'source_window_s':[a,b],'frames':round((b-a)*30),'fps':30,
+        'dimensions':[720,1280],'source_dimensions':[width,height],
+        'stage':[0,300,720,900],'source_rect':[x,y,w,h],
+        'filter':f'scale={w}:{h}:flags=lanczos,pad=720:1280:{x}:{y}:black,setsar=1,fps=30',
+        'preserve_full_source':True,'literal_identity':False,
+        'visual_approval':'PENDING','registered_candidate':False}

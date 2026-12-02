@@ -18,3 +18,16 @@ def test_refuse_other_scope(patch):
 def test_refuse_changed_exception(key,value):
     h=hold();h['private_validation'][key]=value
     with pytest.raises(ValueError):authorize(h,**args())
+
+def test_one_shot_request():
+    from scripts.portao_validacao_privada_e405 import validate_launch,REQUEST,REQUEST_ID,CASES
+    d={'schema':'coringa.validation.private.launch.v1','id':REQUEST_ID,'cases':list(CASES),'mode':'private_validation','publish':False,'production_release':False}
+    ref=args()['ref']
+    kw=dict(ref=ref,attempt='1',event={'ref':ref,'before':'a','after':'b','forced':False,'created':False,'deleted':False},before='a',after='b',parent='a',changed='A\t'+REQUEST)
+    assert validate_launch(d,**kw)==REQUEST_ID
+    assert authorize(hold(),**{**args(),'event':'push','launch':REQUEST_ID})['launch_request']==REQUEST_ID
+    for patch in ({'attempt':'2'},{'changed':'M\t'+REQUEST},{'changed':'A\t'+REQUEST+'\nM\tmain.py'},{'parent':'z'}):
+        with pytest.raises(ValueError):validate_launch(d,**{**kw,**patch})
+    with pytest.raises(ValueError):validate_launch({**d,'publish':True},**kw)
+    with pytest.raises(ValueError):authorize(hold(),**{**args(),'event':'push','launch':'arbitrary'})
+    with pytest.raises(ValueError):authorize(hold(),**{**args(),'event':'push','launch':REQUEST_ID,'mode':'production'})

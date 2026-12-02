@@ -52,6 +52,11 @@
     "production_release": false,
     "publish": false,
     "paid_api_allowed": false,
-    "existing_budget_books_required": true
+    "existing_budget_books_required": true,
+    "single_launch_request": {
+      "id": "e405-validacao-20261202-primeira",
+      "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202.json",
+      "initial_attempt_only": true
+    }
   }
 }

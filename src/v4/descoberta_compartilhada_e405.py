@@ -78,6 +78,8 @@ class Discovery:
         return {'schema':'coringa.discovery.session.v1','publicar':False,'direitos_aprovados':False,
                 'provider_stats':dict(self.stats),'unique_queries':len(self.cache),'unique_leads':len(self.pool),
                 'technical_scans':len(self.scans),'technical_scan_reuses':self.scan_hits,
+                'provider_calls':sum(s['calls'] for s in self.stats.values()),
+                'metadata_cache_hits':sum(s['hits'] for s in self.stats.values()),
                 'leads_are_evidence':False}
 
 def editorial_diagnostic(case,coverage):

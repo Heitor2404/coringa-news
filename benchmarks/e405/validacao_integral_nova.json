@@ -8,6 +8,7 @@
       "niche": "geografia",
       "tema": "O que acontece quando um rio encontra o mar?",
       "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "editorial_fact_first": true,
       "planning_status": "DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE",
       "fatos": [
         {
@@ -538,6 +539,7 @@
       "niche": "engenharia",
       "tema": "Como uma usina pode armazenar eletricidade usando água?",
       "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "editorial_fact_first": true,
       "planning_status": "DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE",
       "fatos": [
         {
@@ -1026,6 +1028,7 @@
       "niche": "biologia_animal",
       "tema": "Como as baleias-jubarte caçam usando bolhas?",
       "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "editorial_fact_first": true,
       "planning_status": "DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE",
       "fatos": [
         {

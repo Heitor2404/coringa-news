@@ -125,3 +125,15 @@ def test_noaa_download_stays_quarantined_and_fws_shot_log_scoped():
     assert rec['status']=='SLATE_REVIEW_REQUIRED' and not rec['coverage_credit']
     rows=fws_shot_logs('<p><a href="https://fws.rev.vbrick.com/video/1">Birds 1</a></p><ul><li>bald eagle flying</li></ul><p><a href="https://fws.rev.vbrick.com/video/2">Birds 2</a></p><ul><li>mallard duck</li></ul>',FWS_LOGS[0],['bald eagle flying'])
     assert len(rows)==1 and rows[0]['title']=='Birds 1' and not rows[0]['coverage_credit']
+
+
+def test_fact_first_context_requires_exact_fact_and_same_referent():
+    from src.v4.formatos.plano_adaptativo_e405 import factual_context_options
+    a={'id':'a','fatos':['f'],'papel_visual':'acao','necessidade':'registro','evidencia_visual':'movimento','sujeito':'river'}
+    b={'id':'b','fatos':['f'],'papel_visual':'contexto','necessidade':'registro','evidencia_visual':'contexto','sujeito':'river'}
+    case={'editorial_fact_first':True,'fatos':[{'id':'f','descricao':'A river flows.','fonte':'https://example.org/source'}],'necessidades':[a,b],
+          'chapters':[{'needs':['a','b'],'speech':'A river flows.','source':'https://example.org/source'}]}
+    assert factual_context_options(case,{'a':{'kind':'video'}})==['b']
+    assert factual_context_options({**case,'necessidades':[a,{**b,'sujeito':'different location'}]},{'a':{'kind':'video'}})==[]
+    assert factual_context_options({**case,'necessidades':[a,{**b,'exigir_evidencia_direta':True}]},{'a':{'kind':'video'}})==[]
+    assert factual_context_options({**case,'chapters':[{**case['chapters'][0],'speech':'Different claim.'}]},{'a':{'kind':'video'}})==[]

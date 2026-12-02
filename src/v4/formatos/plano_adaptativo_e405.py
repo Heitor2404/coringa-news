@@ -4,6 +4,32 @@ mandatory mechanisms remain unchanged. The canonical bridge is still decisive.
 """
 from copy import deepcopy
 
+
+def factual_context_options(case,chosen):
+    """Propose removable context only when the complete declared fact has a
+    stronger reviewed visual in the same chapter. Never drop action, causal
+    explanation, geography, comparison, or a directly required scene.
+    """
+    if case.get('editorial_fact_first') is not True:return []
+    facts={f['id']:f for f in case.get('fatos',[])}
+    needs={n['id']:n for n in case['necessidades']}
+    out=[]
+    for idx,ch in enumerate(case['chapters']):
+        ids=ch['needs'];fids=list(dict.fromkeys(f for i in ids for f in needs[i]['fatos']))
+        if not fids or any(f not in facts or facts[f].get('fonte')!=ch.get('source') or not facts[f].get('descricao') for f in fids):continue
+        # Require that this chapter is written from the exact fact text. A
+        # free-form script can contain additional claims not mapped by IDs.
+        if ch.get('speech')!=' '.join(facts[f]['descricao'] for f in fids):continue
+        for i in ids:
+            n=needs[i]
+            if i in chosen or (idx==0 and i==ids[0]) or n.get('necessidade')!='registro' or n.get('papel_visual')!='contexto' or n.get('evidencia_visual')!='contexto' or n.get('exigir_evidencia_direta') is True:continue
+            anchors=[j for j in ids if j in chosen and chosen[j].get('kind') in ('video','animation_clip') and needs[j].get('papel_visual') in ('acao','mecanismo','consequencia','comparacao') and set(n['fatos'])<=set(needs[j]['fatos'])]
+            # Different named subjects/places may carry specific information.
+            # Only generic contextual cuts of the very same referent qualify.
+            if any(str(needs[j].get('sujeito','')).strip().casefold()==str(n.get('sujeito','')).strip().casefold() for j in anchors):
+                out.append(i)
+    return out
+
 def choose(report,case,prepare,*,minimum=60):
     original,gate=prepare(report,case)
     audit={'publish':False,'script_changed':False,'applied':False,'dropped':[],
@@ -14,6 +40,9 @@ def choose(report,case,prepare,*,minimum=60):
         raise ValueError('E405-OPTIONAL-NEEDS')
     needs={n['id']:n for n in case['necessidades']}
     if not set(optional)<=set(needs):raise ValueError('E405-OPTIONAL-UNKNOWN')
+    inferred=factual_context_options(case,original)
+    audit['context_options']=inferred
+    optional=list(dict.fromkeys([*optional,*inferred]))
     # No mandatory action, mechanism, geography or hook can be omitted by
     # the visual fallback, even if somebody mistakenly marks it optional.
     missing={i for i in optional if i not in original and needs[i].get('papel_visual') in ('contexto','detalhe','estrutura') and needs[i].get('necessidade')=='registro' and needs[i].get('evidencia_visual')!='movimento'}

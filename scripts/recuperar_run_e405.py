@@ -13,20 +13,26 @@ RUN=46919749590
 # still checked at runtime. Missing case uses catalogue discovery, not guessing.
 KNOWN_RELEASES={'estuario':466559267,'hidro_reversivel':466577599}
 
-def recover(case,root):
+LATEST_RUN=46933992154
+LATEST_RELEASES={'estuario':466674754,'hidro_reversivel':466701413,'jubartes':466731570}
+LATEST_EXPECTED={'estuario':21,'hidro_reversivel':21,'jubartes':13}
+
+def recover(case,root,*,source_run=RUN):
+    if source_run not in (RUN,LATEST_RUN):raise ValueError('E405-RECOVERY-RUN')
+    expected,known=(LATEST_EXPECTED,LATEST_RELEASES) if source_run==LATEST_RUN else (EXPECTED,KNOWN_RELEASES)
     root=Path(root);root.mkdir(parents=True,exist_ok=True)
-    if case not in EXPECTED:raise ValueError('E405-RECOVERY-CASE')
+    if case not in expected:raise ValueError('E405-RECOVERY-CASE')
     meta=R.api('')
     if meta.get('private') is not True or meta.get('id')!=1454059520:raise ValueError('E405-RECOVERY-COFRE')
-    tag='review-e254-coverage-'+case.replace('_','-')+f'-{RUN}-1'
-    report={'case':case,'source_run':RUN,'tag':tag,'publicar':False,'direitos_aprovados':False,
-            'expected_checkpoints':EXPECTED[case],'pacotes':[],'errors':[],'origin_requests':0}
+    tag='review-e254-coverage-'+case.replace('_','-')+f'-{source_run}-1'
+    report={'case':case,'source_run':source_run,'tag':tag,'publicar':False,'direitos_aprovados':False,
+            'expected_checkpoints':expected[case],'pacotes':[],'errors':[],'origin_requests':0}
     target=root/'descoberta.json'
     def save():target.write_text(json.dumps(report,ensure_ascii=False,indent=2))
     save()
-    if case in KNOWN_RELEASES:
-        rel=R.api('/releases/'+str(KNOWN_RELEASES[case]))
-        if rel.get('id')!=KNOWN_RELEASES[case] or rel.get('draft') is not True or rel.get('tag_name')!=tag:
+    if case in known:
+        rel=R.api('/releases/'+str(known[case]))
+        if rel.get('id')!=known[case] or rel.get('draft') is not True or rel.get('tag_name')!=tag:
             raise ValueError('E405-RECOVERY-RELEASE-SCOPE')
         assets=[]
         for page in range(1,101):
@@ -46,7 +52,7 @@ def recover(case,root):
     zips=[a for a in assets if re.fullmatch(r'cm-[0-9a-f]{12}\.zip',a['name'])]
     report.update(release_id=rel['id'],asset_count=len(assets),checkpoint_count=len(zips),
                   assets=[{k:a.get(k) for k in ('name','size','digest')} for a in assets])
-    if len(zips)!=EXPECTED[case]:report['errors'].append('CHECKPOINT_COUNT_MISMATCH')
+    if len(zips)!=expected[case]:report['errors'].append('CHECKPOINT_COUNT_MISMATCH')
     if 'manifesto-revisoes.jsonl' not in byname:
         report['errors'].append('MISSING_MANIFEST');save();return report
     folder=root/tag
@@ -63,9 +69,9 @@ def recover(case,root):
         except Exception as exc:report['errors'].append(a['name']+':'+type(exc).__name__+':'+str(exc)[:150])
         save()
     report['verified_checkpoints']=len(report['pacotes'])
-    report['checkpoint_recovery_complete']=len(report['pacotes'])==EXPECTED[case] and not report['errors']
+    report['checkpoint_recovery_complete']=len(report['pacotes'])==expected[case] and not report['errors']
     save()
-    print('E405 EXACT RECOVERY',case,'assets',len(assets),'checkpoints',len(report['pacotes']),'expected',EXPECTED[case],'errors',report['errors'],flush=True)
+    print('E405 EXACT RECOVERY',case,'assets',len(assets),'checkpoints',len(report['pacotes']),'expected',expected[case],'errors',report['errors'],flush=True)
     return report
 
 if __name__=='__main__':recover(sys.argv[1],sys.argv[2])

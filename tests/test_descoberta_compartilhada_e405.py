@@ -165,3 +165,19 @@ def test_same_fact_separate_reviewed_actions_not_duplicate():
     assert not R.compativel({**y,'action_receipt':None},{'a':x})
     assert not R.compativel({**y,'action_receipt':{**b,'action':a['action']}},{'a':x})
     assert R.janela_elegivel({'id':'b','fatos':['f'],'mostrar':'show animal diving','evidencia_visual':'movimento'},'sha','page',{'inicio_s':4,'duracao_s':3.8},{'a':x})
+
+
+def test_latest_recovery_rebinds_to_verified_private_release(monkeypatch,tmp_path):
+    from scripts import recuperar_run_e405 as R
+    import pytest
+    called=[]
+    def api(path):
+        called.append(path)
+        if not path:return {'private':True,'id':1454059520}
+        return {'id':R.LATEST_RELEASES['jubartes'],'draft':True,'tag_name':'wrong'}
+    monkeypatch.setattr(R.R,'api',api)
+    with pytest.raises(ValueError,match='RELEASE-SCOPE'):
+        R.recover('jubartes',tmp_path,source_run=R.LATEST_RUN)
+    assert called==['','/releases/466731570']
+    with pytest.raises(ValueError,match='RECOVERY-RUN'):
+        R.recover('jubartes',tmp_path,source_run=1)

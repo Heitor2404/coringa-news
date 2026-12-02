@@ -21,7 +21,10 @@ def afinidade(need,query,provider):
 def candidato_promissor(need,c):
     # Text is a signal for scheduling, never a gate or a proof of coverage.
     score=relevancia_textual(need,c)
-    return (score['cobertura']>=.6 and score['titulo']>=.25 and
+    # A descriptive catalogue record can be relevant despite an opaque camera filename.
+    # Still demand multi-term context when relying on description alone.
+    from src.v4.formatos.revisao_documental import forca_contextual
+    return (score['cobertura']>=.6 and (score['titulo']>=.25 or forca_contextual(need,c)>=3) and
             not incompatibilidade_metadados(need,c) and c.get('natureza_preliminar')!='REPRESENTACAO_DECLARADA' and
             c.get('pista_objeto')!='POSSIVEL_REPRESENTACAO_DE_OUTRO_REFERENTE')
 

@@ -58,3 +58,22 @@ def test_semantic_review_not_evaded_by_renaming_role_or_modality():
       {'id':'c','fatos':['f'],'mostrar':'Rotação das pás','papel_visual':'acao','evidencia_visual':'movimento'}]}
     rows=F.revisar_ganho_semantico(p)
     assert [r['cena'] for r in rows]==['b'] and rows[0]['aprova'] is False
+
+
+def test_long_static_video_and_moving_clock_are_not_progression():
+    import numpy as np
+    f=np.zeros((90,160),dtype=np.uint8)
+    frames=[]
+    for i in range(16):
+        x=f.copy();x[2:8,2:10]=i*15;frames.append(x)
+    r=F.diagnosticar_quadro_parado(frames)
+    assert r['status']=='REVISAR_CENA_QUASE_ESTATICA' and r['longest_gap_s']>=7
+    assert not r['semantic_approval']
+
+def test_substantial_motion_avoids_static_alert_not_semantic_approval():
+    import numpy as np
+    frames=[]
+    for i in range(16):
+        x=np.zeros((90,160),dtype=np.uint8);x[:,i*8:i*8+25]=200;frames.append(x)
+    r=F.diagnosticar_quadro_parado(frames)
+    assert r['status']=='SEM_ALERTA_PIXEL' and not r['semantic_approval']

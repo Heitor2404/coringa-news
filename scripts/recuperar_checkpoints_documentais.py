@@ -72,7 +72,7 @@ def ordenar_releases(releases,case_id=None):
         return (0,-int(match[1]),-int(match[2])) if match else (1,0,0)
     return sorted(releases,key=key)
 
-def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max_packages=None,max_manifest_bytes=None,case_id=None):
+def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max_packages=None,max_manifest_bytes=None,case_id=None,exclude_versions=(),skip_tags=()):
     # Catalogue metadata is accounted separately; the default must not
     # starve older evidence simply because newer archives grew. Retain the
     # per-file validation and optional explicit legacy budget.
@@ -85,7 +85,7 @@ def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max
     releases=ordenar_releases(listar_releases(max_releases),case_id);ranked=[];events=[];spent=0;metadata_spent=0;manifests=0;pacotes_vistos=set();manifest_cache={};manifest_reuses=0
     for rel in releases:
         tag=rel.get('tag_name','')
-        if rel.get('draft') is not True or not re.fullmatch(r'review-[a-z0-9-]+',tag):continue
+        if tag in skip_tags or rel.get('draft') is not True or not re.fullmatch(r'review-[a-z0-9-]+',tag):continue
         assets={a['name']:a for a in rel.get('assets',[])}
         manifest=assets.get('manifesto-revisoes.jsonl')
         if not manifest and any(re.fullmatch(r'cm-[0-9a-f]{12}\.zip',k) for k in assets):
@@ -125,7 +125,7 @@ def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max
             # Only a successfully parsed catalogue can suppress later copies.
             pacotes_vistos|=pacotes
         except (OSError,ValueError,subprocess.SubprocessError,KeyError) as e:events.append({'tag':tag,'motivo':type(e).__name__})
-    dirs=[];seen={};versions=set();complementary=0
+    dirs=[];seen={};versions=set(exclude_versions);complementary=0
     skipped={'duplicado':0,'limite_pacotes':0,'limite_bytes':0}
     for scores,tag,a in priorizar(ranked):
         mid=a['name'][:-4]
@@ -153,7 +153,27 @@ def main():
     spec=json.loads(Path(sys.argv[1]).read_text());case=next(c for c in spec['cases'] if c['id']==sys.argv[2])
     if spec.get('publish') is not False:raise ValueError('E259-PRIVADO')
     root=Path(sys.argv[3]);root.mkdir(parents=True,exist_ok=True)
-    report=discover(case['necessidades'],root,case_id=case['id'])
+    # The previous exact archives are independent of the general catalogue ranking.
+    # Rehydrate them first for the authorized comparison; never request origin media.
+    exact=None;versions=set();skip=set()
+    if case['id'] in ('estuario','hidro_reversivel'):
+        from scripts.recuperar_run_e405 import recover
+        try:
+            exact=recover(case['id'],root/'exact')
+            paths={Path(d).name for d in exact.get('pacotes',[])}
+            versions={(a['name'][:-4],a['digest']) for a in exact.get('assets',[])
+                      if a['name'].endswith('.zip') and a['name'][:-4] in paths and a.get('digest')}
+            if exact.get('checkpoint_recovery_complete'):skip.add(exact['tag'])
+        except Exception as exc:
+            exact={'pacotes':[],'errors':[type(exc).__name__+':'+str(exc)[:180]],'publicar':False}
+    try:
+        report=discover(case['necessidades'],root,case_id=case['id'],exclude_versions=versions,skip_tags=skip)
+    except Exception as exc:
+        if not exact or not exact.get('pacotes'):raise
+        report={'pacotes':[],'eventos':[{'motivo':'CATALOGO_COMPLEMENTAR_INDISPONIVEL','erro':type(exc).__name__}],'publicar':False,'direitos_aprovados':False}
+    if exact is not None:
+        report['recuperacao_exata']={k:v for k,v in exact.items() if k!='assets'}
+        report['pacotes']=list(dict.fromkeys(exact.get('pacotes',[])+report['pacotes']))
     (root/'descoberta.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
     print('E259 PACOTES',len(report['pacotes']))
 if __name__=='__main__':main()

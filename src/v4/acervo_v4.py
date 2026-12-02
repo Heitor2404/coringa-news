@@ -239,7 +239,7 @@ def _candidato_documental(c,fonte,tipo):
             'credit':c.get('credit'), 'categories':c.get('categories'),
             'recibo_cientifico':c.get('recibo_cientifico'),'recibo_fonte':c.get('recibo_fonte'),
             'tipo_objeto_declarado':c.get('tipo_objeto_declarado'),'pista_objeto':c.get('pista_objeto'),
-            'natureza_preliminar':natureza_preliminar(c),
+            'natureza_preliminar':'REPRESENTACAO_DECLARADA' if c.get('svg_rasterized_by_provider') is True else natureza_preliminar(c),
             'estado':'CANDIDATO_NAO_INSPECIONADO','publicar':False}
 
 
@@ -511,3 +511,24 @@ def resolver_foto_commons(pagina,source_id):
     if not c or c['direitos']!='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA':
         raise ValueError('E272-DIREITOS_OU_IDENTIDADE')
     return c
+
+
+def referencias_commons_documentadas(n):
+    """Resolve independently identified file titles through live Commons metadata.
+    These are acquisition candidates only; no source ID, licence or pixel proof
+    is taken from the brief. No vector bytes are downloaded.
+    """
+    from src import acervo
+    from src.v4.formatos import revisao_documental as R
+    if not R.permite_representacao(n):return []
+    titles=n.get('referencias_commons') or []
+    if not titles:return []
+    if not isinstance(titles,list) or len(titles)>8 or any(not isinstance(t,str) or not re.fullmatch(r'File:[^|\r\n]{1,180}\.(?:jpg|jpeg|png|svg)',t,re.I) for t in titles):raise ValueError('E405-REFERENCIAS-COMMONS')
+    result=[]
+    for raw in acervo._commons_infos(titles,'Commons',preview_width=1600,estrito=True,vector=True):
+        if raw.get('source_title') not in titles:continue
+        c=_candidato_documental(raw,'commons','foto')
+        if c and c['direitos']=='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA' and R.fonte_representacao(c):
+            c['consulta_origem']='REFERENCIA_DOCUMENTADA'
+            result.append(c)
+    return result

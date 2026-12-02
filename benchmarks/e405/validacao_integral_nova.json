@@ -1025,7 +1025,10 @@
             "human respiratory tract anatomy"
           ],
           "dominio_busca": "biomedico",
-          "representacao_documentada": true
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:2301 Major Respiratory Organs.jpg"
+          ]
         },
         {
           "id": "n1_3",
@@ -1061,7 +1064,10 @@
             "trachea anatomy Gray"
           ],
           "dominio_busca": "biomedico",
-          "representacao_documentada": true
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:2308 The Trachea-b.jpg"
+          ]
         },
         {
           "id": "n2_2",
@@ -1079,7 +1085,10 @@
             "bronchi anatomy Gray"
           ],
           "dominio_busca": "biomedico",
-          "representacao_documentada": true
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:2312 Gross Anatomy of the Lungs.jpg"
+          ]
         },
         {
           "id": "n2_3",
@@ -1115,7 +1124,10 @@
             "lung alveoli histology"
           ],
           "dominio_busca": "biomedico",
-          "representacao_documentada": true
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:2310 Structures of the Respiratory Zone-a.jpg"
+          ]
         },
         {
           "id": "n3_2",
@@ -1133,7 +1145,10 @@
             "alveolar capillary network anatomy"
           ],
           "dominio_busca": "biomedico",
-          "representacao_documentada": true
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:2309 The Respiratory Zone esp.jpg"
+          ]
         },
         {
           "id": "n3_3",
@@ -1152,7 +1167,10 @@
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
           "dominio_busca": "biomedico",
-          "representacao_documentada": true
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:2310 Structures of the Respiratory Zone.jpg"
+          ]
         },
         {
           "id": "n4_1",
@@ -1206,7 +1224,10 @@
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
           "dominio_busca": "biomedico",
-          "representacao_documentada": true
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:225 Peptide Bond-01 labeled.jpg"
+          ]
         },
         {
           "id": "n5_1",
@@ -1278,7 +1299,10 @@
             "pulmonary circulation anatomy"
           ],
           "dominio_busca": "biomedico",
-          "representacao_documentada": true
+          "representacao_documentada": true,
+          "referencias_commons": [
+            "File:2119 Pulmonary Circuit.jpg"
+          ]
         },
         {
           "id": "n6_2",

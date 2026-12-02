@@ -422,7 +422,7 @@ def _main(t):
     try:
         if progressive:
             from src.v4 import acervo_v4 as A
-            reports=[];states={};results_by_id={};total_search=0;local_checked=set();pages_checked=set();related_checked=set()
+            reports=[];states={};results_by_id={};total_search=0;local_checked=set();pages_checked=set();related_checked=set();reference_checked=set()
             curated=case.get('paginas_oficiais_curadas') or []
             if not isinstance(curated,list) or any(not isinstance(x,dict) or x.get('necessidade_id') not in {n['id'] for n in tri} for x in curated):raise ValueError('E263-CURADORIA')
             search_limit=float('inf') if livre else 32 if integral else 16
@@ -437,6 +437,16 @@ def _main(t):
                         r={'id':n['id'],'buscas':[],'candidatos':local,'biblioteca':[],'publicar':False,'pronto_para_render':False}
                         reports.append(r);return r
                 if phase<0:return {'id':n['id'],'buscas':[],'candidatos':[],'biblioteca':[]}
+                if livre and not (replay or revisar_acervo) and fresh_ok() and n.get('referencias_commons') and n['id'] not in reference_checked and total_search<phase_limit:
+                    reference_checked.add(n['id'])
+                    try:
+                        refs=A.referencias_commons_documentadas(n)
+                        state='OK' if refs else 'SEM_NOVOS_CANDIDATOS'
+                    except (ValueError,RuntimeError,OSError) as exc:
+                        refs=[];state='FALHA'
+                    total_search+=1
+                    rr={'id':n['id'],'buscas':[{'fonte':'commons_referencia','consulta':' | '.join(n['referencias_commons']),'estado':state,'novos':len(refs),'retidos':len(refs)}],'candidatos':refs,'biblioteca':[],'publicar':False,'pronto_para_render':False}
+                    reports.append(rr);return rr
                 if integral and not (replay or revisar_acervo) and (not preview_pending or post_preview) and calls<budget and (phase,n['id']) not in related_checked:
                     from src.v4.formatos import fonte_relacionada_e317 as FR
                     related_checked.add((phase,n['id']))

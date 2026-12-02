@@ -15,3 +15,13 @@ def test_scientific_svg_only_as_official_png_derivative(monkeypatch):
     assert c['url']==png and c['svg_rasterized_by_provider'] and R.fonte_representacao(c)
     info['thumburl']='https://example.org/unsafe.png'
     assert A._commons_infos(['File:OpenStax anatomy.svg'],'Commons',vector=True)==[]
+
+def test_curated_file_hints_requery_provider_no_review_assumed(monkeypatch):
+    from src.v4 import acervo_v4 as V
+    t='File:2301 Major Respiratory Organs.jpg'
+    row={'source_title':t,'titulo':'OpenStax anatomy','source_id':12,'url_original':'https://upload.wikimedia.org/wikipedia/commons/a/ab/2301.jpg','pagina':'https://commons.wikimedia.org/wiki/File:2301_Major_Respiratory_Organs.jpg','licenca':'CC BY 3.0','credito':'OpenStax College','descricao':'Anatomical illustration'}
+    monkeypatch.setattr(A,'_commons_infos',lambda titles,*a,**kw:[row,{**row,'source_title':'File:Other.jpg'}])
+    n={'representacao_documentada':True,'evidencia_visual':'estatica','referencias_commons':[t]}
+    rows=V.referencias_commons_documentadas(n)
+    assert len(rows)==1 and rows[0]['estado']=='CANDIDATO_NAO_INSPECIONADO' and not rows[0]['publicar']
+    assert V.referencias_commons_documentadas({**n,'representacao_documentada':False})==[]

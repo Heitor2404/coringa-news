@@ -90,14 +90,14 @@ def prepare_speed():
           'anchor_phrase':['VINTE','QUILÔMETROS','POR','HORA'],'anchor_word_index':3,
           'measurement':{'kind':'range','title':'VELOCIDADE DOCUMENTADA','scope':r['scope']+' · não medida do vídeo','unit':'km/h','qualifier':'approx','values':[{'label':'mínimo','value':21},{'label':'máximo','value':26}]}}}
     need={'id':sid,'fatos':['speed'],'necessidade':'explicacao_quantitativa','papel_visual':'quantificacao','exigir_evidencia_direta':False,'evidencia_visual':'estatica','mostrar':'Explicar faixa de velocidade documentada; filmagem apenas contextual'}
-    case={'motion_private_alternatives':True,'fatos':[fact],'necessidades':[need]}
+    case={'motion_private_alternatives':True,'fatos':[fact],'necessidades':[need],'motion_attached_reviews':{sid:{'schema':'coringa.motion.attached.review.v1','publish':False,'sha256':h,'review_ref':'46780279556 speed: prior delivered full-width frames reviewed by assistant; contextual, not measurement','crop':[0,0,.5625,1],'target':[.27,.32,.47,.61],'slot':[.035,.17,.24,.31],'protected':[[.05,.88,.13,.96],[.24,.32,.54,1]],'label':'Dado documentado · não medido no vídeo'}}}
     plan['necessidades_direcao']=[need.copy()]
     plan=integrar(case,plan)
     before=copy.deepcopy(props)
     alt,report=preparar_alternativa(case,plan,props,words,sync,PUBLIC)
     write('motion-postvoice.json',report)
     assert alt is not None and props==before and report['alternative_scenes']==[sid],report
-    assert alt['shots'][0]['documentary_chart_context']['presentation']['mode']=='ADJACENT'
+    assert alt['shots'][0]['documentary_chart_context']['presentation']['mode']=='OVER_MEDIA_ATTACHED'
     write('motion-alternative-identity.json',identidade_alternativa(props,alt,identity,report))
     write('plano.json',plan);write('props.json',alt)
 
@@ -137,13 +137,14 @@ def prepare():
           'anchor_phrase':['TRINTA','E','CINCO'],'anchor_word_index':0,
           'measurement':{'kind':'measurement','title':'ÁREA COBERTA PELA LAVA','scope':'Maio–agosto de 2018 · inclui o delta de lava','unit':'km²','qualifier':'approx','values':[{'label':'Área total coberta','value':35.5}]}}}
     need={'id':sid,'fatos':['area-total'],'necessidade':'explicacao_quantitativa','papel_visual':'quantificacao','exigir_evidencia_direta':False,'evidencia_visual':'estatica','mostrar':'Explicar magnitude da área total documentada'}
-    case={'motion_private_alternatives':True,'fatos':[fact],'necessidades':[need]}
+    case={'motion_private_alternatives':True,'fatos':[fact],'necessidades':[need],'motion_attached_reviews':{sid:{'schema':'coringa.motion.attached.review.v1','publish':False,'sha256':h,'review_ref':cut['review_ref']+'; prior delivered full map frames 46780279556 reviewed','target':cut['reveal']['bbox'],'slot':[.775,.57,.985,.69],'protected':[[0,0,.36,.09],[.86,0,1,.09],[0,.83,.43,1],[.57,.82,.77,.98],[.77,.70,1,1]],'label':'Área total'}}}
     plan['necessidades_direcao']=[need.copy()]
     plan=integrar(case,plan)
     before=copy.deepcopy(props)
     alt,report=preparar_alternativa(case,plan,props,words,sync,PUBLIC)
     write('motion-postvoice.json',report)
     assert alt is not None and props==before and report['alternative_scenes']==[sid]
+    assert alt['shots'][0]['documentary_chart_context']['presentation']['mode']=='OVER_MEDIA_ATTACHED'
     manifest=identidade_alternativa(props,alt,identity,report)
     write('motion-alternative-identity.json',manifest);write('plano.json',plan)
     write('props.json',alt)
@@ -155,6 +156,10 @@ def finish():
     streams=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(f)]))['streams']
     v=next(s for s in streams if s['codec_type']=='video');a=next(s for s in streams if s['codec_type']=='audio')
     errors=[]
+    layout=p['shots'][0]['documentary_chart_context']['presentation']
+    if layout['mode']!='OVER_MEDIA_ATTACHED':errors.append('ATTACHMENT_REQUIRED')
+    if MODE=='speed' and (layout['media'][2]-layout['media'][0])*(layout['media'][3]-layout['media'][1])/(1080*1920)<.55:errors.append('OCCUPATION_GAIN_REQUIRED')
+    write('occupation.json',{'publish':False,'mode':layout['mode'],'media_fraction':(layout['media'][2]-layout['media'][0])*(layout['media'][3]-layout['media'][1])/(1080*1920),'target':layout['target'],'callout':layout['rect'],'comparison':'geometry, not pixel or editorial approval'})
     if (v['width'],v['height'],int(v['nb_frames']),v['r_frame_rate'])!=(720,1280,END_FRAME-START_FRAME,'30/1'):errors.append('VIDEO_GEOMETRY')
     if abs(float(a['duration'])-DURATION)>.1:errors.append('AUDIO_DURATION')
     subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(f),'-f','null','-'],check=True)

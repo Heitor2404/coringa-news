@@ -1,4 +1,4 @@
-name: E405 - provas focais agrupadas de motion e titulo Taiwan
+name: E405 - provas focais agrupadas motion ancorado A+B
 on:
   push:
     branches: [atlas-direcao-visual-20261118]

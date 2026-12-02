@@ -185,3 +185,18 @@ def test_adjacent_quantity_bound_to_preserved_full_context(tmp_path):
     assert check({**chart,'value_font':30},[start,end])=='FAIL'
     from src.v4.formatos.direcao_short_e306 import direcao_integral
     assert direcao_integral({'duracao':60,'shots':alt['shots']},identity=m,chart_probes=[{**chart,'progress':.1},chart])['status']=='FAIL'
+
+def test_attached_geometry_requires_source_bound_review_and_preserves_crop():
+    from src.v4.formatos.aderencia_motor_e405 import attached_quantity_layout
+    h='a'*64
+    claim={'fixture':False,'shape':'interval'}
+    review={'schema':'coringa.motion.attached.review.v1','publish':False,'sha256':h,'review_ref':'fixture',
+        'crop':[0,0,.5625,1],'target':[.27,.32,.47,.61],'slot':[.035,.17,.24,.31],
+        'protected':[[.05,.88,.13,.96],[.24,.32,.54,1]],'label':'Dado documentado'}
+    out=attached_quantity_layout([1920,1080],review,h,claim)
+    assert out['mode']=='OVER_MEDIA_ATTACHED' and out['media']==[0,280,1080,1360]
+    assert attached_quantity_layout([1920,1080],review,'b'*64,claim) is None
+    assert attached_quantity_layout([1920,1080],{**review,'slot':[.3,.4,.5,.6]},h,claim) is None
+    assert attached_quantity_layout([1920,1080],{**review,'crop':[.2,0,.7625,1]},h,claim) is None
+    assert attached_quantity_layout([1920,1080],{**review,'target':None},h,claim) is None
+    assert attached_quantity_layout([1920,1080],review,h,claim,{'role':'total'}) is None

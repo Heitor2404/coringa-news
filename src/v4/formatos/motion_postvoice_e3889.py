@@ -102,14 +102,23 @@ def preparar_alternativa(case,plan,props,words,sync,public_root):
             for i in ids:
                 if i in replacements:
                     del replacements[i];rows[i].update(status='KEEP_EXISTING',reason='INCOMPLETE_RELATION_PAIR')
-    from .aderencia_motor_e405 import VERSION,contextual_fact_rect
+    from .aderencia_motor_e405 import VERSION,contextual_fact_rect,attached_quantity_layout
     if props.get('documentary_contract_version')==VERSION:
         for nid,chart in replacements.items():
             context=chart['documentary_chart_context']
+            review=case.get('motion_attached_reviews',{}).get(nid)
+            attached=attached_quantity_layout(context.get('dimensions'),review,context['sha256'],chart['documentary_chart_trial'],chart.get('documentary_chart_relation'))
+            if attached:
+                context['presentation']=attached;rows[nid]['presentation']=copy.deepcopy(attached)
+                continue
+            if review is not None:
+                rows[nid].update(status='KEEP_EXISTING',reason='ATTACHED_REVIEW_INVALID')
+                continue
             rect=contextual_fact_rect(context.get('dimensions'),chart['documentary_chart_trial'],chart.get('documentary_chart_relation'))
             if rect is not None:
                 context['presentation']={'mode':'ADJACENT','rect':rect}
                 rows[nid]['presentation']=copy.deepcopy(context['presentation'])
+    replacements={nid:c for nid,c in replacements.items() if rows[nid]['status']=='PRIVATE_ALTERNATIVE'}
     if not replacements:return None,report
     alternative=copy.deepcopy(props)
     alternative['shots']=[replacements.get(s['id'],copy.deepcopy(s)) for s in props['shots']]

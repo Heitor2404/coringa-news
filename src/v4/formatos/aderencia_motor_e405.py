@@ -119,6 +119,31 @@ def contextual_fact_rect(dims,claim,relation=None):
             candidates.append((score,rect))
     return min(candidates,key=lambda z:z[0])[1] if candidates else None
 
+def attached_quantity_layout(dims,review,sha,claim,relation=None):
+    """Reviewed normalized source geometry; never infer location from a number."""
+    if not isinstance(review,dict) or review.get('schema')!='coringa.motion.attached.review.v1' or review.get('publish') is not False or review.get('sha256')!=sha or not isinstance(review.get('review_ref'),str) or not review['review_ref'] or relation or claim.get('fixture') is not False or claim.get('shape') not in ('scalar','interval','area'):
+        return None
+    if not isinstance(dims,(list,tuple)) or len(dims)!=2 or any(type(v) not in (int,float) or not math.isfinite(v) or v<=0 for v in dims):return None
+    def box(b):return isinstance(b,list) and len(b)==4 and all(type(v) in (int,float) and math.isfinite(v) for v in b) and 0<=b[0]<b[2]<=1 and 0<=b[1]<b[3]<=1
+    def contains(a,b):return a[0]<=b[0] and a[1]<=b[1] and a[2]>=b[2] and a[3]>=b[3]
+    def hit(a,b):return a[0]<b[2] and a[2]>b[0] and a[1]<b[3] and a[3]>b[1]
+    crop=review.get('crop',[0,0,1,1]);target=review.get('target');slot=review.get('slot');protect=review.get('protected')
+    if not all(box(b) for b in [crop,target,slot]) or not isinstance(protect,list) or not protect or not all(box(b) for b in protect):return None
+    if not all(contains(crop,b) for b in [target,slot,*protect]) or any(hit(slot,b) for b in [target,*protect]):return None
+    label=review.get('label')
+    if not isinstance(label,str) or len(label)>64 or not label.strip():return None
+    w,h=dims;cw=(crop[2]-crop[0])*w;ch=(crop[3]-crop[1])*h
+    scale=min(1080/cw,1080/ch);width=cw*scale;height=ch*scale
+    top=280 if crop!=[0,0,1,1] else 450
+    media=[(1080-width)/2,top,(1080+width)/2,top+height]
+    if media[3]>1360.001:return None
+    def project(b):return [round(media[0]+(b[0]-crop[0])*w*scale,4),round(top+(b[1]-crop[1])*h*scale,4),round(media[0]+(b[2]-crop[0])*w*scale,4),round(top+(b[3]-crop[1])*h*scale,4)]
+    rect=project(slot);anchor=project(target)
+    reserved=[[64,300,520,342],[64,346,204,351],[64,370,1008,440],[64,1360,906,1510]]
+    if any(hit(r,b) for r in reserved for b in [rect,anchor,*map(project,protect)]):return None
+    if rect[2]-rect[0]<190 or rect[3]-rect[1]<70:return None
+    return {'mode':'OVER_MEDIA_ATTACHED','rect':rect,'target':anchor,'media':[round(v,4) for v in media],'crop':crop,'label':label,'review':review}
+
 def _chart_alternative(s,r,measurements,contexts,q,props):
     """Source-bound native chart candidate; no semantic or pixel approval."""
     claim=s.get('documentary_chart_trial');anchor=s.get('documentary_chart_anchor');context=s.get('documentary_chart_context')
@@ -140,7 +165,13 @@ def _chart_alternative(s,r,measurements,contexts,q,props):
     presentation=context.get('presentation')
     compact=presentation is not None
     expected_chart=[36,450,1044,1248]
-    if compact:
+    if compact and not isinstance(presentation,dict):return 'FAIL','CHART_CONTEXTUAL_CONTRACT'
+    attached=compact and presentation.get('mode')=='OVER_MEDIA_ATTACHED'
+    if attached:
+        expected=attached_quantity_layout(context.get('dimensions'),presentation.get('review'),context.get('sha256'),claim,s.get('documentary_chart_relation'))
+        if expected is None or expected!=presentation:return 'FAIL','CHART_ATTACHED_CONTRACT'
+        expected_media=expected['media'];expected_chart=expected['rect']
+    elif compact:
         rect=contextual_fact_rect(context.get('dimensions'),claim,s.get('documentary_chart_relation'))
         if rect is None or presentation!={'mode':'ADJACENT','rect':rect}:
             return 'FAIL','CHART_CONTEXTUAL_CONTRACT'
@@ -154,7 +185,8 @@ def _chart_alternative(s,r,measurements,contexts,q,props):
     if not any(m['at']<at and m.get('opacity')==1 for m in contexts):return 'FAIL','CHART_CONTEXT_NOT_ESTABLISHED'
     if compact and not any(m['at']>=span-.12 and m.get('opacity')==1 for m in contexts):return 'FAIL','CHART_CONTEXT_NOT_PRESERVED'
     for m in measurements:
-        if compact and m.get('presentation')!='ADJACENT':return 'FAIL','CHART_CONTEXTUAL_PROBE_MISSING'
+        if compact and m.get('presentation')!=presentation.get('mode'):return 'FAIL','CHART_CONTEXTUAL_PROBE_MISSING'
+        if attached and (m.get('target')!=presentation['target'] or m.get('leader') is not True):return 'FAIL','CHART_ATTACHED_LINK'
         opacity=m.get('opacity')
         if not valid_time(m) or m['at']<at-.001 or m.get('claim')!=claim or m.get('relation')!=s.get('documentary_chart_relation') or m.get('fit') is not True or m.get('rect')!=expected_chart or type(opacity) not in (int,float) or not 0<opacity<=1:
             return 'FAIL','CHART_RENDER_DIVERGENCE'
@@ -171,7 +203,7 @@ def _chart_alternative(s,r,measurements,contexts,q,props):
     final=[m for m in measurements if m['opacity']>=.99 and m['progress']>=.99]
     if not final or not any(m['progress']<.5 for m in measurements):
         return 'FAIL','CHART_PROGRESS_NOT_OBSERVED'
-    if compact and any(type(m.get('value_font')) not in (int,float) or m['value_font']<42 or type(m.get('scope_font')) not in (int,float) or m['scope_font']<24 for m in final):return 'FAIL','CHART_CONTEXTUAL_FONT'
+    if compact and any(type(m.get('value_font')) not in (int,float) or m['value_font']<(30 if attached else 42) or type(m.get('scope_font')) not in (int,float) or m['scope_font']<(18 if attached else 24) for m in final):return 'FAIL','CHART_CONTEXTUAL_FONT'
     if any(m['ink'][2]<.5 or m['ink'][3]<.35 for m in final):
         return 'FAIL','CHART_INK_UNDERSIZED'
     if not q or any(m.get('safeTrialStatus')!='E3885_TAIWAN_CHART_PENDING' or m.get('role')!='subtitle' or m.get('fits') is not True or m.get('evidenceCollision') is True or type(m.get('font')) not in (int,float) or m['font']<46 for m in q):

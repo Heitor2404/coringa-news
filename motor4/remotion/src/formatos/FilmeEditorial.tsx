@@ -47,7 +47,7 @@ export type FilmShot = {
   documentary_chart_anchor?: {schema:'coringa.motion.anchor.private.v1';at:number;word:string;publish:false};
   documentary_causal_stage?: import('./SourceStageCoreE389').SourceStage;
   documentary_chart_relation?: AreaRelation;
-  documentary_chart_context?: {schema:'coringa.motion.context.private.v1';publish:false;asset:string;sha256:string;kind:'photo'|'video';sourceIn:number;credit:string;dimensions?:number[];presentation?:{mode:'ADJACENT';rect:number[]}};
+  documentary_chart_context?: {schema:'coringa.motion.context.private.v1';publish:false;asset:string;sha256:string;kind:'photo'|'video';sourceIn:number;credit:string;dimensions?:number[];presentation?:{mode:'ADJACENT'|'OVER_MEDIA_ATTACHED';rect:number[];target?:number[];media?:number[];crop?:number[];label?:string;review?:unknown}};
   motion_graphic?: MotionEditorialData; // Dados editoriais animados; não cria fatos
   compareLabels?: [string, string]; // story-specific, never hard-code Taiwan into engine
   source: string;
@@ -1206,7 +1206,9 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
   if(shot.documentary_chart_trial){
     const claim=shot.documentary_chart_trial;
     const adaptive=shot.documentary_chart_context?.dimensions?maximumChartLayout(shot.documentary_chart_context.dimensions):null;
-    const contextRect=adaptive?.context??[0,505,1080,1170];
+    const attached=shot.documentary_chart_context?.presentation?.mode==='OVER_MEDIA_ATTACHED'?shot.documentary_chart_context.presentation:undefined;
+    const contextRect=attached?.media??adaptive?.context??[0,505,1080,1170];
+    const mediaStyle:React.CSSProperties=attached?.crop?{position:'absolute',width:(contextRect[2]-contextRect[0])/(attached.crop[2]-attached.crop[0]),height:(contextRect[3]-contextRect[1])/(attached.crop[3]-attached.crop[1]),left:-attached.crop[0]*(contextRect[2]-contextRect[0])/(attached.crop[2]-attached.crop[0]),top:-attached.crop[1]*(contextRect[3]-contextRect[1])/(attached.crop[3]-attached.crop[1])}:{width:'100%',height:'100%',objectFit:'contain'};
     const elapsed=shot.documentary_chart_anchor?now-shot.start-shot.documentary_chart_anchor.at:0;
     const sequential=Boolean(shot.documentary_chart_relation&&shot.documentary_chart_context);
     const presentation=adaptive&&shot.documentary_chart_anchor?chartPresentation(elapsed,Math.max(1.4,duration-shot.documentary_chart_anchor.at)):null;
@@ -1214,10 +1216,10 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     const contextOpacity=compact?1:presentation?.contextOpacity??(sequential?Math.max(0,Math.min(1,1-elapsed/.12)):elapsed<0?1:0);
     const fade=compact?(elapsed>=0?1:0):presentation?.fade??(sequential?Math.max(0,Math.min(1,(elapsed-.12)/.12)):elapsed>=0?1:0);
     return <AbsoluteFill data-layout-review="E3883_TAIWAN_CHART_PENDING" style={{background:'#000',overflow:'hidden',fontFamily:'Inter,Arial,sans-serif'}}>
-      <TaiwanBrand slots={adaptive?.slots??CLEAN_TEXT}/>
+      {contextOpacity>0? <div style={{position:'absolute',inset:0,opacity:contextOpacity,pointerEvents:'none'}}>{(shot.documentary_chart_context?(()=>{const c=shot.documentary_chart_context;if(textProbe)console.log('E38851_CONTEXT '+JSON.stringify({shot:shot.id,asset:c.asset,kind:c.kind,opacity:contextOpacity,at:now-shot.start,media:contextRect}));return <div style={{...rectStyle(contextRect),overflow:'hidden'}}>{c.kind==='video'?<Sequence from={Math.round(shot.start*fps)}><OffthreadVideo src={staticFile(c.asset)} muted startFrom={Math.round(c.sourceIn*fps)} style={mediaStyle}/></Sequence>:<Img src={staticFile(c.asset)} style={mediaStyle}/>}</div>})():<div style={{position:'absolute',left:66,top:715,width:839,color:OFF_WHITE,fontSize:49,fontWeight:700,lineHeight:1.16}}>{claim.scope}</div>)}</div>:null}
+      <TaiwanBrand slots={adaptive?.slots??CLEAN_TEXT} overlay={Boolean(attached)}/>
       <div style={{position:'absolute',left:66,top:adaptive?370:410,maxWidth:adaptive?942:839,fontSize:39,fontWeight:900,color:OFF_WHITE,borderLeft:'6px solid '+GOLD,padding:'9px 16px',background:'#161616',lineHeight:1.1}}>{claim.title}</div>
-      {contextOpacity>0? <div style={{position:'absolute',inset:0,opacity:contextOpacity,pointerEvents:'none'}}>{(shot.documentary_chart_context?(()=>{const c=shot.documentary_chart_context;if(textProbe)console.log('E38851_CONTEXT '+JSON.stringify({shot:shot.id,asset:c.asset,kind:c.kind,opacity:contextOpacity,at:now-shot.start,media:contextRect}));return <div style={{...rectStyle(contextRect),overflow:'hidden'}}>{c.kind==='video'?<Sequence from={Math.round(shot.start*fps)}><OffthreadVideo src={staticFile(c.asset)} muted startFrom={Math.round(c.sourceIn*fps)} style={{width:'100%',height:'100%',objectFit:'contain'}}/></Sequence>:<Img src={staticFile(c.asset)} style={{width:'100%',height:'100%',objectFit:'contain'}}/>}</div>})():<div style={{position:'absolute',left:66,top:715,width:839,color:OFF_WHITE,fontSize:49,fontWeight:700,lineHeight:1.16}}>{claim.scope}</div>)}</div>:null}
-      {compact&&fade>0?<ContextualQuantity claim={claim} p={Math.min(1,Math.max(0,elapsed/.8))} rect={compact.rect} sceneId={shot.id} sceneTime={now-shot.start} probe={textProbe}/>:!compact&&fade>0&&<AbsoluteFill style={{opacity:fade,pointerEvents:'none'}}>{presentation&&<div style={{position:'absolute',left:0,top:450,width:1080,height:898,background:'#000'}}/>}<EditorialChart claim={claim} p={presentation?.progress??(shot.documentary_chart_anchor?Math.max(0,Math.min(1,elapsed/Math.min(1.5,shot.end-shot.start-shot.documentary_chart_anchor.at))):p)} relation={shot.documentary_chart_relation} opacity={fade} layered probe={textProbe} sceneId={shot.id} sceneTime={now-shot.start} rect={adaptive?.chart}/></AbsoluteFill>}
+      {compact&&fade>0?<ContextualQuantity claim={claim} p={Math.min(1,Math.max(0,elapsed/.8))} rect={compact.rect} target={attached?.target} label={attached?.label} sceneId={shot.id} sceneTime={now-shot.start} probe={textProbe}/>:!compact&&fade>0&&<AbsoluteFill style={{opacity:fade,pointerEvents:'none'}}>{presentation&&<div style={{position:'absolute',left:0,top:450,width:1080,height:898,background:'#000'}}/>}<EditorialChart claim={claim} p={presentation?.progress??(shot.documentary_chart_anchor?Math.max(0,Math.min(1,elapsed/Math.min(1.5,shot.end-shot.start-shot.documentary_chart_anchor.at))):p)} relation={shot.documentary_chart_relation} opacity={fade} layered probe={textProbe} sceneId={shot.id} sceneTime={now-shot.start} rect={adaptive?.chart}/></AbsoluteFill>}
       
       {!subtitleMode&&<div style={{...rectStyle(adaptive?.slots.subtitle??CLEAN_TEXT.subtitle),display:'flex',alignItems:'center',fontSize:60,lineHeight:1.08,fontWeight:900,color:OFF_WHITE,letterSpacing:-1.5}}>{shot.headline}</div>}
     </AbsoluteFill>;
@@ -1409,7 +1411,11 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     if(a&&(a.schema!=='coringa.motion.anchor.private.v1'||a.publish!==false||!Number.isFinite(a.at)||a.at<0||s.end-s.start-a.at<1.4||!a.word||!scene_narration_asset||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||!documentary_captions?.some(g=>g.start<=s.start+a.at+.034&&g.end>s.start+a.at&&g.words.some(w=>w.w===a.word))||s.documentary_chart_trial!.fixture))throw new Error('E3885-ANCHOR');
     const c=s.documentary_chart_context;
     if(c&&documentary_contract_version!==undefined&&!maximumChartLayout(c.dimensions??[]))throw Error('E405-CHART-CONTEXT-DIMENSIONS');
-    if(c?.presentation){
+    if(c?.presentation?.mode==='OVER_MEDIA_ATTACHED'){
+      const v=c.presentation,m=v.media,t=v.target,r=v.rect,k=v.crop;
+      const rect=(x:number[]|undefined)=>!!x&&x.length===4&&x.every(Number.isFinite)&&x[0]<x[2]&&x[1]<x[3];
+      if(documentary_contract_version!=='coringa.aderencia.e405.v1'||!a||s.documentary_chart_trial!.fixture||s.documentary_chart_relation||!rect(m)||!rect(t)||!rect(r)||!rect(k)||!v.label||!v.review||!m||!t||!k||k.some(x=>x<0||x>1)||m[0]<0||m[1]<0||m[2]>1080.001||m[3]>1360.001||[t,r].some(x=>x[0]<m[0]-.001||x[1]<m[1]-.001||x[2]>m[2]+.001||x[3]>m[3]+.001)||intersects(t,r))throw Error('E405-ATTACHED-GEOMETRY');
+    }else if(c?.presentation){
       const layout=maximumChartLayout(c.dimensions??[]),claim=s.documentary_chart_trial!;
       const slot=layout?contextualFactSlot(layout.context,[],layout.slots,false,false):null;
       if(documentary_contract_version!=='coringa.aderencia.e405.v1'||!a||claim.fixture||s.documentary_chart_relation||!['scalar','interval','area'].includes(claim.shape)||!slot||slot.mode!=='ADJACENT'||c.presentation.mode!==slot.mode||JSON.stringify(c.presentation.rect)!==JSON.stringify(slot.rect))throw Error('E405-CHART-CONTEXTUAL-GEOMETRY');

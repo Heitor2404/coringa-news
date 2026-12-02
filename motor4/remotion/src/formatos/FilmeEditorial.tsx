@@ -44,7 +44,7 @@ export type FilmShot = {
   framing_positions?: {at:number; position:[number,number]}[];
   graphic_original?: boolean; // Infografia autoral com dados embutidos, sem título duplicado
   documentary_chart_trial?: Claim; // E388.3 private graphic-original scene
-  documentary_motion_supplement?: {schema:'coringa.motion.supplement.private.v1';publish:false;asset:string;kind:string;sha256:string;claim:Claim;anchor:{at:number;word:string;publish:false};review:unknown;geometry:{rect:number[];target:number[];media:number[];composition:'BALANCED_PRIVATE_CANDIDATE'}};
+  documentary_motion_supplement?: {schema:'coringa.motion.supplement.private.v1';publish:false;asset:string;kind:string;sha256:string;claim:Claim;anchor:{at:number;word:string;publish:false};review:unknown;geometry:{rect:number[];target:number[];media:number[];composition:'BALANCED_PRIVATE_CANDIDATE'};window:{from:number;until:number}};
 
   documentary_chart_anchor?: {schema:'coringa.motion.anchor.private.v1';at:number;word:string;publish:false};
   documentary_causal_stage?: import('./SourceStageCoreE389').SourceStage;
@@ -1382,6 +1382,25 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
   </AbsoluteFill>;
 };
 // Optional layer on the original scene. No new Body, sequence, camera or credit.
+// The production supplement remains tied to measured speech. This check
+// mirrors the source-window contract, not an independent visual approval.
+const validSupplementWindow=(s:FilmShot):boolean=>{
+  const v=s.documentary_motion_supplement;if(!v||!v.window||!v.anchor)return false;
+  const a=v.anchor.at,span=s.end-s.start,from=Math.max(.35,a-.65);
+  if(!Number.isFinite(a)||a<.35||a>span-1.4+1e-8)return false;
+  let until=span;
+  if(s.type!=='photo'){
+    const r=v.review as {source_in?:number;reviewed_span?:number}|null;
+    const source=s.source_in_seconds??0;
+    if(!r||typeof r.source_in!=='number'||typeof r.reviewed_span!=='number'||![source,r.source_in,r.reviewed_span].every(Number.isFinite)||Math.min(source,r.source_in)<0||r.reviewed_span<=0)return false;
+    if((s.type==='atlas_map'||s.type==='animation_clip')&&source!==0)return false;
+    if([source,s.start].some(x=>Math.abs(x*30-Math.round(x*30))>1e-6)||r.source_in>source+from+1e-8)return false;
+    until=Math.min(span,r.source_in+r.reviewed_span-source);
+    if(until<a+1.4-1e-8)return false;
+  }
+  return Number.isFinite(v.window.from)&&Number.isFinite(v.window.until)&&Math.abs(v.window.from-from)<1e-8&&Math.abs(v.window.until-until)<1e-8;
+};
+
 const MotionSupplement:React.FC<{shot:FilmShot;now:number;probe:boolean}>=({shot,now,probe})=>{
   const v=shot.documentary_motion_supplement;if(!v)return null;
   const l=shot.type==='atlas_map'?atlasTaiwanLayout:shot.type==='animation_clip'?cleanAnimationLayout(shot):documentaryLayout(shot);
@@ -1394,7 +1413,7 @@ const MotionSupplement:React.FC<{shot:FilmShot;now:number;probe:boolean}>=({shot
   // trigger the ordinary fiscal and its one bounded rollback.
   if(!valid(g.rect)||!valid(g.target)||!valid(g.media)||media.some((x,i)=>Math.abs(x-g.media[i])>.01)||!inMedia(g.rect)||!inMedia(g.target)||intersects(g.rect,g.target)||docRects(l.slots).some(r=>intersects(r,g.rect)||intersects(r,g.target))||(!native&&l.centeredFit==='cover'))return null;
   if(probe)console.log('E38851_CONTEXT '+JSON.stringify({shot:shot.id,asset:v.asset,kind:v.kind,opacity:1,at,media:g.media}));
-  const reveal=Math.max(.35,v.anchor.at-.65);if(at<reveal)return null;
+  const reveal=v.window.from;if(at<reveal||at>=v.window.until)return null;
   return <ContextualQuantity claim={v.claim} p={Math.min(1,Math.max(0,(at-reveal)/.45))} rect={g.rect} target={g.target} balanced sceneId={shot.id} sceneTime={at} probe={probe}/>;
 };
 
@@ -1417,6 +1436,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
   for(const s of shots.filter(s=>s.documentary_motion_supplement)){
     const v=s.documentary_motion_supplement!;
     if(documentary_contract_version!=='coringa.aderencia.e405.v1'||!preview||!private_review_only||!documentary_media_preview||legacyQA||!scene_narration_asset||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||v.schema!=='coringa.motion.supplement.private.v1'||v.publish!==false||v.kind!==s.type||v.asset!==s.asset||!['photo','video','atlas_map','animation_clip'].includes(s.type)||!/^[a-f0-9]{64}$/.test(v.sha256)||!v.asset.endsWith(v.sha256+(s.type==='photo'?'.jpg':'.mp4'))||v.claim.fixture||v.anchor.publish!==false||!Number.isFinite(v.anchor.at)||v.anchor.at<.35||s.end-s.start-v.anchor.at<1.4-1e-6||!documentary_captions?.some(g=>g.start<=s.start+v.anchor.at+.034&&g.end>s.start+v.anchor.at&&g.words.some(w=>w.w===v.anchor.word))||s.documentary_chart_trial||s.documentary_causal_stage)throw Error('E405-SUPPLEMENT-PRIVATE');
+    if(!validSupplementWindow(s))throw Error('E405-SUPPLEMENT-REVIEW-WINDOW');
     selectChart(v.claim);
   }
   if(shots.some(s=>s.documentary_atlas_taiwan&&(!preview||!private_review_only||legacyQA||s.type!=='atlas_map'||!s.documentary_atlas_layout)))throw Error('E405-ATLAS-PRIVATE');

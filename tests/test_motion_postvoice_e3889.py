@@ -351,7 +351,7 @@ def test_protected_direct_evidence_accepts_only_same_scene_supplement(tmp_path):
     cp={'shot':'n','at':.2,'asset':v['asset'],'kind':'video','opacity':1,'media':g['media']}
     mp={'shot':'n','at':.35,'claim':v['claim'],'rect':g['rect'],'target':g['target'],'fit':True,'leader':True,
         'progress':0,'ink':[.04,.04,.92,.8],'value_font':50,'scope_font':24}
-    probes=[mp,{**mp,'at':1,'progress':1}];contexts=[cp,{**cp,'at':3.97}]
+    probes=[mp,{**mp,'at':1,'progress':1},{**mp,'at':3.97,'progress':1}];contexts=[cp,{**cp,'at':3.97}]
     text=[{'fits':True}]
     assert _supplement(s,manifest['routes'][0],probes,contexts,text,candidate)[0]=='PENDING'
     assert _supplement(s,manifest['routes'][0],probes,contexts[:1],text,candidate)[0]=='FAIL'
@@ -361,6 +361,24 @@ def test_protected_direct_evidence_accepts_only_same_scene_supplement(tmp_path):
     restored,im,receipt=restaurar_motion_documental(candidate,manifest,props,identity,fiscal)
     assert restored==props and im==identity and receipt['attempts']==1
     c['motion_attached_reviews']['n']={**review,'reviewed_span':2}
+    assert preparar_suplementos(c,p,props,identity,w,{'ok':True},tmp_path)[2]['applied_private_scenes']==[]
+    # A narrower explicitly observed window may end the overlay early,
+    # but never shorten the underlying scene or move the factual anchor.
+    c['motion_attached_reviews']['n']={**review,'reviewed_span':2.7}
+    partial,pm,pr=preparar_suplementos(c,p,props,identity,w,{'ok':True},tmp_path)
+    assert pr['applied_private_scenes']==['n']
+    ps=partial['shots'][0];pv=ps['documentary_motion_supplement']
+    assert pv['window']=={'from':.35,'until':2.7} and ps['end']==4
+    assert {k:x for k,x in ps.items() if k!='documentary_motion_supplement'}==shot
+    pp=[mp,{**mp,'at':1,'progress':1},{**mp,'at':2.67,'progress':1}]
+    assert _supplement(ps,pm['routes'][0],pp,contexts,text,partial)[0]=='PENDING'
+    assert _supplement(ps,pm['routes'][0],pp+[{**mp,'at':2.8,'progress':1}],contexts,text,partial)[0]=='FAIL'
+    assert _supplement(ps,pm['routes'][0],pp[:2],contexts,text,partial)[0]=='FAIL'
+    forged=copy.deepcopy(partial);fm=copy.deepcopy(pm)
+    forged['shots'][0]['documentary_motion_supplement']['window']['until']=4
+    fm['routes'][0]['motion_supplement']=copy.deepcopy(forged['shots'][0]['documentary_motion_supplement'])
+    assert _supplement(forged['shots'][0],fm['routes'][0],pp,contexts,text,forged)[0]=='FAIL'
+    c['motion_attached_reviews']['n']={**review,'source_in':.5,'reviewed_span':3}
     assert preparar_suplementos(c,p,props,identity,w,{'ok':True},tmp_path)[2]['applied_private_scenes']==[]
     # Native animation and map projection use the same source-bound layer,
     # preserve their native routes and require a reviewed exact portrait.
@@ -382,3 +400,17 @@ def test_semantic_repetition_requests_distinct_observation_not_another_source():
     plan={'shots':[{'id':i,'asset':i} for i in ('a','b','c')],'necessidades_direcao':[a,b,c]}
     rows=revisar_ganho_semantico(plan)
     assert [r['cena'] for r in rows]==['b'] and rows[0]['anterior']=='a'
+
+def test_supplement_window_native_offsets_and_invalid_review():
+    from src.v4.formatos.aderencia_motor_e405 import supplement_window
+    shot={'type':'atlas_map','start':0,'end':8}
+    review={'source_in':0,'reviewed_span':3.2}
+    anchor={'at':1.2}
+    g={'composition':'BALANCED_PRIVATE_CANDIDATE'}
+    assert supplement_window(shot,review,anchor,g)=={'from':1.2-.65,'until':3.2}
+    assert supplement_window({**shot,'type':'animation_clip','source_in_seconds':1},review,anchor,g) is None
+    assert supplement_window(shot,{**review,'source_in':.8},anchor,g) is None
+    assert supplement_window(shot,{**review,'reviewed_span':2.5},anchor,g) is None
+    assert supplement_window({**shot,'start':.01},review,anchor,g) is None
+    assert supplement_window(shot,{**review,'reviewed_span':float('nan')},anchor,g) is None
+    assert supplement_window({**shot,'type':'photo'},{},anchor,g)=={'from':1.2-.65,'until':8}

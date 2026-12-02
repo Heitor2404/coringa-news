@@ -326,6 +326,32 @@ def supplement_geometry(shot,review,sha,claim):
     if not candidates:return None
     return {'rect':min(candidates,key=lambda x:x[0])[1],'target':t,'media':[round(v,4) for v in media],'composition':'BALANCED_PRIVATE_CANDIDATE'}
 
+def supplement_window(shot,review,anchor,geometry):
+    """Limit the overlay to the reviewed source interval, not the whole
+    scene by default. The original camera/clip continues unchanged.
+    Review is an explicit observation, not proof of continuous tracking.
+    """
+    if not isinstance(review,dict) or not isinstance(anchor,dict):return None
+    a=anchor.get('at')
+    span=shot['end']-shot['start']
+    def num(v):return type(v) in (int,float) and math.isfinite(v)
+    if not num(a) or not .35<=a<=span-1.4+1e-8:return None
+    start=attached_reveal_at(anchor,geometry)
+    end=span
+    if shot.get('type')!='photo':
+        source=shot.get('source_in_seconds',0)
+        rs=review.get('source_in');length=review.get('reviewed_span')
+        if not all(num(x) for x in (source,rs,length)) or min(source,rs)<0 or length<=0:return None
+        # Native clips are played from frame zero. Do not accept an offset
+        # the renderer does not apply. Restrict time projection to frame-
+        # aligned source and shot starts rather than infer subframe tracking.
+        if shot.get('type') in ('atlas_map','animation_clip') and source!=0:return None
+        if any(abs(x*30-round(x*30))>1e-6 for x in (source,shot['start'])):return None
+        if rs>source+start+1e-8:return None
+        end=min(span,rs+length-source)
+        if end<a+1.4-1e-8:return None
+    return {'from':start,'until':end}
+
 def _supplement(s,r,measurements,contexts,text,props):
     v=s.get('documentary_motion_supplement')
     if v is None:return ('FAIL','ORPHAN_SUPPLEMENT') if r.get('motion_supplement') or measurements or contexts else ('NA','NO_SUPPLEMENT')
@@ -334,13 +360,15 @@ def _supplement(s,r,measurements,contexts,text,props):
     geometry=supplement_geometry(s,v.get('review'),v.get('sha256'),claim)
     if not geometry or geometry!=v.get('geometry') or not s.get('asset','').endswith(v['sha256']+('.jpg' if s['type']=='photo' else '.mp4')):return 'FAIL','SUPPLEMENT_GEOMETRY'
     if props.get('documentary_caption_origin')!='PALAVRAS_MEDIDAS' or not props.get('scene_narration_asset') or type(at) not in (int,float) or not .35<=at<=span-1.4 or not any(g['start']<=s['start']+at+.034 and g['end']>s['start']+at and any(w['w']==anchor.get('word') for w in g['words']) for g in props.get('documentary_captions',[])):return 'FAIL','SUPPLEMENT_ANCHOR'
-    reveal=attached_reveal_at(anchor,geometry)
+    window=supplement_window(s,v.get('review'),anchor,geometry)
+    if not window or v.get('window')!=window:return 'FAIL','SUPPLEMENT_REVIEW_WINDOW'
+    reveal=window['from'];until=window['until']
     if not contexts or not measurements:return 'FAIL','SUPPLEMENT_PROBES_MISSING'
     if any(m.get('asset')!=v['asset'] or m.get('kind')!=v['kind'] or m.get('opacity')!=1 or m.get('media')!=geometry['media'] or type(m.get('at')) not in (float,int) or not 0<=m['at']<span+.001 for m in contexts) or min(m['at'] for m in contexts)>=reveal or max(m['at'] for m in contexts)<span-.12:return 'FAIL','SUPPLEMENT_MEDIA_DIVERGENCE'
     for m in measurements:
         ink=m.get('ink')
-        if m.get('claim')!=claim or m.get('rect')!=geometry['rect'] or m.get('target')!=geometry['target'] or m.get('fit') is not True or m.get('leader') is not True or type(m.get('at')) not in (int,float) or not reveal-.001<=m['at']<span+.001 or type(m.get('progress')) not in (int,float) or not 0<=m['progress']<=1 or not isinstance(ink,list) or len(ink)!=4 or not all(type(x) in (float,int) and math.isfinite(x) for x in ink) or min(ink)<-.01 or ink[0]+ink[2]>1.01 or ink[1]+ink[3]>1.01:return 'FAIL','SUPPLEMENT_RENDER'
-    if min(m['at'] for m in measurements)>reveal+.12 or not any(m['progress']<.5 for m in measurements) or not any(m['progress']>=.99 and m.get('value_font',0)>=42 and m.get('scope_font',0)>=24 and m['ink'][2]>=.5 and m['ink'][3]>=.35 for m in measurements):return 'FAIL','SUPPLEMENT_TIMING_OR_READABILITY'
+        if m.get('claim')!=claim or m.get('rect')!=geometry['rect'] or m.get('target')!=geometry['target'] or m.get('fit') is not True or m.get('leader') is not True or type(m.get('at')) not in (int,float) or not reveal-.001<=m['at']<until or type(m.get('progress')) not in (int,float) or not 0<=m['progress']<=1 or not isinstance(ink,list) or len(ink)!=4 or not all(type(x) in (float,int) and math.isfinite(x) for x in ink) or min(ink)<-.01 or ink[0]+ink[2]>1.01 or ink[1]+ink[3]>1.01:return 'FAIL','SUPPLEMENT_RENDER'
+    if min(m['at'] for m in measurements)>reveal+.12 or max(m['at'] for m in measurements)<until-.12 or not any(m['progress']<.5 for m in measurements) or not any(m['progress']>=.99 and m.get('value_font',0)>=42 and m.get('scope_font',0)>=24 and m['ink'][2]>=.5 and m['ink'][3]>=.35 for m in measurements):return 'FAIL','SUPPLEMENT_TIMING_OR_READABILITY'
     if not text or any(m.get('fits') is not True or m.get('evidenceCollision') is True for m in text):return 'FAIL','SUPPLEMENT_TEXT'
     return 'PENDING','SUPPLEMENT_MEASURED_PIXEL_REVIEW_REQUIRED'
 

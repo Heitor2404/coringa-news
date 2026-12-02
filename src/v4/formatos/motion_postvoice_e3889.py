@@ -242,7 +242,7 @@ def preparar_suplementos(case,plan,props,identity,words,sync,public_root):
     """Add an optional overlay to the SAME scene, never retype or replace
     a direct observation, native map or registered animation.
     """
-    from .aderencia_motor_e405 import VERSION,supplement_geometry
+    from .aderencia_motor_e405 import VERSION,supplement_geometry,supplement_window
     report={'publish':False,'render_authorized':False,'rows':[],'applied_private_scenes':[]}
     packets=plan.get('motion_supplement_claims') or []
     if not packets or case.get('motion_private_alternatives') is False:return props,identity,report
@@ -268,13 +268,16 @@ def preparar_suplementos(case,plan,props,identity,words,sync,public_root):
         if not path.is_relative_to(root) or not path.is_file() or digest(path)!=h:
             row['reason']='SOURCE_BYTES_NOT_VERIFIED';continue
         review=visual_review_for(case,plan,nid,fid,q,s)
-        if not isinstance(review,dict) or (s['type']!='photo' and (review.get('source_in')!=s.get('source_in_seconds',0) or not realnum(review.get('reviewed_span')) or review['reviewed_span']<s['end']-s['start'])):
+        if not isinstance(review,dict):
             row['reason']='REVIEWED_WINDOW_REQUIRED';continue
         geometry=supplement_geometry(s,review,h,claim)
         anchor,reason=measured_anchor(s,q,words,props.get('documentary_captions') or [])
         if not geometry or not anchor:
             row['reason']='NO_SAFE_SUPPLEMENT_GEOMETRY' if not geometry else reason;continue
-        v={'schema':'coringa.motion.supplement.private.v1','publish':False,'asset':asset,'kind':s['type'],'sha256':h,'claim':copy.deepcopy(claim),'anchor':anchor,'review':copy.deepcopy(review),'geometry':geometry}
+        window=supplement_window(s,review,anchor,geometry)
+        if not window:
+            row['reason']='REVIEWED_WINDOW_REQUIRED';continue
+        v={'schema':'coringa.motion.supplement.private.v1','publish':False,'asset':asset,'kind':s['type'],'sha256':h,'claim':copy.deepcopy(claim),'anchor':anchor,'review':copy.deepcopy(review),'geometry':geometry,'window':window}
         s['documentary_motion_supplement']=v;r['motion_supplement']=copy.deepcopy(v)
         row.update(status='PRIVATE_SUPPLEMENT',reason='ORIGINAL_ROUTE_PRESERVED');report['applied_private_scenes'].append(nid)
     return candidate,manifest,report

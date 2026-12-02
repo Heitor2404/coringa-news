@@ -1,6 +1,6 @@
 import {SourceStageView} from './SourceStageE389';
 import {chartPresentation} from './chartPresentationE405';
-import {protectedTaiwanSlots,denseReferenceStage,maximumIntegralStage,maximumChartLayout,maximumObservedViewport,contextualFactSlot} from './taiwanProtectedLayout';
+import {protectedTaiwanSlots,denseReferenceStage,maximumIntegralStage,maximumChartLayout,maximumObservedViewport,contextualFactSlot,adaptiveTaiwanCaption} from './taiwanProtectedLayout';
 import {validateSourceStage} from './SourceStageCoreE389';
 /** FILME EDITORIAL — compositor visual-first independente do ATLAS de cartões.
  * Stage 0: documentação real preenchendo a tela; câmera e revelações de cada assunto.
@@ -564,14 +564,14 @@ const documentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
   if(cleanCredit(shot)&&shot.type==='video'&&!shot.documentary_integral_required&&shot.video_context_layout==='recorte_relacional_seguro'&&shot.documentary_roi_points?.length&&shot.framing_positions?.length){
     const height=shot.documentary_viewport==='4:5'?1350:shot.documentary_viewport==='1:1'?1080:1920;
     const chosen=maximumObservedViewport(height,base.media,stage=>documentaryProtected(shot,stage),false,Boolean(shot.lead?.trim()));
-    if(chosen)return {...base,mode:'CENTERED_CROP_OBSERVED',media:chosen.stage,protected:chosen.protected.map(b=>Array.from(b)),slots:chosen.slots,roiStatus:'OBSERVED',centeredStage:chosen.stage,centeredFit:'cover',separateStage:undefined,ordinaryOverlayReview:true,subtitleFont:60,safeTrialStatus:'E388_TAIWAN_OVERLAY_PENDING'};
+    if(chosen)return {...base,mode:'CENTERED_CROP_OBSERVED',media:chosen.stage,protected:chosen.protected.map(b=>Array.from(b)),slots:adaptiveTaiwanCaption(chosen.stage,chosen.protected,chosen.slots,false,true),roiStatus:'OBSERVED',centeredStage:chosen.stage,centeredFit:'cover',separateStage:undefined,ordinaryOverlayReview:true,subtitleFont:60,safeTrialStatus:'E388_TAIWAN_OVERLAY_PENDING'};
   }
   // For reviewed integral landscape stills, try full source width before
   // allowing text over unobserved image content. No crop or aspect distortion.
   if(cleanCredit(shot)&&!shot.photo_crop_preview&&shot.source_dimensions&&((shot.type==='photo'&&shot.photo_framing==='integral')||(shot.type==='video'&&base.centeredFit==='contain'))){
     const [w,h]=shot.source_dimensions;
     if(w>=h&&h>0){
-      const chosen=maximumIntegralStage([w,h],false);
+      const chosen=maximumIntegralStage([w,h],false,true);
       if(chosen)return {...base,mode:'CENTERED_INTEGRAL',slots:chosen.slots,media:chosen.media,protected:[Array.from(chosen.media)],roiStatus:'FULL_SOURCE_PROTECTED',centeredStage:chosen.stage,centeredFit:'contain',separateStage:undefined,subtitleFont:60,safeTrialStatus:'E403_TAIWAN_PROTECTED_PENDING'};
     }
   }
@@ -626,7 +626,19 @@ const referenceNative=(shot:FilmShot)=>shot.animation_proof?.clean_layout==='E40
 // Lower fallback is only needed when the observed explanatory panel intersects the default caption.
 const referenceNativeSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1345,905,1495]};
 const referenceNativeLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:referenceNativeSlots,media:[0,0,1080,1920],protected:[[0,490,1080,1335]],roiStatus:'UNKNOWN_REVIEW',ordinaryOverlayReview:true,subtitleFont:60,safeTrialStatus:'E402_REFERENCE_NATIVE_PRIVATE'};
-const cleanAnimationLayout=(shot:FilmShot)=>referenceNative(shot)?referenceNativeLayout:shot.animation_proof?.clean_layout==='E402_EXPANDED_TAIWAN_PRIVATE'?expandedCleanLayout:originalCleanAnimationLayout;
+const cleanAnimationLayout=(shot:FilmShot)=>{
+  const base=referenceNative(shot)?referenceNativeLayout:shot.animation_proof?.clean_layout==='E402_EXPANDED_TAIWAN_PRIVATE'?expandedCleanLayout:originalCleanAnimationLayout;
+  // Registered external source rectangle is bound to the clip's SHA by E213.
+  // Never mistake the full padded portrait canvas for the actual content.
+  const entries=animationPolicy.external_candidates as Record<string,{source_rect_720?:number[];reference_sha256?:string}>;
+  const entry=entries[shot.animation_proof?.renderer||''];
+  const rect=entry?.source_rect_720;
+  if(!referenceNative(shot)||entry?.reference_sha256!==shot.animation_proof?.sha256||!rect||rect.length!==4||!rect.every(Number.isFinite))return base;
+  const [x,y,w,h]=rect;
+  if(x<0||y<300||w<=0||h<=0||x+w>720||y+h>900)return base;
+  const media=[x*1.5,y*1.5,(x+w)*1.5,(y+h)*1.5];
+  return {...base,protected:[media],slots:adaptiveTaiwanCaption(media,[media],base.slots,false)};
+};
 const TaiwanBrand:React.FC<{slots:DocSlots;overlay?:boolean}>=({slots,overlay=false})=><><div data-safe-role="brand" style={{...rectStyle(slots.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',fontSize:38,lineHeight:1,fontWeight:900,color:OFF_WHITE,letterSpacing:1.2,background:overlay?'rgba(4,11,20,.84)':'transparent'}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div><div style={{position:'absolute',left:slots.brand[0],top:slots.brand[3]+4,width:140,height:5,background:GOLD}}/></>;
 const taiwanText=(layout:DocLayout&{safeTrialStatus?:string})=>['E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE','E386_TAIWAN_UI_REVIEW_PENDING','E387_TAIWAN_CLEAN_PENDING','E388_TAIWAN_OVERLAY_PENDING','E3881_TAIWAN_FACT_PENDING','E3885_TAIWAN_CHART_PENDING','E403_TAIWAN_PROTECTED_PENDING','E403_TAIWAN_DENSE_REFLOW_PENDING','E405_ATLAS_TAIWAN_PENDING'].includes(layout.safeTrialStatus||'');
 // E309: bracket the observed static detail, never shade or paint its pixels.

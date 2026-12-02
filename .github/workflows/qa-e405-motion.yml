@@ -1,4 +1,4 @@
-name: E405 - prova focal motion com progressao e geometria interna
+name: E405 - provas focais agrupadas de motion e titulo Taiwan
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
@@ -14,7 +14,12 @@ jobs:
     if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [speed, area]
     env:
+      E405_MOTION_CASE: ${{ matrix.case }}
       CAIXA_MAX_CHAMADAS: '0'
       CAIXA_TETO_USD: '0'
       USAR_CLAUDE: '0'
@@ -53,9 +58,9 @@ jobs:
         run: |
           shopt -s nullglob
           d=qa_e405_motion
-          if [[ -s "$d/portrait.mp4" ]]; then bash scripts/arquivar_cofre_review.sh "review-e405-motion-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$d/portrait.mp4"; fi
+          if [[ -s "$d/portrait.mp4" ]]; then bash scripts/arquivar_cofre_review.sh "review-e405-motion-${E405_MOTION_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$d/portrait.mp4"; fi
           files=("$d"/*.json "$d"/*.jpg)
-          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "e405-motion-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "e405-motion-${E405_MOTION_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
       - name: Portao tecnico
         run: jq -e '.technical_gate == true' qa_e405_motion/qa.json
   alert:

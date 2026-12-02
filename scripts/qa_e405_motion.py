@@ -1,6 +1,6 @@
 """E405 focal narrated chart: fresh canonical compositor, authenticated historical
 source and exact PCM voice slice, not an old-film patch or an autonomous episode."""
-import base64,copy,json,subprocess,sys,wave
+import base64,copy,json,os,subprocess,sys,wave
 from pathlib import Path
 from PIL import Image,ImageDraw
 from scripts import evidencias_estaticas_e321 as S,qa_e4022_integrity as V
@@ -11,8 +11,9 @@ from src.v4.formatos.stage_bytes_e405 import digest,preservar
 ROOT=Path('qa_e405_motion')
 PUBLIC=Path('motor4/remotion/public')
 TAG='review-e326-45870900796-1'
-START_FRAME=2043
-END_FRAME=2157
+MODE=os.environ.get('E405_MOTION_CASE','area')
+assert MODE in ('area','speed')
+START_FRAME,END_FRAME=(1012,1118) if MODE=='speed' else (2043,2157)
 DURATION=(END_FRAME-START_FRAME)/30
 def read(p):return json.loads(Path(p).read_text())
 def write(name,v):(ROOT/name).write_text(json.dumps(v,ensure_ascii=False,indent=2),encoding='utf8')
@@ -26,8 +27,16 @@ def stage_voice():
     whole=LS.conferir(n,wav,maximo=3);write('sync-original.json',whole)
     assert whole['ok'] is True
     a=START_FRAME/30;b=END_FRAME/30
-    words=[{**w,'s':w['s']-a,'e':w['e']-a} for w in data['words'] if w['s']<b and w['e']>a]
-    assert words and all(0<=w['s']<w['e']<=DURATION for w in words)
+    selected=[w for w in data['words'] if w['s']<b and w['e']>a]
+    # Speed starts on the exact historical shot boundary, 12ms before the
+    # end of the previous word. Do not invent a complete caption for that tail.
+    partial=[w for w in selected if w['s']<a or w['e']>b]
+    if MODE=='speed':
+        assert len(partial)==1 and partial[0]['w']=='MAIS' and 0<partial[0]['e']-a<.02
+    else:assert not partial
+    words=[{**w,'s':w['s']-a,'e':w['e']-a} for w in selected if w not in partial]
+    assert words and all(0<=w['s']<w['e']<=DURATION+1e-6 for w in words)
+    write('boundary-words.json',{'publish':False,'partial_words':partial,'source_frames':[START_FRAME,END_FRAME]})
     local=ROOT/'voice-slice.wav'
     with wave.open(str(wav),'rb') as r:
         assert r.getframerate()==48000 and r.getnchannels()==1 and r.getsampwidth()==2
@@ -37,7 +46,7 @@ def stage_voice():
             out.setparams(r.getparams());out.writeframes(samples)
     h=digest(local);target=PUBLIC/'e202'/(h+'.wav');target.parent.mkdir(parents=True,exist_ok=True)
     preservar(target,h,source=local)
-    words=LS.destacar_atlas(words,{'titulo':'Área coberta pela lava','narracao':{'fatos':[]}},maximo=3)
+    words=LS.destacar_atlas(words,{'titulo':'Velocidade da lava' if MODE=='speed' else 'Área coberta pela lava','narracao':{'fatos':[]}},maximo=3)
     write('narracao-trecho.json',{'publish':False,'words':words,'source_sha256':digest(wav),'audio_sha256':h,'start_frame':START_FRAME,'end_frame':END_FRAME})
     sync=LS.conferir(ROOT/'narracao-trecho.json',local,maximo=3);write('sync-slice.json',sync)
     assert sync['ok'] is True
@@ -48,8 +57,56 @@ def stage_voice():
         assert end>start
         groups.append({'start':start,'end':end,'words':[{'w':w['w'],'hl':w['hl']} for w in ws]})
     return words,sync,'e202/'+h+'.wav',groups
+def prepare_speed():
+    # Independent contextual proof; the original literal shot remains untouched.
+    # Source and measured narration bytes are the exact archived originals.
+    r=read('benchmarks/e342/dados.json')['entries'][0]
+    assert r['shot']=='c3-2' and r['value']=='≈ 21–26 km/h'
+    base='review-e287-45685353176-1'
+    rel=S.releases_exatas({TAG,base},familias=(287,326))
+    old=S.download_asset_exato(rel[TAG],'plano.json',ROOT/'historico',100000,expected='2ac09fb444abc262e4d01fab49354037d0be4f09015553af70658fe5140edc63')
+    original=read(old)
+    s=next(x for x in original['shots'] if x['id']==r['shot'])
+    m=copy.deepcopy(original['media'][s['asset']]);h=r['sha256']
+    assert m['expected_sha256']==h and m['license']=='Public domain' and [m['width'],m['height']]==[1920,1080]
+    assert abs(s['start']-START_FRAME/30)<1e-6 and abs(s['end']-END_FRAME/30)<1e-6
+    source=S.download_asset_exato(rel[base],h+'.mp4',Path('stage_documental/e405-motion-speed'),250_000_000,expected=h)
+    m['local_source']=str(source)
+    words,sync,audio,groups=stage_voice()
+    sid='context-speed'
+    shot={**s,'id':sid,'start':0.,'end':DURATION,'evidence':'representative','lead':'VELOCIDADE DOCUMENTADA'}
+    shot.pop('literal_identity',None)
+    plan={'formato':'filme_editorial','tipo':'PROVA_VISUAL_PRIVADA','publicar':False,'titulo':'Prova focal motion E405 — velocidade',
+          'duracao':DURATION,'documentary_identity':A.IDENTITY,'documentary_framing':'ADAPTIVE_REVIEW_V1','media':{m['id']:m},'shots':[shot]}
+    out=F.preparar(plan,ROOT,PUBLIC,fragmento_misto=True)
+    props=read(out['props']);props.update(documentary_media_preview=True,documentary_text_probe=True)
+    identity=read(ROOT/'identidade-documental.json')
+    props=D.anexar_audio_documental(props,audio,groups,PUBLIC,'PALAVRAS_MEDIDAS')
+    write('canonical-context-props.json',props);write('canonical-context-identity.json',identity)
+    url=r['source_url']
+    fact={'id':'speed','fonte':url,'quantitative_review':{'schema':'coringa.fact.quantity.review.private.v1','publish':False,'reviewed':True,
+          'fact_id':'speed','relevance':'central','source_url':url,'source_sha256':h,'source_date':r['source_date'],
+          'statement':r['source_statement'],'review_id':'benchmarks/e342/dados.json#c3-2',
+          'anchor_phrase':['VINTE','QUILÔMETROS','POR','HORA'],'anchor_word_index':3,
+          'measurement':{'kind':'range','title':'VELOCIDADE DOCUMENTADA','scope':r['scope']+' · não medida do vídeo','unit':'km/h','qualifier':'approx','values':[{'label':'mínimo','value':21},{'label':'máximo','value':26}]}}}
+    need={'id':sid,'fatos':['speed'],'necessidade':'explicacao_quantitativa','papel_visual':'quantificacao','exigir_evidencia_direta':False,'evidencia_visual':'estatica','mostrar':'Explicar faixa de velocidade documentada; filmagem apenas contextual'}
+    case={'motion_private_alternatives':True,'fatos':[fact],'necessidades':[need]}
+    plan['necessidades_direcao']=[need.copy()]
+    plan=integrar(case,plan)
+    before=copy.deepcopy(props)
+    alt,report=preparar_alternativa(case,plan,props,words,sync,PUBLIC)
+    write('motion-postvoice.json',report)
+    assert alt is not None and props==before and report['alternative_scenes']==[sid],report
+    assert alt['shots'][0]['documentary_chart_context']['presentation']['mode']=='ADJACENT'
+    write('motion-alternative-identity.json',identidade_alternativa(props,alt,identity,report))
+    write('plano.json',plan);write('props.json',alt)
+
 def prepare():
     ROOT.mkdir(parents=True,exist_ok=True)
+    if MODE=='speed':
+        meta=S.api('')
+        assert meta.get('private') is True and meta.get('id')==1454059520
+        return prepare_speed()
     cfg=read('benchmarks/e299/evidencias_estaticas_e325.json')
     cut=next(c for c in cfg['cuts'] if c['shot']=='c6-0')
     S.restore({**cfg,'cuts':[cut]},ROOT,Path('stage_documental/e405-motion'))
@@ -121,7 +178,7 @@ def deliver():
     q=read(ROOT/'qa.json');f=ROOT/'portrait.mp4'
     assert q['publish'] is False and q['sha256']==digest(f)
     chat,_=T.chat_autorizado();sent=T._caber(f)
-    label='REVISÃO PENDENTE' if q['technical_gate'] else 'REPROVADA PELO FISCAL'
+    label=MODE.upper()+' · '+('REVISÃO PENDENTE' if q['technical_gate'] else 'REPROVADA PELO FISCAL')
     r=T._api('sendVideo',{'chat_id':chat,'caption':'CORINGA · E405 · prova focal motion com voz medida reaproveitada · '+label,'supports_streaming':'true'},('video',sent))
     if not isinstance(r,dict) or not r.get('message_id'):raise ValueError('E405-DELIVERY')
     write('delivery.json',{'publish':False,'message_id':r['message_id'],'status':'DELIVERED','sha256':digest(f),'sent_sha256':digest(sent),'technical_gate':q['technical_gate']})

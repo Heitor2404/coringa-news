@@ -17,3 +17,17 @@ def test_assisted_proposals_compile_without_coverage_or_paid_api():
         assert isinstance(alerts,list)
         for bad in ({**p,'publish':True},{**p,'acao':'different'},{**p,'fatos':['wrong']},{**p,'fonte':'https://example.org'}):
             with pytest.raises(ValueError):compile_proposal(case,n,bad)
+
+
+def test_candidate_delivery_uses_real_private_transport_contract(monkeypatch,tmp_path):
+    from scripts.prova_complemento_novo_e405 import send_candidate
+    from src.v3 import previa_telegram as T
+    path=tmp_path/'candidate.mp4';path.write_bytes(b'fixture')
+    monkeypatch.setattr(T,'chat_autorizado',lambda:('private',{}))
+    def call(method,data,arquivo=None,**kw):
+        assert method=='sendVideo' and data['chat_id']=='private'
+        assert arquivo==('video',str(path)) and kw['retry_ambiguous'] is False
+        assert 'não homologado' in data['caption']
+        return {'message_id':41}
+    monkeypatch.setattr(T,'_api',call)
+    assert send_candidate(path,'estuario','n3_3')==41

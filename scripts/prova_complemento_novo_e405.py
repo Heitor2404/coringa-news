@@ -37,6 +37,13 @@ def compile_proposal(case,n,p):
     alerts=[g for s in shots for g in D.geometria(s['scene_graph'],s['id'])]
     return props,alerts
 
+def send_candidate(target,cid,i):
+    from src.v3 import previa_telegram as T
+    chat,_=T.chat_autorizado()
+    r=T._api('sendVideo',{'chat_id':chat,'caption':'CORINGA — laboratório privado, sem voz. '+cid+' / '+i+'. Esquema candidato, não homologado e não contabilizado como cobertura.','supports_streaming':'true'},arquivo=('video',str(target)),retry_ambiguous=False)
+    if not isinstance(r,dict) or not r.get('message_id'):raise RuntimeError('E405-NOVO-TELEGRAM')
+    return r['message_id']
+
 def run(root):
     from scripts.operacao_integral_e405 import select
     report=json.loads((root/'revisao.json').read_text())
@@ -74,16 +81,16 @@ def run(root):
             if not motion or any(m['pixels']<=0 for m in motion):raise ValueError('E405-NOVO-SEM-MOVIMENTO')
             C.folha(target,dest/'contato.jpg')
             proof['status']='CANDIDATO_PRIVADO_TECNICO'
-            # The clip is a laboratory preview, not an editorial film or source.
-            from src.v3 import previa_telegram as T
-            chat,_=T.chat_autorizado()
-            with target.open('rb') as f:
-                r=T._api('sendVideo',{'chat_id':chat,'caption':'CORINGA — laboratório privado, sem voz. '+cid+' / '+i+'. Esquema candidato, não homologado e não contabilizado como cobertura.','supports_streaming':'true'},arquivo={'video':f})
-            if not isinstance(r,dict) or not r.get('message_id'):raise RuntimeError('E405-NOVO-TELEGRAM')
-            proof['message_id']=r['message_id']
         except (ValueError,RuntimeError,OSError,KeyError,TypeError,subprocess.SubprocessError) as ex:
             proof.update(status='CANDIDATO_BLOQUEADO',reason=type(ex).__name__+': '+str(ex)[:250])
             (dest/'candidato.mp4').unlink(missing_ok=True)
+        if proof['status']=='CANDIDATO_PRIVADO_TECNICO':
+            # Preserve verified bytes even if delivery is ambiguous.
+            try:
+                proof['message_id']=send_candidate(target,cid,i)
+                proof['delivery_status']='CONFIRMED'
+            except Exception as ex:
+                proof.update(delivery_status='FAILED_OR_UNCONFIRMED',delivery_error=type(ex).__name__)
         (dest/'proof.json').write_text(json.dumps(proof,ensure_ascii=False,indent=2))
         summary.append(proof)
     (root/'prova-complementos-novos.json').write_text(json.dumps({'publish':False,'coverage_credit':False,'cases':summary},ensure_ascii=False,indent=2))

@@ -28,6 +28,8 @@ on:
       - 'src/v4/formatos/clean_animation_e402.py'
       - 'tests/test_clean_animation_e402.py'
       - 'scripts/espelhar_revisao_cofre.py'
+      - 'scripts/cofre_release_resiliente.py'
+      - 'tests/test_cofre_release_resiliente.py'
       - 'scripts/relatorio_documental_e405.py'
       - 'src/acervo.py'
       - 'src/midia.py'

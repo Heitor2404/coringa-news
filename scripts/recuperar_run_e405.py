@@ -17,9 +17,11 @@ LATEST_RUN=46933992154
 LATEST_RELEASES={'estuario':466674754,'hidro_reversivel':466701413,'jubartes':466731570}
 LATEST_EXPECTED={'estuario':21,'hidro_reversivel':21,'jubartes':13}
 
+LATEST_ANIMAL_RUN=46949712973
+
 def recover(case,root,*,source_run=RUN):
-    if source_run not in (RUN,LATEST_RUN):raise ValueError('E405-RECOVERY-RUN')
-    expected,known=(LATEST_EXPECTED,LATEST_RELEASES) if source_run==LATEST_RUN else (EXPECTED,KNOWN_RELEASES)
+    if source_run not in (RUN,LATEST_RUN,LATEST_ANIMAL_RUN):raise ValueError('E405-RECOVERY-RUN')
+    expected,known=({'jubartes':14},{'jubartes':466792925}) if source_run==LATEST_ANIMAL_RUN else (LATEST_EXPECTED,LATEST_RELEASES) if source_run==LATEST_RUN else (EXPECTED,KNOWN_RELEASES)
     root=Path(root);root.mkdir(parents=True,exist_ok=True)
     if case not in expected:raise ValueError('E405-RECOVERY-CASE')
     meta=R.api('')

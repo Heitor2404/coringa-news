@@ -157,9 +157,9 @@ def main():
     # Rehydrate them first for the authorized comparison; never request origin media.
     exact=None;versions=set();skip=set()
     if case['id'] in ('estuario','hidro_reversivel','jubartes'):
-        from scripts.recuperar_run_e405 import recover,LATEST_RUN
+        from scripts.recuperar_run_e405 import recover,LATEST_RUN,LATEST_ANIMAL_RUN
         try:
-            exact=recover(case['id'],root/'exact',source_run=LATEST_RUN)
+            exact=recover(case['id'],root/'exact',source_run=LATEST_ANIMAL_RUN if case['id']=='jubartes' else LATEST_RUN)
             paths={Path(d).name for d in exact.get('pacotes',[])}
             versions={(a['name'][:-4],a['digest']) for a in exact.get('assets',[])
                       if a['name'].endswith('.zip') and a['name'][:-4] in paths and a.get('digest')}

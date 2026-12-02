@@ -94,18 +94,18 @@ def subset(report,case,chapters):
     c.pop('editorial_optional_needs',None)
     return {**report,'case':c,'triagem':[tri[i] for i in ids],'cobertura':[rows[i] for i in ids]},c
 
-def combinations(ids,chosen,words):
+def combinations(ids,chosen,words,*,opening=False):
     # Optimize authentic frame capacity within a plausible speech interval.
     # Real TTS timing remains the final authority; no fixed number of shots.
     high=math.floor(words/1.85*30);low=math.ceil(words/3.0*30)
-    dp={0:(0,0,[])}
+    dp={(0,False):(0,0,[])}
     for i in ids:
         x=chosen[i];a=math.ceil(x.get('min',1.4)*30-1e-6);b=math.floor(x['cap']*30+1e-6)
-        for total,(cap,dyn,sel) in list(dp.items()):
+        for (total,hook),(cap,dyn,sel) in list(dp.items()):
             if a>b or total+a>high:continue
-            key=total+a;v=(cap+b,dyn+int(x['kind'] in DYNAMIC),sel+[i])
+            key=(total+a,hook or x['kind']=='video' and (x.get('need') or {}).get('evidencia_visual')=='movimento');v=(cap+b,dyn+int(x['kind'] in DYNAMIC),sel+[i])
             if key not in dp or v[:2]>dp[key][:2]:dp[key]=v
-    good=[(min(c,high),d,-m,s) for m,(c,d,s) in dp.items() if s and c>=low]
+    good=[(min(c,high),d,-m,s) for (m,hook),(c,d,s) in dp.items() if s and c>=low and (not opening or hook)]
     return max(good,key=lambda x:x[:3]) if good else None
 
 def choose(report,case,prepare,*,minimum=60):
@@ -114,7 +114,9 @@ def choose(report,case,prepare,*,minimum=60):
     by=defaultdict(list)
     for i,k in mapping.items():
         if rows[i]['estado'] in ('CANDIDATO_PRIVADO_REVISADO','DELEGAR_ATLAS') or tri[i]['necessidade']=='lacuna_explicativa':by[k].append(i)
-    init=[{'title':k,'speech':u[k]['text'],'source':u[k]['source'],'needs':by[k]} for k in u if by[k]]
+    # Reserve scarce evidence for the title promise before optional context.
+    order=sorted(u,key=lambda k:k not in core)
+    init=[{'title':k,'speech':u[k]['text'],'source':u[k]['source'],'needs':by[k]} for k in order if by[k]]
     def blocked(r,c,ch,g):
         g={**(g or {}),'pronto_para_tts':False,'motivo':audit['reason'],'capacidade_s':round(sum(x['cap'] for x in ch.values()),3),'cobertos':len(ch),'total':len(mapping)}
         g.setdefault('diagnostico_direcao',{'publish':False,'decisions':[],'chapters':[],'missing_needs':len(mapping)-len(ch)})
@@ -136,7 +138,7 @@ def choose(report,case,prepare,*,minimum=60):
             # Only use contiguous source-sentence prefixes: no orphan
             # pronouns or causality depending on an omitted prior sentence.
             if not ids:break
-            opt=combinations(ids,chosen,len(v['text'].split()))
+            opt=combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},len(v['text'].split()),opening=not chapters and not selected)
             if opt is None:break
             s=opt[3]
             if not chapters and not selected:

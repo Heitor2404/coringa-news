@@ -452,7 +452,15 @@ def _main(t):
                 r=A.pesquisar_cobertura(n,biblioteca=None,max_buscas=4,max_candidatos=64,progressivo=True,buscas_vistas=attempted,discovery=discovery)
                 reports.append({'id':n['id'],'buscas':r['buscas'],'candidatos':[],'publicar':False})
                 return list(discovery.pool.values())
-            asset_first_result=AF.run(case,tri,local=lambda n:RE.candidatos(lib,n,limite=None),search=af_search,reference=A.referencias_video_commons,propose=ask,inspect=inspect,prepare=PF.preparar_cobertura,can_continue=lambda:fresh_ok() and calls<budget,register_order=lambda i,order:story_order.update({i:order}))
+            def af_inspect(c,n):
+                # Portfolio alternatives are not yet selected cuts. Do not
+                # reserve a source against a later, more central claim.
+                old=(used_pages.copy(),used_sha.copy(),video_reservations.copy())
+                used_pages.clear();used_sha.clear();video_reservations.clear()
+                try:return inspect(c,n)
+                finally:
+                    used_pages.clear();used_pages.update(old[0]);used_sha.clear();used_sha.update(old[1]);video_reservations.clear();video_reservations.update(old[2])
+            asset_first_result=AF.run(case,tri,local=lambda n:RE.candidatos(lib,n,limite=None),search=af_search,reference=A.referencias_video_commons,propose=ask,inspect=af_inspect,prepare=PF.preparar_cobertura,can_continue=lambda:fresh_ok() and calls<budget,register_order=lambda i,order:story_order.update({i:order}))
             tri=asset_first_result['triagem'];results=asset_first_result['cobertura']
             from src.v4.formatos import cobertura_documental as C
             for n,row in zip(tri,results):row['encaminhamento']=C.encaminhar(n,row)

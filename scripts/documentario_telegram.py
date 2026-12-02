@@ -46,6 +46,11 @@ def validar(pasta,*,canonical=False):
         if not a.is_file() or qa.get('audio_report_sha256')!=sha(a):raise ValueError('E405-AUDIO-HASH')
         audio=json.loads(a.read_text())
         if audio.get('video_sha256')!=sha(video) or audio.get('publish') is not False or qa['audio_status']!=('MEASURED_PASS' if audio.get('ok') is True else 'FAIL'):raise ValueError('E405-AUDIO-VINCULO')
+    if canonical:
+        from scripts.qa_pixels_finais_e405 import validate as validate_pixels
+        review=pasta/'qa-pixels-finais.json'
+        if qa.get('pixel_review_status')!='PASS' or not review.is_file() or qa.get('pixel_review_sha256')!=sha(review):raise ValueError('E405-PIXEL-REVIEW-REQUIRED')
+        validate_pixels(json.loads(review.read_text()),p,sha(video),sha(props))
     dur=float(qa['duration'])
     if not math.isfinite(dur) or dur<60 or abs(float(p['duracao'])-dur)>.1:
         raise ValueError('E223-DURACAO')

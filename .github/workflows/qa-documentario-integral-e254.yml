@@ -1,8 +1,5 @@
 name: E254 - documentario integral privado
 on:
-  push:
-    branches: [atlas-direcao-visual-20261118]
-    paths: ['docs/arquitetura/execucoes/E405_VALIDACAO_20261202_VIABILIDADE_ANIMAL.json']
   workflow_dispatch:
     inputs:
       operation_mode:

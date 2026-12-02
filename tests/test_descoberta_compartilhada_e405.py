@@ -181,3 +181,31 @@ def test_latest_recovery_rebinds_to_verified_private_release(monkeypatch,tmp_pat
     assert called==['','/releases/466731570']
     with pytest.raises(ValueError,match='RECOVERY-RUN'):
         R.recover('jubartes',tmp_path,source_run=1)
+
+
+def test_low_unique_yield_no_longer_monopolizes_search():
+    d=Discovery();n=need('a','humpback whale swimming')
+    for i in range(5):
+        d.record('video','noaa_pagina',str(i),[raw(1)])
+        d.yield_result('noaa_pagina',int(d.add({'fonte':'noaa_pagina','source_id':1})))
+    assert d.stats['noaa_pagina']['productive_calls']==1
+    assert d.priority(n,'video','figshare','humpback whale swimming')<d.priority(n,'video','noaa_pagina','humpback whale swimming')
+    assert d.priority(n,'video','archive_video','humpback whale swimming')<d.priority(n,'video','noaa_pagina','humpback whale swimming')
+
+def test_category_hints_are_generic_and_cannot_inject_search():
+    from src.v4.formatos.asset_first_e405 import category_queries
+    import pytest
+    c={'editorial_asset_first':{'subject_queries':['river delta'],'commons_video_categories':['Videos of River delta']}}
+    assert category_queries(c,[{'categories':'Videos of River delta|Videos of River delta in Europe|Videos of unrelated subject'}])==['incategory:"Videos of River delta"','incategory:"Videos of River delta in Europe"']
+    c['editorial_asset_first']['commons_video_categories']=['bad" OR filetype:bitmap']
+    with pytest.raises(ValueError):category_queries(c,[])
+
+
+def test_acquisition_report_never_equates_raw_capacity_with_readiness():
+    from scripts.qa_aquisicao_isolada_e405 import evaluate
+    r={'publish':False,'cobertura':[]};d={'publicar':False,'provider_calls':76}
+    e={'publish':False,'verified_capacity_s':80,'applied':False,'missing_core_units':['f1:1']}
+    assert evaluate(r,e,d)['status']=='ACQUISITION_NOT_READY'
+    e.update(applied=True,missing_core_units=[],after_capacity=60)
+    assert evaluate(r,e,d)['status']=='ACQUISITION_READY'
+    assert evaluate(r,e,d)['voice_called'] is False

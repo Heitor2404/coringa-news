@@ -346,17 +346,20 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
             tipo,nome,fn=rotas[ri];consulta=consultas[qi]
             return tipo,nome,fn,consulta,(tipo,nome,consulta.casefold())
         def collect(row,raw):
-            batch=[]
+            batch=[];fresh_promising=0;fresh_count=0
             for item in raw:
                 c=_candidato_documental(item,'commons_video' if row['fonte']=='commons_video_retrato' else row['fonte'],row['tipo'])
                 if not c or c['url'] in vistos:continue
                 vistos.add(c['url']);c['consulta_origem']=row['consulta'];batch.append(c)
-                if discovery is not None:discovery.add(c)
+                if discovery is not None and discovery.add(c):
+                    fresh_count+=1;fresh_promising+=int(candidato_promissor(necessidade,c))
             row.update(estado='OK' if batch else 'SEM_NOVOS_CANDIDATOS',novos=len(batch),retidos=0,
                        promissores=sum(candidato_promissor(necessidade,c) for c in batch),
                        retrato_promissor=sum(candidato_promissor(necessidade,c) and c['tipo']=='video' and type(c.get('largura_declarada')) is int and type(c.get('altura_declarada')) is int and c['altura_declarada']>c['largura_declarada']>=360 for c in batch))
             report['buscas'].append(row)
-            if discovery is not None and not row.get('cache_metadados'):discovery.yield_result(row['fonte'],sum(candidato_promissor(necessidade,c) for c in batch))
+            if discovery is not None:
+                row.update(novos_pool=fresh_count,promissores_novos_pool=fresh_promising)
+                if not row.get('cache_metadados'):discovery.yield_result(row['fonte'],fresh_promising)
             if batch:
                 from src.v4.formatos.revisao_documental import ordenar_candidatos
                 batches.append((row,iter(ordenar_candidatos(necessidade,batch))))
@@ -410,7 +413,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                     tp,nm,_,query,_=route_info(schedule[i])
                     attempts=sum(k[1]==nm for k in attempted)
                     score=discovery.priority(necessidade,tp,nm,query)
-                    return (score[0],score[1],attempts,*score[2:],schedule[i])
+                    return (*score[:3],attempts,*score[3:],schedule[i])
                 index=min(available,key=ranked_route)
                 reason='RENDIMENTO_E_AFINIDADE_COMPARTILHADOS'
             entry=schedule.pop(index)
@@ -435,7 +438,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                         and isinstance(route_info(x)[2],RotaPublica)
                         and route_info(x)[2].origem not in suspended|{fn.origem}
                         and route_info(x)[4] not in attempted
-                        and (discovery is None or (discovery.key(*[route_info(x)[j] for j in (0,1,3)]) not in discovery.cache and discovery.priority(necessidade,*[route_info(x)[j] for j in (0,1,3)])[0]==0))),None)
+                        and (discovery is None or (discovery.key(*[route_info(x)[j] for j in (0,1,3)]) not in discovery.cache and discovery.priority(necessidade,*[route_info(x)[j] for j in (0,1,3)])[:2]==(0,0)))),None)
                     if second is not None:
                         t2,n2,f2,q2,k2=route_info(schedule.pop(second))
                         attempted.add(k2);selected.append(({'consulta':q2,'tipo':t2,'fonte':n2},f2,q2))

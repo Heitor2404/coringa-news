@@ -447,8 +447,32 @@ def _main(t):
         if livre and progressive and integral and not (replay or revisar_acervo or preview_pending) and case.get('editorial_asset_first'):
             from src.v4.formatos import asset_first_e405 as AF
             from src.v4 import acervo_v4 as A
-            phase=1;reports=[];attempted=set()
+            phase=1;reports=[];attempted=set();category_attempted=set()
             def af_search(n):
+                nonlocal catalog_report
+                from src.v4.fontes_catalogos_e405 import discover as discover_catalogs,acquisition_leads
+                from src import midia
+                if catalog_report is None:
+                    queries=list(dict.fromkeys(q for item in tri for q in (item.get('pesquisa') or {}).get('consultas_en',[])))
+                    catalog_report=discover_catalogs(queries,t)
+                    Q.write(out/'catalogos-especializados-e405.json',catalog_report)
+                    for c in acquisition_leads(catalog_report):discovery.add(c)
+                for query in AF.category_queries(case,discovery.pool.values()):
+                    if query in category_attempted:continue
+                    category_attempted.add(query);row={'fonte':'commons_video_categoria','consulta':query,'tipo':'video','publicar':False}
+                    try:
+                        raw=midia.candidatos_arquivo(query,estrito=True,preferir_vertical=True,discovery_pool=True)
+                        discovery.record('video','commons_video_categoria',query,raw)
+                        count=0
+                        for item in raw:
+                            c=A._candidato_documental(item,'commons_video','video')
+                            if c:
+                                c['consulta_origem']=query;count+=int(discovery.add(c))
+                        discovery.yield_result('commons_video_categoria',count)
+                        row.update(estado='OK',novos=count)
+                    except Exception as exc:
+                        discovery.record('video','commons_video_categoria',query,[],error=True);row.update(estado='FALHA',tipo_erro=type(exc).__name__)
+                    reports.append({'id':n['id'],'buscas':[row],'candidatos':[],'publicar':False})
                 r=A.pesquisar_cobertura(n,biblioteca=None,max_buscas=4,max_candidatos=64,progressivo=True,buscas_vistas=attempted,discovery=discovery)
                 reports.append({'id':n['id'],'buscas':r['buscas'],'candidatos':[],'publicar':False})
                 return list(discovery.pool.values())

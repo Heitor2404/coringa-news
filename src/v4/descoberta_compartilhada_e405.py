@@ -39,13 +39,16 @@ class Discovery:
         stat['empty']+=int(not raw)
     def yield_result(self,name,count):
         self.stats[name]['leads']+=count
+        self.stats[name]['productive_calls']=self.stats[name].get('productive_calls',0)+int(count>0)
     def add(self,c,need_id=None):
         k=identity(c)
-        if not k[1]:return
+        if not k[1]:return False
+        fresh=k not in self.pool
         self.pool.setdefault(k,deepcopy(c))
         # Only retained or actually returned leads count as offered; the
         # pool remains available across the other obligations.
         if need_id is not None:self.offered[need_id].add(k)
+        return fresh
     def candidates(self,n,*,video_only=False):
         if n.get('necessidade')=='territorio':return []
         out=[]
@@ -69,7 +72,10 @@ class Discovery:
         s=self.stats[name]
         yield_rate=s['leads']/max(1,s['calls'])
         mismatch=name in SPECIALISTS and not strength
-        return (int(mismatch),int(s['calls']>0 and s['leads']==0),-min(strength,3),-min(yield_rate,3))
+        # Affinity cannot indefinitely outrank a fresh provider after poor yield.
+        # This is scheduling, not a request quota or permanent blacklist.
+        weak=s['calls']>=3 and s.get('productive_calls',0)/s['calls']<.34
+        return (int(weak),int(mismatch),int(s['calls']>0 and s['leads']==0),-min(strength,3),-min(yield_rate,3))
     def scan(self,sha,producer):
         if sha in self.scans:self.scan_hits+=1
         else:self.scans[sha]=producer()

@@ -450,11 +450,12 @@ def _main(t):
             phase=1;reports=[];attempted=set();category_attempted=set()
             def af_search(n):
                 nonlocal catalog_report
-                from src.v4.fontes_catalogos_e405 import discover as discover_catalogs,acquisition_leads
+                from src.v4.fontes_catalogos_e405 import discover as discover_catalogs,acquisition_leads,audit_marine_downloads
                 from src import midia
                 if catalog_report is None:
                     queries=list(dict.fromkeys(q for item in tri for q in (item.get('pesquisa') or {}).get('consultas_en',[])))
                     catalog_report=discover_catalogs(queries,t)
+                    catalog_report['individual_download_audit']=audit_marine_downloads(catalog_report,case['editorial_asset_first']['subject_queries'],t)
                     Q.write(out/'catalogos-especializados-e405.json',catalog_report)
                     for c in acquisition_leads(catalog_report):discovery.add(c)
                 for query in AF.category_queries(case,discovery.pool.values()):

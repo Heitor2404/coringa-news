@@ -160,6 +160,20 @@ def discover(queries,transport):
     return report
 
 
+def audit_marine_downloads(report,subjects,transport):
+    """Resolve relevant B-roll item receipts without pretending opening slates
+    or external third-party clip rights were already checked."""
+    queries=[set(termos_consulta(q)) for q in subjects]
+    result=[]
+    for row in report.get('leads',[]):
+        if row.get('source')!='noaa_fisheries_broll':continue
+        words=set(termos_consulta(row['title']))
+        if not any(len(q)>=2 and q<=words for q in queries):continue
+        try:receipt=marine_receipt(row['page'],transport)
+        except Exception as exc:receipt={'status':'RECEIPT_BLOCKED','error':type(exc).__name__,'publicar':False,'coverage_credit':False}
+        result.append({'page':row['page'],'title':row['title'],'receipt':receipt,'coverage_credit':False,'publish':False})
+    return result
+
 def acquisition_leads(report):
     """Only providers with a verified acquisition path enter the shared pool."""
     from src.v4.acervo_v4 import _candidato_documental

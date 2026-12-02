@@ -75,7 +75,7 @@ class Discovery:
         # Affinity cannot indefinitely outrank a fresh provider after poor yield.
         # This is scheduling, not a request quota or permanent blacklist.
         weak=s['calls']>=3 and s.get('productive_calls',0)/s['calls']<.34
-        return (int(weak),int(mismatch),int(s['calls']>0 and s['leads']==0),-min(strength,3),-min(yield_rate,3))
+        return (int(weak),s['calls'] if weak else 0,int(mismatch),int(s['calls']>0 and s['leads']==0),-min(strength,3),-min(yield_rate,3))
     def scan(self,sha,producer):
         if sha in self.scans:self.scan_hits+=1
         else:self.scans[sha]=producer()

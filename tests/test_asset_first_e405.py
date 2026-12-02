@@ -106,3 +106,19 @@ def test_core_temporal_refinement_revisits_only_new_observations(monkeypatch):
     assert len(calls)==2 and r['cobertura'][0]['tentativas']==2
     assert r['cobertura'][0]['estado']=='LACUNA_PENDENTE'
     assert r['asset_first']['events'][-1]['new_observations']==0
+
+
+def test_unproposed_video_reaches_real_inspector_without_fake_approval(monkeypatch):
+    from src.v4.formatos import diretor_visual_e202 as D
+    monkeypatch.setattr(D,'triagem_documental',lambda needs,*args,**kwargs:needs)
+    c=case();n={'id':'old','necessidade':'registro','fatos':['f'],'sujeito':'Animal','mostrar':'Mostrar animal emergindo para respirar','evidencia_visual':'movimento','papel_visual':'acao','pesquisa':{'consultas_en':['animal surfacing']}}
+    v={'tipo':'video','pagina':'https://example.org/v','titulo':'Animal surfacing','fonte':'commons_video','source_id':1}
+    calls=[]
+    def inspect(c,n):
+        calls.append(n['mostrar']);return {'estado':'INSUFICIENTE'}
+    r=A.run(c,[n],local=lambda n:[v],search=lambda n:[v],reference=lambda n:[],propose=lambda *args:{'options':[]},inspect=inspect,prepare=lambda *args:({},{}),can_continue=lambda:True,register_order=lambda *args:None)
+    assert len(calls)==1 and 'O animal emerge para respirar.' in calls[0]
+    assert r['asset_first']['inspected_assets']==1 and r['cobertura'][0]['estado']=='LACUNA_PENDENTE'
+    assert not A.choose(r,c,lambda *args:({},{}))[4]['applied']
+    assert A.review_hypotheses(c,[n],A.inventory([{**v,'tipo':'foto'}]))==[]
+

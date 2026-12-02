@@ -17,12 +17,12 @@ def evaluate(report,editorial,discovery):
     feasible=float(editorial.get('after_capacity',0))
     ready=editorial.get('applied') is True and not editorial.get('missing_core_units') and feasible>=60
     return {'status':'ACQUISITION_READY' if ready else 'ACQUISITION_NOT_READY','reason':editorial.get('reason'),'publish':False,'voice_called':False,'render_called':False,
-            'production_release':False,'reviewed_candidates':len(approved),'unique_reviewed_originals':len(assets),
+            'production_release':False,'case_id':(report.get('case') or {}).get('id'),'inventory_assets':(report.get('asset_first') or {}).get('inventory_assets'),'inspected_assets':(report.get('asset_first') or {}).get('inspected_assets'),'reviewed_candidates':len(approved),'unique_reviewed_originals':len(assets),
             'unique_reviewed_videos':sum(v=='video' for v in assets.values()),'unique_reviewed_photos':sum(v=='foto' for v in assets.values()),
             'verified_capacity_s':raw,'feasible_capacity_s':feasible,'raw_deficit_s':max(0,60-raw),
             'missing_core_units':editorial.get('missing_core_units',[]),'alternatives':editorial.get('alternative_evaluations',[]),
             'provider_calls':discovery.get('provider_calls'),'provider_stats':discovery.get('provider_stats',{}),
-            'vision_calls':report.get('visao_chamadas_logicas'),'baseline':{'run_id':46966666489,'provider_calls':76,'reviewed_candidates':7,'verified_capacity_s':26.6,'unique_reviewed_videos':1}}
+            'vision_calls':report.get('visao_chamadas_logicas'),'baseline':{'run_id':46979227587,'provider_calls':77,'reviewed_candidates':2,'verified_capacity_s':7.6,'unique_reviewed_videos':0} if (report.get('case') or {}).get('id')=='jubartes' else None}
 
 def main():
     root=Path(sys.argv[1]);read=lambda n:json.loads((root/n).read_text())

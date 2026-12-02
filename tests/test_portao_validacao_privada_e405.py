@@ -36,4 +36,4 @@ def test_one_shot_request():
 def test_push_pilot_cannot_launch_other_cases():
     from scripts.portao_validacao_privada_e405 import REQUEST_ID
     with pytest.raises(ValueError,match='PILOTO-ESCOPO'):
-        authorize(hold(),**{**args('estuario'),'event':'push','launch':REQUEST_ID})
+        authorize(hold(),**{**args('respiracao'),'event':'push','launch':REQUEST_ID})

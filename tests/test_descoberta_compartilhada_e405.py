@@ -209,3 +209,21 @@ def test_acquisition_report_never_equates_raw_capacity_with_readiness():
     e.update(applied=True,missing_core_units=[],after_capacity=60)
     assert evaluate(r,e,d)['status']=='ACQUISITION_READY'
     assert evaluate(r,e,d)['voice_called'] is False
+
+
+def test_weak_providers_rotate_instead_of_transfer_monopoly():
+    d=Discovery();n=need('a','humpback whale swimming')
+    for name,calls in [('noaa_pagina',23),('archive_video',24),('figshare',3)]:
+        for i in range(calls):
+            d.record('video',name,str(i),[])
+            d.yield_result(name,0)
+    assert d.priority(n,'video','figshare','humpback whale swimming')<d.priority(n,'video','archive_video','humpback whale swimming')
+    assert d.priority(n,'video','figshare','humpback whale swimming')<d.priority(n,'video','noaa_pagina','humpback whale swimming')
+
+
+def test_noaa_audit_does_not_release_download_without_slate():
+    from src.v4.fontes_catalogos_e405 import audit_marine_downloads
+    class T:
+        def get(self,*a):return b'<p>B-roll packages are in the public domain</p><a href="https://media.fisheries.noaa.gov/whale.mp4">Download</a>'
+    result=audit_marine_downloads({'leads':[{'source':'noaa_fisheries_broll','title':'Humpback whale behavior','page':'https://videos.fisheries.noaa.gov/detail/video/123/b-roll-whale'}]},['humpback whale'],T())
+    assert result[0]['receipt']['status']=='SLATE_REVIEW_REQUIRED' and not result[0]['coverage_credit']

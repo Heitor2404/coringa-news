@@ -413,7 +413,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                     tp,nm,_,query,_=route_info(schedule[i])
                     attempts=sum(k[1]==nm for k in attempted)
                     score=discovery.priority(necessidade,tp,nm,query)
-                    return (*score[:3],attempts,*score[3:],schedule[i])
+                    return (*score[:4],attempts,*score[4:],schedule[i])
                 index=min(available,key=ranked_route)
                 reason='RENDIMENTO_E_AFINIDADE_COMPARTILHADOS'
             entry=schedule.pop(index)
@@ -438,7 +438,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                         and isinstance(route_info(x)[2],RotaPublica)
                         and route_info(x)[2].origem not in suspended|{fn.origem}
                         and route_info(x)[4] not in attempted
-                        and (discovery is None or (discovery.key(*[route_info(x)[j] for j in (0,1,3)]) not in discovery.cache and discovery.priority(necessidade,*[route_info(x)[j] for j in (0,1,3)])[:2]==(0,0)))),None)
+                        and (discovery is None or (discovery.key(*[route_info(x)[j] for j in (0,1,3)]) not in discovery.cache and (lambda score:score[0]==0 and score[2]==0)(discovery.priority(necessidade,*[route_info(x)[j] for j in (0,1,3)]))))),None)
                     if second is not None:
                         t2,n2,f2,q2,k2=route_info(schedule.pop(second))
                         attempted.add(k2);selected.append(({'consulta':q2,'tipo':t2,'fonte':n2},f2,q2))

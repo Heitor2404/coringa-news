@@ -2,7 +2,7 @@ name: E405 - aquisicao documental isolada
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
-    paths: ['docs/arquitetura/execucoes/E405_AQUISICAO_ISOLADA_20261202.json']
+    paths: ['docs/arquitetura/execucoes/E405_AQUISICAO_MULTINICHO_20261202.json']
 permissions:
   contents: read
 env:

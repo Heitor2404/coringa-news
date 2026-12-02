@@ -179,7 +179,7 @@ def candidatos(bib,necessidade,limite=4):
             'pista_aquisicao_mesmo_escopo':score==2.5,
             'pista_revisao_mesmo_escopo':score>=3,
             **({'pista_historica':vinculo_historico(necessidade,d)} if vinculo_historico(necessidade,d) else {})})
-        if len(out)>=limite:return out
+        if limite is not None and len(out)>=limite:return out
     return out
 
 def amostra(bib,c,*,probe=None,frame=None):

@@ -137,3 +137,31 @@ def test_fact_first_context_requires_exact_fact_and_same_referent():
     assert factual_context_options({**case,'necessidades':[a,{**b,'sujeito':'different location'}]},{'a':{'kind':'video'}})==[]
     assert factual_context_options({**case,'necessidades':[a,{**b,'exigir_evidencia_direta':True}]},{'a':{'kind':'video'}})==[]
     assert factual_context_options({**case,'chapters':[{**case['chapters'][0],'speech':'Different claim.'}]},{'a':{'kind':'video'}})==[]
+
+
+def test_cache_miss_does_not_exhaust_semantic_search():
+    from src.v4.formatos import revisao_documental as R
+    n=need('x','humpback whale swimming');st={'lotes_negativos':3,'lotes_vazios':3,'vistos':{('old','id')}}
+    R.reabrir_pendentes(st,novo_estagio=True)
+    assert not st.get('lotes_negativos') and not st.get('lotes_vazios') and ('old','id') in st['vistos']
+    # Several cache-only turns cannot masquerade as rejected visual evidence.
+    count=[0]
+    def search(n,limit,attempted):
+        count[0]+=1
+        return {'id':n['id'],'buscas':[{'fonte':'local'}],'candidatos':[{'fonte':'biblioteca_v3','source_id':count[0],'tipo':'video','titulo':'whale','url':str(count[0])}]}
+    r=R.cobertura_progressiva(n,search,lambda c,n:{'estado':'ORCAMENTO','motivo':'ANALISE_COMPATIVEL_NAO_DISPONIVEL'},pode_buscar=lambda:count[0]<4,pode_inspecionar=lambda:False,pode_reusar=lambda c:True,max_buscas=8,estado=st,parar_sem_progresso=True)
+    assert not st.get('lotes_negativos') and r['diagnostico']['parada']!='REPLANEJAR_SEM_GANHO_DE_COBERTURA'
+
+
+def test_same_fact_separate_reviewed_actions_not_duplicate():
+    from src.v4.formatos import reserva_janelas_e313 as R,ponte_cobertura_filme as P
+    a={'review':'r1','request':'show animal surfacing','action':'Animal rises toward the surface','pixels':['a','b','c']}
+    b={'review':'r2','request':'show animal diving','action':'Animal descends below the surface','pixels':['d','e','f']}
+    x={'id':'a','fatos':['f'],'sha256':'sha','pagina':'page','inicio':0,'fim':3.8,'action_receipt':a}
+    y={**x,'id':'b','inicio':4,'fim':7.8,'action_receipt':b}
+    assert P.distinct_action_receipts(a,b) and R.compativel(y,{'a':x})
+    assert not R.compativel({**y,'inicio':3}, {'a':x})
+    assert not R.compativel({**y,'action_receipt':{**b,'pixels':['a','e','f']}},{'a':x})
+    assert not R.compativel({**y,'action_receipt':None},{'a':x})
+    assert not R.compativel({**y,'action_receipt':{**b,'action':a['action']}},{'a':x})
+    assert R.janela_elegivel({'id':'b','fatos':['f'],'mostrar':'show animal diving','evidencia_visual':'movimento'},'sha','page',{'inicio_s':4,'duracao_s':3.8},{'a':x})

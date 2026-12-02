@@ -415,7 +415,10 @@ def diagnostico_cobertura(rodadas,parada):
     return {'parada':parada,'decisoes_por_tipo':dict(counts),
             'inexistencia_de_midia_comprovada':False,'publicar':False}
 
-def reabrir_pendentes(st):
+def reabrir_pendentes(st,*,novo_estagio=False):
+    if novo_estagio:
+        # Local cache exhaustion is not exhaustion of remote evidence.
+        st.pop('lotes_negativos',None);st.pop('lotes_vazios',None)
     st['descoberta_sem_visao']=False
     vistos=st.setdefault('vistos',set())
     pending=st.setdefault('pendentes',[])
@@ -499,7 +502,11 @@ def cobertura_progressiva(necessidade,pesquisar,inspecionar,*,pode_buscar,pode_i
             pending[:]=[c for c in pending if (c.get('fonte'),c.get('source_id') or c.get('url')) not in seen]
             if result['estado']=='CANDIDATO_PRIVADO_REVISADO':
                 return {**result,'rodadas':rounds,'tentativas':tentativas,'diagnostico':diagnostico_cobertura(rounds,'EVIDENCIA_REVISADA')}
-            if parar_sem_progresso and result['tentativas'] and not any(c.get('revisao_adicional_possivel') for c in pending):
+            # A cache miss, provider failure, reservation or download error is
+            # not a negative semantic observation. Count only actual evidence
+            # refusals when deciding whether a need has stopped progressing.
+            reviewed_negative=any(t['decisao'].get('estado')=='INSUFICIENTE' and t['decisao'].get('motivo') not in ('PROCEDENCIA_OU_VARIANTE_PENDENTE','PROCEDENCIA_PENDENTE_COMPATIBILIDADE_FILME','FONTE_JA_SELECIONADA_NO_FILME','BYTES_JA_SELECIONADOS_NO_FILME','BYTES_JA_INSPECIONADOS','QUALIDADE_INSUFICIENTE_PARA_COMPOSICAO','SEM_JANELAS_NOVAS') for t in result['trilha'])
+            if parar_sem_progresso and reviewed_negative and not any(c.get('revisao_adicional_possivel') for c in pending):
                 negative_batches+=1;st['lotes_negativos']=negative_batches
                 if negative_batches>=3:
                     parada='REPLANEJAR_SEM_GANHO_DE_COBERTURA';break

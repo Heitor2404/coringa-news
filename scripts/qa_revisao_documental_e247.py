@@ -101,7 +101,9 @@ def _main(t):
     # An integral production uses the already validated preview path when
     # there is surplus for both observation and formal review. Explicit
     # preview-only modes and archive replay retain their original behavior.
-    auto_chain = integral and progressive and not (replay or revisar_acervo or preview_pending)
+    # Canonical accounting-only flow reviews authenticated original bytes once.
+    # Do not force the old thumbnail+master double review for ordinary stills.
+    auto_chain = integral and progressive and not livre and not (replay or revisar_acervo or preview_pending)
     chain_candidates=({n['id'] for n in tri if n['necessidade']=='registro' and n['evidencia_visual']=='estatica' and n.get('representacao_documentada') is not True} if budget>0 else set()) if livre else reservar_encadeamento(tri,budget)
     if auto_chain and budget>0 and chain_candidates:
         preview_pending = review_previews = chain_previews = True
@@ -452,26 +454,12 @@ def _main(t):
                 nonlocal total_search
                 if n['id'] not in local_checked:
                     local_checked.add(n['id'])
-                    local=RE.candidatos(lib,n)
+                    local=RE.candidatos(lib,n,limite=None) if discovery is not None else RE.candidatos(lib,n)
                     if revisar_acervo:local=[c for c in local if c.get('pista_historica') or c.get('pista_memoria_semantica') or c.get('pista_aquisicao_mesmo_escopo')]
                     if local:
                         r={'id':n['id'],'buscas':[],'candidatos':local,'biblioteca':[],'publicar':False,'pronto_para_render':False}
                         reports.append(r);return r
                 if phase<0:return {'id':n['id'],'buscas':[],'candidatos':[],'biblioteca':[]}
-                if discovery is not None and fresh_ok():
-                    # Catalogues are explored once before per-need origin searches.
-                    # Rights and action reviews remain in the canonical inspector.
-                    nonlocal catalog_report
-                    if catalog_report is None and not (replay or revisar_acervo or preview_pending):
-                        from src.v4.fontes_catalogos_e405 import discover as discover_catalogs,acquisition_leads
-                        queries=list(dict.fromkeys(q for item in tri for q in (item.get('pesquisa') or {}).get('consultas_en',[])))
-                        catalog_report=discover_catalogs(queries,t)
-                        Q.write(out/'catalogos-especializados-e405.json',catalog_report)
-                        for c in acquisition_leads(catalog_report):discovery.add(c)
-                    shared=discovery.candidates(n,video_only=somente_video)
-                    if shared:
-                        rr={'id':n['id'],'buscas':[],'candidatos':shared,'biblioteca':[],'origem':'POOL_DOCUMENTARIO_PENDENTE_REVISAO','publicar':False,'pronto_para_render':False}
-                        reports.append(rr);return rr
                 if livre and not (replay or revisar_acervo) and fresh_ok() and total_search<phase_limit:
                     routes=[('referencias_video_commons','commons_video_referencia',A.referencias_video_commons)]
                     if not somente_video:routes.append(('referencias_commons','commons_referencia',A.referencias_commons_documentadas))
@@ -486,7 +474,23 @@ def _main(t):
                         total_search+=1
                         rr={'id':n['id'],'buscas':[{'fonte':provider,'consulta':' | '.join(n[key]),'estado':state,'novos':len(refs),'retidos':len(refs)}],'candidatos':refs,'biblioteca':[],'publicar':False,'pronto_para_render':False}
                         if discovery is not None:
+                            discovery.record('video' if key=='referencias_video_commons' else 'foto',provider,' | '.join(n[key]),refs,error=state=='FALHA')
+                            discovery.yield_result(provider,len(refs))
                             for c in refs:discovery.add(c,n['id'])
+                        reports.append(rr);return rr
+                if discovery is not None and fresh_ok():
+                    # Catalogues are explored once before per-need origin searches.
+                    # Rights and action reviews remain in the canonical inspector.
+                    nonlocal catalog_report
+                    if catalog_report is None and not (replay or revisar_acervo) and (not preview_pending or post_preview):
+                        from src.v4.fontes_catalogos_e405 import discover as discover_catalogs,acquisition_leads
+                        queries=list(dict.fromkeys(q for item in tri for q in (item.get('pesquisa') or {}).get('consultas_en',[])))
+                        catalog_report=discover_catalogs(queries,t)
+                        Q.write(out/'catalogos-especializados-e405.json',catalog_report)
+                        for c in acquisition_leads(catalog_report):discovery.add(c)
+                    shared=discovery.candidates(n,video_only=somente_video)
+                    if shared:
+                        rr={'id':n['id'],'buscas':[],'candidatos':shared,'biblioteca':[],'origem':'POOL_DOCUMENTARIO_PENDENTE_REVISAO','publicar':False,'pronto_para_render':False}
                         reports.append(rr);return rr
                 if integral and not (replay or revisar_acervo) and (not preview_pending or post_preview) and calls<budget and (phase,n['id']) not in related_checked:
                     from src.v4.formatos import fonte_relacionada_e317 as FR
@@ -533,7 +537,7 @@ def _main(t):
                     remaining=sum(x['necessidade']!='territorio' for x in tri[index:])
                     phase_limit=total_search if phase<0 else search_limit if phase else total_search+(4 if livre else (search_limit-total_search)//max(1,remaining))
                     if phase>=0:
-                        R.reabrir_pendentes(st)
+                        R.reabrir_pendentes(st,novo_estagio=livre and phase==0 and bool(pack))
                     def inspect_progress(c,n):
                         cache_only=replay or phase<0 or nid in reserved or calls>=budget or (phase==0 and calls!=start)
                         d=inspect(c,n,cache_only=cache_only)

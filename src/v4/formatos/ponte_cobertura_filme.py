@@ -43,6 +43,36 @@ def licenca_documental(c,a):
     return asset
 
 
+def action_receipt(need,c,window):
+    """Independent source-bound observation for distinct same-fact cuts.
+    No literal repetition, unreviewed window or metadata-only assertion."""
+    from . import direcao_eventos as DE
+    import re
+    d=c.get('decisao') or {};sha=(c.get('aquisicao') or {}).get('sha256')
+    rid=d.get('revisao_id')
+    if need.get('evidencia_visual')!='movimento' or d.get('estado')!='PERTINENTE_PRIVADO' or not rid or window.get('revisao_id')!=rid:return None
+    for j in c.get('janelas',[]):
+        pk=j.get('pacote') or {};q=pk.get('revisao_assistida') or {}
+        if pk.get('revisao_id')!=rid or pk.get('sha256_origem')!=sha or pk.get('necessidade')!=need.get('mostrar') or pk.get('fato_id') not in need.get('fatos',[]) or pk.get('inicio_s')!=window.get('source_in_seconds') or q.get('necessidade_id')!=need.get('id') or q.get('sha256_origem')!=sha:continue
+        try:
+            raw=q['resposta_observada'];ob=DE.aceitar_observacao(pk,raw)
+            pixels=[a['pixels_sha256'] for a in pk['amostras']]
+            action=' '.join(str(raw.get('descricao_mudanca') or '').casefold().split())
+            requested=' '.join(str(need.get('mostrar') or '').casefold().split())
+            if ob['veredito']=='pertinente' and raw.get('mudanca_observada') is True and len(action)>=20 and requested and len(pixels)==3 and len(set(pixels))>=2 and all(re.fullmatch('[a-f0-9]{64}',x) for x in pixels):
+                return {'review':rid,'request':requested,'action':action,'pixels':pixels}
+        except (ValueError,KeyError,TypeError,AttributeError):continue
+    return None
+
+
+def distinct_action_receipts(a,b):
+    if not a or not b:return False
+    if any(a.get(k)==b.get(k) or not a.get(k) or not b.get(k) for k in ('review','request','action','pixels')):return False
+    # Different hashes alone are insufficient (camera shake). Require different
+    # action descriptions and no reused decoded samples.
+    return not set(a['pixels'])&set(b['pixels'])
+
+
 def duracao_minima_revisada(c,window,cap,framing=None):
     """Keep the last reviewed sample inside the actual cut, not just inside
     the acquisition window. Without a matched review do not shorten it.
@@ -328,9 +358,10 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
                     if not AD.janela_acao_admissivel(temporal,ini,cap):
                         local_issues.append({'id':i,'motivo':'JANELA_ACAO_COM_CORTE','continuidade':AD.continuidade_janela(temporal.get('varredura_local'),ini,cap)});continue
                 ranges=video_ranges.setdefault(a['sha256'],[])
-                if any(max(ini,b)<min(ini+cap,e)-.001 or set(n['fatos'])&set(facts) for b,e,facts in ranges):
-                    local_issues.append({'id':i,'motivo':'JANELA_REPETIDA_OU_MESMO_FATO'});continue
-                ranges.append((ini,ini+cap,n['fatos']));video_pages[c['pagina']]=a['sha256']
+                action=action_receipt(n,c,window)
+                if any(max(ini,b)<min(ini+cap,e)-.001 or (set(n['fatos'])&set(facts) and not distinct_action_receipts(action,previous)) for b,e,facts,previous in ranges):
+                    local_issues.append({'id':i,'motivo':'JANELA_REPETIDA_OU_MESMO_FATO_SEM_ACAO_DISTINTA'});continue
+                ranges.append((ini,ini+cap,n['fatos'],action));video_pages[c['pagina']]=a['sha256']
             pages.add(c['pagina']);hashes.add(a['sha256'])
             chosen[i]={'need':n,'candidate':c,'kind':kind,'cap':cap,'min':minimum,'window':window,'progressao':progression,'framing':framing,'rights':rights}
             attempts[-1]['status']='SELECTED'

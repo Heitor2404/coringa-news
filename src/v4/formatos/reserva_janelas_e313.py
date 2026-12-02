@@ -16,7 +16,8 @@ def propor(need,candidate,selection,decision):
     if x['kind']!='video':return None
     a=c['aquisicao'];start=x['window']['source_in_seconds']
     return {'id':need['id'],'fatos':tuple(need['fatos']),'sha256':a['sha256'],'pagina':c['pagina'],
-            'inicio':start,'fim':start+x['cap'],'revisao_id':decision['revisao_id']}
+            'inicio':start,'fim':start+x['cap'],'revisao_id':decision['revisao_id'],
+            'action_receipt':P.action_receipt(need,c,x['window'])}
 
 def compativel(reserva,existentes,*,pages=(),hashes=()):
     if reserva is None:return False
@@ -26,7 +27,7 @@ def compativel(reserva,existentes,*,pages=(),hashes=()):
         return False # occupied by a static original, or an untracked legacy selection
     for x in same:
         if x['sha256']!=reserva['sha256'] or x['pagina']!=reserva['pagina']:return False
-        if set(x['fatos'])&set(reserva['fatos']):return False
+        if set(x['fatos'])&set(reserva['fatos']) and not P.distinct_action_receipts(x.get('action_receipt'),reserva.get('action_receipt')):return False
         if max(x['inicio'],reserva['inicio'])<min(x['fim'],reserva['fim'])-.001:return False
     return True
 
@@ -55,7 +56,11 @@ def janela_elegivel(need,sha,pagina,window,reservas):
     end=start+math.floor(min(3.8,duration)*30+1e-6)/30
     for x in reservas.values():
         if x['id']==need['id'] or (x['sha256']!=sha and x['pagina']!=pagina):continue
-        if x['sha256']!=sha or x['pagina']!=pagina or set(x['fatos'])&set(need['fatos']):return False
+        if x['sha256']!=sha or x['pagina']!=pagina:return False
+        if set(x['fatos'])&set(need['fatos']):
+            old=x.get('action_receipt') or {}
+            requested=' '.join(str(need.get('mostrar') or '').casefold().split())
+            if need.get('evidencia_visual')!='movimento' or not old.get('request') or not requested or old['request']==requested:return False
         if max(start,x['inicio'])<min(end,x['fim'])-.001:return False
     return True
 

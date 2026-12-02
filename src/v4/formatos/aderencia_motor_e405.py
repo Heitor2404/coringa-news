@@ -153,18 +153,42 @@ def attached_quantity_layout(dims,review,sha,claim,relation=None):
         out['composition']='BALANCED_PRIVATE_CANDIDATE'
     return out
 
-def select_attached_quantity_layout(dims,review,sha,claim,relation=None):
-    """Rank only reviewed source-space candidates; no topic-specific coordinates.
-    The chosen single review is carried through the renderer and fiscal.
+def reviewed_attachment_candidates(review,dims):
+    """Generate positions only inside explicitly reviewed overlay-safe regions.
+    A target bbox alone does not establish safe space or permission to crop.
+    Existing explicit candidate arrays remain valid.
     """
-    if not isinstance(review,dict):return None
+    if not isinstance(review,dict) or not isinstance(dims,(list,tuple)) or len(dims)!=2 or any(type(v) not in (int,float) or not math.isfinite(v) or v<=0 for v in dims):return [],[]
+    def valid(b):return isinstance(b,list) and len(b)==4 and all(type(v) in (float,int) and math.isfinite(v) for v in b) and 0<=b[0]<b[2]<=1 and 0<=b[1]<b[3]<=1
     crops=review.get('crop_candidates',[review.get('crop',[0,0,1,1])])
     slots=review.get('slot_candidates',[review.get('slot')])
-    if not isinstance(crops,list) or not isinstance(slots,list) or not 1<=len(crops)<=24 or not 1<=len(slots)<=48:return None
+    if 'overlay_safe_regions' in review:
+        regions=review['overlay_safe_regions']
+        if not isinstance(regions,list) or not 1<=len(regions)<=8 or not all(valid(r) for r in regions):return [],[]
+        slots=[]
+        for x,y,r,b in regions:
+            # Full free region and smaller centered/edge-aligned alternatives.
+            for wf,hf in ((1,1),(.8,.8),(.65,.65)):
+                w=(r-x)*wf;h=(b-y)*hf
+                for dx,dy in ((.5,.5),(0,.5),(1,.5),(.5,0),(.5,1)):
+                    left=x+(r-x-w)*dx;top=y+(b-y-h)*dy
+                    box=[round(left,7),round(top,7),round(left+w,7),round(top+h,7)]
+                    if box not in slots:slots.append(box)
+        # Bound work deterministically. Never invent a free region.
+        slots=slots[:120]
+    if not isinstance(crops,list) or not isinstance(slots,list) or not 1<=len(crops)<=24 or not 1<=len(slots)<=120:return [],[]
+    if not all(valid(c) for c in crops):return [],[]
+    return crops,slots
+
+def select_attached_quantity_layout(dims,review,sha,claim,relation=None):
+    """Rank reviewed candidates independent of topic, carry the complete
+    selection input for a deterministic second check at the fiscal.
+    """
+    crops,slots=reviewed_attachment_candidates(review,dims)
     candidates=[]
     for crop in crops:
         for slot in slots:
-            r={k:v for k,v in review.items() if k not in ('crop_candidates','slot_candidates')}
+            r={k:v for k,v in review.items() if k not in ('crop_candidates','slot_candidates','overlay_safe_regions')}
             r.update(crop=crop,slot=slot,composition='BALANCED_PRIVATE_CANDIDATE')
             layout=attached_quantity_layout(dims,r,sha,claim,relation)
             if layout:
@@ -173,7 +197,11 @@ def select_attached_quantity_layout(dims,review,sha,claim,relation=None):
                 size=(rect[2]-rect[0])*(rect[3]-rect[1])
                 central=abs((rect[1]+rect[3])/2-960)+.35*abs((rect[0]+rect[2])/2-540)
                 candidates.append(((-area,-min(size,100000),central),layout))
-    return min(candidates,key=lambda x:x[0])[1] if candidates else None
+    if not candidates:return None
+    best=min(candidates,key=lambda x:x[0])[1]
+    best['selection_review']=review
+    best['selection_count']=len(candidates)
+    return best
 
 def attached_reveal_at(anchor,presentation):
     # Preserve the measured factual anchor; the graphic may lead it by at
@@ -205,7 +233,8 @@ def _chart_alternative(s,r,measurements,contexts,q,props):
     if compact and not isinstance(presentation,dict):return 'FAIL','CHART_CONTEXTUAL_CONTRACT'
     attached=compact and presentation.get('mode')=='OVER_MEDIA_ATTACHED'
     if attached:
-        expected=attached_quantity_layout(context.get('dimensions'),presentation.get('review'),context.get('sha256'),claim,s.get('documentary_chart_relation'))
+        selection=presentation.get('selection_review')
+        expected=select_attached_quantity_layout(context.get('dimensions'),selection,context.get('sha256'),claim,s.get('documentary_chart_relation')) if selection is not None else attached_quantity_layout(context.get('dimensions'),presentation.get('review'),context.get('sha256'),claim,s.get('documentary_chart_relation'))
         if expected is None or expected!=presentation:return 'FAIL','CHART_ATTACHED_CONTRACT'
         expected_media=expected['media'];expected_chart=expected['rect']
     elif compact:
@@ -273,6 +302,13 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,
         elif r.get('route')=='NATIVE_CHART_ALTERNATIVE':
             status,reason=_chart_alternative(s,r,[x for x in chart_probes if x.get('shot')==sid],[x for x in context_probes if x.get('shot')==sid],q,props)
             add('CHART',status,reason)
+            presentation=(s.get('documentary_chart_context') or {}).get('presentation') or {}
+            if presentation.get('composition')=='BALANCED_PRIVATE_CANDIDATE':
+                measured=[_area(x.get('media')) for x in context_probes if x.get('shot')==sid]
+                expected_area=_area(presentation.get('media'))
+                ok=bool(measured) and bool(expected_area) and all(x is not None and abs(x-expected_area)<=max(1,expected_area*.001) for x in measured)
+                add('ATTACHED_OCCUPATION','PASS' if ok and status=='PENDING' else 'FAIL','MEASURED_SELECTED_GEOMETRY' if ok else 'OCCUPATION_DIVERGENCE',canvas_fraction=round(expected_area/(1080*1920),4) if expected_area else None,reviewed_candidates=presentation.get('selection_count'),pixel_approval=False)
+
             add('ROUTE','PENDING' if status=='PENDING' else 'FAIL','PRIVATE_ALTERNATIVE_NOT_CANONICAL')
         elif kind in ('photo','video') and r.get('route')=='TAIWAN_MEDIA':
             add('ROUTE','PASS','CANONICAL_REAL_MEDIA')
@@ -364,7 +400,7 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,
         add('STATIC_REVEAL',status,reason)
         rows.append({'id':sid,'kind':kind,'rules':rules})
     from .direcao_short_e306 import direcao_integral
-    direction=direcao_integral(props,identity=identity,chart_probes=chart_probes)
+    direction=direcao_integral(props,identity=identity,chart_probes=chart_probes,context_probes=context_probes)
     if direction['status']=='FAIL':errors.append(direction['reason'])
     states=[v['status'] for row in rows for v in row['rules'].values()]
     return {'schema':VERSION,'stage':'measured_layout','scenes':rows,'errors':errors,'direction':direction,

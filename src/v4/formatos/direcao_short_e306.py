@@ -33,6 +33,27 @@ def direcao_explicativa(shot,need,media):
             'autoriza_animacao':False,'publicar':False}
 
 
+def tarefas_ancoragem(plan,motion_candidates):
+    """Route a factual visual obligation to existing review, not to a template.
+    A task is not a verified region, nor permission to request paid vision.
+    """
+    shots={s['id']:s for s in plan['shots']};media=plan.get('media',{})
+    out=[]
+    for d in motion_candidates:
+        if d.get('status')!='CHART_CANDIDATE':continue
+        claim=d.get('claim') or {}
+        if claim.get('shape') not in ('scalar','interval','area'):continue
+        sid=d['need_id'];s=shots.get(sid,{})
+        m=media.get(s.get('asset'),{})
+        kind=s.get('type')
+        action='REVISAR_REFERENTE_E_REGIOES_LIVRES' if kind in ('photo','video') else 'REVISAR_CAPACIDADE_NATIVA_SEM_SUBSTITUIR_EVIDENCIA'
+        out.append({'id':sid,'fact_id':d.get('fact_id'),'kind':kind,'action':action,
+                    'sha256':m.get('expected_sha256'),'source_in':s.get('source_in_seconds',0),
+                    'duration_s':s.get('end',0)-s.get('start',0),
+                    'required':['target','protected','overlay_safe_regions','crop_candidates','review_ref'],
+                    'publish':False,'authorize_vision':False,'authorize_crop':False})
+    return out
+
 def diagnosticar(plan):
     shots=plan['shots'];media=plan.get('media',{})
     if not shots:raise ValueError('E306-SEM-CENAS')
@@ -72,7 +93,7 @@ def diagnosticar(plan):
     tasks=tarefas_replanejamento(rows)
     from .motion_direcao_e3884 import fila_plano,relacoes_plano
     motion_candidates=fila_plano(plan)
-    return {'schema':'coringa.short.triage.v1','imersao_documental':immersion,'tarefas_replanejamento':tasks,'direcao_explicativa':explanation,'motion_intake':plan.get('motion_intake'),'motion_candidates':motion_candidates,'motion_relations':relacoes_plano(plan,motion_candidates),'comparacoes_documentais':pairs,'publicar':False,
+    return {'schema':'coringa.short.triage.v1','imersao_documental':immersion,'tarefas_replanejamento':tasks,'direcao_explicativa':explanation,'motion_intake':plan.get('motion_intake'),'motion_candidates':motion_candidates,'motion_attachment_tasks':tarefas_ancoragem(plan,motion_candidates),'motion_relations':relacoes_plano(plan,motion_candidates),'comparacoes_documentais':pairs,'publicar':False,
         'pronto_para_analise_visual':not all_passive,'editorial_approval':False,
         'rendered_coverage_verified':False,'status':'REPLANEJAR' if all_passive else 'REVISAR',
         'duration_s':round(total,3),'passive_photo_s':round(passive,3),
@@ -88,7 +109,7 @@ def tarefas_replanejamento(rows):
     return tasks
 
 
-def direcao_integral(document, *, identity=None, chart_probes=None):
+def direcao_integral(document, *, identity=None, chart_probes=None, context_probes=None):
     """No all-still documentary. No modality quotas or automatic approval.
     At preflight an unrendered chart cannot rescue an all-photo plan.
     At final review a chart needs temporal renderer evidence.
@@ -115,7 +136,19 @@ def direcao_integral(document, *, identity=None, chart_probes=None):
                     kind=='animation_clip' and r.get('route')=='CLEAN_ANIMATION' and bool((s.get('animation_proof') or {}).get('sha256')))
             if kind=='photo' and r.get('route')=='NATIVE_CHART_ALTERNATIVE':
                 q=[p for p in (chart_probes or []) if p.get('shot')==sid]
-                actual=bool(s.get('graphic_original') is True and s.get('documentary_chart_trial') and not (s.get('documentary_chart_context') or {}).get('presentation') and
+                context=s.get('documentary_chart_context') or {}
+                presentation=context.get('presentation') or {}
+                cp=[p for p in (context_probes or []) if p.get('shot')==sid]
+                # A retained real video is a dynamic candidate, not a new
+                # source or proof of action. Static context + callout remains static.
+                retained_video=(presentation.get('mode')=='OVER_MEDIA_ATTACHED' and context.get('kind')=='video'
+                    and isinstance(context.get('sha256'),str) and len(context['sha256'])==64
+                    and context.get('asset')=='film_editorial/'+context['sha256']+'.mp4'
+                    and r.get('chart_context')==context and r.get('context_sha256')==context['sha256']
+                    and bool(cp) and all(x.get('asset')==context['asset'] and x.get('kind')=='video' and x.get('opacity')==1 and finite(x.get('at')) and 0<=x['at']<b-a+.001 for x in cp)
+                    and min(x['at'] for x in cp)<=.35 and max(x['at'] for x in cp)>=b-a-.12)
+
+                actual=bool(s.get('graphic_original') is True and s.get('documentary_chart_trial') and (retained_video or not context.get('presentation')) and
                             any(finite(p.get('progress')) and p['progress']<.5 for p in q) and
                             any(finite(p.get('progress')) and p['progress']>=.99 for p in q))
         if actual:candidates.append({'id':sid,'kind':kind})

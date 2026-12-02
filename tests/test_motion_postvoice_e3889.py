@@ -241,3 +241,44 @@ def test_approved_composition_selects_largest_safe_reviewed_geometry_across_topi
     a=select_attached_quantity_layout([1080,1920],portrait,h,{'fixture':False,'shape':'scalar'})
     assert a['media']==[0,0,1080,1920] and a['crop']==[0,0,1,1]
     assert select_attached_quantity_layout([1080,1920],{**portrait,'slot_candidates':[[.15,.37,.5,.49]]},h,claim) is None
+
+
+def test_director_generates_safe_positions_and_fiscal_rechecks_best_choice(tmp_path):
+    from src.v4.formatos.aderencia_motor_e405 import VERSION,select_attached_quantity_layout,fiscalizar_cenas
+    from src.v4.formatos.motion_postvoice_e3889 import identidade_alternativa,selecionar_ancorados_aprovados
+    from src.v4.formatos.direcao_short_e306 import diagnosticar
+    c,p,props,w=fixture(tmp_path)
+    props['documentary_contract_version']=VERSION
+    props['shots'][0]['source_dimensions']=[1080,1920]
+    sha=c['fatos'][0]['quantitative_review']['source_sha256']
+    review={'schema':'coringa.motion.attached.review.v1','publish':False,'sha256':sha,'review_ref':'synthetic geometry',
+        'target':[.1,.35,.35,.48],'protected':[[.1,.35,.35,.48]],'overlay_safe_regions':[[.45,.43,.85,.56]],'label':'Medida documentada'}
+    c['fatos'][0]['quantitative_review']['visual_attachment_review']=review
+    p=integrar(c,p)
+    task=diagnosticar(p)['motion_attachment_tasks'][0]
+    assert task['id']=='n' and task['authorize_vision'] is False
+    alt,report=preparar_alternativa(c,p,props,w,{'ok':True},tmp_path)
+    identity={'publish':False,'routes':[{'id':'n','type':'video','route':'TAIWAN_MEDIA','placement':'POST_DESCRIPTION','credit':'Fixture','page':'https://example.org/context'}]}
+    selected,manifest=selecionar_ancorados_aprovados(props,alt,identity,report)
+    shot=selected['shots'][0];ctx=shot['documentary_chart_context'];claim=shot['documentary_chart_trial'];layout=ctx['presentation']
+    assert layout['media']==[0,0,1080,1920] and layout['selection_count']>1
+    assert select_attached_quantity_layout([1080,1920],{**review,'overlay_safe_regions':[[.12,.36,.3,.45]]},sha,claim) is None
+    q=[{'shot':'n','role':'subtitle','safeTrialStatus':'E3885_TAIWAN_CHART_PENDING','fits':True,'font':60}]
+    chart={'shot':'n','at':.35,'claim':claim,'relation':None,'fit':True,'rect':layout['rect'],'opacity':1,'progress':0,'ink':[.04,.04,.92,.8],'presentation':'OVER_MEDIA_ATTACHED','target':layout['target'],'leader':True,'value_font':50,'scope_font':24}
+    start={'shot':'n','at':.2,'asset':ctx['asset'],'kind':ctx['kind'],'opacity':1,'media':layout['media']}
+    end={**start,'at':3.97}
+    def check(first,last,contexts):return fiscalizar_cenas(selected,manifest,q,[],[first,last],contexts)
+    final={**chart,'at':1.1,'progress':1}
+    result=check(chart,final,[start,end])
+    assert result['status']=='PENDING'
+    from src.v4.formatos.direcao_short_e306 import direcao_integral
+    full={**selected,'duracao':60}
+    assert direcao_integral(full,identity=manifest,chart_probes=[chart,final],context_probes=[start,end])['status']=='PENDING'
+    assert direcao_integral(full,identity=manifest,chart_probes=[chart,final],context_probes=[start])['status']=='FAIL'
+
+    assert result['scenes'][0]['rules']['ATTACHED_OCCUPATION']['status']=='PASS'
+    assert check({**chart,'at':.6},final,[start,end])['status']=='FAIL'
+    assert check(chart,final,[start,{**end,'media':[0,0,1080,1000]}])['status']=='FAIL'
+    layout['selection_count']+=1
+    manifest['routes'][0]['chart_context']['presentation']['selection_count']+=1
+    assert check(chart,final,[start,end])['status']=='FAIL'

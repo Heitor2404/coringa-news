@@ -110,7 +110,7 @@ jobs:
                   data=read(name)
                   assert len(data)==row['bytes'] and hashlib.sha256(data).hexdigest()==row['sha256']
                   report=json.loads(data)
-                  assert report['publicar'] is False
+                  assert report.get('publicar',report.get('publish')) is False and report.get('publicar') is not True and report.get('publish') is not True
                   (root/(case+'-'+name)).write_bytes(data)
               assert (root/(case+'-descoberta.json')).is_file()
               if case!='jubartes':assert (root/(case+'-summary.json')).is_file()
@@ -120,13 +120,13 @@ jobs:
         run: |
           bash scripts/arquivar_cofre_review.sh "review-e405-receipt-proof-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" qa_e405_recovery_receipt/*.json
   alert:
-    needs: replay
-    if: ${{ always() && (needs.replay.result == 'failure' || needs.replay.result == 'cancelled') }}
+    needs: [replay, reconcile_receipt]
+    if: ${{ always() && (needs.replay.result == 'failure' || needs.replay.result == 'cancelled' || needs.reconcile_receipt.result == 'failure' || needs.reconcile_receipt.result == 'cancelled') }}
     permissions:
       actions: read
       contents: none
     uses: ./.github/workflows/notificar-falha-documental.yml
     with:
-      result: ${{ needs.replay.result }}
+      result: ${{ github.event_name == 'push' && needs.reconcile_receipt.result || needs.replay.result }}
       job_name: E405-recovery-current
     secrets: inherit

@@ -169,7 +169,7 @@ def candidatos_foto(busca: str, ano_max=None) -> list[dict]:
     return out
 
 
-def candidatos_arquivo(busca: str, *, estrito=False, preferir_vertical=False, pesquisa_retrato=False, titulos=None) -> list[dict]:
+def candidatos_arquivo(busca: str, *, estrito=False, preferir_vertical=False, pesquisa_retrato=False, titulos=None, explicativo=False) -> list[dict]:
     out = []
     try:
         pages=_commons(busca,video=True,titles=titulos) if titulos is not None else (_commons(busca,video=True,portrait_search=True) if pesquisa_retrato else _commons(busca,video=True))
@@ -182,7 +182,7 @@ def candidatos_arquivo(busca: str, *, estrito=False, preferir_vertical=False, pe
                 from urllib.parse import urlsplit
                 u=urlsplit(info.get('url') or '')
                 if u.scheme!='https' or u.hostname!='upload.wikimedia.org' or u.username or u.password:continue
-            if (titulos is None and not _relevante(p.get('title', ''), busca)) or not _licenca_ok(lic):
+            if (titulos is None and not explicativo and not _relevante(p.get('title', ''), busca)) or not _licenca_ok(lic):
                 continue
             if preferir_vertical:
                 ders=[d for d in info.get('derivatives') or [] if d.get('src') and type(d.get('width')) is int and type(d.get('height')) is int and 360<=min(d['width'],d['height'])<=1080 and max(d['width'],d['height'])<=2560]
@@ -225,7 +225,7 @@ def candidatos_arquivo(busca: str, *, estrito=False, preferir_vertical=False, pe
     except Exception as e:
         if estrito:raise
         print(f'  [mídia/arquivo] {busca!r} falhou: {str(e)[:120]}')
-    return out if titulos is not None else reter_video_vertical(out,POR_FONTE) if preferir_vertical else out
+    return out if titulos is not None or explicativo else reter_video_vertical(out,POR_FONTE) if preferir_vertical else out
 
 def reter_video_vertical(rows,limit):
     """Keep the strongest provider leads, reserve one slot for a usable native

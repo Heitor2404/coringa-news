@@ -31,6 +31,62 @@ def _tokens(text):
 def _consultas(n):
     return (n.get('pesquisa') or n).get('consultas_en') or []
 
+def _acao_relacionada(n,scope):
+    """Match action and subject separately: sharing an animal alone is not a hint."""
+    subject=_tokens(n.get('sujeito'))
+    if not subject or subject!=_tokens(scope.get('sujeito')):return False
+    a=_tokens(n.get('mostrar'))-subject;b=_tokens(scope.get('mostrar'))-subject
+    if a and a==b:return True
+    # English search phrases are often more stable across different scripts.
+    # Require action words beyond the subject and two shared contextual terms.
+    for x in _consultas(n):
+        xx=_tokens(x)
+        for y in scope.get('consultas_en') or []:
+            yy=_tokens(y)
+            if len(xx&yy)>=2 and (xx&yy)-subject and len(xx&yy)/max(len(xx),len(yy),1)>=.75:
+                # If the written actions differ completely, broad topic queries
+                # alone must not promote a window (e.g. whale feeding vs jumping).
+                if a&b:return True
+    return False
+
+
+def _janelas_positivas(n,row,rec):
+    """Yield positive, individually linked windows; never transfer a decision."""
+    if not isinstance(rec,dict):return
+    scope=rec.get('escopo_pesquisa') or {}
+    if not isinstance(scope,dict) or rec.get('publicar') is not False or rec.get('direitos_aprovados') is not False:return
+    if row.get('tipo')!='video' or n.get('necessidade') not in ('registro','lacuna_explicativa'):return
+    same=_tokens(n.get('mostrar')) and _tokens(n.get('mostrar'))==_tokens(scope.get('mostrar')) and _tokens(n.get('sujeito'))==_tokens(scope.get('sujeito'))
+    score=(3 if escopo(n)==escopo(scope) else 1.8) if same else (1.4 if _acao_relacionada(n,scope) else 0)
+    if not score:return
+    for window in rec.get('janelas') or []:
+        pk=window.get('pacote') or {};obs=pk.get('revisao_assistida') or {};decision=window.get('decisao') or {}
+        if obs.get('sha256_origem')!=row.get('sha256') or obs.get('necessidade_id')!=scope.get('id') or obs.get('publicar') is not False or decision.get('estado')!='PERTINENTE_PRIVADO' or decision.get('publicar') is not False or decision.get('direitos_aprovados') is not False:continue
+        if not pk.get('revisao_id') or decision.get('revisao_id')!=pk.get('revisao_id'):continue
+        if n.get('evidencia_visual')=='movimento':
+            observed=obs.get('resposta_observada') or {};indices=observed.get('indices_mudanca')
+            if scope.get('evidencia_visual')!='movimento' or observed.get('mudanca_observada') is not True or not isinstance(indices,list) or len(indices)!=2 or any(type(i) is not int for i in indices) or not 0<=indices[0]<indices[1]<=2 or len(str(observed.get('descricao_mudanca') or '').strip())<20:continue
+        yield score,pk
+
+
+def inicios_memoria(bib,n,sha256):
+    """Private temporal index backed by existing persisted SQLite analyses.
+    Return exact starts as hints for fresh review; no cached response or rights.
+    """
+    import math
+    d=bib.por_sha(sha256)
+    if not d or d.get('ia') or d.get('tipo')!='video':return {}
+    result={}
+    for (content,) in bib.con.execute("SELECT conteudo FROM analises WHERE sha256=? AND tipo LIKE 'documental:%' AND tipo NOT LIKE 'documental:recibo:%'",(sha256,)):
+        rec=json.loads(content)
+        if not isinstance(rec,dict):continue
+        for _,pk in _janelas_positivas(n,d,rec):
+            a=pk.get('inicio_s')
+            if pk.get('sha256_origem')!=sha256 or type(a) not in (int,float) or not math.isfinite(a) or a<0:continue
+            result.setdefault(round(a,4),set()).add(float(a))
+    return {k:sorted(v) for k,v in result.items()}
+
+
 def prioridade_memoria(n,row):
     """Previously observed positives are retrieval hints only. No cache migration."""
     typ=row.get('tipo')
@@ -45,14 +101,7 @@ def prioridade_memoria(n,row):
         if escopo(n)==escopo(scope) and pending.get('sha256')==row.get('sha256') and pending.get('pagina')==row.get('url_pagina') and pending.get('tipo')==typ and pending.get('estado')=='BYTES_VERIFIED_SEMANTICS_PENDING' and pending.get('publicar') is False:
             scores.append(2.5)
         if typ=='video':
-            for window in rec.get('janelas') or []:
-                pk=window.get('pacote') or {};obs=pk.get('revisao_assistida') or {};decision=window.get('decisao') or {}
-                if obs.get('sha256_origem')!=row.get('sha256') or obs.get('necessidade_id')!=scope.get('id') or obs.get('publicar') is not False or decision.get('estado')!='PERTINENTE_PRIVADO' or decision.get('publicar') is not False or decision.get('direitos_aprovados') is not False:continue
-                if not pk.get('revisao_id') or decision.get('revisao_id')!=pk.get('revisao_id'):continue
-                if n.get('evidencia_visual')=='movimento':
-                    observed=obs.get('resposta_observada') or {};indices=observed.get('indices_mudanca')
-                    if scope.get('evidencia_visual')!='movimento' or observed.get('mudanca_observada') is not True or not isinstance(indices,list) or len(indices)!=2 or any(type(i) is not int for i in indices) or not 0<=indices[0]<indices[1]<=2 or len(str(observed.get('descricao_mudanca') or '').strip())<20:continue
-                if _tokens(n.get('mostrar')) and _tokens(n.get('mostrar'))==_tokens(scope.get('mostrar')) and _tokens(n.get('sujeito'))==_tokens(scope.get('sujeito')):scores.append(3 if escopo(n)==escopo(scope) else 1.8)
+            scores.extend(score for score,_ in _janelas_positivas(n,row,rec))
             continue
         if not isinstance(scope,dict) or q.get('sha256_origem')!=row.get('sha256') or q.get('publicar') is not False or d.get('estado')!='PERTINENTE_PRIVADO' or d.get('direitos_aprovados') is not False or d.get('publicar') is not False:continue
         if not q.get('revisao_id') or q.get('revisao_id')!=d.get('revisao_id') or not re.fullmatch('[0-9a-f]{64}',str(q.get('pixels_sha256',''))):continue

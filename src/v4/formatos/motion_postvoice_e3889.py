@@ -236,3 +236,45 @@ def selecionar_ancorados_aprovados(props,alternative,identity,report):
     receipt['rows']=[r for r in receipt['rows'] if r.get('status')!='PRIVATE_ALTERNATIVE' or r['need_id'] in ids]
     manifest=identidade_alternativa(props,candidate,identity,receipt)
     return candidate,manifest
+
+
+def preparar_suplementos(case,plan,props,identity,words,sync,public_root):
+    """Add an optional overlay to the SAME scene, never retype or replace
+    a direct observation, native map or registered animation.
+    """
+    from .aderencia_motor_e405 import VERSION,supplement_geometry
+    report={'publish':False,'render_authorized':False,'rows':[],'applied_private_scenes':[]}
+    packets=plan.get('motion_supplement_claims') or []
+    if not packets or case.get('motion_private_alternatives') is False:return props,identity,report
+    root=Path(public_root).resolve()
+    if plan.get('publicar') is not False or props.get('documentary_contract_version')!=VERSION or any(props.get(k) is not True for k in ('preview','private_review_only','documentary_media_preview')) or props.get('documentary_caption_origin')!='PALAVRAS_MEDIDAS' or sync.get('ok') is not True or identity.get('publish') is not False or not verified_asset(root,props.get('scene_narration_asset')):return props,identity,report
+    candidate=copy.deepcopy(props);manifest=copy.deepcopy(identity)
+    shots={x['id']:x for x in candidate['shots']};routes={x['id']:x for x in manifest['routes']}
+    needs={x['id']:x for x in plan.get('necessidades_direcao',[])};facts={f['id']:f for f in case.get('fatos',[]) if isinstance(f,dict) and 'id' in f}
+    declared={x['id']:x for x in plan['shots']}
+    from collections import Counter
+    count=Counter(p.get('need_id') for p in packets)
+    from .motion_intake_e3888 import claim_from_fact
+    for packet in packets:
+        nid=packet.get('need_id');fid=packet.get('fact_id');s=shots.get(nid,{});r=routes.get(nid,{});before=declared.get(nid,{})
+        row={'id':nid,'fact_id':fid,'status':'KEEP_EXISTING','publish':False};report['rows'].append(row)
+        claim=packet.get('claim') or {};receipt=packet.get('receipt') or {};q=facts.get(fid,{}).get('quantitative_review') or {}
+        if count[nid]!=1 or fid not in needs.get(nid,{}).get('fatos',[]) or claim_from_fact(facts.get(fid,{}))[0]!=claim or receipt.get('verified_claim')!=claim or receipt.get('fact_id')!=fid or receipt.get('publish') is not False or receipt.get('review_id')!=q.get('review_id') or s.get('type')!=before.get('type') or (s.get('start'),s.get('end'))!=(before.get('start'),before.get('end')) or s.get('documentary_motion_supplement') or s.get('documentary_chart_trial') or r.get('route') not in ('TAIWAN_MEDIA','NATIVE_ATLAS','CLEAN_ANIMATION') or r.get('type')!=s.get('type'):
+            row['reason']='UNBOUND_OR_AMBIGUOUS_SUPPLEMENT';continue
+        h=q.get('source_sha256');asset=s.get('asset') or ''
+        if not isinstance(h,str) or not re.fullmatch('[a-f0-9]{64}',h) or receipt.get('source_sha256')!=h or not re.fullmatch(r'(?:film_editorial|animation_e213)/[a-f0-9]{64}\.(?:jpg|mp4)',asset) or Path(asset).stem!=h or (s['type']!='photo' and not asset.endswith('.mp4')) or (s['type']=='photo' and not asset.endswith('.jpg')):
+            row['reason']='SOURCE_NOT_BOUND';continue
+        path=(root/asset).resolve()
+        if not path.is_relative_to(root) or not path.is_file() or digest(path)!=h:
+            row['reason']='SOURCE_BYTES_NOT_VERIFIED';continue
+        review=visual_review_for(case,plan,nid,fid,q,s)
+        if not isinstance(review,dict) or (s['type']!='photo' and (review.get('source_in')!=s.get('source_in_seconds',0) or not realnum(review.get('reviewed_span')) or review['reviewed_span']<s['end']-s['start'])):
+            row['reason']='REVIEWED_WINDOW_REQUIRED';continue
+        geometry=supplement_geometry(s,review,h,claim)
+        anchor,reason=measured_anchor(s,q,words,props.get('documentary_captions') or [])
+        if not geometry or not anchor:
+            row['reason']='NO_SAFE_SUPPLEMENT_GEOMETRY' if not geometry else reason;continue
+        v={'schema':'coringa.motion.supplement.private.v1','publish':False,'asset':asset,'kind':s['type'],'sha256':h,'claim':copy.deepcopy(claim),'anchor':anchor,'review':copy.deepcopy(review),'geometry':geometry}
+        s['documentary_motion_supplement']=v;r['motion_supplement']=copy.deepcopy(v)
+        row.update(status='PRIVATE_SUPPLEMENT',reason='ORIGINAL_ROUTE_PRESERVED');report['applied_private_scenes'].append(nid)
+    return candidate,manifest,report

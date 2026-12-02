@@ -322,3 +322,63 @@ def test_single_optional_motion_rollback_preserves_original_source_voice_and_oth
     assert restaurar_motion_documental(selected,manifest,props,identity,{**fiscal,'errors':['UNBOUND_PROBE']})[0] is None
     assert restaurar_motion_documental(selected,manifest,{**props,'scene_narration_asset':'changed'},identity,fiscal)[0] is None
     assert restaurar_motion_documental(candidate,restored,props,identity,fiscal)[0] is None
+
+
+def test_protected_direct_evidence_accepts_only_same_scene_supplement(tmp_path):
+    from src.v4.formatos.aderencia_motor_e405 import VERSION,_supplement,supplement_geometry
+    from src.v4.formatos.motion_postvoice_e3889 import preparar_suplementos
+    from src.v4.formatos.autocorrecao import restaurar_motion_documental
+    c,p,props,w=fixture(tmp_path)
+    c['necessidades'][0]['exigir_evidencia_direta']=True
+    props['documentary_contract_version']=VERSION
+    shot=props['shots'][0]
+    shot.update(source_dimensions=[1080,1920],documentary_clean_credit={'placement':'POST_DESCRIPTION'},evidence='literal')
+    p['shots'][0]['evidence']='literal'
+    h=c['fatos'][0]['quantitative_review']['source_sha256']
+    review={'schema':'coringa.motion.attached.review.v1','publish':False,'sha256':h,'review_ref':'synthetic',
+            'target':[.1,.35,.35,.48],'protected':[[.1,.35,.35,.48]],
+            'overlay_safe_regions':[[.45,.43,.85,.56]],'source_in':0,'reviewed_span':4,'source_dimensions':[1080,1920]}
+    c['motion_attached_reviews']={'n':review}
+    p=integrar(c,p)
+    assert not p['motion_claims'] and len(p['motion_supplement_claims'])==1
+    identity={'publish':False,'routes':[{'id':'n','type':'video','route':'TAIWAN_MEDIA','placement':'POST_DESCRIPTION','credit':'Fixture','page':'https://example.org/context'}]}
+    candidate,manifest,report=preparar_suplementos(c,p,props,identity,w,{'ok':True},tmp_path)
+    assert report['applied_private_scenes']==['n']
+    s=candidate['shots'][0];v=s['documentary_motion_supplement'];g=v['geometry']
+    assert {k:x for k,x in s.items() if k!='documentary_motion_supplement'}==shot
+    assert manifest['routes'][0]['route']=='TAIWAN_MEDIA'
+    assert candidate['scene_narration_asset']==props['scene_narration_asset']
+    cp={'shot':'n','at':.2,'asset':v['asset'],'kind':'video','opacity':1,'media':g['media']}
+    mp={'shot':'n','at':.35,'claim':v['claim'],'rect':g['rect'],'target':g['target'],'fit':True,'leader':True,
+        'progress':0,'ink':[.04,.04,.92,.8],'value_font':50,'scope_font':24}
+    probes=[mp,{**mp,'at':1,'progress':1}];contexts=[cp,{**cp,'at':3.97}]
+    text=[{'fits':True}]
+    assert _supplement(s,manifest['routes'][0],probes,contexts,text,candidate)[0]=='PENDING'
+    assert _supplement(s,manifest['routes'][0],probes,contexts[:1],text,candidate)[0]=='FAIL'
+    assert _supplement(s,manifest['routes'][0],[{**mp,'leader':False},probes[-1]],contexts,text,candidate)[0]=='FAIL'
+    assert supplement_geometry({**shot,'framing_positions':[{'at':0}]},review,h,v['claim']) is None
+    fiscal={'publish':False,'status':'FAIL','errors':[],'scenes':[{'id':'n','rules':{'MOTION_SUPPLEMENT':{'status':'FAIL'}}}]}
+    restored,im,receipt=restaurar_motion_documental(candidate,manifest,props,identity,fiscal)
+    assert restored==props and im==identity and receipt['attempts']==1
+    c['motion_attached_reviews']['n']={**review,'reviewed_span':2}
+    assert preparar_suplementos(c,p,props,identity,w,{'ok':True},tmp_path)[2]['applied_private_scenes']==[]
+    # Native animation and map projection use the same source-bound layer,
+    # preserve their native routes and require a reviewed exact portrait.
+    native={'type':'animation_clip','animation_proof':{'clean_layout':'E402_REFERENCE_NATIVE_PRIVATE','dimensions':[1080,1920]}}
+    assert supplement_geometry(native,review,h,v['claim']) is not None
+    assert supplement_geometry(native,{**review,'source_dimensions':[1920,1080]},h,v['claim']) is None
+    atlas={'type':'atlas_map','documentary_atlas_taiwan':True}
+    ar={**review,'target':[.1,.32,.25,.39],'protected':[[.1,.32,.25,.39]],'slot_candidates':[[.25,1040/1920,.65,1150/1920]]}
+    ar.pop('overlay_safe_regions')
+    assert supplement_geometry(atlas,ar,h,v['claim']) is not None
+    assert supplement_geometry(atlas,{**ar,'slot_candidates':[[.2,.4,.7,.6]]},h,v['claim']) is None
+
+
+def test_semantic_repetition_requests_distinct_observation_not_another_source():
+    from src.v4.formatos.fiscal_progressao import revisar_ganho_semantico
+    a={'id':'a','fatos':['f'],'mostrar':'Mostrar a estrutura','papel_visual':'estrutura','evidencia_visual':'estatica'}
+    b={**a,'id':'b','mostrar':'MOSTRAR A ESTRUTURA!'}
+    c={**a,'id':'c','mostrar':'Mostrar a transformação','papel_visual':'mecanismo'}
+    plan={'shots':[{'id':i,'asset':i} for i in ('a','b','c')],'necessidades_direcao':[a,b,c]}
+    rows=revisar_ganho_semantico(plan)
+    assert [r['cena'] for r in rows]==['b'] and rows[0]['anterior']=='a'

@@ -71,6 +71,8 @@ def main():
     (root/'motion-postvoice.json').unlink(missing_ok=True)
     (root/'motion-original-props.json').unlink(missing_ok=True)
     (root/'motion-original-identity.json').unlink(missing_ok=True)
+    (root/'motion-supplements.json').unlink(missing_ok=True)
+    (root/'autocorrecao-documental.json').unlink(missing_ok=True)
     case=report['case']
     evidence=root/'entregas_verificadas.json'
     entregas=json.loads(evidence.read_text()) if evidence.is_file() else {}
@@ -182,6 +184,17 @@ def main():
                         write(root/'identidade-documental.json',selected_manifest)
                         motion_report['applied_private_scenes']=[r['id'] for r in selected_manifest['routes'] if r.get('route')=='NATIVE_CHART_ALTERNATIVE']
         write(root/'motion-postvoice.json',motion_report)
+    if plan.get('motion_supplement_claims') and case.get('motion_private_alternatives') is not False:
+        from src.v4.formatos.motion_postvoice_e3889 import preparar_suplementos
+        identity=json.loads((root/'identidade-documental.json').read_text())
+        candidate,manifest,supplement_report=preparar_suplementos(case,plan,props,identity,words,sync,PUBLIC)
+        write(root/'motion-supplements.json',supplement_report)
+        if supplement_report['applied_private_scenes']:
+            if not (root/'motion-original-props.json').exists():
+                write(root/'motion-original-props.json',props)
+                write(root/'motion-original-identity.json',identity)
+            props=candidate
+            write(root/'identidade-documental.json',manifest)
     write(root/'props.json',props)
     write(root/'integral.json',{**gate,'pronto_para_render_privado':True,'duracao_voz':duration,'sincronia_medida_ok':True,'publicar':False})
 if __name__=='__main__':main()

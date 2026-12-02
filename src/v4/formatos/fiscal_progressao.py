@@ -71,3 +71,25 @@ def verificar(shots: list[dict], media: dict,
             for key in keys:
                 visto.setdefault(key,(ident,asset_id))
     return erros
+
+
+def revisar_ganho_semantico(plan):
+    """Conservative diagnostic, not a language model or proof of causal gain.
+    Same fact and same requested visual obligation need a distinct observation,
+    even if the source changes. Different phases/details remain eligible.
+    """
+    import unicodedata,re
+    def norm(value):
+        return ' '.join(re.findall(r'[^\W_]+',unicodedata.normalize('NFKC',str(value or '')).casefold()))
+    needs={n['id']:n for n in plan.get('necessidades_direcao',[]) if isinstance(n,dict) and n.get('id')}
+    seen={};rows=[]
+    for s in plan.get('shots',[]):
+        n=needs.get(s.get('id'),{})
+        facts=tuple(sorted(set(str(f) for f in n.get('fatos',[]) if f)))
+        obligation=norm(n.get('mostrar'))
+        if not facts or not obligation:continue
+        key=(facts,obligation,n.get('papel_visual'),n.get('evidencia_visual'))
+        if key in seen:
+            rows.append({'cena':s['id'],'anterior':seen[key],'fatos':list(facts),'codigo':'REVISAR_GANHO_SEMANTICO','motivo':'mesma obrigacao factual/visual; exigir observacao distinta ou etapa adicional, nao apenas outra midia','aprova':False,'publicar':False})
+        else:seen[key]=s['id']
+    return rows

@@ -278,6 +278,72 @@ def _chart_alternative(s,r,measurements,contexts,q,props):
         return 'FAIL','CHART_TAIWAN_CAPTION'
     return 'PENDING','CHART_MEASURED_PIXEL_AND_ATTRIBUTION_REVIEW_REQUIRED'
 
+def supplement_geometry(shot,review,sha,claim):
+    """No crop or replacement: project observed regions through the existing
+    integral viewport. Refuse specialized or moving transforms not modeled here.
+    """
+    if not isinstance(review,dict) or review.get('schema')!='coringa.motion.attached.review.v1' or review.get('publish') is not False or review.get('sha256')!=sha or not review.get('review_ref') or claim.get('fixture') is not False or claim.get('shape') not in ('scalar','interval','area'):return None
+    kind=shot.get('type')
+    if kind in ('photo','video'):
+        if not shot.get('documentary_clean_credit') or any(shot.get(k) for k in ('documentary_chart_trial','documentary_reported_fact','documentary_static_reveal','documentary_comparison_panel','documentary_causal_stage','photo_crop_preview','framing_positions','documentary_viewport','documentary_observed_label','documentary_detail_roi')):return None
+        dims=shot.get('source_dimensions')
+        if not isinstance(dims,list) or len(dims)!=2 or any(type(v) not in (int,float) or not math.isfinite(v) or v<=0 for v in dims):return None
+        if dims[0]>=dims[1]:
+            if kind=='photo' and shot.get('photo_framing')!='integral' or kind=='video' and shot.get('video_context_layout') not in ('quadro_integral','cena_integral'):return None
+            media=maximum_integral_rect(dims)
+        else:
+            w,h=dims;scale=min(1080/w,1920/h);media=[(1080-w*scale)/2,(1920-h*scale)/2,(1080+w*scale)/2,(1920+h*scale)/2]
+        # All possible canonical text lanes, conservative rather than moving them.
+        blocked=[[60,295,1010,445],[60,1095,910,1515]]
+    elif kind=='atlas_map' and shot.get('documentary_atlas_taiwan') and review.get('source_dimensions')==[1080,1920]:
+        media=[0,0,1080,1920];blocked=[[60,295,1010,445],[60,1260,910,1410],[150,540,770,1040],[160,1150,760,1240],[454,1574,1037,1766]]
+    elif kind=='animation_clip' and (shot.get('animation_proof') or {}).get('clean_layout') in CLEAN_LAYOUTS and (shot.get('animation_proof') or {}).get('dimensions')==[1080,1920] and review.get('source_dimensions')==[1080,1920]:
+        media=[0,0,1080,1920];blocked=[[60,295,1010,445],[60,1190,910,1580]]
+        # Native mechanism itself is protected; only explicitly reviewed free regions outside its reserved stage.
+        mode=shot['animation_proof']['clean_layout']
+        # The reviewed safe regions, not the entire mechanism stage, govern the optional overlay.
+        # Preserve native text and essential components through the review below.
+    else:return None
+    if not media:return None
+    def box(b):return isinstance(b,list) and len(b)==4 and all(type(v) in (int,float) and math.isfinite(v) for v in b) and 0<=b[0]<b[2]<=1 and 0<=b[1]<b[3]<=1
+    def hit(a,b):return a[0]<b[2] and a[2]>b[0] and a[1]<b[3] and a[3]>b[1]
+    target=review.get('target');protected=review.get('protected')
+    if not box(target) or not isinstance(protected,list) or not protected or not all(box(b) for b in protected):return None
+    _,slots=reviewed_attachment_candidates(review,[1080,1920])
+    def project(b):return [round(media[0]+b[0]*(media[2]-media[0]),4),round(media[1]+b[1]*(media[3]-media[1]),4),round(media[0]+b[2]*(media[2]-media[0]),4),round(media[1]+b[3]*(media[3]-media[1]),4)]
+    t=project(target);candidates=[]
+    for b in slots:
+        if not box(b) or any(hit(b,z) for z in [target,*protected]):continue
+        r=project(b)
+        if r[2]-r[0]<320 or r[3]-r[1]<110 or not 650<=(r[1]+r[3])/2<=1250 or any(hit(r,z) for z in blocked):continue
+        # Keep all editorial text lanes clear of the callout and its connector.
+        if any(hit(t,z) for z in blocked[:2]):continue
+        # Connector traverses only a conservative envelope free of other protected boxes.
+        cx,cy=(r[0]+r[2])/2,(r[1]+r[3])/2;tx,ty=(t[0]+t[2])/2,(t[1]+t[3])/2
+        line=[min(cx,tx)-3,min(cy,ty)-3,max(cx,tx)+3,max(cy,ty)+3]
+        if any(hit(line,z) for z in blocked[:2]) or any(hit(line,project(z)) and not hit(z,target) for z in protected):continue
+        candidates.append(((-min((r[2]-r[0])*(r[3]-r[1]),100000),abs((r[1]+r[3])/2-960)+.35*abs((r[0]+r[2])/2-540)),r))
+    if not candidates:return None
+    return {'rect':min(candidates,key=lambda x:x[0])[1],'target':t,'media':[round(v,4) for v in media],'composition':'BALANCED_PRIVATE_CANDIDATE'}
+
+def _supplement(s,r,measurements,contexts,text,props):
+    v=s.get('documentary_motion_supplement')
+    if v is None:return ('FAIL','ORPHAN_SUPPLEMENT') if r.get('motion_supplement') or measurements or contexts else ('NA','NO_SUPPLEMENT')
+    if not isinstance(v,dict) or r.get('motion_supplement')!=v or v.get('publish') is not False or v.get('asset')!=s.get('asset') or v.get('kind')!=s.get('type'):return 'FAIL','SUPPLEMENT_BINDING'
+    claim=v.get('claim') or {};anchor=v.get('anchor') or {};at=anchor.get('at');span=s['end']-s['start']
+    geometry=supplement_geometry(s,v.get('review'),v.get('sha256'),claim)
+    if not geometry or geometry!=v.get('geometry') or not s.get('asset','').endswith(v['sha256']+('.jpg' if s['type']=='photo' else '.mp4')):return 'FAIL','SUPPLEMENT_GEOMETRY'
+    if props.get('documentary_caption_origin')!='PALAVRAS_MEDIDAS' or not props.get('scene_narration_asset') or type(at) not in (int,float) or not .35<=at<=span-1.4 or not any(g['start']<=s['start']+at+.034 and g['end']>s['start']+at and any(w['w']==anchor.get('word') for w in g['words']) for g in props.get('documentary_captions',[])):return 'FAIL','SUPPLEMENT_ANCHOR'
+    reveal=attached_reveal_at(anchor,geometry)
+    if not contexts or not measurements:return 'FAIL','SUPPLEMENT_PROBES_MISSING'
+    if any(m.get('asset')!=v['asset'] or m.get('kind')!=v['kind'] or m.get('opacity')!=1 or m.get('media')!=geometry['media'] or type(m.get('at')) not in (float,int) or not 0<=m['at']<span+.001 for m in contexts) or min(m['at'] for m in contexts)>=reveal or max(m['at'] for m in contexts)<span-.12:return 'FAIL','SUPPLEMENT_MEDIA_DIVERGENCE'
+    for m in measurements:
+        ink=m.get('ink')
+        if m.get('claim')!=claim or m.get('rect')!=geometry['rect'] or m.get('target')!=geometry['target'] or m.get('fit') is not True or m.get('leader') is not True or type(m.get('at')) not in (int,float) or not reveal-.001<=m['at']<span+.001 or type(m.get('progress')) not in (int,float) or not 0<=m['progress']<=1 or not isinstance(ink,list) or len(ink)!=4 or not all(type(x) in (float,int) and math.isfinite(x) for x in ink) or min(ink)<-.01 or ink[0]+ink[2]>1.01 or ink[1]+ink[3]>1.01:return 'FAIL','SUPPLEMENT_RENDER'
+    if min(m['at'] for m in measurements)>reveal+.12 or not any(m['progress']<.5 for m in measurements) or not any(m['progress']>=.99 and m.get('value_font',0)>=42 and m.get('scope_font',0)>=24 and m['ink'][2]>=.5 and m['ink'][3]>=.35 for m in measurements):return 'FAIL','SUPPLEMENT_TIMING_OR_READABILITY'
+    if not text or any(m.get('fits') is not True or m.get('evidenceCollision') is True for m in text):return 'FAIL','SUPPLEMENT_TEXT'
+    return 'PENDING','SUPPLEMENT_MEASURED_PIXEL_REVIEW_REQUIRED'
+
 def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,context_probes=None):
     """Measured DOM geometry, not pixel/continuous semantic certification.
     Missing proof stays PENDING or FAIL; never collapse to a green total.
@@ -287,7 +353,7 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,
     errors=[]
     detail_probes=detail_probes or []
     chart_probes=chart_probes or [];context_probes=context_probes or []
-    if any(by_id.get(p.get('shot'),{}).get('route')!='NATIVE_CHART_ALTERNATIVE' for p in chart_probes+context_probes):errors.append('UNBOUND_CHART_PROBE')
+    if any(by_id.get(p.get('shot'),{}).get('route')!='NATIVE_CHART_ALTERNATIVE' and not by_id.get(p.get('shot'),{}).get('motion_supplement') for p in chart_probes+context_probes):errors.append('UNBOUND_CHART_PROBE')
     if any(p.get('shot') not in by_id for p in detail_probes):errors.append('UNBOUND_DETAIL_PROBE')
     if not shots or len(by_id)!=len(routes) or len({s.get('id') for s in shots})!=len(shots) or set(by_id)!={s.get('id') for s in shots}:errors.append('IDENTITY_SCENE_BINDING')
     if any(p.get('shot') not in by_id for p in probes):errors.append('UNBOUND_PROBE')
@@ -396,6 +462,9 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,
         else:
             add('ROUTE','PENDING','SPECIALIZED_ROUTE_REQUIRES_OWN_PROOF',route=r.get('route'))
             add('TAIWAN','PENDING','SPECIALIZED_IDENTITY_NOT_CERTIFIED')
+        if r.get('route')!='NATIVE_CHART_ALTERNATIVE':
+            status,reason=_supplement(s,r,[p for p in chart_probes if p.get('shot')==sid],[p for p in context_probes if p.get('shot')==sid],q,props)
+            add('MOTION_SUPPLEMENT',status,reason)
         status,reason=_static_reveal(s,r,[p for p in detail_probes if p.get('shot')==sid],q)
         add('STATIC_REVEAL',status,reason)
         rows.append({'id':sid,'kind':kind,'rules':rules})

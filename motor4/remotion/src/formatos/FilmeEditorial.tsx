@@ -44,6 +44,8 @@ export type FilmShot = {
   framing_positions?: {at:number; position:[number,number]}[];
   graphic_original?: boolean; // Infografia autoral com dados embutidos, sem título duplicado
   documentary_chart_trial?: Claim; // E388.3 private graphic-original scene
+  documentary_motion_supplement?: {schema:'coringa.motion.supplement.private.v1';publish:false;asset:string;kind:string;sha256:string;claim:Claim;anchor:{at:number;word:string;publish:false};review:unknown;geometry:{rect:number[];target:number[];media:number[];composition:'BALANCED_PRIVATE_CANDIDATE'}};
+
   documentary_chart_anchor?: {schema:'coringa.motion.anchor.private.v1';at:number;word:string;publish:false};
   documentary_causal_stage?: import('./SourceStageCoreE389').SourceStage;
   documentary_chart_relation?: AreaRelation;
@@ -1379,6 +1381,23 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     </div>
   </AbsoluteFill>;
 };
+// Optional layer on the original scene. No new Body, sequence, camera or credit.
+const MotionSupplement:React.FC<{shot:FilmShot;now:number;probe:boolean}>=({shot,now,probe})=>{
+  const v=shot.documentary_motion_supplement;if(!v)return null;
+  const l=shot.type==='atlas_map'?atlasTaiwanLayout:shot.type==='animation_clip'?cleanAnimationLayout(shot):documentaryLayout(shot);
+  const native=shot.type==='atlas_map'||shot.type==='animation_clip';
+  const media=native?[0,0,1080,1920]:l.media;
+  const g=v.geometry,at=now-shot.start;
+  const valid=(r:readonly number[])=>r.length===4&&r.every(Number.isFinite)&&r[0]<r[2]&&r[1]<r[3];
+  const inMedia=(r:readonly number[])=>r[0]>=media[0]-.01&&r[1]>=media[1]-.01&&r[2]<=media[2]+.01&&r[3]<=media[3]+.01;
+  // Refuse if actual layout differs, or text would compete. Missing probes
+  // trigger the ordinary fiscal and its one bounded rollback.
+  if(!valid(g.rect)||!valid(g.target)||!valid(g.media)||media.some((x,i)=>Math.abs(x-g.media[i])>.01)||!inMedia(g.rect)||!inMedia(g.target)||intersects(g.rect,g.target)||docRects(l.slots).some(r=>intersects(r,g.rect)||intersects(r,g.target))||(!native&&l.centeredFit==='cover'))return null;
+  if(probe)console.log('E38851_CONTEXT '+JSON.stringify({shot:shot.id,asset:v.asset,kind:v.kind,opacity:1,at,media:g.media}));
+  const reveal=Math.max(.35,v.anchor.at-.65);if(at<reveal)return null;
+  return <ContextualQuantity claim={v.claim} p={Math.min(1,Math.max(0,(at-reveal)/.45))} rect={g.rect} target={g.target} balanced sceneId={shot.id} sceneTime={at} probe={probe}/>;
+};
+
 export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
   private_review_only=false,safe_zone_debug=false,subtitle_mode=false,reference_style_preview=false,portrait_experiment=false,cad_narration_asset,scene_narration_asset,documentary_captions,documentary_caption_origin,animation_policy_mode,documentary_media_preview=false,documentary_text_probe=false,documentary_contract_version}) => {
   const frame=useCurrentFrame(),fps=useVideoConfig().fps,t=frame/fps;
@@ -1394,6 +1413,11 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       if(realMedia(s)&&!s.documentary_taiwan_typography_trial&&!s.documentary_static_reveal&&!s.documentary_comparison_panel&&!s.documentary_reported_fact&&!s.documentary_causal_stage)throw Error('E405-MEDIA-BYPASS '+s.id);
       if(s.type==='photo'&&s.graphic_original&&!s.documentary_chart_trial)throw Error('E405-GRAPHIC-BYPASS '+s.id);
     }
+  }
+  for(const s of shots.filter(s=>s.documentary_motion_supplement)){
+    const v=s.documentary_motion_supplement!;
+    if(documentary_contract_version!=='coringa.aderencia.e405.v1'||!preview||!private_review_only||!documentary_media_preview||legacyQA||!scene_narration_asset||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||v.schema!=='coringa.motion.supplement.private.v1'||v.publish!==false||v.kind!==s.type||v.asset!==s.asset||!['photo','video','atlas_map','animation_clip'].includes(s.type)||!/^[a-f0-9]{64}$/.test(v.sha256)||!v.asset.endsWith(v.sha256+(s.type==='photo'?'.jpg':'.mp4'))||v.claim.fixture||v.anchor.publish!==false||!Number.isFinite(v.anchor.at)||v.anchor.at<.35||s.end-s.start-v.anchor.at<1.4-1e-6||!documentary_captions?.some(g=>g.start<=s.start+v.anchor.at+.034&&g.end>s.start+v.anchor.at&&g.words.some(w=>w.w===v.anchor.word))||s.documentary_chart_trial||s.documentary_causal_stage)throw Error('E405-SUPPLEMENT-PRIVATE');
+    selectChart(v.claim);
   }
   if(shots.some(s=>s.documentary_atlas_taiwan&&(!preview||!private_review_only||legacyQA||s.type!=='atlas_map'||!s.documentary_atlas_layout)))throw Error('E405-ATLAS-PRIVATE');
   for(const s of shots.filter(s=>s.documentary_causal_stage)){
@@ -1514,6 +1538,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     {cad_narration_asset&&<Audio src={staticFile(cad_narration_asset)}/>}
     {scene_narration_asset&&<Audio src={staticFile(scene_narration_asset)}/>}
     {shot>=0&&<FilmShotView shot={shots[shot]} total={duracao} index={shot} subtitleMode={subtitle_mode||Boolean(documentary_captions?.length&&shots[shot].type!=='scene_graph')} legacyVisualPreview={Boolean(preview&&private_review_only&&reference_style_preview)} portraitExperiment={Boolean(preview&&private_review_only&&portrait_experiment)} mediaFirst={Boolean(preview&&private_review_only&&(documentary_captions?.length||documentary_media_preview))} textProbe={documentary_text_probe}/>}
+    {shot>=0&&shots[shot].documentary_motion_supplement&&<MotionSupplement shot={shots[shot]} now={t} probe={documentary_text_probe}/>}
     {docCap&&shots[shot].type==='animation_clip'&&!cleanAnimation(shots[shot])&&(()=>{throw new Error('E213-LEGENDA-NAO-RECERTIFICADA')})()}
     {docCap&&cleanAnimation(shots[shot])&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={cleanAnimationLayout(shots[shot]).slots.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={cleanAnimationLayout(shots[shot])}>{docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}</MeasuredDocText>}
     {docCap&&realMedia(shots[shot])&&!shots[shot].documentary_causal_stage&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={detailZoomActive(shots[shot],t)?DETAIL_ZOOM_SLOTS.subtitle:pairActive(shots[shot],t)?DOC_MEDIA.subtitle:documentaryLayout(shots[shot]).slots.subtitle}

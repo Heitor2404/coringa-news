@@ -154,6 +154,12 @@ def restaurar_motion_documental(props,identity,original,original_identity,fiscal
     for i,sid in enumerate(ids):
         if sid not in failed:continue
         s=props['shots'][i];o=original['shots'][i];r=identity['routes'][i];ro=original_identity['routes'][i]
+        supplement=s.get('documentary_motion_supplement')
+        if supplement:
+            if r.get('motion_supplement')!=supplement or {k:v for k,v in s.items() if k!='documentary_motion_supplement'}!=o or {k:v for k,v in r.items() if k!='motion_supplement'}!=ro:
+                return None,None,{'decision':'SUPPLEMENT_ORIGINAL_DIVERGENCE','attempts':0,'publish':False}
+            candidate['shots'][i]=copy.deepcopy(o);manifest['routes'][i]=copy.deepcopy(ro)
+            continue
         c=s.get('documentary_chart_context') or {};v=c.get('presentation') or {}
         if r.get('route')!='NATIVE_CHART_ALTERNATIVE' or v.get('composition')!='BALANCED_PRIVATE_CANDIDATE' or r.get('chart_context')!=c or ro.get('route')!='TAIWAN_MEDIA' or ro.get('placement')!='POST_DESCRIPTION' or c.get('asset')!=o.get('asset') or c.get('kind')!=o.get('type') or (s.get('start'),s.get('end'))!=(o.get('start'),o.get('end')):
             return None,None,{'decision':'NOT_OPTIONAL_ANCHORED_FAILURE','attempts':0,'publish':False}

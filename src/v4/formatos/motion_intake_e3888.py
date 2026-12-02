@@ -74,13 +74,14 @@ def integrar(case,plan):
         if not isinstance(f,dict) or not text_ok(f.get('id'),100):continue
         if f['id'] in indexed:dups.add(f['id'])
         indexed[f['id']]=f
-    packets=[];audit=[];eligible={}
+    packets=[];supplements=[];audit=[];eligible={}
+    shot_kinds={s['id']:s.get('type') for s in p.get('shots',[])}
     for n in p.get('necessidades_direcao',[]):
         original=source_needs.get(n['id'],{})
         role=original.get('papel_visual')
         quantitative=original.get('necessidade')=='explicacao_quantitativa' or role in QUANT_ROLES
         # Explicit false only. A missing field never authorizes replacement.
-        protected=original.get('exigir_evidencia_direta') is not False or original.get('evidencia_visual')=='movimento'
+        protected=original.get('exigir_evidencia_direta') is not False or original.get('evidencia_visual')=='movimento' or shot_kinds.get(n['id']) in ('atlas_map','animation_clip')
         for fid in n.get('fatos',[]):
             f=indexed.get(fid,{})
             if 'quantitative_review' not in f:continue
@@ -93,6 +94,7 @@ def integrar(case,plan):
                 packet={'need_id':n['id'],'fact_id':fid,'claim':c,'receipt':{'fact_id':fid,'verified_claim':copy.deepcopy(c),'source_sha256':r['source_sha256'],'publish':False,'review_id':r['review_id']}}
                 if protected:
                     row.update(status='SUPPLEMENT_ONLY',reason='PROTECT_DIRECT_EVIDENCE',claim=c)
+                    if c['shape'] in ('scalar','interval','area'):supplements.append(packet)
                 else:
                     row.update(status='CANDIDATE_INPUT',reason='REVIEWED_QUANTITY')
                     eligible.setdefault(n['id'],[]).append(packet)
@@ -105,6 +107,7 @@ def integrar(case,plan):
             for row in audit:
                 if row['need_id']==n['id'] and row['status']=='CANDIDATE_INPUT':row.update(status='KEEP_EXISTING',reason='AMBIGUOUS_MULTIPLE_QUANTITIES')
     p['motion_claims']=packets
+    if supplements:p['motion_supplement_claims']=supplements
     # Fact-level inclusion receipts can be paired without specifying a renderer
     # or shot IDs, but only if each fact has exactly one eligible obligation.
     byfact={}

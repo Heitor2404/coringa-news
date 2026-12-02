@@ -102,6 +102,14 @@ def preparar_alternativa(case,plan,props,words,sync,public_root):
             for i in ids:
                 if i in replacements:
                     del replacements[i];rows[i].update(status='KEEP_EXISTING',reason='INCOMPLETE_RELATION_PAIR')
+    from .aderencia_motor_e405 import VERSION,contextual_fact_rect
+    if props.get('documentary_contract_version')==VERSION:
+        for nid,chart in replacements.items():
+            context=chart['documentary_chart_context']
+            rect=contextual_fact_rect(context.get('dimensions'),chart['documentary_chart_trial'],chart.get('documentary_chart_relation'))
+            if rect is not None:
+                context['presentation']={'mode':'ADJACENT','rect':rect}
+                rows[nid]['presentation']=copy.deepcopy(context['presentation'])
     if not replacements:return None,report
     alternative=copy.deepcopy(props)
     alternative['shots']=[replacements.get(s['id'],copy.deepcopy(s)) for s in props['shots']]
@@ -145,6 +153,7 @@ def identidade_alternativa(props,alternative,identity,report):
                 c.get('asset')!='film_editorial/'+h+('.jpg' if b['type']=='photo' else '.mp4') or
                 h!=receipt.get('source_sha256') or src.get('url')!=receipt.get('source_url') or not src.get('url') or anchor!=receipt.get('anchor') or not anchor or claim.get('publish') is not False or c.get('publish') is not False):
                 raise ValueError('E405-MOTION-SOURCE-OR-TIMING '+sid)
+            if c.get('presentation')!=receipt.get('presentation'):raise ValueError('E405-MOTION-PRESENTATION-BINDING '+sid)
             row.update(type='photo',route='NATIVE_CHART_ALTERNATIVE',placement='CHART_SOURCE_AND_DESCRIPTION_REVIEW_PENDING',
                        chart_claim=copy.deepcopy(claim),chart_anchor=copy.deepcopy(anchor),chart_context=copy.deepcopy(c),
                        chart_relation=copy.deepcopy(a.get('documentary_chart_relation')),context_sha256=h,

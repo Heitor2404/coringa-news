@@ -1,6 +1,6 @@
 import {SourceStageView} from './SourceStageE389';
 import {chartPresentation} from './chartPresentationE405';
-import {protectedTaiwanSlots,denseReferenceStage,maximumIntegralStage,maximumChartLayout,maximumObservedViewport} from './taiwanProtectedLayout';
+import {protectedTaiwanSlots,denseReferenceStage,maximumIntegralStage,maximumChartLayout,maximumObservedViewport,contextualFactSlot} from './taiwanProtectedLayout';
 import {validateSourceStage} from './SourceStageCoreE389';
 /** FILME EDITORIAL — compositor visual-first independente do ATLAS de cartões.
  * Stage 0: documentação real preenchendo a tela; câmera e revelações de cada assunto.
@@ -11,7 +11,7 @@ import React from 'react';
 import {SignatureBackground,signatureHasVisibleArea} from './SignatureBackground';
 import {LockCausal} from './LockCausal';
 import {LockCausalCycle} from './LockCausalCycle';
-import {MotionEditorial, AttributedStat, EditorialChart, type MotionEditorialData} from './MotionEditorial';
+import {MotionEditorial, AttributedStat, EditorialChart, ContextualQuantity, type MotionEditorialData} from './MotionEditorial';
 import {selectChart,areaRelation,type AreaRelation,type Claim} from './MotionChartCoreE3883';
 import {SceneGraphE201, type SceneData, type SceneDataV2} from './SceneGraphE201';
 import {OpticalProjection} from './OpticalProjection';
@@ -47,7 +47,7 @@ export type FilmShot = {
   documentary_chart_anchor?: {schema:'coringa.motion.anchor.private.v1';at:number;word:string;publish:false};
   documentary_causal_stage?: import('./SourceStageCoreE389').SourceStage;
   documentary_chart_relation?: AreaRelation;
-  documentary_chart_context?: {schema:'coringa.motion.context.private.v1';publish:false;asset:string;sha256:string;kind:'photo'|'video';sourceIn:number;credit:string;dimensions?:number[]};
+  documentary_chart_context?: {schema:'coringa.motion.context.private.v1';publish:false;asset:string;sha256:string;kind:'photo'|'video';sourceIn:number;credit:string;dimensions?:number[];presentation?:{mode:'ADJACENT';rect:number[]}};
   motion_graphic?: MotionEditorialData; // Dados editoriais animados; não cria fatos
   compareLabels?: [string, string]; // story-specific, never hard-code Taiwan into engine
   source: string;
@@ -625,7 +625,7 @@ const referenceNative=(shot:FilmShot)=>shot.animation_proof?.clean_layout==='E40
 const referenceNativeSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1345,905,1495]};
 const referenceNativeLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:referenceNativeSlots,media:[0,0,1080,1920],protected:[[0,490,1080,1335]],roiStatus:'UNKNOWN_REVIEW',ordinaryOverlayReview:true,subtitleFont:60,safeTrialStatus:'E402_REFERENCE_NATIVE_PRIVATE'};
 const cleanAnimationLayout=(shot:FilmShot)=>referenceNative(shot)?referenceNativeLayout:shot.animation_proof?.clean_layout==='E402_EXPANDED_TAIWAN_PRIVATE'?expandedCleanLayout:originalCleanAnimationLayout;
-const TaiwanBrand:React.FC<{slots:DocSlots;overlay?:boolean}>=({slots,overlay=false})=><><div data-safe-role="brand" style={{...rectStyle(slots.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',fontSize:28,fontWeight:800,color:OFF_WHITE,letterSpacing:2.1,background:overlay?'rgba(4,11,20,.84)':'transparent'}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div><div style={{position:'absolute',left:slots.brand[0],top:slots.brand[3]+4,width:140,height:5,background:GOLD}}/></>;
+const TaiwanBrand:React.FC<{slots:DocSlots;overlay?:boolean}>=({slots,overlay=false})=><><div data-safe-role="brand" style={{...rectStyle(slots.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',fontSize:38,lineHeight:1,fontWeight:900,color:OFF_WHITE,letterSpacing:1.2,background:overlay?'rgba(4,11,20,.84)':'transparent'}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div><div style={{position:'absolute',left:slots.brand[0],top:slots.brand[3]+4,width:140,height:5,background:GOLD}}/></>;
 const taiwanText=(layout:DocLayout&{safeTrialStatus?:string})=>['E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE','E386_TAIWAN_UI_REVIEW_PENDING','E387_TAIWAN_CLEAN_PENDING','E388_TAIWAN_OVERLAY_PENDING','E3881_TAIWAN_FACT_PENDING','E3885_TAIWAN_CHART_PENDING','E403_TAIWAN_PROTECTED_PENDING','E403_TAIWAN_DENSE_REFLOW_PENDING','E405_ATLAS_TAIWAN_PENDING'].includes(layout.safeTrialStatus||'');
 // E309: bracket the observed static detail, never shade or paint its pixels.
  // Project through the ACTUAL selected photo viewport, including crop fallback.
@@ -1210,14 +1210,14 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     const elapsed=shot.documentary_chart_anchor?now-shot.start-shot.documentary_chart_anchor.at:0;
     const sequential=Boolean(shot.documentary_chart_relation&&shot.documentary_chart_context);
     const presentation=adaptive&&shot.documentary_chart_anchor?chartPresentation(elapsed,Math.max(1.4,duration-shot.documentary_chart_anchor.at)):null;
-    const contextOpacity=presentation?.contextOpacity??(sequential?Math.max(0,Math.min(1,1-elapsed/.12)):elapsed<0?1:0);
-    const fade=presentation?.fade??(sequential?Math.max(0,Math.min(1,(elapsed-.12)/.12)):elapsed>=0?1:0);
+    const compact=shot.documentary_chart_context?.presentation;
+    const contextOpacity=compact?1:presentation?.contextOpacity??(sequential?Math.max(0,Math.min(1,1-elapsed/.12)):elapsed<0?1:0);
+    const fade=compact?(elapsed>=0?1:0):presentation?.fade??(sequential?Math.max(0,Math.min(1,(elapsed-.12)/.12)):elapsed>=0?1:0);
     return <AbsoluteFill data-layout-review="E3883_TAIWAN_CHART_PENDING" style={{background:'#000',overflow:'hidden',fontFamily:'Inter,Arial,sans-serif'}}>
-      <div style={{...rectStyle(CLEAN_TEXT.brand),display:'flex',alignItems:'center',fontSize:28,fontWeight:800,color:OFF_WHITE,letterSpacing:2.1}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div>
-      <div style={{position:'absolute',left:66,top:346,width:140,height:5,background:GOLD}}/>
+      <TaiwanBrand slots={adaptive?.slots??CLEAN_TEXT}/>
       <div style={{position:'absolute',left:66,top:adaptive?370:410,maxWidth:adaptive?942:839,fontSize:39,fontWeight:900,color:OFF_WHITE,borderLeft:'6px solid '+GOLD,padding:'9px 16px',background:'#161616',lineHeight:1.1}}>{claim.title}</div>
       {contextOpacity>0? <div style={{position:'absolute',inset:0,opacity:contextOpacity,pointerEvents:'none'}}>{(shot.documentary_chart_context?(()=>{const c=shot.documentary_chart_context;if(textProbe)console.log('E38851_CONTEXT '+JSON.stringify({shot:shot.id,asset:c.asset,kind:c.kind,opacity:contextOpacity,at:now-shot.start,media:contextRect}));return <div style={{...rectStyle(contextRect),overflow:'hidden'}}>{c.kind==='video'?<Sequence from={Math.round(shot.start*fps)}><OffthreadVideo src={staticFile(c.asset)} muted startFrom={Math.round(c.sourceIn*fps)} style={{width:'100%',height:'100%',objectFit:'contain'}}/></Sequence>:<Img src={staticFile(c.asset)} style={{width:'100%',height:'100%',objectFit:'contain'}}/>}</div>})():<div style={{position:'absolute',left:66,top:715,width:839,color:OFF_WHITE,fontSize:49,fontWeight:700,lineHeight:1.16}}>{claim.scope}</div>)}</div>:null}
-      {fade>0&&<AbsoluteFill style={{opacity:fade,pointerEvents:'none'}}>{presentation&&<div style={{position:'absolute',left:0,top:450,width:1080,height:898,background:'#000'}}/>}<EditorialChart claim={claim} p={presentation?.progress??(shot.documentary_chart_anchor?Math.max(0,Math.min(1,elapsed/Math.min(1.5,shot.end-shot.start-shot.documentary_chart_anchor.at))):p)} relation={shot.documentary_chart_relation} opacity={fade} layered probe={textProbe} sceneId={shot.id} sceneTime={now-shot.start} rect={adaptive?.chart}/></AbsoluteFill>}
+      {compact&&fade>0?<ContextualQuantity claim={claim} p={Math.min(1,Math.max(0,elapsed/.8))} rect={compact.rect} sceneId={shot.id} sceneTime={now-shot.start} probe={textProbe}/>:!compact&&fade>0&&<AbsoluteFill style={{opacity:fade,pointerEvents:'none'}}>{presentation&&<div style={{position:'absolute',left:0,top:450,width:1080,height:898,background:'#000'}}/>}<EditorialChart claim={claim} p={presentation?.progress??(shot.documentary_chart_anchor?Math.max(0,Math.min(1,elapsed/Math.min(1.5,shot.end-shot.start-shot.documentary_chart_anchor.at))):p)} relation={shot.documentary_chart_relation} opacity={fade} layered probe={textProbe} sceneId={shot.id} sceneTime={now-shot.start} rect={adaptive?.chart}/></AbsoluteFill>}
       
       {!subtitleMode&&<div style={{...rectStyle(adaptive?.slots.subtitle??CLEAN_TEXT.subtitle),display:'flex',alignItems:'center',fontSize:60,lineHeight:1.08,fontWeight:900,color:OFF_WHITE,letterSpacing:-1.5}}>{shot.headline}</div>}
     </AbsoluteFill>;
@@ -1409,6 +1409,11 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     if(a&&(a.schema!=='coringa.motion.anchor.private.v1'||a.publish!==false||!Number.isFinite(a.at)||a.at<0||s.end-s.start-a.at<1.4||!a.word||!scene_narration_asset||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||!documentary_captions?.some(g=>g.start<=s.start+a.at+.034&&g.end>s.start+a.at&&g.words.some(w=>w.w===a.word))||s.documentary_chart_trial!.fixture))throw new Error('E3885-ANCHOR');
     const c=s.documentary_chart_context;
     if(c&&documentary_contract_version!==undefined&&!maximumChartLayout(c.dimensions??[]))throw Error('E405-CHART-CONTEXT-DIMENSIONS');
+    if(c?.presentation){
+      const layout=maximumChartLayout(c.dimensions??[]),claim=s.documentary_chart_trial!;
+      const slot=layout?contextualFactSlot(layout.context,[],layout.slots,false,false):null;
+      if(documentary_contract_version!=='coringa.aderencia.e405.v1'||!a||claim.fixture||s.documentary_chart_relation||!['scalar','interval','area'].includes(claim.shape)||!slot||slot.mode!=='ADJACENT'||c.presentation.mode!==slot.mode||JSON.stringify(c.presentation.rect)!==JSON.stringify(slot.rect))throw Error('E405-CHART-CONTEXTUAL-GEOMETRY');
+    }
     if(c&&(!a||c.schema!=='coringa.motion.context.private.v1'||c.publish!==false||!/^[a-f0-9]{64}$/.test(c.sha256)||!['photo','video'].includes(c.kind)||c.asset!=='film_editorial/'+c.sha256+(c.kind==='photo'?'.jpg':'.mp4')||!Number.isFinite(c.sourceIn)||c.sourceIn<0||!c.credit||c.credit.length>200))throw new Error('E38851-CONTEXT');
     if(s.documentary_chart_relation){
       const r=s.documentary_chart_relation;areaRelation(s.documentary_chart_trial!,r);

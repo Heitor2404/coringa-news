@@ -45,3 +45,12 @@ test('contextual motion preserves evidence and media geometry',()=>{
   assert.equal(z,null);
   assert.equal(contextualFactSlot(media,[[0,0,NaN,800]],slots,true,false),null);
 });
+
+test('full-size contextual media retains adjacent quantity without overlap',()=>{
+ const a=maximumChartLayout([1920,1080]);
+ const slot=contextualFactSlot(a.context,[],a.slots,false,false);
+ assert.deepEqual(slot?.rect,[576,1065,996,1245]);
+ assert.equal(slot?.mode,'ADJACENT');
+ const dense=maximumChartLayout([3300,2550]);
+ assert.equal(contextualFactSlot(dense.context,[],dense.slots,false,false),null);
+});

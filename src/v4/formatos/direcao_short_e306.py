@@ -115,7 +115,7 @@ def direcao_integral(document, *, identity=None, chart_probes=None):
                     kind=='animation_clip' and r.get('route')=='CLEAN_ANIMATION' and bool((s.get('animation_proof') or {}).get('sha256')))
             if kind=='photo' and r.get('route')=='NATIVE_CHART_ALTERNATIVE':
                 q=[p for p in (chart_probes or []) if p.get('shot')==sid]
-                actual=bool(s.get('graphic_original') is True and s.get('documentary_chart_trial') and
+                actual=bool(s.get('graphic_original') is True and s.get('documentary_chart_trial') and not (s.get('documentary_chart_context') or {}).get('presentation') and
                             any(finite(p.get('progress')) and p['progress']<.5 for p in q) and
                             any(finite(p.get('progress')) and p['progress']>=.99 for p in q))
         if actual:candidates.append({'id':sid,'kind':kind})

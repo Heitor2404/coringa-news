@@ -258,3 +258,29 @@ export const EditorialChart:React.FC<{claim:Claim;p:number;probe?:boolean;relati
   {c.fixture&&<div data-chart-text style={{fontSize:25,lineHeight:1.12,fontWeight:800,marginTop:8,color:GOLD}}>DADOS FICTÍCIOS · TESTE VISUAL</div>}
  </div>;
 };
+
+/** Compact source-bound quantity; not a map measurement or live counter. */
+export const ContextualQuantity:React.FC<{claim:Claim;p:number;rect:readonly number[];sceneId:string;sceneTime:number;probe?:boolean}>=({claim,p,rect,sceneId,sceneTime,probe})=>{
+ const host=React.useRef<HTMLDivElement>(null),valueRef=React.useRef<HTMLDivElement>(null),scopeRef=React.useRef<HTMLDivElement>(null);
+ const value=valueText(claim);
+ React.useLayoutEffect(()=>{
+   const h=host.current,v=valueRef.current,d=scopeRef.current;if(!h||!v||!d)return;
+   let fit=false,font=60;
+   for(;font>=42;font--){
+     v.style.fontSize=font+'px';
+     fit=v.scrollWidth<=v.clientWidth+1&&d.scrollWidth<=d.clientWidth+1&&h.scrollHeight<=h.clientHeight+1;
+     if(fit)break;
+   }
+   const a=h.getBoundingClientRect(),range=document.createRange();
+   range.selectNodeContents(v);const b=range.getBoundingClientRect();
+   range.selectNodeContents(d);const c=range.getBoundingClientRect();
+   const ink=[(Math.min(b.left,c.left)-a.left)/a.width,(Math.min(b.top,c.top)-a.top)/a.height,
+    (Math.max(b.right,c.right)-Math.min(b.left,c.left))/a.width,(Math.max(b.bottom,c.bottom)-Math.min(b.top,c.top))/a.height];
+   if(probe)console.log('E405_CHART '+JSON.stringify({shot:sceneId,at:sceneTime,claim,relation:null,fit,rect:Array.from(rect),opacity:1,progress:p,ink,presentation:'ADJACENT',value_font:font,scope_font:24}));
+ },[claim,p,rect,sceneId,sceneTime,probe]);
+ return <div ref={host} data-editorial-chart="contextual-quantity" style={{position:'absolute',left:rect[0],top:rect[1],width:rect[2]-rect[0],height:rect[3]-rect[1],padding:'8px 12px',boxSizing:'border-box',overflow:'hidden',color:WHITE,background:'#111',borderLeft:'4px solid '+GOLD,fontFamily:'Inter,Arial,sans-serif'}}>
+   <div ref={valueRef} style={{fontSize:60,fontWeight:900,letterSpacing:-1.5,color:GOLD,whiteSpace:'nowrap',lineHeight:1.05}}>{value}</div>
+   <div style={{height:4,width:(p*100)+'%',background:GOLD,margin:'6px 0'}}/>
+   <div ref={scopeRef} style={{fontSize:24,lineHeight:1.13,fontWeight:650,overflowWrap:'break-word'}}>{claim.scope}</div>
+ </div>;
+};

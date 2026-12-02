@@ -102,6 +102,23 @@ def maximum_integral_rect(dims):
     w,h=dims;scale=min(1080/w,898/h);width=w*scale
     return [(1080-width)/2,450,(1080+width)/2,450+h*scale]
 
+def contextual_fact_rect(dims,claim,relation=None):
+    """Compact adjacent indicator, without altering source pixels."""
+    if relation or claim.get('fixture') is not False or claim.get('shape') not in ('scalar','interval','area'):
+        return None
+    media=maximum_integral_rect(dims)
+    if media is None:return None
+    def intersects(a,b):return a[0]<b[2] and a[2]>b[0] and a[1]<b[3] and a[3]>b[1]
+    reserved=[media,[64,300,520,342],[64,346,204,351],[64,370,1008,440],[64,1360,906,1510]]
+    candidates=[]
+    for y in range(450,1510-180+1,15):
+        for x in range(36,1044-420+1,36):
+            rect=[x,y,x+420,y+180]
+            if any(intersects(rect,b) for b in reserved):continue
+            score=abs(y+90-(media[1]+media[3])/2)+abs(x+210-800)*.1
+            candidates.append((score,rect))
+    return min(candidates,key=lambda z:z[0])[1] if candidates else None
+
 def _chart_alternative(s,r,measurements,contexts,q,props):
     """Source-bound native chart candidate; no semantic or pixel approval."""
     claim=s.get('documentary_chart_trial');anchor=s.get('documentary_chart_anchor');context=s.get('documentary_chart_context')
@@ -120,15 +137,24 @@ def _chart_alternative(s,r,measurements,contexts,q,props):
     if not measurements or not contexts:return 'FAIL','CHART_OR_CONTEXT_PROBE_MISSING'
     expected_media=maximum_integral_rect(context.get('dimensions'))
     if expected_media is None:return 'FAIL','CHART_CONTEXT_DIMENSIONS'
+    presentation=context.get('presentation')
+    compact=presentation is not None
     expected_chart=[36,450,1044,1248]
+    if compact:
+        rect=contextual_fact_rect(context.get('dimensions'),claim,s.get('documentary_chart_relation'))
+        if rect is None or presentation!={'mode':'ADJACENT','rect':rect}:
+            return 'FAIL','CHART_CONTEXTUAL_CONTRACT'
+        expected_chart=rect
     def valid_time(m):
         t=m.get('at')
         return type(t) in (int,float) and math.isfinite(t) and 0<=t<span+.001
     for m in contexts:
-        if not valid_time(m) or m['at']>at+.25 or m.get('asset')!=context.get('asset') or m.get('kind')!=context.get('kind') or not _area(m.get('media')) or any(abs(a-b)>.01 for a,b in zip(m['media'],expected_media)):
+        if not valid_time(m) or (not compact and m['at']>at+.25) or (compact and m.get('opacity')!=1) or m.get('asset')!=context.get('asset') or m.get('kind')!=context.get('kind') or not _area(m.get('media')) or any(abs(a-b)>.01 for a,b in zip(m['media'],expected_media)):
             return 'FAIL','CHART_CONTEXT_PROBE_BINDING'
     if not any(m['at']<at and m.get('opacity')==1 for m in contexts):return 'FAIL','CHART_CONTEXT_NOT_ESTABLISHED'
+    if compact and not any(m['at']>=span-.12 and m.get('opacity')==1 for m in contexts):return 'FAIL','CHART_CONTEXT_NOT_PRESERVED'
     for m in measurements:
+        if compact and m.get('presentation')!='ADJACENT':return 'FAIL','CHART_CONTEXTUAL_PROBE_MISSING'
         opacity=m.get('opacity')
         if not valid_time(m) or m['at']<at-.001 or m.get('claim')!=claim or m.get('relation')!=s.get('documentary_chart_relation') or m.get('fit') is not True or m.get('rect')!=expected_chart or type(opacity) not in (int,float) or not 0<opacity<=1:
             return 'FAIL','CHART_RENDER_DIVERGENCE'
@@ -145,6 +171,7 @@ def _chart_alternative(s,r,measurements,contexts,q,props):
     final=[m for m in measurements if m['opacity']>=.99 and m['progress']>=.99]
     if not final or not any(m['progress']<.5 for m in measurements):
         return 'FAIL','CHART_PROGRESS_NOT_OBSERVED'
+    if compact and any(type(m.get('value_font')) not in (int,float) or m['value_font']<42 or type(m.get('scope_font')) not in (int,float) or m['scope_font']<24 for m in final):return 'FAIL','CHART_CONTEXTUAL_FONT'
     if any(m['ink'][2]<.5 or m['ink'][3]<.35 for m in final):
         return 'FAIL','CHART_INK_UNDERSIZED'
     if not q or any(m.get('safeTrialStatus')!='E3885_TAIWAN_CHART_PENDING' or m.get('role')!='subtitle' or m.get('fits') is not True or m.get('evidenceCollision') is True or type(m.get('font')) not in (int,float) or m['font']<46 for m in q):

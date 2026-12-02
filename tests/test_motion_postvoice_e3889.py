@@ -158,3 +158,30 @@ def test_contextual_transition_preserves_reviewed_progression_and_requires_real_
     with pytest.raises(ValueError,match='MARCO-DIVERGENTE'):confirmar_marco_alternativo(bad,old,alt,report)
     alt['shots'][0]['documentary_chart_anchor']['at']=.4
     with pytest.raises(ValueError,match='MARCO-DIVERGENTE'):confirmar_marco_alternativo(context,old,alt,report)
+
+def test_adjacent_quantity_bound_to_preserved_full_context(tmp_path):
+    from src.v4.formatos.aderencia_motor_e405 import VERSION,contextual_fact_rect,fiscalizar_cenas,maximum_integral_rect
+    from src.v4.formatos.motion_postvoice_e3889 import identidade_alternativa
+    c,p,props,w=fixture(tmp_path)
+    props['documentary_contract_version']=VERSION
+    props['shots'][0]['source_dimensions']=[1920,1080]
+    identity={'publish':False,'routes':[{'id':'n','type':'video','route':'TAIWAN_MEDIA','placement':'POST_DESCRIPTION','credit':'Fixture','page':'https://example.org/context'}]}
+    alt,report=preparar_alternativa(c,p,props,w,{'ok':True},tmp_path)
+    m=identidade_alternativa(props,alt,identity,report)
+    s=alt['shots'][0];ctx=s['documentary_chart_context'];claim=s['documentary_chart_trial']
+    rect=contextual_fact_rect([1920,1080],claim)
+    assert rect==[576,1065,996,1245] and ctx['presentation']=={'mode':'ADJACENT','rect':rect}
+    assert contextual_fact_rect([3300,2550],claim) is None
+    assert contextual_fact_rect([1920,1080],claim,{'role':'total'}) is None
+    q=[{'shot':'n','role':'subtitle','safeTrialStatus':'E3885_TAIWAN_CHART_PENDING','fits':True,'font':60}]
+    chart={'shot':'n','at':1.6,'claim':claim,'relation':None,'fit':True,'rect':rect,'opacity':1,'progress':1,'ink':[.04,.04,.92,.8],'presentation':'ADJACENT','value_font':50,'scope_font':24}
+    start={'shot':'n','at':.2,'asset':ctx['asset'],'kind':ctx['kind'],'opacity':1,'media':maximum_integral_rect([1920,1080])}
+    end={**start,'at':3.97}
+    def check(last,contexts):return fiscalizar_cenas(alt,m,q,[],[{**chart,'at':.8,'progress':.1},last],contexts)['status']
+    assert check(chart,[start,end])=='PENDING'
+    assert check(chart,[start])=='FAIL'
+    assert check(chart,[start,{**end,'opacity':.2}])=='FAIL'
+    assert check({**chart,'rect':[36,450,456,630]},[start,end])=='FAIL'
+    assert check({**chart,'value_font':30},[start,end])=='FAIL'
+    from src.v4.formatos.direcao_short_e306 import direcao_integral
+    assert direcao_integral({'duracao':60,'shots':alt['shots']},identity=m,chart_probes=[{**chart,'progress':.1},chart])['status']=='FAIL'

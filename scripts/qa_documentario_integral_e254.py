@@ -89,6 +89,9 @@ def main():
         return P.preparar_cobertura(r,c,atlas=entregas.get('atlas'),progressao=entregas.get('progressao'),animacoes=entregas.get('animacoes'),complementos_revisados=candidates)
     report,case,chosen,gate,editorial=choose(report,case,bridge)
     write(root/'plano-adaptativo-e405.json',editorial)
+    if gate.get('pronto_para_tts'):
+        write(root/'titulo-selecionado.json',{'title':case['tema'],'case_id':case['id'],'publish':False})
+    else:(root/'titulo-selecionado.json').unlink(missing_ok=True)
     write(root/'integral.json',{**gate,'pronto_para_render_privado':False,'publicar':False})
     write(root/'direcao-cobertura.json',gate['diagnostico_direcao'])
     if not gate['pronto_para_tts']:

@@ -291,7 +291,8 @@ jobs:
         run: |
           root=stage_documental/e254
           if [[ "${{ steps.render.outputs.verificado }}" == true ]]; then
-            python -m scripts.documentario_telegram "$root" --titulo "$E405_TITLE" --canonical
+            title=$(jq -er '.title | select(type == "string" and length > 0)' "$root/titulo-selecionado.json")
+            python -m scripts.documentario_telegram "$root" --titulo "$title" --canonical
           elif [[ -f "$root/integral.json" ]]; then
             python - <<'PY'
           import json,os

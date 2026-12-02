@@ -74,3 +74,35 @@ def test_identical_invalid_proposal_batches_do_not_repeat():
     assert r['cobertura']==[] and r['asset_first']['options']==[]
     assert r['asset_first']['events'][0]['status']=='PROPOSAL_SCHEMA_FAILED'
     assert r['asset_first']['events'][0]['response_keys']==['wrong']
+
+
+def test_alternative_title_only_after_real_gate_and_explicit_authorization():
+    c,r=fixture()
+    c['fatos'].append({'id':'missing','descricao':'O animal caça peixes.','fonte':'https://example.org/source'})
+    c['editorial_asset_first']['core_units']=['missing:1']
+    c['editorial_asset_first']['authorized_angles']=[{'title':'Como o animal respira?','core_units':['f:1'],'allowed_units':['f:1']}]
+    def bridge(r,c):return {'af-test':{'kind':'video','cap':3.8,'min':1.4}},{'pronto_para_tts':True,'capacidade_s':3.8,'diagnostico_direcao':{}}
+    assert not A.choose(r,c,bridge,minimum=2,allow_alternative=False)[4]['applied']
+    _,new,_,gate,a=A.choose(r,c,bridge,minimum=2)
+    assert gate['pronto_para_tts'] and a['angle_selected'] and new['tema']=='Como o animal respira?'
+    assert c['tema']=='Ação documentada' and r['case']['tema']=='Ação documentada'
+    assert not A.choose(r,c,bridge,minimum=60)[4]['applied']
+    c['editorial_asset_first'].pop('authorized_angles')
+    assert not A.choose(r,c,bridge,minimum=2)[4]['applied']
+
+
+def test_core_temporal_refinement_revisits_only_new_observations(monkeypatch):
+    from src.v4.formatos import diretor_visual_e202 as D
+    monkeypatch.setattr(D,'triagem_documental',lambda needs,*args,**kwargs:needs)
+    c=case();n={'id':'old','necessidade':'registro','fatos':['f'],'pesquisa':{}}
+    v={'tipo':'video','pagina':'https://example.org/v','fonte':'commons_video','source_id':'x'};i=next(iter(A.inventory([v])))
+    option={'asset':i,'unit':'f:1','subject':'Animal','show':'Mostrar animal emergindo para respirar','evidence':'movimento','role':'acao'}
+    calls=[]
+    def inspect(c,n):
+        calls.append(n['id']);c['revisao_adicional_possivel']=True
+        c['janelas']=[{'pacote':{'revisao_id':'only-window'},'decisao':{'estado':'INSUFICIENTE'}}]
+        return {'estado':'INSUFICIENTE'}
+    r=A.run(c,[n],local=lambda n:[v],search=lambda n:[v],reference=lambda n:[],propose=lambda *args:{'options':[option]},inspect=inspect,prepare=lambda *args:({},{}),can_continue=lambda:True,register_order=lambda *args:None)
+    assert len(calls)==2 and r['cobertura'][0]['tentativas']==2
+    assert r['cobertura'][0]['estado']=='LACUNA_PENDENTE'
+    assert r['asset_first']['events'][-1]['new_observations']==0

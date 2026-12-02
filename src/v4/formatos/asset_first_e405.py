@@ -111,7 +111,7 @@ def combinations(ids,chosen,words,*,opening=False):
     good=[(min(c,high),d,-m,s) for (m,hook),(c,d,s) in dp.items() if s and c>=low and (not opening or hook)]
     return max(good,key=lambda x:x[:3]) if good else None
 
-def choose(report,case,prepare,*,minimum=60):
+def _choose_one(report,case,prepare,*,minimum=60):
     u,tri,rows,mapping=binding(case,report);p=case['editorial_asset_first'];core=set(p['core_units']);motion=set(p['motion_units'])
     audit={'schema':VERSION,'publish':False,'applied':False,'script_changed':False,'required_units':sorted(core),'missing_core_units':sorted(core),'verified_capacity_s':0,'reason':'NO_REVIEWED_EVIDENCE','visual_approval':'PENDING'}
     by=defaultdict(list)
@@ -162,11 +162,47 @@ def choose(report,case,prepare,*,minimum=60):
     audit.update(applied=True,script_changed=True,reason='EVIDENCE_FIRST_FEASIBLE',after_capacity=g['capacidade_s'],title_preserved=True)
     return rr,cc,final,g,audit
 
+def choose(report,case,prepare,*,minimum=60,allow_alternative=True):
+    """Select a viable pre-authorized angle, not a substitute for missing evidence.
+    The original report and source brief remain immutable. Fixed-title briefs
+    have no alternatives. Every alternative independently passes the same gate.
+    """
+    original=_choose_one(report,case,prepare,minimum=minimum)
+    if original[4]['applied'] or not allow_alternative:return original
+    policy=case['editorial_asset_first'];u=units(case)
+    alternatives=policy.get('authorized_angles') or []
+    decisions=[]
+    for angle in alternatives:
+        if not isinstance(angle,dict) or set(angle)!={'title','core_units','allowed_units'}:raise ValueError('E405-AF-ANGLE')
+        title=angle['title'];core=angle['core_units'];allowed=angle['allowed_units']
+        if not isinstance(title,str) or not title.strip() or any(c in title for c in '\\r\\n') or title==case['tema']:raise ValueError('E405-AF-ANGLE-TITLE')
+        if not isinstance(core,list) or not core or not isinstance(allowed,list) or len(core)!=len(set(core)) or len(allowed)!=len(set(allowed)) or not set(core)<=set(allowed)<=set(u):raise ValueError('E405-AF-ANGLE-UNITS')
+        alternate=deepcopy(case);alternate['tema']=title
+        ap=alternate['editorial_asset_first'];ap['core_units']=core;ap.pop('authorized_angles',None)
+        tri={n['id']:n for n in report['triagem']}
+        keep=[]
+        for m in report['asset_first']['options']:
+            n=tri[m['id']]
+            if m['unit'] not in allowed:continue
+            if m['unit'] in core and n['necessidade']=='registro' and (n['evidencia_visual']=='contexto' or n['papel_visual']=='contexto'):continue
+            keep.append(m)
+        ids={m['id'] for m in keep}
+        ar={**report,'case':alternate,'triagem':[n for n in report['triagem'] if n['id'] in ids],
+            'cobertura':[r for r in report['cobertura'] if r['necessidade_id'] in ids],
+            'asset_first':{**report['asset_first'],'options':keep}}
+        result=_choose_one(ar,alternate,prepare,minimum=minimum)
+        decisions.append({'title':title,'reason':result[4]['reason'],'capacity_s':result[4]['verified_capacity_s'],'missing_core_units':result[4]['missing_core_units']})
+        if result[4]['applied']:
+            result[4].update(title_preserved=False,requested_title=case['tema'],selected_title=title,angle_selected=True,alternative_evaluations=decisions)
+            return result
+    original[4]['alternative_evaluations']=decisions
+    return original
+
 def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,register_order):
     """One acquisition session, first inventory then source-bound options.
     No 18-shot obligation, no provider cap beyond actual safety/accounting.
     """
-    u=units(case);p=case['editorial_asset_first'];options=[];rows=[];needs=[];events=[];seen=set();seen_needs=set();failed_batches=set()
+    u=units(case);p=case['editorial_asset_first'];options=[];rows=[];needs=[];events=[];seen=set();seen_needs=set();failed_batches=set();deferred=[]
     for n in tri:
         if n['necessidade'] not in ('territorio','lacuna_explicativa'):continue
         needs.append(n);rows.append({'necessidade_id':n['id'],'fatos':n['fatos'],'estado':'DELEGAR_ATLAS' if n['necessidade']=='territorio' else 'LACUNA_PENDENTE','rodadas':[],'tentativas':0,'publicar':False})
@@ -210,8 +246,32 @@ def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,r
                 row={'necessidade_id':n['id'],'fatos':n['fatos'],'estado':'CANDIDATO_PRIVADO_REVISADO' if ok else 'LACUNA_PENDENTE','rodadas':[{'pesquisa':{'id':n['id'],'buscas':[],'candidatos':[c]},'cobertura':{'tentativas':1,'trilha':[{'key':key,'decisao':d}]}}],'tentativas':1,'publicar':False}
                 if ok:row['selecionado']=key
                 needs.append(n);rows.append(row);options.append({'id':n['id'],'unit':item['unit'],'page':page(c)})
-    def ready():
-        return choose(snapshot(),case,prepare)[4]['applied']
+                if not ok and item['unit'] in p['core_units'] and c.get('tipo')=='video' and c.get('revisao_adicional_possivel') is True:
+                    deferred.append((n,row,c))
+    def ready(*,alternatives=False):
+        return choose(snapshot(),case,prepare,allow_alternative=alternatives)[4]['applied']
+    def refine_core():
+        # A negative sample is not a negative file. Existing E247 scan/history
+        # supplies different promising windows; stop if no new observation.
+        # Round-robin across candidates, never promote a rejected window.
+        while deferred and can_continue():
+            n,row,c=deferred.pop(0)
+            before={((j.get('pacote') or {}).get('revisao_id')) for j in c.get('janelas',[]) if 'decisao' in j}
+            try:d=inspect(c,n)
+            except Exception as exc:d={'estado':'FALHA','motivo':type(exc).__name__}
+            c['decisao']=d
+            after={((j.get('pacote') or {}).get('revisao_id')) for j in c.get('janelas',[]) if 'decisao' in j}
+            key=[c.get('fonte'),c.get('source_id') or c.get('url')]
+            row['tentativas']+=1
+            row['rodadas'][0]['cobertura']['tentativas']+=1
+            row['rodadas'][0]['cobertura']['trilha'].append({'key':key,'decisao':d})
+            ok=d.get('estado')=='PERTINENTE_PRIVADO' and d.get('necessidade_id')==n['id'] and bool(d.get('revisao_id')) and d.get('publicar') is False and d.get('direitos_aprovados') is False
+            events.append({'wave':'CORE_TEMPORAL_REFINEMENT','need':n['id'],'new_observations':len(after-before),'result':d.get('estado'),'publish':False})
+            if ok:
+                row.update(estado='CANDIDATO_PRIVADO_REVISADO',selecionado=key)
+                if ready():return
+            elif after-before and c.get('revisao_adicional_possivel') is True:
+                deferred.append((n,row,c))
     available=[]
     for n in tri:
         if n['necessidade']!='territorio':available.extend(local(n))
@@ -230,5 +290,6 @@ def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,r
     for n in seeds:
         if not can_continue():break
         wave(search(n),'SOURCE_DISCOVERY')
-        if ready():break
+        if ready():return snapshot()
+    refine_core()
     return snapshot()

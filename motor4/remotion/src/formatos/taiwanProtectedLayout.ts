@@ -31,12 +31,41 @@ export function denseReferenceStage(dims:Rect):{stage:Rect;media:Rect;slots:Taiw
 /** E405: maximize complete original within the Taiwan header and the latest
  * reserved caption lane. No crop, no distortion; portrait real media uses
  * its existing full-canvas route, not this constrained landscape stage. */
-export function maximumIntegralStage(dims:Rect,credit:boolean):{stage:Rect;media:Rect;slots:TaiwanSlots}|null{
+/** Place captions relative to actual displayed media, never relative to an
+ * empty padded canvas. Preserve the Taiwan header and 150px caption lane.
+ * Prefer the adjacent black area when it fits; otherwise consider a safe
+ * overlay ONLY for explicitly observed critical regions. No media shrink. */
+export function adaptiveTaiwanCaption(media:Rect,protectedBoxes:readonly Rect[],slots:TaiwanSlots,credit:boolean,allowObservedOverlay=false):TaiwanSlots{
+  if(!goodRect(media)||!protectedBoxes.every(goodRect)||!Object.values(slots).every(goodRect))return slots;
+  const height=slots.subtitle[3]-slots.subtitle[1],left=slots.subtitle[0],right=slots.subtitle[2];
+  const creditHeight=slots.source[3]-slots.source[1];
+  const header=[slots.brand,slots.section,[slots.brand[0],slots.brand[3]+4,slots.brand[0]+140,slots.brand[3]+9]];
+  const tryAt=(top:number,overlay:boolean)=>{
+    const subtitle=[left,top,right,top+height],source=[slots.source[0],top+height+10,slots.source[2],top+height+10+creditHeight];
+    if(!goodRect(subtitle)||subtitle[3]>1510||subtitle[1]<450||(credit&&(!goodRect(source)||source[3]>1580)))return null;
+    const boxes=[subtitle,...(credit?[source]:[])];
+    if(boxes.some(b=>[...header,...protectedBoxes].some(q=>intersects(b,q))))return null;
+    if(!overlay&&boxes.some(b=>intersects(b,media)))return null;
+    if(overlay&&(!allowObservedOverlay||!protectedBoxes.length||!contains(media,subtitle)))return null;
+    return {...slots,subtitle,source};
+  };
+  // 36 logical pixels is an initial gap, not a new identity or crop rule.
+  // Prefer a stable, adjacent lane instead of overlaying content unnecessarily.
+  const adjacent=tryAt(Math.ceil(media[3]+36),false);
+  if(adjacent)return adjacent;
+  if(allowObservedOverlay&&protectedBoxes.length){
+    for(const top of [Math.min(1510-height,Math.floor(media[3]-36-height)),1190,1100]){
+      const overlay=tryAt(top,true);if(overlay)return overlay;
+    }
+  }
+  return slots;
+}
+export function maximumIntegralStage(dims:Rect,credit:boolean,adaptiveCaption=false):{stage:Rect;media:Rect;slots:TaiwanSlots}|null{
   if(dims.length!==2||!dims.every(v=>Number.isFinite(v)&&v>0)||dims[0]<dims[1])return null;
   const scale=Math.min(1080/dims[0],898/dims[1]),w=dims[0]*scale,h=dims[1]*scale;
   const media=[(1080-w)/2,450,(1080+w)/2,450+h];
   const slots=protectedTaiwanSlots([media],credit);
-  return slots?{stage:media,media,slots}:null;
+  return slots?{stage:media,media,slots:adaptiveCaption?adaptiveTaiwanCaption(media,[media],slots,credit):slots}:null;
 }
 export const MAX_CHART_RECT=[36,450,1044,1248] as const;
 export function maximumChartLayout(dims:Rect){

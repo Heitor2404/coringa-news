@@ -69,6 +69,8 @@ def main():
     (root/'motion-alternative-props.json').unlink(missing_ok=True)
     (root/'motion-alternative-identity.json').unlink(missing_ok=True)
     (root/'motion-postvoice.json').unlink(missing_ok=True)
+    (root/'motion-original-props.json').unlink(missing_ok=True)
+    (root/'motion-original-identity.json').unlink(missing_ok=True)
     case=report['case']
     evidence=root/'entregas_verificadas.json'
     entregas=json.loads(evidence.read_text()) if evidence.is_file() else {}
@@ -153,10 +155,11 @@ def main():
     asset='e202/'+h+'.wav'
     (PUBLIC/'e202').mkdir(exist_ok=True);shutil.copyfile(audio,PUBLIC/asset)
     props=D.anexar_audio_documental(props,asset,groups,PUBLIC,'PALAVRAS_MEDIDAS')
-    # Optional, separate candidate artifact after authenticated voice alignment.
-    # Never replace canonical props or change the existing readiness gate.
+    # Private integral selection after authenticated voice alignment.
+    # Only the owner-approved anchored composition may enter the render;
+    # retain original and candidate artifacts, without publication authority.
     if plan.get('motion_claims') and case.get('motion_private_alternatives') is not False:
-        from src.v4.formatos.motion_postvoice_e3889 import preparar_alternativa,identidade_alternativa
+        from src.v4.formatos.motion_postvoice_e3889 import preparar_alternativa,identidade_alternativa,selecionar_ancorados_aprovados
         alternative,motion_report=preparar_alternativa(case,plan,props,words,sync,PUBLIC)
         if alternative is not None:
             identity=json.loads((root/'identidade-documental.json').read_text())
@@ -167,6 +170,17 @@ def main():
             else:
                 write(root/'motion-alternative-identity.json',manifest)
                 write(root/'motion-alternative-props.json',alternative)
+                try:
+                    selected,selected_manifest=selecionar_ancorados_aprovados(props,alternative,identity,motion_report)
+                except (ValueError,KeyError,TypeError) as e:
+                    motion_report.update(selection_rejected=True,selection_reason=str(e))
+                else:
+                    if selected is not None:
+                        write(root/'motion-original-props.json',props)
+                        write(root/'motion-original-identity.json',identity)
+                        props=selected
+                        write(root/'identidade-documental.json',selected_manifest)
+                        motion_report['applied_private_scenes']=[r['id'] for r in selected_manifest['routes'] if r.get('route')=='NATIVE_CHART_ALTERNATIVE']
         write(root/'motion-postvoice.json',motion_report)
     write(root/'props.json',props)
     write(root/'integral.json',{**gate,'pronto_para_render_privado':True,'duracao_voz':duration,'sincronia_medida_ok':True,'publicar':False})

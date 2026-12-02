@@ -84,7 +84,8 @@ def preparar_alternativa(case,plan,props,words,sync,public_root):
         if not realnum(source_in) or source_in<0 or not isinstance(credit,str) or not 0<len(credit)<=200:
             row['reason']='CONTEXT_CONTRACT';continue
         dims=s.get('source_dimensions')
-        if props.get('documentary_contract_version')=='coringa.aderencia.e405.v1' and (not isinstance(dims,(list,tuple)) or len(dims)!=2 or not all(realnum(x) and x>0 for x in dims) or dims[0]<dims[1]):
+        visual_review=(case.get('motion_attached_reviews') or {}).get(nid,r.get('visual_attachment_review'))
+        if props.get('documentary_contract_version')=='coringa.aderencia.e405.v1' and (not isinstance(dims,(list,tuple)) or len(dims)!=2 or not all(realnum(x) and x>0 for x in dims) or (dims[0]<dims[1] and visual_review is None)):
             row['reason']='PRESERVE_PORTRAIT_OR_UNKNOWN_CONTEXT';continue
         a,reason=measured_anchor(s,r,words,caps)
         if not a:row['reason']=reason;continue
@@ -102,12 +103,12 @@ def preparar_alternativa(case,plan,props,words,sync,public_root):
             for i in ids:
                 if i in replacements:
                     del replacements[i];rows[i].update(status='KEEP_EXISTING',reason='INCOMPLETE_RELATION_PAIR')
-    from .aderencia_motor_e405 import VERSION,contextual_fact_rect,attached_quantity_layout
+    from .aderencia_motor_e405 import VERSION,contextual_fact_rect,attached_quantity_layout,select_attached_quantity_layout
     if props.get('documentary_contract_version')==VERSION:
         for nid,chart in replacements.items():
             context=chart['documentary_chart_context']
-            review=case.get('motion_attached_reviews',{}).get(nid)
-            attached=attached_quantity_layout(context.get('dimensions'),review,context['sha256'],chart['documentary_chart_trial'],chart.get('documentary_chart_relation'))
+            review=(case.get('motion_attached_reviews') or {}).get(nid,(facts[rows[nid]['fact_id']].get('quantitative_review') or {}).get('visual_attachment_review'))
+            attached=select_attached_quantity_layout(context.get('dimensions'),review,context['sha256'],chart['documentary_chart_trial'],chart.get('documentary_chart_relation'))
             if attached:
                 context['presentation']=attached;rows[nid]['presentation']=copy.deepcopy(attached)
                 continue
@@ -118,6 +119,13 @@ def preparar_alternativa(case,plan,props,words,sync,public_root):
             if rect is not None:
                 context['presentation']={'mode':'ADJACENT','rect':rect}
                 rows[nid]['presentation']=copy.deepcopy(context['presentation'])
+    # Do not leave half of a paired chart if a later geometry guard rejects one.
+    for pair in relacoes_plano(plan,decisions):
+        if pair.get('status')=='RELATION_CANDIDATE':
+            ids=[pair['total_need'],pair['part_need']]
+            if not all(i in replacements and rows[i]['status']=='PRIVATE_ALTERNATIVE' for i in ids):
+                for i in ids:
+                    if i in replacements:rows[i].update(status='KEEP_EXISTING',reason='INCOMPLETE_RELATION_PAIR')
     replacements={nid:c for nid,c in replacements.items() if rows[nid]['status']=='PRIVATE_ALTERNATIVE'}
     if not replacements:return None,report
     alternative=copy.deepcopy(props)
@@ -204,3 +212,18 @@ def confirmar_marco_alternativo(context,original,alternative,report):
         not any(c.get('at')==original['at'] and c.get('label')==original['label'] for c in context.get('cues',[]))):
         raise ValueError('E405-MOTION-MARCO-DIVERGENTE')
     return {'publish':False,'scene':sid,'reviewed_at':original['at'],'measured_at':anchor,'source_sha256':source['sha256'],'status':'BOUND_NOT_RENDERED'}
+
+
+def selecionar_ancorados_aprovados(props,alternative,identity,report):
+    """Use only the owner-approved composition policy in private integral QA.
+    Historical adjacent/separate proposals stay optional; source film is retained.
+    """
+    selected=[s['id'] for s in alternative.get('shots',[]) if (s.get('documentary_chart_context',{}).get('presentation') or {}).get('composition')=='BALANCED_PRIVATE_CANDIDATE']
+    if not selected:return None,None
+    ids=set(selected);candidate=copy.deepcopy(props)
+    byid={s['id']:s for s in alternative['shots']}
+    candidate['shots']=[copy.deepcopy(byid[s['id']]) if s['id'] in ids else s for s in candidate['shots']]
+    receipt=copy.deepcopy(report);receipt['alternative_scenes']=selected
+    receipt['rows']=[r for r in receipt['rows'] if r.get('status')!='PRIVATE_ALTERNATIVE' or r['need_id'] in ids]
+    manifest=identidade_alternativa(props,candidate,identity,receipt)
+    return candidate,manifest

@@ -215,3 +215,29 @@ def test_balanced_trial_allows_caption_overlay_but_protects_target_and_source_cr
     assert attached_quantity_layout([1920,1080],{**review,'crop_only':[[0,0,.1,1]]},h,claim) is None
     assert attached_quantity_layout([1920,1080],{**review,'slot':[.14,.17,.265,.30]},h,claim) is None
     assert attached_quantity_layout([1920,1080],{**review,'slot':[.14,.85,.265,.97]},h,claim) is None
+
+
+def test_approved_composition_selects_largest_safe_reviewed_geometry_across_topics():
+    from src.v4.formatos.aderencia_motor_e405 import select_attached_quantity_layout,attached_reveal_at
+    h='a'*64
+    claim={'fixture':False,'shape':'interval'}
+    review={'schema':'coringa.motion.attached.review.v1','publish':False,'sha256':h,'review_ref':'fixture',
+        'crop_candidates':[[0,0,1,1],[.135,0,.51,1],[.2,0,.51640625,1]],
+        'target':[.27,.32,.47,.61],'slot_candidates':[[.14,.54,.265,.67],[.3,.4,.5,.6],[.14,.17,.265,.30]],
+        'protected':[[.27,.32,.47,.61]],'crop_only':[[.24,.32,.50,1]],'label':'Dado documentado'}
+    result=select_attached_quantity_layout([1920,1080],review,h,claim)
+    assert result['media']==[0,100,1080,1720]
+    assert result['crop']==[.135,0,.51,1]
+    assert result['composition']=='BALANCED_PRIVATE_CANDIDATE'
+    assert abs(attached_reveal_at({'at':1.6},result)-.95)<1e-8
+    assert attached_reveal_at({'at':.4},result)==.35
+    assert attached_reveal_at({'at':1.6},None)==1.6
+    assert select_attached_quantity_layout([1920,1080],review,'b'*64,claim) is None
+    # Synthetic vertical geometry applicable to biological or engineering footage:
+    # same rules, no crop or topic dispatch.
+    portrait={'schema':'coringa.motion.attached.review.v1','publish':False,'sha256':h,'review_ref':'synthetic geometry',
+        'target':[.1,.35,.35,.48],'slot_candidates':[[.45,.43,.82,.54],[.15,.37,.5,.49]],
+        'protected':[[.1,.35,.35,.48]],'label':'Medida documentada'}
+    a=select_attached_quantity_layout([1080,1920],portrait,h,{'fixture':False,'shape':'scalar'})
+    assert a['media']==[0,0,1080,1920] and a['crop']==[0,0,1,1]
+    assert select_attached_quantity_layout([1080,1920],{**portrait,'slot_candidates':[[.15,.37,.5,.49]]},h,claim) is None

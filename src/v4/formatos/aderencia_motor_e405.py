@@ -137,7 +137,7 @@ def attached_quantity_layout(dims,review,sha,claim,relation=None):
     if not isinstance(crop_only,list) or not all(box(b) and contains(crop,b) for b in crop_only):return None
     w,h=dims;cw=(crop[2]-crop[0])*w;ch=(crop[3]-crop[1])*h
     scale=min(1080/cw,(1920 if balanced else 1080)/ch);width=cw*scale;height=ch*scale
-    top=(max(0,min(100,(1920-height)/2)) if balanced else 280) if crop!=[0,0,1,1] else 450
+    top=(max(0,min(100,(1920-height)/2)) if balanced else 280) if crop!=[0,0,1,1] or (balanced and w<h) else 450
     media=[(1080-width)/2,top,(1080+width)/2,top+height]
     if media[3]>(1920.001 if balanced else 1360.001):return None
     def project(b):return [round(media[0]+(b[0]-crop[0])*w*scale,4),round(top+(b[1]-crop[1])*h*scale,4),round(media[0]+(b[2]-crop[0])*w*scale,4),round(top+(b[3]-crop[1])*h*scale,4)]
@@ -152,6 +152,34 @@ def attached_quantity_layout(dims,review,sha,claim,relation=None):
         if not 650<=(rect[1]+rect[3])/2<=1250:return None
         out['composition']='BALANCED_PRIVATE_CANDIDATE'
     return out
+
+def select_attached_quantity_layout(dims,review,sha,claim,relation=None):
+    """Rank only reviewed source-space candidates; no topic-specific coordinates.
+    The chosen single review is carried through the renderer and fiscal.
+    """
+    if not isinstance(review,dict):return None
+    crops=review.get('crop_candidates',[review.get('crop',[0,0,1,1])])
+    slots=review.get('slot_candidates',[review.get('slot')])
+    if not isinstance(crops,list) or not isinstance(slots,list) or not 1<=len(crops)<=24 or not 1<=len(slots)<=48:return None
+    candidates=[]
+    for crop in crops:
+        for slot in slots:
+            r={k:v for k,v in review.items() if k not in ('crop_candidates','slot_candidates')}
+            r.update(crop=crop,slot=slot,composition='BALANCED_PRIVATE_CANDIDATE')
+            layout=attached_quantity_layout(dims,r,sha,claim,relation)
+            if layout:
+                media=layout['media'];rect=layout['rect']
+                area=(media[2]-media[0])*(media[3]-media[1])
+                size=(rect[2]-rect[0])*(rect[3]-rect[1])
+                central=abs((rect[1]+rect[3])/2-960)+.35*abs((rect[0]+rect[2])/2-540)
+                candidates.append(((-area,-min(size,100000),central),layout))
+    return min(candidates,key=lambda x:x[0])[1] if candidates else None
+
+def attached_reveal_at(anchor,presentation):
+    # Preserve the measured factual anchor; the graphic may lead it by at
+    # most 650ms, after at least 350ms of contextual media.
+    at=anchor['at']
+    return max(.35,at-.65) if (presentation or {}).get('composition')=='BALANCED_PRIVATE_CANDIDATE' else at
 
 def _chart_alternative(s,r,measurements,contexts,q,props):
     """Source-bound native chart candidate; no semantic or pixel approval."""
@@ -170,8 +198,8 @@ def _chart_alternative(s,r,measurements,contexts,q,props):
         return 'FAIL','CHART_CAPTION_ANCHOR'
     if not measurements or not contexts:return 'FAIL','CHART_OR_CONTEXT_PROBE_MISSING'
     expected_media=maximum_integral_rect(context.get('dimensions'))
-    if expected_media is None:return 'FAIL','CHART_CONTEXT_DIMENSIONS'
     presentation=context.get('presentation')
+    if expected_media is None and not (isinstance(presentation,dict) and presentation.get('mode')=='OVER_MEDIA_ATTACHED'):return 'FAIL','CHART_CONTEXT_DIMENSIONS'
     compact=presentation is not None
     expected_chart=[36,450,1044,1248]
     if compact and not isinstance(presentation,dict):return 'FAIL','CHART_CONTEXTUAL_CONTRACT'
@@ -185,20 +213,22 @@ def _chart_alternative(s,r,measurements,contexts,q,props):
         if rect is None or presentation!={'mode':'ADJACENT','rect':rect}:
             return 'FAIL','CHART_CONTEXTUAL_CONTRACT'
         expected_chart=rect
+    reveal_at=attached_reveal_at(anchor,presentation)
     def valid_time(m):
         t=m.get('at')
         return type(t) in (int,float) and math.isfinite(t) and 0<=t<span+.001
     for m in contexts:
         if not valid_time(m) or (not compact and m['at']>at+.25) or (compact and m.get('opacity')!=1) or m.get('asset')!=context.get('asset') or m.get('kind')!=context.get('kind') or not _area(m.get('media')) or any(abs(a-b)>.01 for a,b in zip(m['media'],expected_media)):
             return 'FAIL','CHART_CONTEXT_PROBE_BINDING'
-    if not any(m['at']<at and m.get('opacity')==1 for m in contexts):return 'FAIL','CHART_CONTEXT_NOT_ESTABLISHED'
+    if not any(m['at']<reveal_at and m.get('opacity')==1 for m in contexts):return 'FAIL','CHART_CONTEXT_NOT_ESTABLISHED'
     if compact and not any(m['at']>=span-.12 and m.get('opacity')==1 for m in contexts):return 'FAIL','CHART_CONTEXT_NOT_PRESERVED'
     for m in measurements:
         if compact and m.get('presentation')!=presentation.get('mode'):return 'FAIL','CHART_CONTEXTUAL_PROBE_MISSING'
         if attached and (m.get('target')!=presentation['target'] or m.get('leader') is not True):return 'FAIL','CHART_ATTACHED_LINK'
         opacity=m.get('opacity')
-        if not valid_time(m) or m['at']<at-.001 or m.get('claim')!=claim or m.get('relation')!=s.get('documentary_chart_relation') or m.get('fit') is not True or m.get('rect')!=expected_chart or type(opacity) not in (int,float) or not 0<opacity<=1:
+        if not valid_time(m) or m['at']<reveal_at-.001 or m.get('claim')!=claim or m.get('relation')!=s.get('documentary_chart_relation') or m.get('fit') is not True or m.get('rect')!=expected_chart or type(opacity) not in (int,float) or not 0<opacity<=1:
             return 'FAIL','CHART_RENDER_DIVERGENCE'
+    if presentation and presentation.get('composition')=='BALANCED_PRIVATE_CANDIDATE' and not any(m['at']<=reveal_at+.12 for m in measurements):return 'FAIL','CHART_ATTACHED_LATE_ENTRY'
     if not any(m.get('opacity')>=.99 for m in measurements):return 'FAIL','CHART_NOT_FULLY_REVEALED'
     # Geometry of real SVG ink, not host size or pixel coverage. Conservative
     # floor catches gross miniaturization; a pass does not certify optimal art.

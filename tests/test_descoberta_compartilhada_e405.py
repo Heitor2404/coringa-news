@@ -87,3 +87,10 @@ def test_catalogue_only_returns_official_broll_leads():
     leads,next_page=marine_pages(html,NOAA,['humpback whale swimming'])
     assert len(leads)==1 and leads[0]['coverage_credit'] is False and not leads[0]['publish']
     assert next_page==NOAA+'?page=2'
+
+
+def test_description_can_signal_provider_yield_without_title_match():
+    from src.v4.prioridade_fontes_e369 import candidato_promissor
+    n=need('a','humpback whale swimming')
+    assert candidato_promissor(n,{'titulo':'IMG_1234','descricao':'Humpback whale swimming offshore','tipo':'video'})
+    assert not candidato_promissor(n,{'titulo':'IMG_1234','descricao':'whale','tipo':'video'})

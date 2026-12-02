@@ -94,3 +94,41 @@ def revisar_ganho_semantico(plan):
             rows.append({'cena':s['id'],'anterior':seen[key],'fatos':list(facts),'codigo':'REVISAR_GANHO_SEMANTICO','motivo':'mesma obrigacao factual/visual; exigir observacao distinta ou etapa adicional, nao apenas outra midia','aprova':False,'publicar':False})
         else:seen[key]=s['id']
     return rows
+
+
+def diagnosticar_quadro_parado(frames, *, sample_hz=2., max_gap_s=4.5):
+    """Pixel-level negative signal, NOT proof of action or semantic novelty.
+    Compare both adjacent samples and cumulative change from a stable anchor.
+    A local moving label/clock cannot by itself pass a long static hold.
+    Thresholds are conservative review defaults, not audience-retention claims.
+    """
+    import numpy as np
+    if sample_hz<=0 or max_gap_s<=0:raise ValueError('F-PROGRESSAO-PARAMETROS')
+    images=[np.asarray(x,dtype=np.int16) for x in frames]
+    if len(images)<2 or any(x.ndim!=2 or x.shape!=images[0].shape or x.size==0 for x in images):
+        raise ValueError('F-PROGRESSAO-AMOSTRAS')
+    anchor=images[0];last=0;longest=0;rows=[]
+    for i in range(1,len(images)):
+        prev=np.abs(images[i]-images[i-1]);acc=np.abs(images[i]-anchor)
+        def substantial(delta):
+            return float((delta>=18).mean())>=.06 and float(delta.mean())>=1.8
+        changed=substantial(prev) or substantial(acc)
+        if changed:
+            longest=max(longest,(i-last-1)/sample_hz)
+            last=i;anchor=images[i]
+        rows.append({'t':i/sample_hz,'mean_delta':round(float(prev.mean()),3),'changed_fraction':round(float((prev>=18).mean()),4),'substantial':bool(changed)})
+    longest=max(longest,(len(images)-1-last)/sample_hz)
+    return {'status':'REVISAR_CENA_QUASE_ESTATICA' if longest>=max_gap_s else 'SEM_ALERTA_PIXEL','longest_gap_s':longest,'samples':len(images),'sample_hz':sample_hz,'rows':rows,'semantic_approval':False}
+
+def diagnosticar_janela_video(path,start,duration):
+    """Decode original source window, before cosmetic editorial pan/zoom."""
+    import subprocess,math
+    import numpy as np
+    if not all(type(x) in (int,float) and math.isfinite(x) for x in (start,duration)) or start<0 or duration<=0:
+        raise ValueError('F-PROGRESSAO-JANELA')
+    if duration<4.5:return {'status':'JANELA_CURTA','semantic_approval':False}
+    # Bound decoder memory by duration of the selected scene, not whole file.
+    raw=subprocess.check_output(['ffmpeg','-v','error','-ss',str(start),'-i',str(path),'-t',str(duration),'-map','0:v:0','-vf','fps=2,scale=160:90:force_original_aspect_ratio=decrease,pad=160:90:(ow-iw)/2:(oh-ih)/2,format=gray','-an','-f','rawvideo','-'],timeout=90)
+    size=160*90
+    if len(raw)%size or len(raw)<size*2:raise ValueError('F-PROGRESSAO-DECODE')
+    return diagnosticar_quadro_parado(np.frombuffer(raw,dtype=np.uint8).reshape((-1,90,160)))

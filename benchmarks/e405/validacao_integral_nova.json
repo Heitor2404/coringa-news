@@ -62,7 +62,8 @@
           "consultas_en": [
             "river mouth aerial",
             "estuary river ocean confluence"
-          ]
+          ],
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n1_2",
@@ -79,7 +80,8 @@
             "Chesapeake Bay satellite",
             "Chesapeake coastal estuary map"
           ],
-          "objetivo_geografico": "localizacao"
+          "objetivo_geografico": "localizacao",
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n1_3",
@@ -95,7 +97,8 @@
           "consultas_en": [
             "tidal creek aerial",
             "estuary channel coastline"
-          ]
+          ],
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n2_1",
@@ -111,7 +114,8 @@
           "consultas_en": [
             "freshwater river current",
             "river rapids upstream"
-          ]
+          ],
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n2_2",
@@ -128,7 +132,8 @@
             "saltwater freshwater experiment",
             "density stratification tank demonstration"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n2_3",
@@ -144,7 +149,8 @@
           "consultas_en": [
             "salinity probe estuary",
             "conductivity water sampling instrument"
-          ]
+          ],
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n3_1",
@@ -160,7 +166,8 @@
           "consultas_en": [
             "rising tide timelapse",
             "flood tide tidal creek"
-          ]
+          ],
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n3_2",
@@ -176,7 +183,8 @@
           "consultas_en": [
             "falling tide timelapse",
             "ebb tide mudflat"
-          ]
+          ],
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n3_3",
@@ -193,7 +201,8 @@
             "tidal circulation diagram",
             "flood ebb currents schematic"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n4_1",
@@ -210,7 +219,8 @@
             "San Francisco Bay satellite",
             "San Francisco estuary coastline map"
           ],
-          "objetivo_geografico": "localizacao"
+          "objetivo_geografico": "localizacao",
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n4_2",
@@ -226,7 +236,8 @@
           "consultas_en": [
             "estuary channel aerial",
             "tidal inlet coastal channel"
-          ]
+          ],
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n4_3",
@@ -243,7 +254,8 @@
             "partially mixed estuary diagram",
             "salt wedge stratified estuary schematic"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n5_1",
@@ -259,7 +271,8 @@
           "consultas_en": [
             "estuary water sampling",
             "scientist collecting coastal water samples"
-          ]
+          ],
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n5_2",
@@ -275,7 +288,8 @@
           "consultas_en": [
             "conductivity salinity sensor",
             "CTD oceanographic probe"
-          ]
+          ],
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n5_3",
@@ -292,7 +306,8 @@
             "estuary salinity profile",
             "salinity transect scientific figure"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n6_1",
@@ -308,7 +323,8 @@
           "consultas_en": [
             "tidal current estuary",
             "tidal channel flowing water"
-          ]
+          ],
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n6_2",
@@ -324,7 +340,8 @@
           "consultas_en": [
             "river delta coast aerial",
             "estuary shoreline river sea"
-          ]
+          ],
+          "dominio_busca": "costeiro"
         },
         {
           "id": "n6_3",
@@ -341,7 +358,8 @@
             "Columbia River mouth map",
             "Astoria estuary Pacific coastline"
           ],
-          "objetivo_geografico": "localizacao"
+          "objetivo_geografico": "localizacao",
+          "dominio_busca": "costeiro"
         }
       ],
       "chapters": [
@@ -567,7 +585,8 @@
           "consultas_en": [
             "pumped storage water flow",
             "pumped hydro reservoir discharge"
-          ]
+          ],
+          "dominio_busca": "energia"
         },
         {
           "id": "n1_2",
@@ -584,7 +603,8 @@
             "pumped storage elevation map",
             "upper lower reservoir topographic profile"
           ],
-          "objetivo_geografico": "relevo"
+          "objetivo_geografico": "relevo",
+          "dominio_busca": "energia"
         },
         {
           "id": "n1_3",
@@ -600,7 +620,8 @@
           "consultas_en": [
             "pumped storage upper reservoir",
             "hydroelectric upper storage basin"
-          ]
+          ],
+          "dominio_busca": "energia"
         },
         {
           "id": "n2_1",
@@ -616,7 +637,8 @@
           "consultas_en": [
             "hydropower intake",
             "hydroelectric water intake gate"
-          ]
+          ],
+          "dominio_busca": "energia"
         },
         {
           "id": "n2_2",
@@ -633,7 +655,8 @@
             "pumped hydro generation animation",
             "pumped storage turbine water path diagram"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "energia"
         },
         {
           "id": "n2_3",
@@ -649,7 +672,8 @@
           "consultas_en": [
             "hydraulic turbine runner",
             "Francis turbine rotor"
-          ]
+          ],
+          "dominio_busca": "energia"
         },
         {
           "id": "n3_1",
@@ -665,7 +689,8 @@
           "consultas_en": [
             "hydraulic turbine operation",
             "water turbine laboratory demonstration"
-          ]
+          ],
+          "dominio_busca": "energia"
         },
         {
           "id": "n3_2",
@@ -682,7 +707,8 @@
             "generator rotating magnet demonstration",
             "electromagnetic induction rotating coil experiment"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "energia"
         },
         {
           "id": "n3_3",
@@ -698,7 +724,8 @@
           "consultas_en": [
             "hydroelectric substation",
             "power plant switchyard"
-          ]
+          ],
+          "dominio_busca": "energia"
         },
         {
           "id": "n4_1",
@@ -714,7 +741,8 @@
           "consultas_en": [
             "pumped storage lower reservoir",
             "pumped hydro tailwater basin"
-          ]
+          ],
+          "dominio_busca": "energia"
         },
         {
           "id": "n4_2",
@@ -731,7 +759,8 @@
             "pumped hydro pumping animation",
             "reversible hydropower water lift demonstration"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "energia"
         },
         {
           "id": "n4_3",
@@ -747,7 +776,8 @@
           "consultas_en": [
             "reversible pump turbine",
             "pump turbine cutaway"
-          ]
+          ],
+          "dominio_busca": "energia"
         },
         {
           "id": "n5_1",
@@ -763,7 +793,8 @@
           "consultas_en": [
             "pumped storage reservoirs aerial",
             "upper lower hydro reservoirs overview"
-          ]
+          ],
+          "dominio_busca": "energia"
         },
         {
           "id": "n5_2",
@@ -780,7 +811,8 @@
             "pumped hydro energy storage diagram",
             "gravitational potential energy water schematic"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "energia"
         },
         {
           "id": "n5_3",
@@ -796,7 +828,8 @@
           "consultas_en": [
             "hydropower penstock valve",
             "hydraulic turbine inlet gate"
-          ]
+          ],
+          "dominio_busca": "energia"
         },
         {
           "id": "n6_1",
@@ -813,7 +846,8 @@
             "pumped storage generation pumping cycle",
             "pumped hydro charge discharge animation"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "energia"
         },
         {
           "id": "n6_2",
@@ -829,7 +863,8 @@
           "consultas_en": [
             "pumped storage powerhouse interior",
             "reversible hydro turbine machine hall"
-          ]
+          ],
+          "dominio_busca": "energia"
         },
         {
           "id": "n6_3",
@@ -845,7 +880,8 @@
           "consultas_en": [
             "pumped storage station aerial",
             "pumped hydro facility panorama"
-          ]
+          ],
+          "dominio_busca": "energia"
         }
       ],
       "chapters": [
@@ -970,7 +1006,8 @@
           "consultas_en": [
             "breathing chest movement",
             "respiration diaphragm demonstration"
-          ]
+          ],
+          "dominio_busca": "biomedico"
         },
         {
           "id": "n1_2",
@@ -984,9 +1021,11 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "human respiratory tract anatomy",
-            "airways lung anatomical diagram"
-          ]
+            "OpenStax respiratory system anatomy",
+            "human respiratory tract anatomy"
+          ],
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true
         },
         {
           "id": "n1_3",
@@ -1003,7 +1042,8 @@
             "inhalation airflow animation",
             "nasal airway lung airflow demonstration"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico"
         },
         {
           "id": "n2_1",
@@ -1017,9 +1057,11 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "human trachea anatomy",
-            "windpipe anatomical illustration"
-          ]
+            "OpenStax trachea anatomy",
+            "trachea anatomy Gray"
+          ],
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true
         },
         {
           "id": "n2_2",
@@ -1033,9 +1075,11 @@
           "papel_visual": "detalhe",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "bronchial tree anatomy",
-            "lung bronchial branching diagram"
-          ]
+            "OpenStax bronchial tree",
+            "bronchi anatomy Gray"
+          ],
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true
         },
         {
           "id": "n2_3",
@@ -1052,7 +1096,8 @@
             "bronchioles alveoli airflow",
             "terminal airways ventilation animation"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico"
         },
         {
           "id": "n3_1",
@@ -1066,9 +1111,11 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "lung alveoli histology",
-            "alveolar sacs micrograph"
-          ]
+            "OpenStax alveoli",
+            "lung alveoli histology"
+          ],
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true
         },
         {
           "id": "n3_2",
@@ -1082,9 +1129,11 @@
           "papel_visual": "detalhe",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "alveolar capillary network",
-            "pulmonary alveolus blood vessels diagram"
-          ]
+            "OpenStax alveoli capillaries",
+            "alveolar capillary network anatomy"
+          ],
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true
         },
         {
           "id": "n3_3",
@@ -1098,10 +1147,12 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "alveolar capillary membrane",
+            "OpenStax respiratory membrane",
             "blood air barrier cross section"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true
         },
         {
           "id": "n4_1",
@@ -1118,7 +1169,8 @@
             "alveolar gas exchange animation",
             "oxygen diffusion lung capillary demonstration"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico"
         },
         {
           "id": "n4_2",
@@ -1134,7 +1186,8 @@
           "consultas_en": [
             "red blood cells microscopy",
             "erythrocytes blood smear micrograph"
-          ]
+          ],
+          "dominio_busca": "biomedico"
         },
         {
           "id": "n4_3",
@@ -1148,10 +1201,12 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "oxygen blood transport diagram",
+            "OpenStax oxygen transport blood",
             "hemoglobin oxygen binding illustration"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true
         },
         {
           "id": "n5_1",
@@ -1168,7 +1223,8 @@
             "carbon dioxide gas exchange animation",
             "carbon dioxide diffusion alveolus demonstration"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico"
         },
         {
           "id": "n5_2",
@@ -1182,10 +1238,12 @@
           "papel_visual": "comparacao",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "alveolar oxygen carbon dioxide diagram",
-            "pulmonary gas exchange arrows schematic"
+            "OpenStax external respiration gas exchange",
+            "alveolar oxygen carbon dioxide diagram"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true
         },
         {
           "id": "n5_3",
@@ -1201,7 +1259,8 @@
           "consultas_en": [
             "exhalation chest movement",
             "expiration diaphragm demonstration"
-          ]
+          ],
+          "dominio_busca": "biomedico"
         },
         {
           "id": "n6_1",
@@ -1215,9 +1274,11 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "pulmonary circulation diagram",
-            "lung blood flow anatomical illustration"
-          ]
+            "OpenStax pulmonary circulation",
+            "pulmonary circulation anatomy"
+          ],
+          "dominio_busca": "biomedico",
+          "representacao_documentada": true
         },
         {
           "id": "n6_2",
@@ -1234,7 +1295,8 @@
             "pulmonary ventilation circulation animation",
             "alveolar perfusion respiration demonstration"
           ],
-          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "biomedico"
         },
         {
           "id": "n6_3",
@@ -1250,7 +1312,8 @@
           "consultas_en": [
             "respiratory cycle demonstration",
             "inspiration expiration breathing movement"
-          ]
+          ],
+          "dominio_busca": "biomedico"
         }
       ],
       "chapters": [

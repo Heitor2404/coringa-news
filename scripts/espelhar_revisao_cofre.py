@@ -11,7 +11,7 @@ REPO_ID=1454059520
 BRANCH='revisao-privada'
 API='https://api.github.com/repos/'+REPO
 MAX_FILE=850_000
-MAX_TOTAL=12_000_000
+MAX_TOTAL_LEGADO=12_000_000 # historical diagnostic, no cumulative mirror quota
 
 def checked_api(token):
     session=requests.Session()
@@ -41,7 +41,6 @@ def collect(paths):
     def put(name,data,origin,kind):
         if not re.fullmatch(r'[a-zA-Z0-9_.-]+',name) or name in files or not data or len(data)>MAX_FILE:
             raise ValueError('COFRE_ARQUIVO_INVALIDO')
-        if sum(map(len,files.values()))+len(data)>MAX_TOTAL:raise ValueError('COFRE_ORCAMENTO')
         files[name]=data
         entries.append({'arquivo':name,'origem':origin,'tipo':kind,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()})
     for p in paths:
@@ -96,10 +95,18 @@ def publish(files,entries,ident,call):
     root='revisoes/'+ident
     ref=call('GET','/git/ref/heads/'+BRANCH)['object']['sha']
     parent=call('GET','/git/commits/'+ref)
-    # No overwrite of a prior review ID, no force push.
-    tree=call('GET','/git/trees/'+parent['tree']['sha']+'?recursive=1')
-    if tree.get('truncated') or any(x['path'].startswith(root+'/') for x in tree['tree']):
-        raise RuntimeError('COFRE_ID_EXISTENTE_OU_ARVORE_TRUNCADA')
+    # Walk the exact parent directory; global recursive trees can truncate
+    # as the vault grows. Never overwrite an existing ID.
+    def ensure_absent(commit):
+        tree=call('GET','/git/trees/'+commit['tree']['sha'])
+        if tree.get('truncated'):raise RuntimeError('COFRE_ARVORE_TRUNCADA')
+        directory=next((x for x in tree['tree'] if x['path']=='revisoes'),None)
+        if directory:
+            if directory.get('type')!='tree':raise RuntimeError('COFRE_DIRETORIO_INVALIDO')
+            sub=call('GET','/git/trees/'+directory['sha'])
+            if sub.get('truncated') or any(x['path']==ident for x in sub['tree']):
+                raise RuntimeError('COFRE_ID_EXISTENTE_OU_ARVORE_TRUNCADA')
+    ensure_absent(parent)
     manifest={'id':ident,'publicar':False,'origem_run_id':os.environ.get('GITHUB_RUN_ID'),
               'origem_commit':os.environ.get('GITHUB_SHA'),'arquivos':entries,'mp4_integral_no_espelho':False}
     files={**files,'index.json':json.dumps(manifest,ensure_ascii=False,indent=2).encode()}
@@ -121,9 +128,7 @@ def publish(files,entries,ident,call):
             if latest==ref:raise
             ref=latest
             parent=call('GET','/git/commits/'+ref)
-            tree=call('GET','/git/trees/'+parent['tree']['sha']+'?recursive=1')
-            if tree.get('truncated') or any(x['path'].startswith(root+'/') for x in tree['tree']):
-                raise RuntimeError('COFRE_ID_EXISTENTE_OU_ARVORE_TRUNCADA')
+            ensure_absent(parent)
     print('COFRE_ESPELHO_OK',ident,len(files),commit['sha'],flush=True)
 
 def main():

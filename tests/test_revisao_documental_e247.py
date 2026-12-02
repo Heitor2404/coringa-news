@@ -62,3 +62,16 @@ def test_same_scope_review_hint_precedes_unreviewed_historical_hint():
     old={'fonte':'biblioteca_v3','tipo':'foto','sha_catalogo':'a'*64,'pista_historica':{'escopo':{k:n[k] for k in ('id','sujeito','mostrar','fatos','necessidade','evidencia_visual')},'sha256':'a'*64},'titulo':'glacier'}
     new={'fonte':'biblioteca_v3','tipo':'foto','sha_catalogo':'b'*64,'pista_revisao_mesmo_escopo':True,'titulo':'IMG001'}
     assert R.ordenar_candidatos(n,[old,new])[0] is new
+
+def test_documented_scientific_still_is_not_a_real_record_or_motion():
+    n={**need(),'representacao_documentada':True}
+    c=candidate(natureza_preliminar='REPRESENTACAO_DECLARADA',pagina='https://commons.wikimedia.org/wiki/File:Anatomy.svg',credito='OpenStax College',licenca='CC BY 4.0',titulo='OpenStax anatomy')
+    q=review();q['resposta']['natureza_visual']='ilustracao'
+    d=R.decidir(n,c,q,tipo='foto')
+    assert d['estado']=='PERTINENTE_PRIVADO' and d['representacao_documentada'] and not d['autenticidade_comprovada']
+    assert R.decidir(need(),c,q,tipo='foto')['estado']=='INSUFICIENTE'
+    assert R.decidir({**n,'evidencia_visual':'movimento'},c,q,tipo='foto')['estado']=='INSUFICIENTE'
+    assert R.decidir(n,{**c,'credito':'Unknown','titulo':'Unknown'},q,tipo='foto')['estado']=='INSUFICIENTE'
+    assert R.decidir(n,{**c,'licenca':'CC BY-NC 4.0'},q,tipo='foto')['estado']=='INSUFICIENTE'
+    q['resposta']['natureza_visual']='registro_compativel'
+    assert R.decidir(n,c,q,tipo='foto')['estado']=='INSUFICIENTE'

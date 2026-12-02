@@ -20,3 +20,11 @@ def test_small_json_keeps_original(tmp_path):
     files,entries=E.collect([p])
     assert files=={p.name:p.read_bytes()}
     assert entries[0]['tipo']=='relatorio'
+
+def test_preserves_reports_larger_than_old_total(tmp_path):
+    p=tmp_path/'revisao.json'
+    p.write_text(json.dumps({'rows':'a'*10_000_000}))
+    files,entries=E.collect([p])
+    assert sum(map(len,files.values()))>12_000_000
+    m=json.loads(files['revisao-partes.json'])
+    assert b''.join(base64.b64decode(json.loads(files[n])['base64']) for n in m['partes'])==p.read_bytes()

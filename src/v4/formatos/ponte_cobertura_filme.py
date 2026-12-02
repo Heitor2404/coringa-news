@@ -246,6 +246,10 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             direct=n.get('exigir_evidencia_direta') is True
             if d.get('necessidade_id')!=i or not d.get('revisao_id') or not direct or d.get('publicar') is not False or d.get('direitos_aprovados') is not False or not p.is_file() or p.parts[:1]!=('stage_documental',) or sha(p)!=a.get('sha256'):
                 local_issues.append({'id':i,'motivo':'REVISAO_OU_BYTES_SEM_VINCULO'});continue
+            if d.get('representacao_documentada') is True:
+                from . import revisao_documental as R
+                if not R.permite_representacao(n) or c.get('tipo')!='foto' or R.decidir(n,c,c.get('revisao') or {},tipo='foto').get('representacao_documentada') is not True or R.decidir(n,c,c.get('revisao') or {},tipo='foto').get('estado')!='PERTINENTE_PRIVADO':
+                    local_issues.append({'id':i,'motivo':'REPRESENTACAO_SEM_REVISAO_VINCULADA'});continue
             rights=licenca_documental(c,a)
             if rights is None:
                 local_issues.append({'id':i,'motivo':'PROCEDENCIA_PENDENTE_COMPATIBILIDADE_FILME'});continue
@@ -380,6 +384,9 @@ def plano(case,chosen,tempos):
                   'source_display':credito_em_tela(c['credito']),'evidence':'representative','focus':[.5,.5],
                   'cues':[{'at':min(1.1,span*.45),'label':n['sujeito']}]}
             if x['kind']=='photo':
+                if c.get('decisao',{}).get('representacao_documentada') is True:
+                    shot.update(lead='Ilustração científica',representacao_documentada=True)
+                    media[mid]['representacao_documentada']=True
                 shot['photo_framing']='integral'
                 if n.get('papel_visual')=='detalhe':shot['documentary_detail_intent']=True
                 # Opt-in private comparison; existing replay semantics remain unchanged.
@@ -403,7 +410,7 @@ def plano(case,chosen,tempos):
             shots.append(shot);start+=count
     result={'formato':'filme_editorial','tipo':'PROVA_VISUAL_PRIVADA','publicar':False,
             'titulo':case['tema'],'duracao':start/30,'media':media,'shots':shots,'documentary_framing':'ADAPTIVE_REVIEW_V1',
-            'necessidades_direcao':[{'id':i,'fatos':chosen[i]['need']['fatos'],'mostrar':chosen[i]['need']['mostrar'],'papel_visual':chosen[i]['need'].get('papel_visual','a_definir'),'evidencia_visual':chosen[i]['need'].get('evidencia_visual'),'preferencia_midia':chosen[i]['need'].get('preferencia_midia','adequada_ao_fato')} for i in (s['id'] for s in shots)]}
+            'necessidades_direcao':[{'id':i,'fatos':chosen[i]['need']['fatos'],'mostrar':chosen[i]['need']['mostrar'],'papel_visual':chosen[i]['need'].get('papel_visual','a_definir'),'evidencia_visual':chosen[i]['need'].get('evidencia_visual'),'preferencia_midia':chosen[i]['need'].get('preferencia_midia','adequada_ao_fato'),**({'representacao_documentada':True} if chosen[i]['need'].get('representacao_documentada') is True else {})} for i in (s['id'] for s in shots)]}
     for i,m in maps:
         result=B.inserir_no_filme(result,i,Path(m['local_source']),Path(m['atlas_proof']),m.get('intencao','localizar'))
     from . import comparacao_documental_e311 as C

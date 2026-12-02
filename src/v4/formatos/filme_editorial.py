@@ -708,6 +708,10 @@ def avaliar(plano: dict, *, fragmento_misto=False) -> dict:
                         or tipo!='video' or cena.get('evidence')!='representative' or cena.get('literal_identity')
                         or not str(cena.get('source_display') or '').startswith(LABEL)):
                     falha('F-STOCK-CONTEXTO-ESCOPO',cid,'stock somente em necessidade contextual explícita e identificada, jamais evidência factual')
+            if asset.get('representacao_documentada') is True or cena.get('representacao_documentada') is True:
+                needs=[n for n in plano.get('necessidades_direcao',[]) if n.get('id')==cid]
+                if not (privado and plano.get('publicar') is False and tipo=='photo' and asset.get('representacao_documentada') is True and cena.get('representacao_documentada') is True and cena.get('evidence')=='representative' and not cena.get('literal_identity') and cena.get('lead')=='Ilustração científica' and len(needs)==1 and needs[0].get('representacao_documentada') is True and needs[0].get('evidencia_visual') in ('estatica','contexto')):
+                    falha('F-REPRESENTACAO-DOCUMENTADA-ESCOPO',cid,'ilustração deve ser explicitamente identificada e vinculada à necessidade estática privada')
             if (tipo=='photo' and asset.get('original_graphic') is True
                     and cena.get('evidence')=='literal'):
                 falha('F-GRAFICO-COMO-REGISTRO',cid,

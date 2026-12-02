@@ -315,6 +315,9 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
     # Interleave evidence types and sources. The second query reformulates
     # the search only if nothing reviewed has satisfied the obligation.
     rotas=[(tipo,nome,fn) for tipo in tipos for nome,fn in fontes(tipo)]
+    if default_routes and progressivo:
+        from src.v4.prioridade_fontes_e369 import rota_pertinente
+        rotas=[r for r in rotas if rota_pertinente(necessidade,r[1])]
     # Take one source per type before considering a second source.
     groups=[[x for x in rotas if x[0]==tipo] for tipo in tipos]
     rotas=[g[i] for i in range(max(map(len,groups),default=0)) for g in groups if i<len(g)]

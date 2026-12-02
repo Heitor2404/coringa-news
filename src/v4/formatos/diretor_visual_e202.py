@@ -429,6 +429,10 @@ def triagem_documental(necessidades: list[dict], fatos: list[dict], biblioteca: 
         if papel not in ('a_definir','acao','estrutura','detalhe','comparacao','localizacao','consequencia','mecanismo','contexto'):
             raise ValueError('E307-PAPEL')
         if evidencia=='movimento':preferencia='video_preferencial'
+        representation=n.get('representacao_documentada',False)
+        if type(representation) is not bool or (representation and (evidencia not in ('estatica','contexto') or tipo=='territorio')):raise ValueError('E405-REPRESENTACAO-ESCOPO')
+        domain=n.get('dominio_busca')
+        if domain not in (None,'biomedico','energia','costeiro'):raise ValueError('E405-DOMINIO-BUSCA')
         candidatos = diretor_roteiro.candidatos({'acontecimento': {'sujeito': sujeito}}, 'ambiente', bib)
         candidatos.sort(key=lambda x: (x.get('natureza') != 'video', x['asset_id']))
         geo = None
@@ -462,6 +466,8 @@ def triagem_documental(necessidades: list[dict], fatos: list[dict], biblioteca: 
         out.append({'id': cid, 'fatos': refs, 'sujeito': sujeito, 'mostrar': mostrar,
                     'necessidade': tipo, 'evidencia_visual': evidencia, 'modalidade_proposta': destino, 'estado': estado,
                     'preferencia_midia':preferencia,'papel_visual':papel,
+                    **({'representacao_documentada':True} if representation else {}),
+                    **({'dominio_busca':domain} if domain else {}),
                     'candidatos': candidatos, 'lacuna': n.get('lacuna'),
                     **({'solicitacao_atlas': geo} if geo is not None else {}),
                     'pesquisa': {'consultas': [sujeito + ' ' + mostrar, sujeito],

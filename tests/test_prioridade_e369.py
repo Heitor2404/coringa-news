@@ -91,3 +91,13 @@ def test_pretriage_preserves_default_diversity(monkeypatch):
     routes.clear();calls.clear()
     A.pesquisar_cobertura(n,max_buscas=1,progressivo=True,somente_video=True)
     assert [k for k,_ in routes]==['video']
+
+def test_explicit_biomedical_domain_skips_unrelated_known_catalogues(monkeypatch):
+    from src.v4.prioridade_fontes_e369 import rota_pertinente
+    calls=[]
+    def fn(name):return lambda q:calls.append(name) or []
+    monkeypatch.setattr(A,'fontes_documentais',lambda tipo,**kw:[('commons',fn('commons')),('nasa',fn('nasa')),('usgs_pagina',fn('usgs_pagina')),('figshare',fn('figshare')),('openverse',fn('openverse'))])
+    n=dict(id='n',necessidade='registro',evidencia_visual='estatica',dominio_busca='biomedico',pesquisa={'consultas_en':['alveolar capillary network']})
+    r=A.pesquisar_cobertura(n,max_buscas=8,progressivo=True)
+    assert calls and set(calls)=={'commons','figshare','openverse'}
+    assert rota_pertinente({},'nasa') and rota_pertinente(n,'unknown_new_provider')

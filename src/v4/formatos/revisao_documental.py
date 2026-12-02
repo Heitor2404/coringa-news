@@ -13,6 +13,28 @@ def natureza_declarada(metadata):
         return 'REPRESENTACAO_DECLARADA'
     return 'PENDENTE_INSPECAO'
 
+def permite_representacao(n):
+    # Explicit, factual still-image obligation; never apply to observed action.
+    return n.get('representacao_documentada') is True and n.get('evidencia_visual') in ('estatica','contexto')
+
+def fonte_representacao(c):
+    """A licensed, individually attributed external illustration, not model art.
+    Require original Commons page and documented educational/scientific origin.
+    The source metadata is a candidate, never scientific or rights approval.
+    """
+    from urllib.parse import urlsplit
+    from .filme_editorial import LICENCAS
+    from src.v3.biblioteca import classificar_licenca
+    page=urlsplit(str(c.get('pagina') or ''))
+    if page.scheme!='https' or page.hostname!='commons.wikimedia.org' or not page.path.startswith('/wiki/File:'):return False
+    if not c.get('credito') or c.get('licenca') not in LICENCAS or classificar_licenca({'licenca':c['licenca'],'credito':c['credito']})['uso_comercial']!='sim':return False
+    if c.get('fonte')=='biblioteca_v3':
+        rec=c.get('recibo_restaurado') or {}
+        if rec.get('fonte')!='commons' or rec.get('pagina')!=c.get('pagina') or (rec.get('aquisicao') or {}).get('sha256')!=(c.get('aquisicao') or {}).get('sha256'):return False
+    elif c.get('fonte')!='commons':return False
+    text=' '.join(str(c.get(k) or '') for k in ('titulo','descricao','descricao_integral','credito','source','source_title','categories')).casefold()
+    return bool(re.search(r'\b(openstax|gray.s anatomy|gray anatomy|nhlbi|national institutes of health|national library of medicine|cdc|centers for disease control|noaa|national oceanic and atmospheric administration|u\.?s\.? department of energy|wikimedia anatomy|doi\s*[:/])\b',text))
+
 def _jpeg(im):
     b=io.BytesIO();im.convert('RGB').save(b,format='JPEG',quality=92);return b.getvalue()
 
@@ -26,6 +48,8 @@ def revisar_foto(midia,im,necessidade,chamar):
 Não determine identidade, época, local ou autenticidade só pela aparência. Diferencie foto compatível com registro, mosaico observacional, simulação, ilustração, híbrido e incerto. Não trate aparência realista como prova. Não inferir ação de fotografia. 
 Responda JSON: {"veredito":"pertinente|contexto|insuficiente","natureza_visual":"registro_compativel|mosaico_observacional|simulacao|ilustracao|hibrido|incerta","inspecao":"descrição concreta de pelo menos 35 caracteres"}.
 Necessidade: """+json.dumps({'mostrar':necessidade['mostrar'],'sujeito':necessidade.get('sujeito'),'evidencia':necessidade.get('evidencia_visual')},ensure_ascii=False)
+    if permite_representacao(necessidade):
+        prompt+='\\nEsta necessidade admite uma ilustração científica documentada, não uma fotografia literal. Identifique se as estruturas e relações pedidas são legíveis na própria representação; não trate a imagem como registro de uma pessoa, instalação ou movimento real.'
     if necessidade.get('exigir_evidencia_direta'):
         prompt+='\nDistinga evidencia diretamente legivel da mera associacao tematica. Nao aceite uma paisagem generica, uma colina, um objeto ou uma legenda se o componente solicitado nao for discernivel. Acrescente evidencia_direta: {"classe":"direta|contextual|incerta","detalhe":"componente especifico realmente visivel e como atende ao pedido","escala":"xy_0_1000","bbox":{"esquerda":100,"topo":200,"direita":800,"base":900}}. Use inteiros de 0 a 1000, X horizontal, Y vertical, relativos a imagem inteira. Nao use lista nem troque os eixos; se nao localizar, use null e classe contextual/incerta.'
     if necessidade.get('exigir_evidencia_direta') and necessidade.get('papel_visual') in ('detalhe','estrutura','mecanismo','consequencia') and necessidade.get('evidencia_visual')=='estatica':
@@ -90,10 +114,14 @@ def decidir(necessidade,candidato,revisao,*,tipo):
     sha=(candidato.get('aquisicao') or {}).get('sha256')
     if not isinstance(sha,str) or not re.fullmatch('[0-9a-f]{64}',sha) or revisao.get('sha256_origem')!=sha or revisao.get('necessidade_id')!=necessidade['id'] or not revisao.get('revisao_id'):
         return {**result,'motivo':'REVISAO_SEM_VINCULO'}
-    if candidato.get('natureza_preliminar')=='REPRESENTACAO_DECLARADA' or natureza_declarada(candidato)=='REPRESENTACAO_DECLARADA':
+    declared=candidato.get('natureza_preliminar')=='REPRESENTACAO_DECLARADA' or natureza_declarada(candidato)=='REPRESENTACAO_DECLARADA'
+    illustration=(tipo=='foto' and permite_representacao(necessidade) and
+                  r.get('natureza_visual')=='ilustracao' and fonte_representacao(candidato))
+    if declared and not illustration:
         return {**result,'motivo':'REPRESENTACAO_DECLARADA'}
-    if r.get('natureza_visual') not in ('registro_compativel','mosaico_observacional'):
+    if r.get('natureza_visual') not in ('registro_compativel','mosaico_observacional') and not illustration:
         return {**result,'motivo':'NATUREZA_INCOMPATIVEL_OU_INCERTA'}
+    if illustration:result['representacao_documentada']=True
     if r.get('veredito')!='pertinente':
         return {**result,'motivo':'SEM_PERTINENCIA'}
     if necessidade.get('exigir_evidencia_direta'):
@@ -249,7 +277,7 @@ def ordenar_candidatos(necessidade,candidatos):
         alternate,context=contexto_de_busca(necessidade,c)
         descricao=' '.join(str(c.get(k) or '') for k in ('titulo','descricao','descricao_integral','source')).lower()
         captura=bool(re.search(r'\b(captured|photograph|photographed|taken (by|on|with)|mosaic (of|was made)|imaged|observed|camera views?|views? from cameras?|recorded (by|with)|filmed (by|with))\b',descricao))
-        return (c.get('natureza_preliminar')=='REPRESENTACAO_DECLARADA',
+        return (c.get('natureza_preliminar')=='REPRESENTACAO_DECLARADA' and not permite_representacao(necessidade),
                 not (c.get('fonte')=='biblioteca_v3' and c.get('pista_revisao_mesmo_escopo') is True),
                 incompatibilidade_metadados(necessidade,c),
                 ev=='estatica' and pref!='video_preferencial' and c.get('tipo')!='foto',
@@ -296,7 +324,7 @@ def fila_cobertura(necessidade,candidatos,inspecionar,*,max_candidatos=6,vistos=
         if ev=='movimento' and c.get('tipo')!='video':continue
         key=(c.get('fonte'),c.get('source_id') or c.get('url'))
         if key in vistos:continue
-        if c.get('natureza_preliminar')=='REPRESENTACAO_DECLARADA' or natureza_declarada(c)=='REPRESENTACAO_DECLARADA':
+        if (c.get('natureza_preliminar')=='REPRESENTACAO_DECLARADA' or natureza_declarada(c)=='REPRESENTACAO_DECLARADA') and not (permite_representacao(necessidade) and c.get('tipo')=='foto'):
             vistos.add(key)
             c['decisao']={'estado':'INSUFICIENTE','motivo':'REPRESENTACAO_DECLARADA'}
             trace.append({'key':key,'decisao':c['decisao']});continue

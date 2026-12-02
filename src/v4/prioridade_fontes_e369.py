@@ -24,3 +24,14 @@ def candidato_promissor(need,c):
     return (score['cobertura']>=.6 and score['titulo']>=.25 and
             not incompatibilidade_metadados(need,c) and c.get('natureza_preliminar')!='REPRESENTACAO_DECLARADA' and
             c.get('pista_objeto')!='POSSIVEL_REPRESENTACAO_DE_OUTRO_REFERENTE')
+
+
+# Only explicitly declared domains restrict known mismatched catalogues.
+# Commons, Figshare, Openverse and Archive remain general alternatives.
+DOMAIN_EXCLUSIONS={
+    'biomedico':{'usgs_pagina','noaa_pagina','nasa','nasa_video','inaturalist','nist_pagina','loc','met','smithsonian'},
+    'energia':{'noaa_pagina','nasa','nasa_video','inaturalist','loc','met'},
+    'costeiro':{'nist_pagina','loc','met','smithsonian'},
+}
+def rota_pertinente(need,provider):
+    return provider not in DOMAIN_EXCLUSIONS.get(need.get('dominio_busca'),set())

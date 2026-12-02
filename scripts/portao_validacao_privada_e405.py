@@ -5,8 +5,8 @@ ROOT=Path(__file__).resolve().parents[1]
 BRANCH='atlas-direcao-visual-20261118'
 SPEC='benchmarks/e405/validacao_integral_nova.json'
 CASES=('estuario','hidro_reversivel','respiracao')
-REQUEST='docs/arquitetura/execucoes/E405_VALIDACAO_20261202.json'
-REQUEST_ID='e405-validacao-20261202-primeira'
+REQUEST='docs/arquitetura/execucoes/E405_VALIDACAO_20261202_RETOMADA.json'
+REQUEST_ID='e405-validacao-20261202-retomada'
 def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     if ref!='refs/heads/'+BRANCH or (event!='workflow_dispatch' and not (event=='push' and mode=='private_validation' and launch==REQUEST_ID)):raise ValueError('E405-VALIDACAO-REF-EVENTO')
     if mode=='production':

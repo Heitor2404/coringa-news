@@ -1,0 +1,296 @@
+{
+  "schema": "coringa.e405.novel-proposal.private.v1",
+  "publish": false,
+  "scope": "Assisted validation examples only; not a template library and not a reviewed E314 delivery.",
+  "cases": [
+    {
+      "case_id": "estuario",
+      "need_id": "n3_3",
+      "acao": "Representar sentidos opostos de circulação sem inventar vetores locais",
+      "fatos": [
+        "f3"
+      ],
+      "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html",
+      "scope": "Esquema qualitativo de enchente e vazante. Não é mapa, medição, velocidade ou previsão de circulação local. A relação rio-mar permanece fixa.",
+      "origin": "PROPOSTA_ASSISTIDA_NAO_REVISADA",
+      "publish": false,
+      "durations": [
+        2.7,
+        2.7
+      ],
+      "scene": {
+        "id": "n3_3",
+        "verbo": "DEMONSTRAR",
+        "acontecimento": "Maré: sentidos de circulação",
+        "modalidade": "cena_declarativa",
+        "justificativa_modalidade": "Esquema qualitativo de enchente e vazante. Não é mapa, medição, velocidade ou previsão de circulação local. A relação rio-mar permanece fixa.",
+        "atores": [
+          {
+            "id": "mar",
+            "rotulo": "Mar",
+            "papel": "origem",
+            "forma": {
+              "tipo": "primitiva",
+              "nome": "fluido",
+              "cor": "#256E9C"
+            },
+            "fatos": [
+              "f3"
+            ]
+          },
+          {
+            "id": "estu",
+            "rotulo": "Estuário",
+            "papel": "destino",
+            "forma": {
+              "tipo": "primitiva",
+              "nome": "recipiente",
+              "cor": "#4B95AF"
+            },
+            "fatos": [
+              "f3"
+            ]
+          }
+        ],
+        "relacoes": [
+          {
+            "tipo": "ao_lado",
+            "a": "mar",
+            "b": "estu"
+          }
+        ],
+        "beats": [
+          {
+            "fala": "Na enchente a água pode avançar para dentro do estuário.",
+            "etapa": "principio",
+            "fatos": [
+              "f3"
+            ],
+            "acoes": [
+              {
+                "verbo": "fluxo",
+                "de": "mar",
+                "para": "estu",
+                "item": {
+                  "rotulo": "Enchente",
+                  "cor": "#67C5F1"
+                },
+                "quantidade": 6,
+                "inicio": 0.08,
+                "fim": 0.94
+              }
+            ],
+            "camera": {
+              "foco": "estu",
+              "enquadramento": "geral",
+              "motivo": "mostrar a relação, não uma instalação específica"
+            }
+          },
+          {
+            "fala": "Na vazante parte dela retorna em direção ao mar.",
+            "etapa": "principio",
+            "fatos": [
+              "f3"
+            ],
+            "acoes": [
+              {
+                "verbo": "fluxo",
+                "de": "estu",
+                "para": "mar",
+                "item": {
+                  "rotulo": "Vazante",
+                  "cor": "#67C5F1"
+                },
+                "quantidade": 6,
+                "inicio": 0.08,
+                "fim": 0.94
+              }
+            ],
+            "camera": {
+              "foco": "mar",
+              "enquadramento": "geral",
+              "motivo": "mostrar a relação, não uma instalação específica"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "hidro_reversivel",
+      "need_id": "n2_2",
+      "acao": "Demonstrar percurso hidráulico descendente em modelo identificado",
+      "fatos": [
+        "f2"
+      ],
+      "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower",
+      "scope": "Esquema de princípio, sem contorno industrial, escala, vazão ou potência. O reservatório superior fica acima do elemento que representa a turbina. Não prova geometria da tubulação.",
+      "origin": "PROPOSTA_ASSISTIDA_NAO_REVISADA",
+      "publish": false,
+      "durations": [
+        5.4
+      ],
+      "scene": {
+        "id": "n2_2",
+        "verbo": "DEMONSTRAR",
+        "acontecimento": "Água descendo para geração",
+        "modalidade": "cena_declarativa",
+        "justificativa_modalidade": "Esquema de princípio, sem contorno industrial, escala, vazão ou potência. O reservatório superior fica acima do elemento que representa a turbina. Não prova geometria da tubulação.",
+        "atores": [
+          {
+            "id": "reserv",
+            "rotulo": "Reservatório superior",
+            "papel": "origem",
+            "forma": {
+              "tipo": "primitiva",
+              "nome": "recipiente",
+              "cor": "#3985AF"
+            },
+            "fatos": [
+              "f2"
+            ]
+          },
+          {
+            "id": "turb",
+            "rotulo": "Turbina",
+            "papel": "destino",
+            "forma": {
+              "tipo": "primitiva",
+              "nome": "anel",
+              "cor": "#A1A9AD"
+            },
+            "fatos": [
+              "f2"
+            ]
+          }
+        ],
+        "relacoes": [
+          {
+            "tipo": "sobre",
+            "a": "reserv",
+            "b": "turb"
+          }
+        ],
+        "beats": [
+          {
+            "fala": "Na geração a água desce e aciona a turbina.",
+            "etapa": "principio",
+            "fatos": [
+              "f2"
+            ],
+            "acoes": [
+              {
+                "verbo": "fluxo",
+                "de": "reserv",
+                "para": "turb",
+                "item": {
+                  "rotulo": "Água",
+                  "cor": "#55BAEA"
+                },
+                "quantidade": 6,
+                "inicio": 0.08,
+                "fim": 0.94
+              },
+              {
+                "verbo": "girar",
+                "alvo": "turb",
+                "graus": 150,
+                "inicio": 0.32,
+                "fim": 0.96
+              }
+            ],
+            "camera": {
+              "foco": "turb",
+              "enquadramento": "geral",
+              "motivo": "mostrar a relação, não uma instalação específica"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "respiracao",
+      "need_id": "n4_1",
+      "acao": "Demonstrar sentido da troca gasosa em representação validada",
+      "fatos": [
+        "f4"
+      ],
+      "fonte": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system",
+      "scope": "Esquema conceitual de direção da transferência. Não é uma reconstrução anatômica, não quantifica concentração e não representa a barreira como filtro mecânico.",
+      "origin": "PROPOSTA_ASSISTIDA_NAO_REVISADA",
+      "publish": false,
+      "durations": [
+        5.4
+      ],
+      "scene": {
+        "id": "n4_1",
+        "verbo": "DEMONSTRAR",
+        "acontecimento": "Oxigênio do ar para o sangue",
+        "modalidade": "cena_declarativa",
+        "justificativa_modalidade": "Esquema conceitual de direção da transferência. Não é uma reconstrução anatômica, não quantifica concentração e não representa a barreira como filtro mecânico.",
+        "atores": [
+          {
+            "id": "ar",
+            "rotulo": "Ar alveolar",
+            "papel": "origem",
+            "forma": {
+              "tipo": "primitiva",
+              "nome": "celula",
+              "cor": "#769EA5"
+            },
+            "fatos": [
+              "f4"
+            ]
+          },
+          {
+            "id": "sangue",
+            "rotulo": "Sangue",
+            "papel": "destino",
+            "forma": {
+              "tipo": "primitiva",
+              "nome": "fluido",
+              "cor": "#B55255"
+            },
+            "fatos": [
+              "f4"
+            ]
+          }
+        ],
+        "relacoes": [
+          {
+            "tipo": "ao_lado",
+            "a": "ar",
+            "b": "sangue"
+          }
+        ],
+        "beats": [
+          {
+            "fala": "O oxigênio passa do ar alveolar para o sangue.",
+            "etapa": "principio",
+            "fatos": [
+              "f4"
+            ],
+            "acoes": [
+              {
+                "verbo": "fluxo",
+                "de": "ar",
+                "para": "sangue",
+                "item": {
+                  "rotulo": "O₂",
+                  "cor": "#E3D86B"
+                },
+                "quantidade": 6,
+                "inicio": 0.08,
+                "fim": 0.94
+              }
+            ],
+            "camera": {
+              "foco": "sangue",
+              "enquadramento": "geral",
+              "motivo": "mostrar a relação, não uma instalação específica"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

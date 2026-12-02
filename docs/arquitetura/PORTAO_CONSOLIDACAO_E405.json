@@ -54,11 +54,17 @@
     "paid_api_allowed": false,
     "existing_budget_books_required": true,
     "single_launch_request": {
+      "id": "e405-validacao-20261202-retomada",
+      "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_RETOMADA.json",
+      "initial_attempt_only": true
+    },
+    "politica_recursos": "CONTABILIZACAO_SEM_COTA",
+    "resource_policy_authorization": "2026-12-02 owner: retire essas cotas de uma vez por todas e vamos focar no problema de eficiência",
+    "previous_launch_request": {
       "id": "e405-validacao-20261202-primeira",
       "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202.json",
       "initial_attempt_only": true
     },
-    "politica_recursos": "CONTABILIZACAO_SEM_COTA",
-    "resource_policy_authorization": "2026-12-02 owner: retire essas cotas de uma vez por todas e vamos focar no problema de eficiência"
+    "continuation_authorization": "2026-12-02 owner: pode fazer isso de uma vez so? Para nao enrolarmos / Prossiga — three existing private cases only, accounting-only policy, production hold unchanged"
   }
 }

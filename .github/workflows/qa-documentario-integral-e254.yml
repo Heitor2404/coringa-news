@@ -2,7 +2,7 @@ name: E254 - documentario integral privado
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
-    paths: ['docs/arquitetura/execucoes/E405_VALIDACAO_20261202.json']
+    paths: ['docs/arquitetura/execucoes/E405_VALIDACAO_20261202_RETOMADA.json']
   workflow_dispatch:
     inputs:
       operation_mode:
@@ -68,7 +68,7 @@ jobs:
       group: e405-integral-private-${{ matrix.case_id }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 85
     if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
     steps:
       - uses: actions/checkout@v4
@@ -164,6 +164,25 @@ jobs:
               need=$(basename "$folder")
               need=${need//_/-}
               bash scripts/arquivar_cofre_review.sh "review-e254-atlas-${E405_CASE_SLUG}-${need}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+            fi
+          done
+      - name: Prova privada de complemento inedito em lacuna real
+        if: ${{ success() && matrix.operation_mode == 'private_validation' }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m scripts.prova_complemento_novo_e405 stage_documental/e254
+          shopt -s nullglob
+          root=stage_documental/e254/complementos-laboratorio
+          for folder in "$root"/*; do
+            [[ -d "$folder" ]] || continue
+            files=("$folder"/*.json "$folder"/*.jpg "$folder"/*.mp4)
+            if (( ${#files[@]} > 0 )); then
+              need=$(basename "$folder")
+              need=${need//_/-}
+              bash scripts/arquivar_cofre_review.sh "review-e405-novo-${E405_CASE_SLUG}-${need}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
             fi
           done
       - name: Preflight e voz somente se houver cobertura

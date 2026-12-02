@@ -312,12 +312,20 @@ def _main(t):
             # Only exclude actual conflicting intervals in the integral edit.
             # Keep exploration/cached negatives intact; a rollback can reopen them.
             admissivel=(lambda w:RJ.janela_elegivel(n,meta['sha256'],c.get('pagina'),w,video_reservations)) if integral else None
+            # Historical positives for other scopes only prioritize sampling.
+            # The exact-scope cache remains separate and only it can avoid vision.
+            sampling_starts=set(cached_starts);sampling_exact=dict(cached_exact)
+            if discovery is not None and not cache_only and calls<budget:
+                hints=RE.inicios_memoria(lib,n,meta['sha256'])
+                sampling_starts.update(hints)
+                for k,values in hints.items():sampling_exact[k]=sorted(set(sampling_exact.get(k,[]))|set(values))
+                if hints:c['pistas_temporais_memoria']={'inicios_s':sorted(hints),'publicar':False,'nova_revisao_obrigatoria':True}
             shared_scan=None
             if discovery is not None and history['exploracao'] is None:
                 shared_scan=discovery.scan(meta['sha256'],lambda:AD.varrer(m['local_source'],m['duration_s'],largura_origem=m['width'],altura_origem=m['height']))
                 # A failed technical scan is recorded once, not repeatedly decoded.
                 if shared_scan is None:m['varredura_local']=False
-            exploration,windows=AD.preparar_lote(m,n,E.frame,exploracao=history['exploracao'],excluir=history['vistos'],priorizar_cache=cached_starts,inicios_exatos=cached_exact,janela_elegivel=admissivel,**({'varredura_compartilhada':shared_scan} if shared_scan is not None else {}))
+            exploration,windows=AD.preparar_lote(m,n,E.frame,exploracao=history['exploracao'],excluir=history['vistos'],priorizar_cache=sampling_starts,inicios_exatos=sampling_exact,janela_elegivel=admissivel,**({'varredura_compartilhada':shared_scan} if shared_scan is not None else {}))
             history['exploracao']=exploration
             c['exploracao_temporal']=exploration;c['janelas']=history['janelas']
             if not windows:return {'estado':'INSUFICIENTE' if history['vistos'] else 'FALHA_AQUISICAO','motivo':'SEM_JANELAS_NOVAS' if history['vistos'] else 'SEM_AMOSTRAS_DECODIFICADAS'}

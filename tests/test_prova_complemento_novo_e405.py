@@ -5,6 +5,8 @@ from src.v4.formatos import diretor_visual_e202 as D
 
 def test_assisted_proposals_compile_without_coverage_or_paid_api():
     spec=json.loads(Path('benchmarks/e405/validacao_integral_nova.json').read_text())
+    # Historical anatomy regression remains offline; never reactivate its scope.
+    spec['cases']+=json.loads(Path('benchmarks/e405/respiracao_congelada_20261202.json').read_text())['cases']
     for p in proposals():
         case=next(c for c in spec['cases'] if c['id']==p['case_id'])
         tri=D.triagem_documental(case['necessidades'],case['fatos'],progressivo=True)

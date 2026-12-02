@@ -99,9 +99,10 @@ def _resumo(lv):
     liquidadas = [e for e in lv['eventos'] if e['estado'] == 'LIQUIDADA']
     logicas = len(reservadas) + len(liquidadas)
     ops = sum(e.get('operacoes', 0) for e in liquidadas) + lv['max_operacoes_por_chamada'] * len(reservadas)
-    return {'autorizacao': lv['autorizacao'], 'limite_logico': lv['limite_logico'], 'limite_operacoes': lv['limite_operacoes'], 'max_operacoes_por_chamada': lv['max_operacoes_por_chamada'],
+    livre=lv.get('politica')=='CONTABILIZACAO_SEM_COTA'
+    return {'politica':'CONTABILIZACAO_SEM_COTA' if livre else 'COTA_LEGADA','autorizacao': lv['autorizacao'], 'limite_logico': lv['limite_logico'], 'limite_operacoes': lv['limite_operacoes'], 'max_operacoes_por_chamada': lv['max_operacoes_por_chamada'],
             'logicas_consumidas': logicas, 'operacoes_consumidas': ops,
-            'saldo_logico': lv['limite_logico'] - logicas, 'saldo_operacoes': lv['limite_operacoes'] - ops,
+            'saldo_logico': None if livre else lv['limite_logico'] - logicas, 'saldo_operacoes': None if livre else lv['limite_operacoes'] - ops,
             'reservas_nao_liquidadas': len(reservadas),
             'tokens': sum((e.get('tokens') or 0) for e in liquidadas), 'custo_usd': 0.0,
             'por_finalidade': {f: sum(1 for e in lv['eventos'] if e.get('finalidade') == f)
@@ -134,9 +135,12 @@ def reservar(autorizacao, finalidade, *, execucao=None, limite_finalidade=None, 
         if lv is None:
             raise SaldoEsgotado('ORCAMENTO-INEXISTENTE')
         r = _resumo(lv)
-        if r['saldo_logico'] < 1 or r['saldo_operacoes'] < lv['max_operacoes_por_chamada']:
+        livre=r['politica']=='CONTABILIZACAO_SEM_COTA'
+        if lv.get('teto_usd')!=0:raise SaldoEsgotado('ORCAMENTO-TETO-FINANCEIRO')
+        if livre and r['reservas_nao_liquidadas']:raise SaldoEsgotado('ORCAMENTO-RESERVA-NAO-LIQUIDADA')
+        if not livre and (r['saldo_logico'] < 1 or r['saldo_operacoes'] < lv['max_operacoes_por_chamada']):
             raise SaldoEsgotado(f'ORCAMENTO-ESGOTADO {r}')
-        if limite_finalidade is not None and r['por_finalidade'].get(finalidade, 0) >= limite_finalidade:
+        if not livre and limite_finalidade is not None and r['por_finalidade'].get(finalidade, 0) >= limite_finalidade:
             raise SaldoEsgotado(f'ORCAMENTO-FINALIDADE-ESGOTADA {finalidade}')
         ticket = {'id': uuid.uuid4().hex, 'estado': 'RESERVADA', 'finalidade': finalidade,
                   'execucao': execucao or os.getenv('GITHUB_RUN_ID') or 'local',

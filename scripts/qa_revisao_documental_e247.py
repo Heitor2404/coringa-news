@@ -69,7 +69,8 @@ def _main(t):
     multi='--multicenas' in sys.argv[4:]
     if multi and not adaptive:raise ValueError('E253-ADAPTATIVA')
     if integral and not multi:raise ValueError('E254-MULTICENAS')
-    budget=0 if replay or '--visao-zero' in sys.argv[4:] else min(20,len(tri)+2) if integral else 4 if multi else 2
+    livre=integral and os.getenv('CORINGA_E405_CANONICAL')=='1' and os.getenv('CORINGA_SEM_COTA_DOCUMENTAL')=='1' and not (replay or revisar_acervo)
+    budget=0 if replay or '--visao-zero' in sys.argv[4:] else float('inf') if livre else min(20,len(tri)+2) if integral else 4 if multi else 2
     if os.getenv('CORINGA_LIMITE_VISAO_DOCUMENTAL') is not None:
         limite=int(os.environ['CORINGA_LIMITE_VISAO_DOCUMENTAL'])
         if not 0<=limite<=budget:raise ValueError('E264-COTA-DOCUMENTAL')
@@ -88,26 +89,36 @@ def _main(t):
         balance=OV.saldo(autorizacao);cap=balance['max_operacoes_por_chamada']
         if type(cap) is not int or cap<1:raise ValueError('E405-VISAO-TETO')
         os.environ['CORINGA_VISAO_MAX_TENTATIVAS']=str(cap)
-        budget=min(budget,max(0,balance['saldo_logico']),max(0,balance['saldo_operacoes']//cap))
+        if livre:
+            if balance.get('politica')!='CONTABILIZACAO_SEM_COTA':raise ValueError('E405-VISAO-POLITICA')
+        else:budget=min(budget,max(0,balance['saldo_logico']),max(0,balance['saldo_operacoes']//cap))
     from src.v4.pretriagem_documental import reservar_encadeamento
     # An integral production uses the already validated preview path when
     # there is surplus for both observation and formal review. Explicit
     # preview-only modes and archive replay retain their original behavior.
     auto_chain = integral and progressive and not (replay or revisar_acervo or preview_pending)
-    if auto_chain and reservar_encadeamento(tri, budget):
+    chain_candidates={n['id'] for n in tri if n['necessidade']=='registro' and n['evidencia_visual']=='estatica'} if livre else reservar_encadeamento(tri,budget)
+    if auto_chain and chain_candidates:
         preview_pending = review_previews = chain_previews = True
     total_budget=budget
-    reserved=reservar_encadeamento(tri,budget) if chain_previews else set()
+    reserved=chain_candidates if chain_previews else set()
     # The normal review path cannot spend the calls reserved for preview +
     # formal inspection. Cache-only processing for those needs stays enabled.
     budget-=2*len(reserved)
     from src.v4.pretriagem_documental import reserva_rede_encadeamento
     global_http,global_bytes=t.max_http,t.max_bytes
-    hold_http,hold_bytes=reserva_rede_encadeamento(global_http,global_bytes,len(reserved))
+    hold_http,hold_bytes=(0,0) if livre else reserva_rede_encadeamento(global_http,global_bytes,len(reserved))
     t.max_http-=hold_http;t.max_bytes-=hold_bytes
     format_repairs=set();telemetry=[];calls=0;boards=[];results=[];acquired={};window_history={};saved_ids=set();cache_hits=0;reuse_ids=[];deferred_angles=[];checkpoint_rows=[];seen_bytes=set();reuses=0;aggregate=None;used_pages=set();used_sha=set();video_reservations={}
+    provider_failures=0;provider_stopped=False
+    def fresh_ok():
+        return not livre or (not provider_stopped and (t.deadline is None or t.clock()<t.deadline))
     def ask(prompt,images):
-        nonlocal calls
+        nonlocal calls,provider_failures,provider_stopped
+        if not fresh_ok():raise RuntimeError('E405-PARADA-PROVEDOR-OU-TEMPO')
+        if livre:
+            from src import caixa
+            if caixa.faturamento('gemini')!='cota':raise RuntimeError('E405-PROVEDOR-NAO-GRATUITO')
         if calls>=budget:raise RuntimeError('E247-ORCAMENTO-VISAO')
         ticket=None
         if autorizacao:
@@ -121,8 +132,12 @@ def _main(t):
         try:
             out=gemini.json_visao(prompt,images,leve=True,telemetria=rows)
         except Exception as e:
+            if livre:
+                provider_failures+=1
+                if provider_failures>=3 or any(x in str(e).lower() for x in ('429','resource_exhausted','quota','cota','faturamento')):provider_stopped=True
             if ticket:OV.liquidar(autorizacao,ticket['id'],operacoes=max(1,len(rows)-before),ok=False,motivo=type(e).__name__)
             raise
+        provider_failures=0
         if ticket:
             new_rows=rows[before:]
             OV.liquidar(autorizacao,ticket['id'],operacoes=max(1,len(new_rows)),ok=True,
@@ -139,6 +154,7 @@ def _main(t):
     def inspect(c,n,*,cache_only=False):
         nonlocal reuses,cache_hits
         c['revisao_adicional_possivel']=False
+        if not fresh_ok():cache_only=True
         if cache_only and c.get('fonte')!='biblioteca_v3':return {'estado':'ORCAMENTO','motivo':'CACHE_ONLY_SEM_REDE'}
         if (replay or revisar_acervo) and c.get('fonte')!='biblioteca_v3':return {'estado':'ORCAMENTO','motivo':'REPLAY_SEM_REDE'}
         if calls>=budget and not (progressive and c.get('fonte')=='biblioteca_v3'):return {'estado':'ORCAMENTO','motivo':'VISAO_ESGOTADA'}
@@ -406,7 +422,7 @@ def _main(t):
             reports=[];states={};results_by_id={};total_search=0;local_checked=set();pages_checked=set();related_checked=set()
             curated=case.get('paginas_oficiais_curadas') or []
             if not isinstance(curated,list) or any(not isinstance(x,dict) or x.get('necessidade_id') not in {n['id'] for n in tri} for x in curated):raise ValueError('E263-CURADORIA')
-            search_limit=32 if integral else 16
+            search_limit=float('inf') if livre else 32 if integral else 16
             def search_progress(n,limit,attempted,*,somente_video=False):
                 nonlocal total_search
                 if n['id'] not in local_checked:
@@ -430,7 +446,7 @@ def _main(t):
                     if pages:
                         rr={'id':n['id'],'buscas':[],'candidatos':pages,'biblioteca':[],'origem':'PAGINAS_CURADAS_PENDENTES','publicar':False,'pronto_para_render':False}
                         reports.append(rr);return rr
-                if replay or revisar_acervo or total_search>=phase_limit:return {'id':n['id'],'buscas':[],'candidatos':[],'biblioteca':[]}
+                if replay or revisar_acervo or not fresh_ok() or total_search>=phase_limit:return {'id':n['id'],'buscas':[],'candidatos':[],'biblioteca':[]}
                 # The no-vision preview run never acquires a master. Keep normal
                 # resolution variants for any run that can inspect full media.
                 preview_routes=preview_pending and (budget==0 or n['id'] in reserved) and not somente_video
@@ -447,7 +463,7 @@ def _main(t):
                     st=states.setdefault(nid,{})
                     start=calls
                     remaining=sum(x['necessidade']!='territorio' for x in tri[index:])
-                    phase_limit=total_search if phase<0 else search_limit if phase else total_search+(search_limit-total_search)//max(1,remaining)
+                    phase_limit=total_search if phase<0 else search_limit if phase else total_search+(4 if livre else (search_limit-total_search)//max(1,remaining))
                     if phase>=0:
                         R.reabrir_pendentes(st)
                     def inspect_progress(c,n):
@@ -457,9 +473,9 @@ def _main(t):
                             if c not in st.setdefault('rever',[]):st['rever'].append(c)
                         return d
                     row=R.cobertura_progressiva(n,search_progress,inspect_progress,
-                        pode_buscar=lambda:(nid not in local_checked) or (phase>=0 and not replay and not revisar_acervo and (nid not in pages_checked or total_search<phase_limit or (integral and not preview_pending and calls<budget and n.get('papel_visual')=='consequencia' and (phase,nid) not in related_checked))),
-                        pode_inspecionar=lambda:replay or (nid not in reserved and phase>=0 and calls<budget and (phase==1 or calls==start)),
-                        max_buscas=search_limit,estado=st,
+                        pode_buscar=lambda:(nid not in local_checked) or (fresh_ok() and phase>=0 and not replay and not revisar_acervo and (nid not in pages_checked or total_search<phase_limit or (integral and not preview_pending and calls<budget and n.get('papel_visual')=='consequencia' and (phase,nid) not in related_checked))),
+                        pode_inspecionar=lambda:replay or (fresh_ok() and nid not in reserved and phase>=0 and calls<budget and (phase==1 or calls==start)),
+                        max_buscas=search_limit,max_tentativas=float('inf') if livre else 24,parar_sem_progresso=livre,estado=st,
                         pode_reusar=lambda c:c.get('fonte')=='biblioteca_v3',priorizar_novos=phase==1 and n['evidencia_visual']=='movimento')
                     results_by_id[nid]=row
             budget=total_budget
@@ -475,11 +491,11 @@ def _main(t):
                     queues=[q for q in queues if q[0]['id'] in reserved]
                     # Keep one transfer per reserved need for the selected
                     # final asset. Unused reservation is returned below.
-                    final_http=min(len(queues),max(0,old_http-t.http)//2)
-                    final_bytes=min(26_000_000*len(queues),max(0,old_bytes-t.bytes)//2)
+                    final_http=len(queues) if livre else min(len(queues),max(0,old_http-t.http)//2)
+                    final_bytes=26_000_000*len(queues) if livre else min(26_000_000*len(queues),max(0,old_bytes-t.bytes)//2)
                 else:final_http=final_bytes=0
-                t.max_http=min(old_http-final_http,t.http+12)
-                t.max_bytes=min(old_bytes-final_bytes,t.bytes+9_000_000)
+                t.max_http=min(old_http-final_http,t.http+(max(12,3*len(queues)) if livre else 12))
+                t.max_bytes=min(old_bytes-final_bytes,t.bytes+(max(9_000_000,3_000_000*len(queues)) if livre else 9_000_000))
                 def preview_board(n,c,v,im,digest,index):
                     name='pretriagem-'+hashlib.sha256(n['id'].encode()).hexdigest()[:12]+'-'+str(index)+'.jpg'
                     im.thumbnail((960,720));im.save(out/name,quality=90)
@@ -643,7 +659,7 @@ def _main(t):
     if review_previews:Q.write(out/'observacoes-previas.json',{'case':caseid,'publicar':False,'direitos_aprovados':False,'observacoes':preview_observations,'visao':preview_vision,'cobertura_nova':0,'status':preview_review_status,'encadeamento':chain_status,'reservadas':sorted(reserved)})
     Q.write(out/'revisao.json',{'case':case,'triagem':tri,'pesquisa':reports,'cobertura':results,
         'restauracao':rest,'rede_aquisicao':t.resumo(),'visao_chamadas_logicas':calls,
-        'visao_limite':budget,'telemetria_visao':telemetry,'reusos_analises':cache_hits,'reusos_ids':reuse_ids,'angulos_adiados':deferred_angles,'checkpoints':checkpoint_rows,'modo_adaptativo':adaptive,'modo_progressivo':progressive,'modo_replay_privado':replay,'modo_somente_acervo':somente_acervo,'modo_revisar_acervo':revisar_acervo,'modo_multicenas':multi,'modo_qualidade':qualidade,'replanejamento_editorial':replanejamento,'cobertura_documentario':aggregate,'reuso_bytes_validado':reuses>0,'reusos_bytes':reuses,'publish':False,'pronto_para_render':False})
+        'visao_limite':None if livre and budget==float('inf') else budget,'politica_recursos':'CONTABILIZACAO_SEM_COTA' if livre else 'COTA_LEGADA','provedor_interrompido':provider_stopped,'telemetria_visao':telemetry,'reusos_analises':cache_hits,'reusos_ids':reuse_ids,'angulos_adiados':deferred_angles,'checkpoints':checkpoint_rows,'modo_adaptativo':adaptive,'modo_progressivo':progressive,'modo_replay_privado':replay,'modo_somente_acervo':somente_acervo,'modo_revisar_acervo':revisar_acervo,'modo_multicenas':multi,'modo_qualidade':qualidade,'replanejamento_editorial':replanejamento,'cobertura_documentario':aggregate,'reuso_bytes_validado':reuses>0,'reusos_bytes':reuses,'publish':False,'pronto_para_render':False})
     for i,(c,ims,verdict) in enumerate(boards):
         board=Image.new('RGB',(1080,380*len(ims)+45),'#101c28');d=ImageDraw.Draw(board)
         d.text((12,10),verdict+' | '+c['aquisicao']['sha256'][:12],fill='white')

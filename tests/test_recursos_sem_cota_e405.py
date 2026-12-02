@@ -1,0 +1,49 @@
+import json,copy
+import pytest
+from src.v4 import orcamento_visao as O,reserva_aquisicao as R
+from scripts.reserva_cofre_e404 import run_reserved
+from scripts.operacao_integral_e405 import quotas
+from src.v4.formatos import revisao_documental as D
+
+def test_vision_and_tts_preserve_history_without_total_caps(tmp_path):
+    a=O.ArmazemLocal(tmp_path/'vision.json')
+    O.abrir('vision',limite_logico=1,limite_operacoes=2,armazem=a)
+    first=O.reservar('vision','geral',armazem=a)
+    O.liquidar('vision',first['id'],operacoes=2,armazem=a)
+    old=json.loads(a.caminho.read_text())
+    a.aplicar(lambda lv:({**lv,'politica':'CONTABILIZACAO_SEM_COTA'},None))
+    for i in range(5):
+        ticket=O.reservar('vision','geral',limite_finalidade=1,armazem=a)
+        with pytest.raises(O.SaldoEsgotado):O.reservar('vision','geral',armazem=a)
+        O.liquidar('vision',ticket['id'],operacoes=1,armazem=a)
+    new=json.loads(a.caminho.read_text())
+    assert new['eventos'][0]==old['eventos'][0] and new['limite_logico']==1
+    assert O.saldo('vision',armazem=a)['saldo_logico'] is None
+    assert O.saldo('vision',armazem=a)['logicas_consumidas']==6
+
+def test_transfer_accounting_beyond_old_ceiling():
+    s=R.initial('scope',100,0,history_complete=True)
+    s=R.settle(R.reserve(s,'old',100),'old',80,'SUCCESS')
+    s['politica']='CONTABILIZACAO_SEM_COTA'
+    old=copy.deepcopy(s['attempts']['old'])
+    s=R.reserve(s,'new',None)
+    assert R.totals(s)['blocked']
+    with pytest.raises(R.BudgetBlocked):R.reserve(s,'other',None)
+    s=R.settle(s,'new',1000,'FAILURE')
+    assert s['attempts']['old']==old and R.totals(s)['spent_bytes']==1080
+    assert R.totals(s)['available_bytes'] is None and not R.totals(s)['blocked']
+
+def test_quota_preflight_requires_marked_reconciled_books():
+    v={'autorizacao':'vision','politica':'CONTABILIZACAO_SEM_COTA','reservas_nao_liquidadas':0,'max_operacoes_por_chamada':2}
+    t={**v,'autorizacao':'tts-voice','max_operacoes_por_chamada':1}
+    assert quotas('vision','tts-voice',saldo=lambda x:v if x=='vision' else t,livre=True)['attempt_cap']==2
+    with pytest.raises(ValueError):quotas('vision','tts-voice',saldo=lambda x:{**(v if x=='vision' else t),'reservas_nao_liquidadas':1},livre=True)
+
+def test_discovery_stops_on_empty_batches_not_fixed_documentary_quota():
+    n={'id':'n','necessidade':'registro','pesquisa':{'consultas_en':['river']}}
+    calls=[]
+    def search(n,limit,attempted):
+        calls.append(limit)
+        return {'id':'n','buscas':[{'fonte':'fixture','consulta':str(len(calls))}],'candidatos':[]}
+    r=D.cobertura_progressiva(n,search,lambda *a:pytest.fail('no candidate'),pode_buscar=lambda:True,pode_inspecionar=lambda:True,max_buscas=float('inf'),max_tentativas=float('inf'),parar_sem_progresso=True)
+    assert len(calls)==3 and r['diagnostico']['parada']=='REPLANEJAR_SEM_NOVOS_CANDIDATOS'

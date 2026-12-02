@@ -111,7 +111,8 @@ def main():
         from src.v4 import orcamento_visao as OV
         tts=os.environ['CORINGA_TTS_AUTORIZACAO']
         t=OV.saldo(tts)
-        if not tts.startswith('tts-') or (t['limite_logico'],t['limite_operacoes'],t['max_operacoes_por_chamada'])!=(2,2,1) or min(t['saldo_logico'],t['saldo_operacoes'])<1:
+        livre=os.getenv('CORINGA_SEM_COTA_DOCUMENTAL')=='1'
+        if not tts.startswith('tts-') or (livre and (t.get('politica')!='CONTABILIZACAO_SEM_COTA' or t['reservas_nao_liquidadas'])) or (not livre and ((t['limite_logico'],t['limite_operacoes'],t['max_operacoes_por_chamada'])!=(2,2,1) or min(t['saldo_logico'],t['saldo_operacoes'])<1)):
             raise ValueError('E405-TTS-LIVRO-INDISPONIVEL')
     from src.v3 import previa_telegram
     previa_telegram.chat_autorizado()

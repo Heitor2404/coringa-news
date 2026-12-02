@@ -84,3 +84,6 @@ CI de 924cc9bd: 3/3 SUCCESS (46789438763, 46789438751, 46789438794). Preservada 
 
 
 §682: matriz original terminou bloqueada nas três pautas; corrigidos mocks da pré-triagem e slugs inválidos de reserva/cofre. CI pendente; não relançar sem verificar saldo, cobertura e rota de complementos.
+
+
+§683: política de contabilização sem cotas artificiais autorizada pelo proprietário; CI e migração dos nove livros antes de qualquer execução. Eficiência, não repetição de tentativas; hold e USD0 preservados.

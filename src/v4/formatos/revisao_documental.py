@@ -397,7 +397,7 @@ def reabrir_pendentes(st):
         if c not in pending:pending.insert(0,c)
 
 def cobertura_progressiva(necessidade,pesquisar,inspecionar,*,pode_buscar,pode_inspecionar,
-                           max_buscas,passo_buscas=4,max_tentativas=24,estado=None,pode_reusar=None,priorizar_novos=False):
+                           max_buscas,passo_buscas=4,max_tentativas=24,estado=None,pode_reusar=None,priorizar_novos=False,parar_sem_progresso=False):
     """Bounded progressive scheduler. Discovery and inspection have distinct
     budgets. The caller can resume the same queue without repeating queries."""
     if necessidade['necessidade']=='territorio':
@@ -416,6 +416,7 @@ def cobertura_progressiva(necessidade,pesquisar,inspecionar,*,pode_buscar,pode_i
     buscas=sum(len(r['pesquisa']['buscas']) for r in rounds)
     parada='ORCAMENTO_ESGOTADO'
     explored_before_retry=False
+    empty_batches=0;negative_batches=0
     while tentativas<max_tentativas:
         available=pode_inspecionar()
         reusable=[c for c in pending if pode_reusar is not None and pode_reusar(c)]
@@ -442,6 +443,10 @@ def cobertura_progressiva(necessidade,pesquisar,inspecionar,*,pode_buscar,pode_i
             pending[:]=[c for c in pending if (c.get('fonte'),c.get('source_id') or c.get('url')) not in seen]
             if result['estado']=='CANDIDATO_PRIVADO_REVISADO':
                 return {**result,'rodadas':rounds,'tentativas':tentativas,'diagnostico':diagnostico_cobertura(rounds,'EVIDENCIA_REVISADA')}
+            if parar_sem_progresso and result['tentativas'] and not any(c.get('revisao_adicional_possivel') for c in pending):
+                negative_batches+=1
+                if negative_batches>=3:
+                    parada='REPLANEJAR_SEM_GANHO_DE_COBERTURA';break
             if result['tentativas']==0 and pending and pode_inspecionar():
                 parada='SEM_CANDIDATO_ELEGIVEL';break
             if result['tentativas'] and any(eligible(c) for c in pending):
@@ -459,10 +464,15 @@ def cobertura_progressiva(necessidade,pesquisar,inspecionar,*,pode_buscar,pode_i
             parada='CONSULTAS_DISPONIVEIS_ESGOTADAS';break
         buscas+=len(report['buscas'])
         keys={(c.get('fonte'),c.get('source_id') or c.get('url')) for c in pending}|seen
+        new_count=0
         for c in report['candidatos']:
             k=(c.get('fonte'),c.get('source_id') or c.get('url'))
-            if k not in keys:pending.append(c);keys.add(k)
+            if k not in keys:pending.append(c);keys.add(k);new_count+=1
         rounds.append({'rodada':len(rounds)+1,'pesquisa':report,'cobertura':{'estado':'LACUNA_PENDENTE','tentativas':0,'trilha':[]}})
+        if parar_sem_progresso:
+            empty_batches=0 if new_count else empty_batches+1
+            if empty_batches>=3 and not pending:
+                parada='REPLANEJAR_SEM_NOVOS_CANDIDATOS';break
         if not pode_inspecionar():st['descoberta_sem_visao']=True
         if not report['buscas'] and not pending:parada='SEM_NOVOS_CANDIDATOS';break
         if not report['buscas'] and not pode_inspecionar() and not any(pode_reusar is not None and pode_reusar(c) for c in pending):parada='REVISAO_PENDENTE_ORCAMENTO';break

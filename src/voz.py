@@ -121,8 +121,11 @@ def _tts_autorizada(pedido,sistema,wav,voz):
         raise ValueError('TTS-AUTORIZACAO')
     if caixa.faturamento('gemini')!='cota' or not os.getenv('GEMINI_API_KEY') or not os.getenv('CORINGA_ORCAMENTO_TOKEN'):
         raise RuntimeError('TTS-COTA-GRATUITA-OU-LIVRO-NAO-CONFIRMADOS')
-    O.abrir(autorizacao,limite_logico=2,limite_operacoes=2,max_operacoes_por_chamada=1)
-    ticket=O.reservar(autorizacao,'sintese-voz',limite_finalidade=2)
+    livre=os.getenv('CORINGA_SEM_COTA_DOCUMENTAL')=='1'
+    if livre:
+        if O.saldo(autorizacao).get('politica')!='CONTABILIZACAO_SEM_COTA':raise ValueError('TTS-POLITICA-LIVRO')
+    else:O.abrir(autorizacao,limite_logico=2,limite_operacoes=2,max_operacoes_por_chamada=1)
+    ticket=O.reservar(autorizacao,'sintese-voz',limite_finalidade=None if livre else 2)
     ok=False
     motivo=None
     try:

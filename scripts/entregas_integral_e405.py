@@ -55,14 +55,16 @@ def reserved_map(n,m,root,operation):
     store=Store.connect(scope,os.environ['GH_TOKEN'])
     state,_=store.read()
     totals=R.totals(state)
-    cap=min(128_000_000,totals['available_bytes'])
-    if totals['blocked'] or cap<=65536:raise R.BudgetBlocked('E405-ATLAS-SALDO')
+    livre=state.get('politica')=='CONTABILIZACAO_SEM_COTA'
+    if livre!=(os.getenv('CORINGA_SEM_COTA_DOCUMENTAL')=='1'):raise R.BudgetBlocked('E405-ATLAS-POLITICA')
+    cap=None if livre else min(128_000_000,totals['available_bytes'])
+    if totals['blocked'] or (not livre and cap<=65536):raise R.BudgetBlocked('E405-ATLAS-SALDO')
     attempt='e254-atlas-'+operation['case_id'].replace('_','-')+'-'+n['id'].replace('_','-')+'-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT']
     R.ident(attempt)
     def work(t):
-        t.max_bytes=cap-65536
+        if not livre:t.max_bytes=cap-65536
         return map_render(n,m,root,t)
-    def factory(max_bytes):return Transporte(max_bytes=max_bytes,max_http=180,max_wait=30,max_elapsed=480)
+    def factory(max_bytes):return Transporte(max_bytes=max_bytes,max_http=float('inf') if livre else 180,max_wait=30,max_elapsed=480)
     try:return run_reserved(store,attempt,cap,work,transport_factory=factory)
     finally:
         state,revision=store.read()

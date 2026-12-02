@@ -27,27 +27,35 @@ def totals(state):
         raise BudgetBlocked('E404-RESERVE-STATE')
     ident(state['scope']);limit=counter(state['limit_bytes']);spent=counter(state['baseline_bytes']);reserved=0
     if not limit:raise ValueError('E404-RESERVE-LIMIT')
-    overrun=False
+    livre=state.get('politica')=='CONTABILIZACAO_SEM_COTA'
+    overrun=False;unknown=0
     for i,a in state['attempts'].items():
-        ident(i);cap=counter(a['reserved_bytes'])
-        if not cap:raise ValueError('E404-RESERVE-ZERO')
+        ident(i);cap=a['reserved_bytes']
+        if cap is None:
+            if not livre:raise ValueError('E404-RESERVE-UNLIMITED')
+        elif not counter(cap):raise ValueError('E404-RESERVE-ZERO')
         if a['status']=='RESERVED':
             if 'actual_bytes' in a:raise ValueError('E404-RESERVE-PENDING')
-            reserved+=cap
+            if cap is None:unknown+=1
+            else:reserved+=cap
         elif a['status']=='SETTLED':
-            actual=counter(a['actual_bytes']);spent+=actual;overrun|=actual>cap
+            actual=counter(a['actual_bytes']);spent+=actual;overrun|=cap is not None and actual>cap
             if a['outcome'] not in ('SUCCESS','FAILURE','CANCELLED','RECONCILED'):raise ValueError('E404-RESERVE-OUTCOME')
         else:raise ValueError('E404-RESERVE-STATUS')
+    if livre:return {'spent_bytes':spent,'reserved_bytes':reserved,'available_bytes':None,'blocked':overrun or unknown>0 or reserved>0,'open_unmetered_attempts':unknown,'politica':'CONTABILIZACAO_SEM_COTA'}
     return {'spent_bytes':spent,'reserved_bytes':reserved,'available_bytes':max(0,limit-spent-reserved),'blocked':overrun or spent+reserved>limit}
 
 def reserve(state,attempt_id,amount):
-    i=ident(attempt_id);counter(amount);t=totals(state)
-    if amount<=0:raise ValueError('E404-RESERVE-ZERO')
+    i=ident(attempt_id);t=totals(state)
+    livre=state.get('politica')=='CONTABILIZACAO_SEM_COTA'
+    if livre:
+        if amount is not None:raise ValueError('E404-RESERVE-POLICY')
+    elif not counter(amount):raise ValueError('E404-RESERVE-ZERO')
     if i in state['attempts']:
         a=state['attempts'][i]
         if a['status']=='RESERVED' and a['reserved_bytes']==amount:return copy.deepcopy(state)
         raise BudgetBlocked('E404-RESERVE-REPLAY')
-    if t['blocked'] or amount>t['available_bytes']:raise BudgetBlocked('E404-RESERVE-LIMIT')
+    if t['blocked'] or (not livre and amount>t['available_bytes']):raise BudgetBlocked('E404-RESERVE-LIMIT')
     out=copy.deepcopy(state);out['attempts'][i]={'status':'RESERVED','reserved_bytes':amount}
     return out
 

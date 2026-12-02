@@ -16,7 +16,7 @@
     ".github/workflows/pauta-afeganistao-montagem.yml",
     ".github/workflows/pauta-afeganistao-resgate.yml"
   ],
-  "reason": "Audit and explicit owner production hold. Owner authorized a separate private validation exception on 2026-12-02; no publication or production release. Existing quota safeguards remain mandatory.",
+  "reason": "Production/publication hold preserved. Owner-authorized private validation uses accounting only, not artificial cumulative resource quotas. Existing reconciled books remain mandatory; paid API not authorized.",
   "known_legacy_route": ".github/workflows/gerar-videos.yml",
   "release_conditions": [
     "Complete rule matrix with real integrated evidence",
@@ -57,6 +57,8 @@
       "id": "e405-validacao-20261202-primeira",
       "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202.json",
       "initial_attempt_only": true
-    }
+    },
+    "politica_recursos": "CONTABILIZACAO_SEM_COTA",
+    "resource_policy_authorization": "2026-12-02 owner: retire essas cotas de uma vez por todas e vamos focar no problema de eficiência"
   }
 }

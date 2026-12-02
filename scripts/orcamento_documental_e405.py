@@ -30,15 +30,17 @@ def executar(argv,work,*,env=None,connect=None,factory=None):
     state,_=store.read()
     if state['scope']!=scope:raise R.BudgetBlocked('E405-ESCOPO-DIVERGENTE')
     totals=R.totals(state)
-    cap=min(PA.DOCUMENTARY_CAP+CHUNK,totals['available_bytes'])
-    if totals['blocked'] or cap<=CHUNK:raise R.BudgetBlocked('E405-SALDO-INSUFICIENTE')
+    livre=state.get('politica')=='CONTABILIZACAO_SEM_COTA'
+    if livre!=(env.get('CORINGA_SEM_COTA_DOCUMENTAL')=='1'):raise R.BudgetBlocked('E405-POLITICA-AQUISICAO-DIVERGENTE')
+    cap=None if livre else min(PA.DOCUMENTARY_CAP+CHUNK,totals['available_bytes'])
+    if totals['blocked'] or (not livre and cap<=CHUNK):raise R.BudgetBlocked('E405-SALDO-INSUFICIENTE')
     out=Path(argv[2]);out.mkdir(parents=True,exist_ok=True)
     (out/'reserva-aquisicao.json').unlink(missing_ok=True)
     def transport(max_bytes):
-        return factory(max_http=54,max_bytes=max_bytes,max_wait=30,max_elapsed=900)
+        return factory(max_http=float('inf') if livre else 54,max_bytes=max_bytes,max_wait=30,max_elapsed=1200 if livre else 900)
     def bounded(t):
         # Account for at most one overflowing chunk before a refusal.
-        t.max_bytes=cap-CHUNK
+        if not livre:t.max_bytes=cap-CHUNK
         return work(t)
     try:
         return run_reserved(store,attempt,cap,bounded,transport_factory=transport)

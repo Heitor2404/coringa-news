@@ -58,6 +58,7 @@ class Store:
         old=self.read_at(h)
         if any(old[k]!=s[k] for k in ('schema','scope','publish','history_complete','limit_bytes','baseline_bytes')):
             raise ValueError('E404-STORE-IMMUTABLE')
+        if old.get('politica')!=s.get('politica'):raise ValueError('E404-STORE-POLICY')
         # Public interface is deliberately only legal transitions. No deletion
         # or rewriting prior settled attempts.
         for i,a in old['attempts'].items():
@@ -74,8 +75,9 @@ def run_reserved(store,attempt_id,cap,work,*,transport_factory=None):
         if attempt_id in s['attempts']:raise R.BudgetBlocked('E404-STORE-DUPLICATE-OWNER')
         return R.reserve(s,attempt_id,cap)
     R.transact(store.read,store.cas,begin)
-    t=(transport_factory or Transporte)(max_bytes=cap)
-    if t.max_bytes!=cap or t.bytes!=0:raise ValueError('E404-STORE-TRANSPORT')
+    ceiling=float('inf') if cap is None else cap
+    t=(transport_factory or Transporte)(max_bytes=ceiling)
+    if t.max_bytes!=ceiling or t.bytes!=0:raise ValueError('E404-STORE-TRANSPORT')
     outcome='FAILURE'
     try:
         result=work(t);outcome='SUCCESS';return result

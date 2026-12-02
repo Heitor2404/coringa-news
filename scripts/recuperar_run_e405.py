@@ -9,6 +9,9 @@ from src.v3 import pacote_biblioteca as P
 
 EXPECTED={'estuario':14,'hidro_reversivel':15,'jubartes':14}
 RUN=46919749590
+# Exact draft IDs independently confirmed by repository API; tag and privacy
+# still checked at runtime. Missing case uses catalogue discovery, not guessing.
+KNOWN_RELEASES={'estuario':466559267,'hidro_reversivel':466577599}
 
 def recover(case,root):
     root=Path(root);root.mkdir(parents=True,exist_ok=True)
@@ -16,11 +19,25 @@ def recover(case,root):
     meta=R.api('')
     if meta.get('private') is not True or meta.get('id')!=1454059520:raise ValueError('E405-RECOVERY-COFRE')
     tag='review-e254-coverage-'+case.replace('_','-')+f'-{RUN}-1'
-    rel=C.find_recent(tag,C.invoke,time.sleep,pages=12)
     report={'case':case,'source_run':RUN,'tag':tag,'publicar':False,'direitos_aprovados':False,
             'expected_checkpoints':EXPECTED[case],'pacotes':[],'errors':[],'origin_requests':0}
     target=root/'descoberta.json'
     def save():target.write_text(json.dumps(report,ensure_ascii=False,indent=2))
+    save()
+    if case in KNOWN_RELEASES:
+        rel=R.api('/releases/'+str(KNOWN_RELEASES[case]))
+        if rel.get('id')!=KNOWN_RELEASES[case] or rel.get('draft') is not True or rel.get('tag_name')!=tag:
+            raise ValueError('E405-RECOVERY-RELEASE-SCOPE')
+        assets=[]
+        for page in range(1,101):
+            batch=R.api(f"/releases/{rel['id']}/assets?per_page=100&page={page}")
+            if not isinstance(batch,list):raise ValueError('E405-RECOVERY-ASSETS')
+            assets.extend(batch)
+            if len(batch)<100:break
+        else:raise ValueError('E405-RECOVERY-PAGINATION')
+        rel={**rel,'assets':assets}
+    else:
+        rel=C.find_recent(tag,C.invoke,time.sleep,pages=12)
     if rel is None:
         report['errors'].append('RELEASE_NOT_VISIBLE');save();return report
     assets=rel['assets'];names=[a.get('name') for a in assets]
@@ -33,7 +50,10 @@ def recover(case,root):
     if 'manifesto-revisoes.jsonl' not in byname:
         report['errors'].append('MISSING_MANIFEST');save();return report
     folder=root/tag
-    manifest=R.verified_download(tag,byname['manifesto-revisoes.jsonl'],folder)
+    save()
+    try:manifest=R.verified_download(tag,byname['manifesto-revisoes.jsonl'],folder)
+    except Exception as exc:
+        report['errors'].append('MANIFEST_DOWNLOAD:'+type(exc).__name__+':'+str(exc)[:150]);save();return report
     for a in zips:
         try:
             p=R.verified_download(tag,a,folder)

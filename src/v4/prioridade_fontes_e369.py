@@ -4,10 +4,10 @@ from src.v4.formatos.revisao_documental import termos_consulta,relevancia_textua
 # remains eligible; no domain match falls back to the historical order.
 CAPABILITIES={
     'usgs_pagina':{'volcano','volcanic','lava','earthquake','geology','landslide','glacier','geological','erosion'},
-    'noaa_pagina':{'ocean','oceanic','submarine','underwater','deepsea','marine','octopus','coral','seafloor','hydrothermal','estuary','estuarine','tidal','tide','salinity','coastal'},
+    'noaa_pagina':{'ocean','oceanic','submarine','underwater','deepsea','marine','octopus','coral','seafloor','hydrothermal','whale','whales','humpback','cetacean','cetaceans','dolphin','shark','fish','krill','estuary','estuarine','tidal','tide','salinity','coastal'},
     'nasa_video':{'spacecraft','space','astronaut','orbit','lunar','mars','satellite','rocket','spaceflight'},
     'nasa':{'spacecraft','space','astronaut','orbit','lunar','mars','satellite','rocket','spaceflight'},
-    'inaturalist':{'wildlife','species','bird','hummingbird','insect','plant','butterfly','amphibian','reptile'},
+    'inaturalist':{'wildlife','species','animal','animals','mammal','mammals','whale','cetacean','bird','hummingbird','insect','plant','butterfly','amphibian','reptile'},
     'nist_pagina':{'antenna','measurement','metrology','laboratory','materials','engineering','robot','calibration'},
     'smithsonian':{'museum','artifact','historical','aviation','locomotive','archive','specimen'},
     'archive_video':{'historical','archival','archive','silent','newsreel','vintage'},

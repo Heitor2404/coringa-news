@@ -133,3 +133,17 @@ def test_animation_discovery_does_not_change_integral_deliveries(tmp_path):
     assert before==after
     assert audit['descoberta_animacoes_prontas']
     assert all(x['status']=='AMPLIAR_BUSCA_OU_REVISAR_ATIVO_EXISTENTE' for x in audit['descoberta_animacoes_prontas'])
+
+
+def test_explanatory_search_does_not_inherit_footage_exclusions(monkeypatch):
+    from src import midia
+    from scripts.entregas_integral_e405 import commons_animation_search
+    page={'title':'File:Hydraulic diagram animation.webm','pageid':123,'videoinfo':[{
+        'url':'https://upload.wikimedia.org/example.webm','descriptionurl':'https://commons.wikimedia.org/wiki/File:Hydraulic_diagram_animation.webm',
+        'width':1280,'height':720,'duration':8,'size':1024,'mime':'video/webm',
+        'extmetadata':{'LicenseShortName':{'value':'CC BY 4.0'},'Artist':{'value':'Example Author'},
+            'ImageDescription':{'value':'Animated hydraulic diagram'}}}]}
+    monkeypatch.setattr(midia,'_commons',lambda *a,**k:[page])
+    assert midia.candidatos_arquivo('hydraulic animation',estrito=True,preferir_vertical=True)==[]
+    rows=commons_animation_search('hydraulic animation')
+    assert len(rows)==1 and rows[0]['source_id']==123

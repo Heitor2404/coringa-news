@@ -41,7 +41,7 @@ def prepare():
     for f in frames:
         if f.size!=(720,1280) or max(f.crop((0,0,720,300)).getextrema()[i][1] for i in range(3))>8 or max(f.crop((0,900,720,1280)).getextrema()[i][1] for i in range(3))>8:raise ValueError('EXTERNAL-STAGE-LANES')
     key='qa_external_'+digest[:20]
-    entry={'status':'CANDIDATO','reference_run':int(os.environ['GITHUB_RUN_ID']),'reference_sha256':digest,'frames':plan['frames'],'fps':30,'dimensions':[720,1280],'clean_layout':'E402_REFERENCE_NATIVE_PRIVATE','credit':spec['credit'],'source':spec['page'],'allowed_actions':[spec['action']],'routing_actions':[]}
+    entry={'status':'CANDIDATO','reference_run':int(os.environ['GITHUB_RUN_ID']),'reference_sha256':digest,'frames':plan['frames'],'fps':30,'dimensions':[720,1280],'clean_layout':'E402_REFERENCE_NATIVE_PRIVATE','credit':spec['credit'],'source':spec['page'],'allowed_actions':[spec['action']],'routing_actions':[],'source_rect_720':plan['source_rect']}
     if key in PA.POLICY['external_candidates']:raise ValueError('EXTERNAL-DUPLICATE')
     # Local ephemeral registry only; no source code or branch policy mutation.
     # Bound to exact rendered bytes; never added to production routing_actions.

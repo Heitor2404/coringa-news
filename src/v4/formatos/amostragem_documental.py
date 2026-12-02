@@ -491,8 +491,8 @@ def selecionar(exploracao,*,limite=3,priorizar_movimento=False):
         if r not in result:result.append(r)
     return sorted(result,key=lambda r:r['inicio_s'])
 
-def preparar_lote(midia,necessidade,extrair,*,exploracao=None,excluir=(),priorizar_cache=(),inicios_exatos=None,janela_elegivel=None):
-    exploration=exploracao if exploracao is not None else explorar(midia,extrair)
+def preparar_lote(midia,necessidade,extrair,*,exploracao=None,excluir=(),priorizar_cache=(),inicios_exatos=None,janela_elegivel=None,varredura_compartilhada=None):
+    exploration=exploracao if exploracao is not None else explorar(midia,extrair,**({'varredura':varredura_compartilhada} if varredura_compartilhada is not None else {}))
     if priorizar_cache:
         # Reuse must not depend on the exploration grid: a previously reviewed
         # start absent from the current grid is re-added at its exact time, so

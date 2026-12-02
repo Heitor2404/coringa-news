@@ -25,6 +25,8 @@ on:
       - 'tests/test_reuso_documental_e251.py'
       - 'scripts/operacao_integral_e405.py'
       - 'scripts/entregas_integral_e405.py'
+      - 'src/v4/formatos/clean_animation_e402.py'
+      - 'tests/test_clean_animation_e402.py'
       - 'scripts/espelhar_revisao_cofre.py'
       - 'scripts/relatorio_documental_e405.py'
       - 'src/acervo.py'

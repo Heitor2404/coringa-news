@@ -405,6 +405,107 @@
           ],
           "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
         }
+      ],
+      "atlas_reviews": [
+        {
+          "case_id": "estuario",
+          "need_id": "n1_2",
+          "id": "chesapeake_e405",
+          "fatos": [
+            "f1"
+          ],
+          "mostrar": "Localizar um estuário costeiro identificado por fonte oficial",
+          "title": "Baía de Chesapeake",
+          "fonte_localizacao": "https://tidesandcurrents.noaa.gov/benchmarks/8638863.html",
+          "fonte_regiao": "https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ngdc.mgg.dem%3Achesapeake_bay_M130_2017",
+          "scope": "Referência de localização da baía; marcador na estação Chesapeake Bay Bridge Tunnel, não limite ou vetor de salinidade.",
+          "objective": "localizacao",
+          "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+          "publish": false,
+          "require_clean_editorial": true,
+          "delta": 1.2,
+          "fonte_continua": true,
+          "duration_s": 5.5,
+          "atlas": {
+            "roi": [
+              -77.4300462963,
+              36.7199537037,
+              -75.6099537037,
+              39.6200462963
+            ],
+            "lonlat": [
+              -76.11294,
+              36.96631
+            ],
+            "label": "Chesapeake"
+          }
+        },
+        {
+          "case_id": "estuario",
+          "need_id": "n4_1",
+          "id": "san_francisco_e405",
+          "fatos": [
+            "f4"
+          ],
+          "mostrar": "Localizar outro estuário verificado com formato contrastante",
+          "title": "Baía de São Francisco",
+          "fonte_localizacao": "https://tidesandcurrents.noaa.gov/benchmarks.html?id=9414873",
+          "fonte_regiao": "https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ngdc.mgg.dem%3Asan_francisco_bay_P090_2018",
+          "scope": "Referência de localização da baía; marcador na estação Point San Quentin. Comparação de forma costeira, não inferência de mistura pelos pixels.",
+          "objective": "localizacao",
+          "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+          "publish": false,
+          "require_clean_editorial": true,
+          "delta": 1.2,
+          "fonte_continua": true,
+          "duration_s": 5.5,
+          "atlas": {
+            "roi": [
+              -122.640555574,
+              37.4224074191,
+              -121.850092633,
+              38.2383333222
+            ],
+            "lonlat": [
+              -122.473,
+              37.945
+            ],
+            "label": "São Francisco"
+          }
+        },
+        {
+          "case_id": "estuario",
+          "need_id": "n6_3",
+          "id": "columbia_e405",
+          "fatos": [
+            "f6"
+          ],
+          "mostrar": "Retomar a conexão geográfica com informação espacial adicional",
+          "title": "Estuário do Columbia",
+          "fonte_localizacao": "https://tidesandcurrents.noaa.gov/benchmarks/9439040.html",
+          "fonte_regiao": "https://gnome.orr.noaa.gov/doc/location_files/columbia_river_estuary_tech.html",
+          "scope": "Enquadramento editorial da região costeira e trecho inferior do Columbia; marcador em Astoria/Tongue Point. A caixa é viewport, não fronteira oficial nem fluxo medido.",
+          "objective": "localizacao",
+          "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+          "publish": false,
+          "require_clean_editorial": true,
+          "delta": 1.2,
+          "fonte_continua": true,
+          "duration_s": 5.5,
+          "atlas": {
+            "roi": [
+              -124.2,
+              45.95,
+              -123.45,
+              46.4
+            ],
+            "lonlat": [
+              -123.76669,
+              46.20736
+            ],
+            "label": "Rio Columbia"
+          }
+        }
       ]
     },
     {

@@ -63,7 +63,30 @@ def tile_lonlat(x, y, z):
     return lon, lat
 
 
+# Canonical documentary maps must share the persistent acquisition ledger.
+# Legacy independent QA retains its historical transport when no scope is set.
+from contextvars import ContextVar
+from contextlib import contextmanager
+from urllib.parse import urlsplit
+_documentary_transport=ContextVar('documentary_raster_transport',default=None)
+
+@contextmanager
+def transporte_documental(transport):
+    if transport is None:raise ValueError('GEO-TRANSPORTE-OBRIGATORIO')
+    token=_documentary_transport.set(transport)
+    try:yield
+    finally:_documentary_transport.reset(token)
+
+def _get_documental(url,limit):
+    t=_documentary_transport.get()
+    if t is None:raise ValueError('GEO-TRANSPORTE-OBRIGATORIO')
+    return t.get(url,{'gibs.earthdata.nasa.gov','tiles.maps.eox.at','raw.githubusercontent.com','s3.amazonaws.com'},limit)
+
 def baixar(url, tent=4):
+    if _documentary_transport.get() is not None:
+        im=Image.open(io.BytesIO(_get_documental(url,2_000_000)))
+        im.load()
+        return im
     for k in range(tent):
         try:
             r = requests.get(url, headers=UA, timeout=60)
@@ -193,7 +216,12 @@ def _terras_ne(bbox, cache_dir):
     """Natural Earth 10 m land polygons (public domain) intersecting bbox; cached file outside Git."""
     cache = Path(cache_dir) / '_ne_10m_land.geojson'
     if not cache.is_file():
-        r = requests.get(NE_LAND, headers=UA, timeout=120); r.raise_for_status(); cache.write_bytes(r.content)
+        if _documentary_transport.get() is not None:
+            raw=_get_documental(NE_LAND,25_000_000)
+            json.loads(raw)
+            cache.write_bytes(raw)
+        else:
+            r = requests.get(NE_LAND, headers=UA, timeout=120); r.raise_for_status(); cache.write_bytes(r.content)
     o, s, l, n = bbox
     out = []
     for f in json.loads(cache.read_text())['features']:

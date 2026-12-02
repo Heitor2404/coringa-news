@@ -146,6 +146,25 @@ jobs:
             if [[ -s qa_e254_checkpoints/descoberta.json ]]; then files+=(qa_e254_checkpoints/descoberta.json); fi
             bash scripts/arquivar_cofre_review.sh "review-e254-coverage-${E405_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
           fi
+      - name: Produzir entregas ATLAS e complementos verificados antes da voz
+        if: ${{ success() && matrix.operation_mode == 'private_validation' }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.entregas_integral_e405 stage_documental/e254
+      - name: Arquivar entregas nativas intermediarias por pauta e necessidade
+        if: ${{ !cancelled() && matrix.operation_mode == 'private_validation' }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          for folder in stage_documental/e254/atlas/*; do
+            [[ -d "$folder" ]] || continue
+            files=("$folder"/*.json "$folder"/*.mp4)
+            if (( ${#files[@]} > 0 )); then
+              need=$(basename "$folder")
+              bash scripts/arquivar_cofre_review.sh "review-e254-atlas-${E405_CASE}-${need}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+            fi
+          done
       - name: Preflight e voz somente se houver cobertura
         env:
           CORINGA_TTS_AUTORIZACAO: ${{ matrix.tts_authorization }}

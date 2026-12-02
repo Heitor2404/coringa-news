@@ -214,6 +214,12 @@ def sample(c,out,t,*,progressivo=False,max_variantes=None,min_video_px=360,max_v
         choices,hosts=archive_receipt(c,t)
     elif c.get('fonte')=='usgs_pagina':
         choices,hosts=usgs_receipt(c,t)
+    elif c.get('fonte')=='nps_gallery':
+        from src.v4.fontes_catalogos_e405 import nps_receipt
+        if c.get('tipo')!='video' or c.get('pagina')!=c.get('source_id') or c.get('url')!=c.get('pagina'):raise ValueError('NPS_IDENTIDADE')
+        rec=nps_receipt(c['pagina'],t)
+        c.update(credito=rec['credit'],licenca='Public domain',recibo_nps=rec,direitos='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA')
+        choices,hosts=rec['variantes'],{'npgallery.nps.gov'}
     elif c.get('fonte') in ('noaa_pagina','nist_pagina'):
         from src.v4.galerias_oficiais_e356 import receipt,MEDIA
         provider=c['fonte'].removesuffix('_pagina')

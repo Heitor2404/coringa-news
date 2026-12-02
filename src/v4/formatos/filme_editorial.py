@@ -75,6 +75,18 @@ def recibo_documental_valido(asset:dict)->bool:
                 and bool(asset.get('credit')) and (asset.get('media_type') is None or asset.get('media_type')==('video' if kind=='video' else 'photo'))
                 and type(d.get('bytes')) is int and d['bytes']>0 and any(exact(url,h) for h in hosts)
                 and isinstance(rows,list) and any(isinstance(row,dict) and row.get('url')==url for row in rows))
+    if d.get('provedor')=='nps_gallery':
+        from src.v4.fontes_catalogos_e405 import nps_page
+        page=receipt.get('pagina');ident=receipt.get('asset_id');rows=receipt.get('variantes')
+        return (isinstance(ident,str) and bool(re.fullmatch(r'[0-9a-fA-F-]{36}',ident))
+                and isinstance(page,str) and nps_page(page) and page==asset.get('page') and page.endswith('/'+ident)
+                and valid_sha(receipt.get('page_sha256')) and receipt.get('licenca_declarada')=='Public Domain'
+                and asset.get('license')=='Public domain' and receipt.get('credit')==asset.get('credit')
+                and bool(re.fullmatch(r'NPS(?: Video| Photo)?',str(asset.get('credit') or ''),re.I))
+                and receipt.get('publicar') is False and asset.get('media_type') in (None,'video')
+                and type(d.get('bytes')) is int and d['bytes']>0 and exact(url,'npgallery.nps.gov')
+                and bool(re.fullmatch(r'/GetAsset/'+re.escape(ident)+r'/(?:original|proxyhires|proxymedres|proxylowres)',urlsplit(url).path,re.I))
+                and isinstance(rows,list) and any(isinstance(v,dict) and v.get('url')==url for v in rows))
     if d.get('provedor')=='archive_video':
         ident=receipt.get('identifier')
         if not isinstance(ident,str) or ident in ('.','..') or not re.fullmatch(r'[A-Za-z0-9_.-]{1,150}',ident):return False

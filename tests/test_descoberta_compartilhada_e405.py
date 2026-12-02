@@ -94,3 +94,34 @@ def test_description_can_signal_provider_yield_without_title_match():
     n=need('a','humpback whale swimming')
     assert candidato_promissor(n,{'titulo':'IMG_1234','descricao':'Humpback whale swimming offshore','tipo':'video'})
     assert not candidato_promissor(n,{'titulo':'IMG_1234','descricao':'whale','tipo':'video'})
+
+
+def test_nps_individual_receipt_and_quarantine():
+    import pytest
+    from src.v4.fontes_catalogos_e405 import nps_receipt,NPS,NPS_SEED_ITEMS,acquisition_leads,nps_candidates
+    from src.v4.formatos import ponte_cobertura_filme as P
+    ident=next(iter(NPS_SEED_ITEMS));page=NPS+'/AssetDetail/'+ident
+    url=NPS+'/GetAsset/'+ident+'/proxyhires'
+    html=f'<p>Asset ID: {ident}</p><p>PhotoCredit: NPS Video</p><p>Constraints Information: Public domain:Full Granting Rights</p><p>Resource Type: Video</p><a href="{url}">1280x720, 20 sec</a><a href="https://evil.example/GetAsset/{ident}/original">1920x1080</a>'
+    class T:
+        def __init__(self,h):self.h=h
+        def get(self,*a):return self.h.encode()
+    r=nps_receipt(page,T(html))
+    assert len(r['variantes'])==1 and r['variantes'][0]['url']==url
+    c={'fonte':'nps_gallery','pagina':page,'licenca':'Public domain','credito':'NPS Video','recibo_nps':r}
+    a={'sha256':'a'*64,'url_adquirida':url,'bytes':1234}
+    assert P.licenca_documental(c,a)['rights_status']=='REVIEW_PENDING'
+    assert P.licenca_documental({k:v for k,v in c.items() if k!='recibo_nps'},a) is None
+    with pytest.raises(ValueError):nps_receipt(page,T(html.replace('Full Granting Rights','Restricted')))
+    leads=nps_candidates(['peregrine falcons wildlife'])
+    assert len(list(acquisition_leads({'leads':leads})))==1
+
+
+def test_noaa_download_stays_quarantined_and_fws_shot_log_scoped():
+    from src.v4.fontes_catalogos_e405 import marine_receipt,fws_shot_logs,FWS_LOGS
+    class T:
+        def get(self,*a):return b'<p>B-roll packages are in the public domain</p><a href="https://media.fisheries.noaa.gov/whale.mp4">Download</a>'
+    rec=marine_receipt('https://videos.fisheries.noaa.gov/detail/video/123/b-roll-whale',T())
+    assert rec['status']=='SLATE_REVIEW_REQUIRED' and not rec['coverage_credit']
+    rows=fws_shot_logs('<p><a href="https://fws.rev.vbrick.com/video/1">Birds 1</a></p><ul><li>bald eagle flying</li></ul><p><a href="https://fws.rev.vbrick.com/video/2">Birds 2</a></p><ul><li>mallard duck</li></ul>',FWS_LOGS[0],['bald eagle flying'])
+    assert len(rows)==1 and rows[0]['title']=='Birds 1' and not rows[0]['coverage_credit']

@@ -117,6 +117,7 @@ def _main(t):
     format_repairs=set();telemetry=[];calls=0;boards=[];results=[];acquired={};window_history={};saved_ids=set();cache_hits=0;reuse_ids=[];deferred_angles=[];checkpoint_rows=[];seen_bytes=set();reuses=0;aggregate=None;used_pages=set();used_sha=set();video_reservations={}
     from src.v4.descoberta_compartilhada_e405 import Discovery,editorial_diagnostic,seed_for
     discovery=Discovery() if livre and integral and progressive else None
+    catalog_report=None
     provider_failures=0;provider_stopped=False
     def fresh_ok():
         return not livre or (not provider_stopped and (t.deadline is None or t.clock()<t.deadline))
@@ -169,7 +170,7 @@ def _main(t):
         if (replay or revisar_acervo) and c.get('fonte')!='biblioteca_v3':return {'estado':'ORCAMENTO','motivo':'REPLAY_SEM_REDE'}
         if calls>=budget and not (progressive and c.get('fonte')=='biblioteca_v3'):return {'estado':'ORCAMENTO','motivo':'VISAO_ESGOTADA'}
         if integral and c.get('tipo')!='video' and c.get('pagina') in used_pages:return {'estado':'INSUFICIENTE','motivo':'FONTE_JA_SELECIONADA_NO_FILME'}
-        if c.get('fonte') not in ('nasa','nasa_video','archive_video','usgs_pagina','biblioteca_v3') and (c.get('direitos')!='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA' or not list(Q.variants(c))):
+        if c.get('fonte') not in ('nasa','nasa_video','archive_video','usgs_pagina','nps_gallery','biblioteca_v3') and (c.get('direitos')!='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA' or not list(Q.variants(c))):
             return {'estado':'INSUFICIENTE','motivo':'PROCEDENCIA_OU_VARIANTE_PENDENTE'}
         try:
             if c.get('fonte')=='biblioteca_v3':
@@ -180,7 +181,7 @@ def _main(t):
                     meta,im,p,receipt=acquired[identity];im=im.copy();c.update(receipt);reuses+=1
                 else:
                     meta,im,p=Q.sample(c,assets,t,progressivo=progressive,min_video_px=FE.MIN_VIDEO_COMPOSITION_PX if integral else 360,necessidade=n)
-                    if progressive:acquired[identity]=(meta,im.copy(),p,{k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs','licenca','credito') if k in c})
+                    if progressive:acquired[identity]=(meta,im.copy(),p,{k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs','recibo_nps','licenca','credito') if k in c})
         except Exception as e:return {'estado':'FALHA_AQUISICAO','motivo':str(e)[:200]}
         c['aquisicao']=meta
         from src.v3.pacote_biblioteca import sha as file_sha
@@ -224,7 +225,7 @@ def _main(t):
             if c.get('fonte')!='biblioteca_v3':lib.gravar_analise(meta['sha256'],'documental:recibo:'+hashlib.sha256(str(c.get('pagina') or c.get('source_id')).encode()).hexdigest(),
                 {'publicar':False,'direitos_aprovados':False,'aquisicao':meta,
                  'fonte':c['fonte'],'pagina':c.get('pagina'),'licenca_declarada':c.get('licenca'),'credito_declarado':c.get('credito'),
-                 'recibos':{k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs') if k in c}},origem='E258')
+                 'recibos':{k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs','recibo_nps') if k in c}},origem='E258')
         if c['tipo']=='foto':
             original=im.copy() if progressive else None
             restored_sample=RE.reproduzir_amostra_foto(im,(cached or {}).get('revisao') or {}) if progressive else None
@@ -458,6 +459,15 @@ def _main(t):
                         reports.append(r);return r
                 if phase<0:return {'id':n['id'],'buscas':[],'candidatos':[],'biblioteca':[]}
                 if discovery is not None and fresh_ok():
+                    # Catalogues are explored once before per-need origin searches.
+                    # Rights and action reviews remain in the canonical inspector.
+                    nonlocal catalog_report
+                    if catalog_report is None and not (replay or revisar_acervo or preview_pending):
+                        from src.v4.fontes_catalogos_e405 import discover as discover_catalogs,acquisition_leads
+                        queries=list(dict.fromkeys(q for item in tri for q in (item.get('pesquisa') or {}).get('consultas_en',[])))
+                        catalog_report=discover_catalogs(queries,t)
+                        Q.write(out/'catalogos-especializados-e405.json',catalog_report)
+                        for c in acquisition_leads(catalog_report):discovery.add(c)
                     shared=discovery.candidates(n,video_only=somente_video)
                     if shared:
                         rr={'id':n['id'],'buscas':[],'candidatos':shared,'biblioteca':[],'origem':'POOL_DOCUMENTARIO_PENDENTE_REVISAO','publicar':False,'pronto_para_render':False}
@@ -704,7 +714,7 @@ def _main(t):
                 if any(n.get('preferencia_midia')=='video_preferencial' for n in tri):
                     replanejamento.extend(RP.replanejar(report,lambda r:PF.preparar_cobertura(r,case),alternative,finish))
                 for n,row in zip(tri,results):row['encaminhamento']=C.encaminhar(n,row)
-            if discovery is not None and fresh_ok() and any(r['estado']=='LACUNA_PENDENTE' for r in results):
+            if discovery is not None and catalog_report is None and fresh_ok() and any(r['estado']=='LACUNA_PENDENTE' for r in results):
                 from src.v4.fontes_catalogos_e405 import discover as discover_catalogs
                 missing={r['necessidade_id'] for r in results if r['estado']=='LACUNA_PENDENTE'}
                 queries=list(dict.fromkeys(q for n in tri if n['id'] in missing for q in (n.get('pesquisa') or {}).get('consultas_en',[])))

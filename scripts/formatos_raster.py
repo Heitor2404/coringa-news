@@ -292,10 +292,12 @@ def registrar_base_regional(nome, bbox, z, dataset, *, saida=None, max_tiles=100
     o,s,l,n=bbox
     if not -180<=o<l<180 or not -85<=s<n<=85:
         raise ValueError('GEO-BBOX: dividir antimeridiano explicitamente')
-    fontes={'bmng':(BMNG_BATI,4,8),'s2_2016':(S2,4,14)}
+    fontes={'bmng':(BMNG_BATI,4,8),'s2_2016':(S2,4,14),'terrain_tiles_us':(DEM,4,14)}
     if dataset not in fontes:
         raise ValueError('GEO-DATASET')
     modelo,zmin,zmax=fontes[dataset]
+    terrain=dataset=='terrain_tiles_us'
+    if terrain and not (-125<o<l<-66 and 25<s<n<49):raise ValueError('GEO-DEM-REGIAO')
     lic=atlas_ref.datasets().get(dataset,{})
     if not lic.get('uso_comercial') or not lic.get('atribuicao_exigida') or atlas_ref.proibido(modelo):
         raise ValueError('GEO-LICENCA')
@@ -316,7 +318,7 @@ def registrar_base_regional(nome, bbox, z, dataset, *, saida=None, max_tiles=100
     corners = [list(nw), [se[0], nw[1]], list(se), [nw[0], se[1]]]
     composicao = (oceano in ('batimetria','batimetria_costeira','batimetria_borda_suave') and dataset == 's2_2016')
     buffer_m = 0 if oceano == 'batimetria_borda_suave' else 300 if oceano == 'batimetria_costeira' else 1500
-    meta = {'nome': nome, 'tipo': 'satelite', 'cantos': corners, 'px': px,
+    meta = {'nome': nome, 'tipo': 'fisico' if terrain else 'satelite', 'cantos': corners, 'px': px,
             **({'oceano': 'bmng_batimetria+ne_10m_land', 'buffer_costeiro_m': buffer_m, **({'mascara':'borda_suave_0.8px'} if oceano=='batimetria_borda_suave' else {})} if composicao else {}),
             'px_por_grau_fonte': 256*2**z/360, 'arquivo': img.name, 'dataset': dataset,
             'atribuicao': lic['atribuicao_exigida'] + (' · ' + atlas_ref.datasets()['bmng']['atribuicao_exigida'] + ' · Natural Earth' if composicao else ''),
@@ -342,6 +344,14 @@ def registrar_base_regional(nome, bbox, z, dataset, *, saida=None, max_tiles=100
         mar = _oceano_bmng((nw, se), z)
         im, fracao_terra = compor_oceano(im, (int(x0), int(y0)), z, aneis, mar, lat_ref=(nw[1] + se[1]) / 2, buffer_m=buffer_m,borda_suave=oceano=='batimetria_borda_suave')
         meta['fracao_terra'] = round(fracao_terra, 4)
+    if terrain:
+        # Reuse the existing physical-map color ramp and terrain hillshade.
+        # Native DEM pixels supply the background only, not reservoir levels.
+        heights=elevacao(im)
+        if not np.isfinite(heights).all() or float(np.ptp(heights))<=0:raise ValueError('GEO-DEM-SEM-RELEVO')
+        meta['dem_pixels_sha256']=hashlib.sha256(im.tobytes()).hexdigest()
+        meta['dem_range_m']=[float(heights.min()),float(heights.max())]
+        im=Image.fromarray(fisico(heights,sombra(heights,z,(s+n)/2)))
     from tempfile import NamedTemporaryFile
     with NamedTemporaryFile(dir=out, suffix='.jpg', delete=False) as temp:
         pending = Path(temp.name)

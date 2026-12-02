@@ -8,9 +8,10 @@ from urllib.parse import urlsplit
 from src.v4.formatos import politica_animacao as PA,complemento_integral_e314 as E
 
 def review_scope(n,m,case_id):
-    if (n.get('necessidade')!='territorio' or (n.get('solicitacao_atlas') or {}).get('objetivo')!='localizacao'
+    objective=(n.get('solicitacao_atlas') or {}).get('objetivo')
+    if (n.get('necessidade')!='territorio' or objective not in ('localizacao','relevo')
         or m.get('case_id')!=case_id or m.get('need_id')!=n['id'] or m.get('fatos')!=n['fatos']
-        or m.get('mostrar')!=n['mostrar'] or m.get('objective')!='localizacao'
+        or m.get('mostrar')!=n['mostrar'] or m.get('objective')!=objective
         or m.get('publish') is not False or m.get('origin')!='INSPECAO_ASSISTIDA_PRIVADA'
         or m.get('require_clean_editorial') is not True or m.get('restore') is not None
         or not re.fullmatch('[a-z0-9_]{1,40}',str(m.get('id','')))
@@ -28,6 +29,9 @@ def review_scope(n,m,case_id):
     duration=m.get('duration_s')
     if type(duration) not in (int,float) or not 1.4<=duration<=8 or abs(duration*30-round(duration*30))>1e-6:
         raise ValueError('E405-ATLAS-TEMPO')
+    if objective=='relevo':
+        from src.v4.formatos import relevo_documental as RD
+        RD.validate(m.get('elevation_review'),q['roi'])
     return m
 
 def map_render(n,m,root,transport):
@@ -42,7 +46,13 @@ def map_render(n,m,root,transport):
         Geo.write(dest/'planejamento.json',{'publish':False,'scope':m['scope'],'source':m['fonte_localizacao'],'region_source':m['fonte_regiao'],'camera':cam,'rasters':acquired['metas'],'review':m})
         clip,proof=Geo.mapclip(ch,m['duration_s'],plano_resolvido=p,documentary_layout=True)
     finally:Geo.MAP=old
-    if json.loads(proof.read_text()).get('editorial_title_baked') is not False:raise ValueError('E405-ATLAS-LAYOUT')
+    qproof=json.loads(proof.read_text())
+    if qproof.get('editorial_title_baked') is not False:raise ValueError('E405-ATLAS-LAYOUT')
+    if m.get('objective')=='relevo':
+        from src.v4.formatos import relevo_documental as RD
+        qproof['relief_comparison']={**cam['relief_comparison'],'need_id':n['id'],'facts':n['fatos'],'show':n['mostrar']}
+        RD.check(qproof,n)
+        proof.write_text(json.dumps(qproof,ensure_ascii=False,indent=2))
     delivery={'necessidade_id':n['id'],'fatos':n['fatos'],'mostrar':n['mostrar'],'origem':'CURADORIA_GEOGRAFICA_VERIFICADA','local_source':str(clip),'atlas_proof':str(proof),'expected_sha256':B.sha256(clip)}
     if B.validar_comprovante(delivery):raise ValueError('E405-ATLAS-COMPROVANTE')
     return delivery

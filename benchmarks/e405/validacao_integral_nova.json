@@ -956,6 +956,69 @@
           ],
           "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
         }
+      ],
+      "atlas_reviews": [
+        {
+          "case_id": "hidro_reversivel",
+          "need_id": "n1_2",
+          "id": "bath_relief_e405",
+          "fatos": [
+            "f1"
+          ],
+          "mostrar": "Mostrar diferença de elevação de instalação identificada",
+          "title": "Bath County · níveis máximos",
+          "fonte_localizacao": "https://www.dcr.virginia.gov/dam-safety-and-floodplains/document/cfpf/cfpf-round5-applications/capacity-building/2748-app.pdf#page=466",
+          "fonte_regiao": "https://www.govinfo.gov/content/pkg/FR-2026-01-21/html/2026-01077.htm",
+          "scope": "Relevo de referência com níveis máximos normais publicados no mesmo datum NGVD29, associados aos reservatórios por referência das barragens. Não é perfil medido, nível instantâneo, altura da barragem ou traçado hidráulico.",
+          "objective": "relevo",
+          "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+          "publish": false,
+          "require_clean_editorial": true,
+          "delta": 1.2,
+          "duration_s": 5.5,
+          "atlas": {
+            "roi": [
+              -79.86,
+              38.18,
+              -79.77,
+              38.26
+            ],
+            "lonlat": [
+              -79.815,
+              38.22
+            ],
+            "label": "Bath County"
+          },
+          "elevation_review": {
+            "publish": false,
+            "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+            "dataset": "terrain_tiles_us",
+            "source_levels": "https://www.govinfo.gov/content/pkg/FR-2026-01-21/html/2026-01077.htm",
+            "source_positions": "https://www.dcr.virginia.gov/dam-safety-and-floodplains/document/cfpf/cfpf-round5-applications/capacity-building/2748-app.pdf#page=466",
+            "datum": "NGVD29",
+            "quantity": "normal_max_water_surface_elevation",
+            "position_kind": "reference_at_dam_not_elevation_sample",
+            "unit": "ft",
+            "points": [
+              {
+                "label": "Superior",
+                "value": 3321,
+                "lonlat": [
+                  -79.823,
+                  38.2266
+                ]
+              },
+              {
+                "label": "Inferior",
+                "value": 2118,
+                "lonlat": [
+                  -79.8065,
+                  38.1973
+                ]
+              }
+            ]
+          }
+        }
       ]
     },
     {

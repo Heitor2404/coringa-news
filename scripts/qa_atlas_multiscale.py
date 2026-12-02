@@ -59,9 +59,14 @@ def adquirir_bases(caso):
         raise ValueError('GEO-MARCADOR')
     specs=escalas(q['roi'],caso.get('delta',1.6),fonte_continua=caso.get('fonte_continua') is True)
     bases=[]; metas=[]
+    relief=caso.get('objective')=='relevo'
+    if relief:
+        from src.v4.formatos import relevo_documental as RD
+        RD.validate(caso.get('elevation_review'),q['roi'])
+        specs=[{**spec,'dataset':RD.DATASET} for spec in specs]
     for spec in specs:
         # E284: S2 ocean outside the coastal strip comes from the bathymetric base (raw EOX curved border).
-        m=R.registrar_base_regional(name+'_z'+str(spec['zoom']),spec['bbox'],spec['zoom'],spec['dataset'],oceano='batimetria')
+        m=R.registrar_base_regional(name+'_z'+str(spec['zoom']),spec['bbox'],spec['zoom'],spec['dataset'],oceano=None if relief else 'batimetria')
         metas.append(m)
         bases.append({'nome':m['nome'],**({'de':spec['de']} if spec['de'] is not None else {})})
     return {'bases':bases,'metas':metas,'specs':specs}
@@ -73,6 +78,9 @@ def resolver(caso, adquirido, span):
     p,report=DE.plano_entrada_geografica(E.mapplan(ch,span),roi_destino=q['roi'],
         bases=bases,rotulo=q['label'],lonlat=q['lonlat'],fonte_localizacao=caso['fonte_localizacao'],
         zoom_desejado=caso.get('delta',1.6))
+    if caso.get('objective')=='relevo':
+        from src.v4.formatos import relevo_documental as RD
+        report['relief_comparison']=RD.bind(p,caso['elevation_review'],q['roi'])
     return ch,p,report
 
 def preparar(caso):

@@ -41,3 +41,38 @@ def test_scoped_raster_cannot_fall_back_to_unmetered(monkeypatch):
         assert R.baixar('https://tiles.maps.eox.at/test.jpg').size==(256,256)
         assert len(t.calls)==1 and 'tiles.maps.eox.at' in t.calls[0][1]
     assert R._documentary_transport.get() is None
+
+def test_relief_requires_comparable_sourced_levels_and_actual_dem():
+    from src.v4.formatos import relevo_documental as RD
+    case=next(c for c in json.loads(Path('benchmarks/e405/validacao_integral_nova.json').read_text())['cases'] if c['id']=='hidro_reversivel')
+    from src.v4.formatos.diretor_visual_e202 import triagem_documental
+    n=next(x for x in triagem_documental(case['necessidades'],case['fatos'],progressivo=True) if x['id']=='n1_2')
+    m=case['atlas_reviews'][0];review_scope(n,m,case['id'])
+    p={'duracao':5.5}
+    data=RD.bind(p,m['elevation_review'],m['atlas']['roi'])
+    assert data['difference_m']==366.674 and len(p['rotulos'])==2
+    assert all('máx.' in x['nome'] for x in p['rotulos'])
+    assert p['rotulos'][0]['t0']<p['rotulos'][1]['t0']
+    proof={'relief_comparison':{**data,'need_id':n['id'],'facts':n['fatos'],'show':n['mostrar']},'mapeamento':{'rasters_ativos':[{'dataset':RD.DATASET}]}}
+    RD.check(proof,n)
+    with pytest.raises(ValueError):RD.check({**proof,'mapeamento':{'rasters_ativos':[{'dataset':'s2_2016'}]}},n)
+    with pytest.raises(ValueError):RD.check({**proof,'relief_comparison':{**proof['relief_comparison'],'difference_m':999}},n)
+    with pytest.raises(ValueError):RD.validate({**m['elevation_review'],'datum':''},m['atlas']['roi'])
+    with pytest.raises(ValueError):RD.validate(m['elevation_review'],[-5,38,-4,39])
+
+def test_relief_raster_uses_dem_native_pixels(tmp_path,monkeypatch):
+    from PIL import Image
+    from src.v4.formatos import relevo_documental as RD
+    bbox=[-79.84,38.19,-79.8,38.24]
+    def mosaic(modelo,b,z,modo):
+        assert modelo==R.DEM
+        x0,y0=R.tile_xy(b[0],b[3],z);x1,y1=R.tile_xy(b[2],b[1],z)
+        im=Image.new('RGB',(256*(int(x1)-int(x0)+1),256*(int(y1)-int(y0)+1)),(130,0,0))
+        im.paste((131,0,0),(0,0,im.width//2,im.height))
+        w,n=R.tile_lonlat(int(x0),int(y0),z);e,s=R.tile_lonlat(int(x1)+1,int(y1)+1,z)
+        return im,[[w,n],[e,n],[e,s],[w,s]]
+    monkeypatch.setattr(R,'mosaico',mosaic)
+    m=R.registrar_base_regional('relief_fixture',bbox,11,RD.DATASET,saida=tmp_path)
+    assert m['tipo']=='fisico' and m['dem_range_m']==[512,768] and len(m['dem_pixels_sha256'])==64
+    assert m['dataset']==RD.DATASET
+    with pytest.raises(ValueError,match='GEO-DEM-REGIAO'):R.registrar_base_regional('wrong',[-5,38,-4,39],11,RD.DATASET,saida=tmp_path)

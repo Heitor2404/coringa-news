@@ -191,6 +191,11 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             if errors:
                 issues.append({'id':i,'motivo':'ATLAS_SEM_COMPROVANTE','erros':errors});continue
             proof=json.loads(Path(m['atlas_proof']).read_text(encoding='utf8'))
+            if (n.get('solicitacao_atlas') or {}).get('objetivo')=='relevo':
+                from . import relevo_documental as RD
+                try:RD.check(proof,n)
+                except (ValueError,TypeError,KeyError) as exc:
+                    issues.append({'id':i,'motivo':'ATLAS_RELEVO_SEM_PROVA','erros':[str(exc)]});continue
             span=proof.get('duracao_s')
             if type(span) not in (int,float) or not math.isfinite(span) or not 1.4<=span<=8 or abs(span*30-round(span*30))>.1 or m['expected_sha256'] in hashes:
                 issues.append({'id':i,'motivo':'ATLAS_TEMPO_OU_REPETICAO'});continue

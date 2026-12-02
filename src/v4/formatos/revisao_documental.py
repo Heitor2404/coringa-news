@@ -27,7 +27,7 @@ def fonte_representacao(c):
     from src.v3.biblioteca import classificar_licenca
     page=urlsplit(str(c.get('pagina') or ''))
     if page.scheme!='https' or page.hostname!='commons.wikimedia.org' or not page.path.startswith('/wiki/File:'):return False
-    if not c.get('credito') or c.get('licenca') not in LICENCAS or classificar_licenca({'licenca':c['licenca'],'credito':c['credito']})['uso_comercial']!='sim':return False
+    if not c.get('credito') or 'autor desconhecido' in c['credito'].casefold() or c.get('licenca') not in LICENCAS or classificar_licenca({'licenca':c['licenca'],'credito':c['credito']})['uso_comercial']!='sim':return False
     if c.get('fonte')=='biblioteca_v3':
         rec=c.get('recibo_restaurado') or {}
         if rec.get('fonte')!='commons' or rec.get('pagina')!=c.get('pagina') or (rec.get('aquisicao') or {}).get('sha256')!=(c.get('aquisicao') or {}).get('sha256'):return False

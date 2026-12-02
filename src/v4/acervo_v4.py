@@ -175,7 +175,7 @@ def montar(ep: dict, pasta: Path) -> tuple[dict, list[dict]]:
 
 
 # E246: discovery for the documentary director. No legacy selection fallback.
-def fontes_documentais(tipo, *, pretriagem=False, preferir_vertical=False, expandir=False):
+def fontes_documentais(tipo, *, pretriagem=False, preferir_vertical=False, expandir=False, representacao=False):
     from src import acervo, midia
     from src.v4 import fontes_cientificas as FC
     from src.v4.descoberta_paralela_e363 import rotas_publicas
@@ -185,7 +185,7 @@ def fontes_documentais(tipo, *, pretriagem=False, preferir_vertical=False, expan
                 ('nasa_video',lambda q:midia.candidatos_nasa_video(q,documental=True)),
                 ('archive_video',lambda q:midia.candidatos_archive(q,documental=True))]+(rotas_publicas(tipo) if expandir else [])+([('commons_video_retrato',lambda q:midia.candidatos_arquivo(q,estrito=True,preferir_vertical=True,pesquisa_retrato=True))] if expandir and preferir_vertical else [])
     if tipo=='foto':
-        return [('commons',(lambda q:acervo.f_commons_documental(q,preview_width=640)) if pretriagem else acervo.f_commons_documental),
+        return [('commons',(lambda q:acervo.f_commons_documental(q,preview_width=1600,vector=True)) if representacao else (lambda q:acervo.f_commons_documental(q,preview_width=640)) if pretriagem else acervo.f_commons_documental),
                 ('figshare',lambda q:FC.candidatos(q,'foto')),
                 ('nasa',lambda q:acervo.f_nasa([q])),
                 ('loc',lambda q:acervo.f_loc([q])),
@@ -229,6 +229,7 @@ def _candidato_documental(c,fonte,tipo):
             'largura_declarada':c.get('w'),'altura_declarada':c.get('h'),
             'duracao_declarada':c.get('dur'),'tamanho_declarado':c.get('tamanho_original'),
             'derivado':c.get('derivado',False),'url_master':c.get('url_master') or c.get('url_original'),
+            'svg_source_url':c.get('svg_source_url'),'svg_rasterized_by_provider':c.get('svg_rasterized_by_provider') is True,
             'source_id':c.get('source_id'),'source_title':c.get('source_title'),
             'licenca_url':c.get('licenca_url'),'restricoes':c.get('restricoes'),
             'variantes':c.get('variantes') or [],'nasa_collection':c.get('nasa_collection'),
@@ -311,7 +312,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
         os.getenv('CORINGA_STOCK_CONTEXT_ENABLED')=='1' and bool(os.getenv('PIXABAY_API_KEY')) and
         bool(os.getenv('CORINGA_STOCK_CACHE_DB')))
     if fontes is None:
-        fontes=lambda tipo:fontes_documentais(tipo,**({'pretriagem':True} if pretriagem else {}),preferir_vertical=necessidade.get('preferir_imersao_vertical') is True,expandir=progressivo)
+        fontes=lambda tipo:fontes_documentais(tipo,**({'pretriagem':True} if pretriagem else {}),**({'representacao':True} if necessidade.get('representacao_documentada') is True and tipo=='foto' else {}),preferir_vertical=necessidade.get('preferir_imersao_vertical') is True,expandir=progressivo)
     # Interleave evidence types and sources. The second query reformulates
     # the search only if nothing reviewed has satisfied the obligation.
     rotas=[(tipo,nome,fn) for tipo in tipos for nome,fn in fontes(tipo)]

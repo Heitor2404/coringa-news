@@ -97,7 +97,7 @@ def _main(t):
     # there is surplus for both observation and formal review. Explicit
     # preview-only modes and archive replay retain their original behavior.
     auto_chain = integral and progressive and not (replay or revisar_acervo or preview_pending)
-    chain_candidates=({n['id'] for n in tri if n['necessidade']=='registro' and n['evidencia_visual']=='estatica'} if budget>0 else set()) if livre else reservar_encadeamento(tri,budget)
+    chain_candidates=({n['id'] for n in tri if n['necessidade']=='registro' and n['evidencia_visual']=='estatica' and n.get('representacao_documentada') is not True} if budget>0 else set()) if livre else reservar_encadeamento(tri,budget)
     if auto_chain and budget>0 and chain_candidates:
         preview_pending = review_previews = chain_previews = True
     total_budget=budget

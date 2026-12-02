@@ -204,7 +204,10 @@ def sample(c,out,t,*,progressivo=False,max_variantes=None,min_video_px=360,max_v
         if max_video_bytes>80_000_000 and (c.get('tipo')!='video' or c.get('fonte')!='usgs_pagina' or max_variantes!=1):
             raise ValueError('VIDEO_LIMITE_EXTRA_REQUER_FONTE_OFICIAL_INDIVIDUAL')
     if c.get('tipo')=='video':verificar_dependencias_video()
-    if c.get('natureza_preliminar')=='REPRESENTACAO_DECLARADA':raise ValueError('REPRESENTACAO_NAO_E_REGISTRO')
+    if c.get('natureza_preliminar')=='REPRESENTACAO_DECLARADA':
+        from src.v4.formatos import revisao_documental as R
+        if not (c.get('tipo')=='foto' and R.permite_representacao(necessidade or {}) and R.fonte_representacao(c)):
+            raise ValueError('REPRESENTACAO_NAO_E_REGISTRO')
     if c['fonte'] in ('nasa','nasa_video'):
         choices=nasa_receipt(c,t,progressivo=progressivo,min_video_px=min_video_px);hosts={'images-assets.nasa.gov'}
     elif c.get('fonte')=='archive_video':

@@ -356,6 +356,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                        promissores=sum(candidato_promissor(necessidade,c) for c in batch),
                        retrato_promissor=sum(candidato_promissor(necessidade,c) and c['tipo']=='video' and type(c.get('largura_declarada')) is int and type(c.get('altura_declarada')) is int and c['altura_declarada']>c['largura_declarada']>=360 for c in batch))
             report['buscas'].append(row)
+            if discovery is not None and not row.get('cache_metadados'):discovery.yield_result(row['fonte'],sum(candidato_promissor(necessidade,c) for c in batch))
             if batch:
                 from src.v4.formatos.revisao_documental import ordenar_candidatos
                 batches.append((row,iter(ordenar_candidatos(necessidade,batch))))

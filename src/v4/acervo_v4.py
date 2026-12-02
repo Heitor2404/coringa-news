@@ -406,7 +406,12 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                 # Rank across all untried routes, including within the same provider.
                 available=[i for i,x in enumerate(schedule) if route_info(x)[4] not in attempted]
                 if not available:break
-                index=min(available,key=lambda i:(discovery.priority(necessidade,*[route_info(schedule[i])[j] for j in (0,1,3)]),schedule[i]))
+                def ranked_route(i):
+                    tp,nm,_,query,_=route_info(schedule[i])
+                    attempts=sum(k[1]==nm for k in attempted)
+                    score=discovery.priority(necessidade,tp,nm,query)
+                    return (score[0],score[1],attempts,*score[2:],schedule[i])
+                index=min(available,key=ranked_route)
                 reason='RENDIMENTO_E_AFINIDADE_COMPARTILHADOS'
             entry=schedule.pop(index)
             tipo,nome,fn,consulta,key=route_info(entry)
@@ -425,11 +430,12 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                 selected=[(row,fn,consulta)]
                 # A single concurrent wave per invocation, only distinct
                 # hosts and only when both calls fit the remaining budget.
-                if discovery is None and weak and not wave_used and documental_budget-len(report['buscas'])>=2:
+                if weak and not wave_used and documental_budget-len(report['buscas'])>=2:
                     second=next((i for i,x in enumerate(schedule) if x[-1]==entry[-1]
                         and isinstance(route_info(x)[2],RotaPublica)
                         and route_info(x)[2].origem not in suspended|{fn.origem}
-                        and route_info(x)[4] not in attempted),None)
+                        and route_info(x)[4] not in attempted
+                        and (discovery is None or (discovery.key(*[route_info(x)[j] for j in (0,1,3)]) not in discovery.cache and discovery.priority(necessidade,*[route_info(x)[j] for j in (0,1,3)])[0]==0))),None)
                     if second is not None:
                         t2,n2,f2,q2,k2=route_info(schedule.pop(second))
                         attempted.add(k2);selected.append(({'consulta':q2,'tipo':t2,'fonte':n2},f2,q2))

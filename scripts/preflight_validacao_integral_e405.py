@@ -15,7 +15,7 @@ def preflight(spec):
         if ids!=[n['id'] for n in c['necessidades']] or len(ids)!=len(set(ids)):raise ValueError('E405-FRESH-CAPITULOS')
         if any(not str(f.get('fonte','')).startswith('https://') for f in c['fatos']):raise ValueError('E405-FRESH-FONTE')
         tri=D.triagem_documental(c['necessidades'],c['fatos'],biblioteca={},progressivo=True)
-        if not tri or tri[0]['evidencia_visual']!='movimento' and c['niche']!='engenharia':raise ValueError('E405-FRESH-GANCHO')
+        if not tri or tri[0]['evidencia_visual']!='movimento':raise ValueError('E405-FRESH-GANCHO')
         if any(n['pronto_para_render'] or not n['pesquisa']['verificar_direitos'] for n in tri):raise ValueError('E405-FRESH-READY')
         # This is an optimistic envelope for ordinary shots only, NOT actual
         # coverage or a target to fill with irrelevant footage.

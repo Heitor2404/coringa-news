@@ -16,7 +16,7 @@
     ".github/workflows/pauta-afeganistao-montagem.yml",
     ".github/workflows/pauta-afeganistao-resgate.yml"
   ],
-  "reason": "Audit and explicit owner hold. No new episode or TTS until documented consolidation; private no-voice regression proofs allowed.",
+  "reason": "Audit and explicit owner production hold. Owner authorized a separate private validation exception on 2026-12-02; no publication or production release. Existing quota safeguards remain mandatory.",
   "known_legacy_route": ".github/workflows/gerar-videos.yml",
   "release_conditions": [
     "Complete rule matrix with real integrated evidence",
@@ -24,5 +24,34 @@
     "Rights and voice review",
     "Explicit owner authorization before production release"
   ],
-  "global_certification": false
+  "global_certification": false,
+  "private_validation": {
+    "schema": "coringa.validation.private.exception.v1",
+    "authorized": true,
+    "authorization_record": "2026-12-02 owner: faça isso, in response to the explicit three-documentary private validation exception",
+    "branch": "atlas-direcao-visual-20261118",
+    "spec": "benchmarks/e405/validacao_integral_nova.json",
+    "cases": {
+      "estuario": {
+        "vision": "e405-validacao-estuario",
+        "tts": "tts-e405-validacao-estuario",
+        "acquisition": "e405-validacao-estuario"
+      },
+      "hidro_reversivel": {
+        "vision": "e405-validacao-hidro-reversivel",
+        "tts": "tts-e405-validacao-hidro-reversivel",
+        "acquisition": "e405-validacao-hidro-reversivel"
+      },
+      "respiracao": {
+        "vision": "e405-validacao-respiracao",
+        "tts": "tts-e405-validacao-respiracao",
+        "acquisition": "e405-validacao-respiracao"
+      }
+    },
+    "manual_dispatch_only": true,
+    "production_release": false,
+    "publish": false,
+    "paid_api_allowed": false,
+    "existing_budget_books_required": true
+  }
 }

@@ -458,14 +458,14 @@
             "f1"
           ],
           "sujeito": "Usina reversível",
-          "mostrar": "Mostrar uma instalação identificada como reversível",
+          "mostrar": "Mostrar água em movimento em instalação identificada como reversível, sem inferir o modo de operação pelos pixels",
           "necessidade": "registro",
-          "evidencia_visual": "contexto",
-          "papel_visual": "estrutura",
-          "preferencia_midia": "adequada_ao_fato",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "pumped storage hydropower plant aerial",
-            "pumped storage hydropower plant aerial vertical footage"
+            "pumped storage hydroelectric plant water flow footage",
+            "pumped storage hydropower water flowing vertical video"
           ]
         },
         {
@@ -477,7 +477,7 @@
           "mostrar": "Mostrar diferença de elevação de instalação identificada",
           "necessidade": "territorio",
           "evidencia_visual": "contexto",
-          "papel_visual": "relevo",
+          "papel_visual": "localizacao",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
             "pumped storage upper lower reservoir map",

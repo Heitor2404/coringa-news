@@ -5,9 +5,15 @@ from pathlib import Path
 from src.v4 import orcamento_visao as O
 ROOT=Path(__file__).resolve().parents[1]
 CASES={'gelo_paisagem':'benchmarks/e254/documentario.json','kilauea':'benchmarks/e403/documentarios.json','eolica':'benchmarks/e403/documentarios.json','ondas':'benchmarks/e403/documentarios.json'}
-def select(case_id):
-    if case_id not in CASES:raise ValueError('E405-CASO-NAO-REGISTRADO')
-    path=CASES[case_id];data=(ROOT/path).read_bytes();spec=json.loads(data)
+from scripts.portao_validacao_privada_e405 import CASES as PRIVATE_CASES,SPEC as PRIVATE_SPEC,current as gate
+
+def select(case_id,*,mode='production'):
+    if mode=='private_validation':
+        if case_id not in PRIVATE_CASES:raise ValueError('E405-CASO-NAO-REGISTRADO')
+        path=PRIVATE_SPEC
+    elif mode=='production' and case_id in CASES:path=CASES[case_id]
+    else:raise ValueError('E405-CASO-NAO-REGISTRADO')
+    data=(ROOT/path).read_bytes();spec=json.loads(data)
     cases=[c for c in spec['cases'] if c['id']==case_id]
     if spec.get('publish') is not False or len(cases)!=1:raise ValueError('E405-CASO-ESCOPO')
     case=cases[0];title=case['tema']
@@ -27,12 +33,19 @@ def quotas(vision,tts,*,saldo=None):
         raise O.SaldoEsgotado('E405-TTS-SEM-SALDO')
     return {'vision':vision,'tts':tts,'attempt_cap':cap}
 def main():
-    spec=select(os.environ['E405_CASE_REQUEST'])
+    authorization=gate()
+    spec=select(os.environ['E405_CASE_REQUEST'],mode=authorization['mode'])
     if not os.getenv('CORINGA_ORCAMENTO_TOKEN'):raise ValueError('E405-LIVRO-SEM-TOKEN')
     q=quotas(os.environ['CORINGA_AUTORIZACAO_VISAO'],os.environ['CORINGA_TTS_AUTORIZACAO'])
+    if authorization['mode']=='private_validation':
+        from scripts.reserva_cofre_e404 import Store
+        from src.v4 import reserva_aquisicao as R
+        state,_=Store.connect(authorization['books']['acquisition'],os.environ['CORINGA_ORCAMENTO_TOKEN']).read()
+        totals=R.totals(state)
+        if totals['blocked'] or totals['available_bytes']<=65536:raise R.BudgetBlocked('E405-VALIDACAO-AQUISICAO-SEM-SALDO')
     env={'E405_CASE':spec['case_id'],'E405_SPEC':spec['spec'],'E405_TITLE':spec['title'],'CORINGA_VISAO_MAX_TENTATIVAS':str(q['attempt_cap']),'CORINGA_E405_CANONICAL':'1'}
     with open(os.environ['GITHUB_ENV'],'a',encoding='utf8') as f:
         for k,v in env.items():f.write(k+'='+v+'\n')
     Path('stage_documental/e254').mkdir(parents=True,exist_ok=True)
-    Path('stage_documental/e254/operacao.json').write_text(json.dumps({**spec,**q},ensure_ascii=False,indent=2),encoding='utf8')
+    Path('stage_documental/e254/operacao.json').write_text(json.dumps({**spec,**q,'authorization':authorization},ensure_ascii=False,indent=2),encoding='utf8')
 if __name__=='__main__':main()

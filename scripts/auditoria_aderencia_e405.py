@@ -39,7 +39,8 @@ def inspect():
                 jobs=w.get('jobs',{})
                 if triggers!=['workflow_dispatch'] or 'audit_hold' not in jobs or any(j.get('if')!='${{ false }}' for key,j in jobs.items() if key!='audit_hold'):errors.append('HISTORICAL_ROUTE_BYPASS '+path)
             elif path==hold['canonical_route']:
-                classification='CANONICAL_PRODUCTION_ON_HOLD'
+                classification='CANONICAL_PRODUCTION_ON_HOLD_PRIVATE_VALIDATION_EXCEPTION'
+                if 'python3 -m scripts.portao_validacao_privada_e405' not in body or 'private_validation, production' not in body or 'CORINGA_ACQUISITION_SCOPE: ${{ inputs.acquisition_scope }}' not in body:errors.append('PRIVATE_VALIDATION_GATE_MISSING')
                 if 'production_hold == false and .global_certification == true' not in body:errors.append('CANONICAL_HOLD_BYPASS')
                 if 'test "$RENDER_VERIFIED" = true' not in body or '.audio_sent_status == "MEASURED_PASS"' not in body:errors.append('CANONICAL_FINAL_GATE_MISSING')
             elif path==hold['known_legacy_route']:

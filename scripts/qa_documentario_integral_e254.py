@@ -84,7 +84,11 @@ def main():
         packets,audit=E.selecionar_registrados(report,entregas.get('revisoes_complemento') or {},entregas.get('fontes_complemento') or {})
         write(root/'roteamento-complementos.json',audit)
         candidates=list(packets.values())
-    chosen,gate=P.preparar_cobertura(report,case,atlas=entregas.get('atlas'),progressao=entregas.get('progressao'),animacoes=entregas.get('animacoes'),complementos_revisados=candidates)
+    from src.v4.formatos.plano_adaptativo_e405 import choose
+    def bridge(r,c):
+        return P.preparar_cobertura(r,c,atlas=entregas.get('atlas'),progressao=entregas.get('progressao'),animacoes=entregas.get('animacoes'),complementos_revisados=candidates)
+    report,case,chosen,gate,editorial=choose(report,case,bridge)
+    write(root/'plano-adaptativo-e405.json',editorial)
     write(root/'integral.json',{**gate,'pronto_para_render_privado':False,'publicar':False})
     write(root/'direcao-cobertura.json',gate['diagnostico_direcao'])
     if not gate['pronto_para_tts']:

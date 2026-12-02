@@ -2,7 +2,7 @@ name: E254 - documentario integral privado
 on:
   push:
     branches: [atlas-direcao-visual-20261118]
-    paths: ['docs/arquitetura/execucoes/E405_VALIDACAO_20261202_RETOMADA.json']
+    paths: ['docs/arquitetura/execucoes/E405_VALIDACAO_20261202_ANIMAL.json']
   workflow_dispatch:
     inputs:
       operation_mode:
@@ -15,7 +15,7 @@ on:
         description: 'Pauta registrada para validacao privada'
         required: true
         type: choice
-        options: [estuario, hidro_reversivel, respiracao, gelo_paisagem, kilauea, eolica, ondas]
+        options: [estuario, hidro_reversivel, jubartes, gelo_paisagem, kilauea, eolica, ondas]
       vision_authorization:
         description: 'Livro de contabilizacao de visao existente'
         required: true

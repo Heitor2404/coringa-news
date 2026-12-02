@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [estuario, hidro_reversivel, respiracao]
+        case: [estuario, hidro_reversivel, jubartes]
     env:
       CAIXA_TETO_USD: '0'
       CAIXA_MAX_CHAMADAS: '0'
@@ -31,14 +31,19 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.13', cache: pip}
       - run: python -m pip install -q -r requirements.txt beautifulsoup4 pytest
-      - name: Descobrir somente checkpoints privados
+      - name: Recuperar checkpoints exatos da execução interrompida
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-        run: python -m scripts.recuperar_checkpoints_documentais "$E405_SPEC" "$E405_CASE" qa_e405_recovery/checkpoints
+        run: python -m scripts.recuperar_run_e405 "$E405_CASE" qa_e405_recovery/checkpoints
       - name: Reaplicar revisoes no contrato integral atual sem rede de origem
         env:
           CORINGA_CHECKPOINTS_DESCOBERTOS: qa_e405_recovery/checkpoints/descoberta.json
-        run: python -m scripts.qa_revisao_documental_e247 "$E405_SPEC" qa_e405_recovery/replay "$E405_CASE" --progressiva --multicenas --integral --replay-privado
+        run: |
+          if ! jq -e '.pacotes | length > 0' qa_e405_recovery/checkpoints/descoberta.json; then
+            echo '::error::Sem checkpoints recuperáveis da execução exata'
+            exit 1
+          fi
+          python -m scripts.qa_revisao_documental_e247 "$E405_SPEC" qa_e405_recovery/replay "$E405_CASE" --progressiva --multicenas --integral --replay-privado
       - name: Medir cobertura recuperada sem promover a filme
         run: |
           python - <<'PY'
@@ -68,6 +73,7 @@ jobs:
             if [[ -s "$f" ]]; then files+=("$f"); fi
           done
           if (( ${#files[@]} )); then
+            python -m scripts.espelhar_revisao_cofre "e405-recovery-${E405_CASE//_/-}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
             bash scripts/arquivar_cofre_review.sh "review-e405-recovery-${E405_CASE//_/-}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
           fi
   alert:

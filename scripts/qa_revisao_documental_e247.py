@@ -115,6 +115,8 @@ def _main(t):
     hold_http,hold_bytes=(0,0) if livre else reserva_rede_encadeamento(global_http,global_bytes,len(reserved))
     t.max_http-=hold_http;t.max_bytes-=hold_bytes
     format_repairs=set();telemetry=[];calls=0;boards=[];results=[];acquired={};window_history={};saved_ids=set();cache_hits=0;reuse_ids=[];deferred_angles=[];checkpoint_rows=[];seen_bytes=set();reuses=0;aggregate=None;used_pages=set();used_sha=set();video_reservations={}
+    from src.v4.descoberta_compartilhada_e405 import Discovery,editorial_diagnostic
+    discovery=Discovery() if livre and integral and progressive else None
     provider_failures=0;provider_stopped=False
     def fresh_ok():
         return not livre or (not provider_stopped and (t.deadline is None or t.clock()<t.deadline))
@@ -310,7 +312,12 @@ def _main(t):
             # Only exclude actual conflicting intervals in the integral edit.
             # Keep exploration/cached negatives intact; a rollback can reopen them.
             admissivel=(lambda w:RJ.janela_elegivel(n,meta['sha256'],c.get('pagina'),w,video_reservations)) if integral else None
-            exploration,windows=AD.preparar_lote(m,n,E.frame,exploracao=history['exploracao'],excluir=history['vistos'],priorizar_cache=cached_starts,inicios_exatos=cached_exact,janela_elegivel=admissivel)
+            shared_scan=None
+            if discovery is not None and history['exploracao'] is None:
+                shared_scan=discovery.scan(meta['sha256'],lambda:AD.varrer(m['local_source'],m['duration_s'],largura_origem=m['width'],altura_origem=m['height']))
+                # A failed technical scan is recorded once, not repeatedly decoded.
+                if shared_scan is None:m['varredura_local']=False
+            exploration,windows=AD.preparar_lote(m,n,E.frame,exploracao=history['exploracao'],excluir=history['vistos'],priorizar_cache=cached_starts,inicios_exatos=cached_exact,janela_elegivel=admissivel,**({'varredura_compartilhada':shared_scan} if shared_scan is not None else {}))
             history['exploracao']=exploration
             c['exploracao_temporal']=exploration;c['janelas']=history['janelas']
             if not windows:return {'estado':'INSUFICIENTE' if history['vistos'] else 'FALHA_AQUISICAO','motivo':'SEM_JANELAS_NOVAS' if history['vistos'] else 'SEM_AMOSTRAS_DECODIFICADAS'}
@@ -442,6 +449,11 @@ def _main(t):
                         r={'id':n['id'],'buscas':[],'candidatos':local,'biblioteca':[],'publicar':False,'pronto_para_render':False}
                         reports.append(r);return r
                 if phase<0:return {'id':n['id'],'buscas':[],'candidatos':[],'biblioteca':[]}
+                if discovery is not None and fresh_ok():
+                    shared=discovery.candidates(n,video_only=somente_video)
+                    if shared:
+                        rr={'id':n['id'],'buscas':[],'candidatos':shared,'biblioteca':[],'origem':'POOL_DOCUMENTARIO_PENDENTE_REVISAO','publicar':False,'pronto_para_render':False}
+                        reports.append(rr);return rr
                 if livre and not (replay or revisar_acervo) and fresh_ok() and total_search<phase_limit:
                     routes=[('referencias_video_commons','commons_video_referencia',A.referencias_video_commons)]
                     if not somente_video:routes.append(('referencias_commons','commons_referencia',A.referencias_commons_documentadas))
@@ -455,6 +467,8 @@ def _main(t):
                             refs=[];state='FALHA'
                         total_search+=1
                         rr={'id':n['id'],'buscas':[{'fonte':provider,'consulta':' | '.join(n[key]),'estado':state,'novos':len(refs),'retidos':len(refs)}],'candidatos':refs,'biblioteca':[],'publicar':False,'pronto_para_render':False}
+                        if discovery is not None:
+                            for c in refs:discovery.add(c,n['id'])
                         reports.append(rr);return rr
                 if integral and not (replay or revisar_acervo) and (not preview_pending or post_preview) and calls<budget and (phase,n['id']) not in related_checked:
                     from src.v4.formatos import fonte_relacionada_e317 as FR
@@ -473,7 +487,7 @@ def _main(t):
                 # The no-vision preview run never acquires a master. Keep normal
                 # resolution variants for any run that can inspect full media.
                 preview_routes=preview_pending and not post_preview and (budget==0 or n['id'] in reserved) and not somente_video
-                r=A.pesquisar_cobertura(n,biblioteca=lib,pretriagem=preview_routes,somente_video=somente_video,max_buscas=min(limit,search_limit-total_search,phase_limit-total_search),max_candidatos=64,progressivo=True,buscas_vistas=attempted)
+                r=A.pesquisar_cobertura(n,biblioteca=lib,pretriagem=preview_routes,somente_video=somente_video,max_buscas=min(limit,search_limit-total_search,phase_limit-total_search),max_candidatos=64,progressivo=True,buscas_vistas=attempted,**({'discovery':discovery} if discovery is not None else {}))
                 total_search+=len(r['buscas']);reports.append(r);return r
             # First pass: one logical review for each obligation if available.
             # Second pass: pool all unused budget across unresolved obligations.
@@ -722,6 +736,9 @@ def _main(t):
         lib.fechar()
     if preview_pending:Q.write(out/'pretriagem-pendente.json',{'publicar':False,'direitos_aprovados':False,'visao':0,'cobertura_nova':0,'necessidades':preview_report})
     if review_previews:Q.write(out/'observacoes-previas.json',{'case':caseid,'publicar':False,'direitos_aprovados':False,'observacoes':preview_observations,'visao':preview_vision,'cobertura_nova':0,'status':preview_review_status,'encadeamento':chain_status,'reservadas':sorted(reserved)})
+    if discovery is not None:
+        Q.write(out/'descoberta-compartilhada.json',discovery.report())
+        if case.get('chapters'):Q.write(out/'diagnostico-editorial-e405.json',editorial_diagnostic(case,results))
     from scripts.relatorio_documental_e405 import write_standard
     write_standard(out/'revisao.json',{'case':case,'triagem':tri,'pesquisa':reports,'cobertura':results,
         'restauracao':rest,'rede_aquisicao':t.resumo(),'visao_chamadas_logicas':calls,

@@ -76,3 +76,60 @@ def test_relief_raster_uses_dem_native_pixels(tmp_path,monkeypatch):
     assert m['tipo']=='fisico' and m['dem_range_m']==[512,768] and len(m['dem_pixels_sha256'])==64
     assert m['dataset']==RD.DATASET
     with pytest.raises(ValueError,match='GEO-DEM-REGIAO'):R.registrar_base_regional('wrong',[-5,38,-4,39],11,RD.DATASET,saida=tmp_path)
+
+
+def test_animation_leads_are_scoped_and_never_literal_or_coverage():
+    from scripts.entregas_integral_e405 import animation_leads
+    n={'id':'n1','necessidade':'lacuna_explicativa','sujeito':'pulmao',
+       'mostrar':'troca gasosa','fatos':['f1'],'pesquisa':{'consultas_en':['gas exchange','alveolar diffusion']}}
+    report={'triagem':[n,{**n,'id':'n2'},{**n,'id':'n3'},{**n,'id':'n4','necessidade':'registro'}],
+        'cobertura':[{'necessidade_id':i,'estado':s} for i,s in
+            [('n1','LACUNA_PENDENTE'),('n2','LACUNA_PENDENTE'),('n3','CANDIDATO_PRIVADO_REVISADO'),('n4','LACUNA_PENDENTE')]]}
+    c={'titulo':'Gas exchange animation','descricao':'Animation of diffusion',
+       'source_id':21,'source_title':'File:Gas exchange animation.webm',
+       'pagina':'https://commons.wikimedia.org/wiki/File:Gas_exchange_animation.webm',
+       'url':'https://upload.wikimedia.org/test.webm','url_master':'https://upload.wikimedia.org/test.webm',
+       'credito':'Example author (CC BY 4.0), Wikimedia Commons','licenca':'CC BY 4.0',
+       'w':1080,'h':1920,'dur':10}
+    calls=[]
+    def search(q):
+        calls.append(q)
+        return [c,{**c,'source_id':22,'licenca':'CC BY-NC 4.0','credito':'Author (CC BY-NC 4.0)'},
+            {**c,'source_id':23,'url':'https://example.org/file.webm'},
+            {**c,'source_id':24,'credito':'autor desconhecido (CC BY 4.0)'},
+            {**c,'source_id':25,'restricoes':'permission required'},
+            {**c,'source_id':26,'titulo':'Gas exchange footage','descricao':'observed footage','source_title':'File:Footage.webm'}]
+    audit=animation_leads(report,{'n2':{'existing':True}},search)
+    assert calls==['gas exchange animation','alveolar diffusion animation']
+    assert len(audit)==1 and audit[0]['id']=='n1'
+    assert audit[0]['status']=='REVISAR_ANIMACAO_EXISTENTE'
+    assert [x['source_id'] for x in audit[0]['candidatos']]==[21]
+    assert audit[0]['candidatos'][0]['natureza_preliminar']=='REPRESENTACAO_DECLARADA'
+    assert audit[0]['candidatos'][0]['literal_identity'] is False
+    assert not audit[0]['credita_cobertura'] and not audit[0]['autoriza_geometria']
+
+
+def test_animation_discovery_stops_on_provider_failure():
+    from scripts.entregas_integral_e405 import animation_leads
+    n={'id':'n1','necessidade':'lacuna_explicativa','sujeito':'rotor',
+       'mostrar':'movimento','fatos':['f'],'pesquisa':{'consultas_en':['rotor','turbine']}}
+    report={'triagem':[n,{**n,'id':'n2'}],
+            'cobertura':[{'necessidade_id':i,'estado':'LACUNA_PENDENTE'} for i in ('n1','n2')]}
+    calls=[]
+    def blocked(q):
+        calls.append(q)
+        raise RuntimeError('provider unavailable')
+    audit=animation_leads(report,{},blocked)
+    assert calls==['rotor animation']
+    assert all(x['status']=='BUSCA_INTERROMPIDA' and not x['autoriza_geometria'] for x in audit)
+
+
+def test_animation_discovery_does_not_change_integral_deliveries(tmp_path):
+    case,report=fixture()
+    op={'publish':False,'case_id':'estuario','authorization':{'mode':'private_validation'}}
+    kw={'map_producer':lambda *a:{'fixture':True},'fetch':lambda *a:pytest.fail('unexpected restore')}
+    before,_=prepare(report,op,tmp_path,**kw)
+    after,audit=prepare(report,op,tmp_path,**kw,animation_search=lambda q:[])
+    assert before==after
+    assert audit['descoberta_animacoes_prontas']
+    assert all(x['status']=='AMPLIAR_BUSCA_OU_REVISAR_ATIVO_EXISTENTE' for x in audit['descoberta_animacoes_prontas'])

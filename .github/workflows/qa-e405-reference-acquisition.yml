@@ -1,0 +1,59 @@
+name: E405 - prova focal de aquisicao das referencias atuais
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-e405-reference-acquisition.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e405-reference-acquisition
+  cancel-in-progress: false
+jobs:
+  proof:
+    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        case: [estuario, hidro_reversivel, respiracao]
+    env:
+      CAIXA_TETO_USD: '0'
+      CAIXA_MAX_CHAMADAS: '0'
+      USAR_CLAUDE: '0'
+      E405_CASE: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - run: python -m pip install -q -r requirements.txt beautifulsoup4 pytest
+      - run: python -m pytest -q tests/test_scientific_svg_e405.py tests/test_reuso_documental_e251.py
+      - name: Adquirir somente referencias e comprovar bytes, sem IA ou filme
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m scripts.qa_e405_reference_acquisition "$E405_CASE" qa_refs
+      - name: Arquivar prova privada mesmo em falha
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_refs/*.json qa_refs/*.jsonl qa_refs/*.jpg qa_refs/checkpoints/*.zip)
+          if (( ${#files[@]} )); then bash scripts/arquivar_cofre_review.sh "review-e405-refs-${E405_CASE//_/-}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+  alert:
+    needs: proof
+    if: ${{ always() && (needs.proof.result == 'failure' || needs.proof.result == 'cancelled') }}
+    permissions:
+      actions: read
+      contents: none
+    uses: ./.github/workflows/notificar-falha-documental.yml
+    with:
+      result: ${{ needs.proof.result }}
+      job_name: E405-reference-acquisition
+    secrets: inherit

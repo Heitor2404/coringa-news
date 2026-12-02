@@ -60,8 +60,8 @@
           "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "river mouth estuary aerial vertical",
-            "river mouth estuary aerial vertical vertical footage"
+            "river mouth aerial",
+            "estuary river ocean confluence"
           ]
         },
         {
@@ -76,8 +76,8 @@
           "papel_visual": "localizacao",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "estuary satellite river mouth",
-            "estuary satellite river mouth vertical footage"
+            "Chesapeake Bay satellite",
+            "Chesapeake coastal estuary map"
           ],
           "objetivo_geografico": "localizacao"
         },
@@ -93,8 +93,8 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "estuary tidal channel aerial vertical",
-            "estuary tidal channel aerial vertical vertical footage"
+            "tidal creek aerial",
+            "estuary channel coastline"
           ]
         },
         {
@@ -109,8 +109,8 @@
           "papel_visual": "contexto",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "freshwater river flowing vertical",
-            "freshwater river flowing vertical vertical footage"
+            "freshwater river current",
+            "river rapids upstream"
           ]
         },
         {
@@ -125,8 +125,8 @@
           "papel_visual": "mecanismo",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "saltwater freshwater density stratification experiment",
-            "saltwater freshwater density stratification experiment vertical footage"
+            "saltwater freshwater experiment",
+            "density stratification tank demonstration"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -142,8 +142,8 @@
           "papel_visual": "detalhe",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "estuary salinity sampling conductivity probe",
-            "estuary salinity sampling conductivity probe vertical footage"
+            "salinity probe estuary",
+            "conductivity water sampling instrument"
           ]
         },
         {
@@ -158,8 +158,8 @@
           "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "estuary flood tide timelapse",
-            "estuary flood tide timelapse vertical footage"
+            "rising tide timelapse",
+            "flood tide tidal creek"
           ]
         },
         {
@@ -174,8 +174,8 @@
           "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "estuary ebb tide timelapse",
-            "estuary ebb tide timelapse vertical footage"
+            "falling tide timelapse",
+            "ebb tide mudflat"
           ]
         },
         {
@@ -190,8 +190,8 @@
           "papel_visual": "mecanismo",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "estuary tidal circulation educational diagram",
-            "estuary tidal circulation educational diagram vertical footage"
+            "tidal circulation diagram",
+            "flood ebb currents schematic"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -207,8 +207,8 @@
           "papel_visual": "localizacao",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "estuary coastal shape satellite",
-            "estuary coastal shape satellite vertical footage"
+            "San Francisco Bay satellite",
+            "San Francisco estuary coastline map"
           ],
           "objetivo_geografico": "localizacao"
         },
@@ -224,8 +224,8 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "estuary channel coast drone vertical",
-            "estuary channel coast drone vertical vertical footage"
+            "estuary channel aerial",
+            "tidal inlet coastal channel"
           ]
         },
         {
@@ -240,8 +240,8 @@
           "papel_visual": "comparacao",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "NOAA estuary circulation partially mixed stratified",
-            "NOAA estuary circulation partially mixed stratified vertical footage"
+            "partially mixed estuary diagram",
+            "salt wedge stratified estuary schematic"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -257,8 +257,8 @@
           "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "estuary field water sampling video",
-            "estuary field water sampling video vertical footage"
+            "estuary water sampling",
+            "scientist collecting coastal water samples"
           ]
         },
         {
@@ -273,8 +273,8 @@
           "papel_visual": "detalhe",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "salinity conductivity instrument field",
-            "salinity conductivity instrument field vertical footage"
+            "conductivity salinity sensor",
+            "CTD oceanographic probe"
           ]
         },
         {
@@ -289,8 +289,8 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "estuary salinity profile NOAA",
-            "estuary salinity profile NOAA vertical footage"
+            "estuary salinity profile",
+            "salinity transect scientific figure"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -306,8 +306,8 @@
           "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "tidal estuary current aerial video",
-            "tidal estuary current aerial video vertical footage"
+            "tidal current estuary",
+            "tidal channel flowing water"
           ]
         },
         {
@@ -322,8 +322,8 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "estuary coastal landscape vertical",
-            "estuary coastal landscape vertical vertical footage"
+            "river delta coast aerial",
+            "estuary shoreline river sea"
           ]
         },
         {
@@ -338,8 +338,8 @@
           "papel_visual": "localizacao",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "estuary watershed ocean map",
-            "estuary watershed ocean map vertical footage"
+            "Columbia River mouth map",
+            "Astoria estuary Pacific coastline"
           ],
           "objetivo_geografico": "localizacao"
         }
@@ -565,8 +565,8 @@
           "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "pumped storage hydroelectric plant water flow footage",
-            "pumped storage hydropower water flowing vertical video"
+            "pumped storage water flow",
+            "pumped hydro reservoir discharge"
           ]
         },
         {
@@ -581,8 +581,8 @@
           "papel_visual": "localizacao",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "pumped storage upper lower reservoir map",
-            "pumped storage upper lower reservoir map vertical footage"
+            "pumped storage elevation map",
+            "upper lower reservoir topographic profile"
           ],
           "objetivo_geografico": "relevo"
         },
@@ -598,8 +598,8 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "pumped storage upper reservoir vertical",
-            "pumped storage upper reservoir vertical vertical footage"
+            "pumped storage upper reservoir",
+            "hydroelectric upper storage basin"
           ]
         },
         {
@@ -614,8 +614,8 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "hydropower intake structure",
-            "hydropower intake structure vertical footage"
+            "hydropower intake",
+            "hydroelectric water intake gate"
           ]
         },
         {
@@ -630,8 +630,8 @@
           "papel_visual": "mecanismo",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "pumped storage generation water flow animation",
-            "pumped storage generation water flow animation vertical footage"
+            "pumped hydro generation animation",
+            "pumped storage turbine water path diagram"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -647,8 +647,8 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "hydropower turbine runner",
-            "hydropower turbine runner vertical footage"
+            "hydraulic turbine runner",
+            "Francis turbine rotor"
           ]
         },
         {
@@ -663,8 +663,8 @@
           "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "hydraulic turbine operation demonstration",
-            "hydraulic turbine operation demonstration vertical footage"
+            "hydraulic turbine operation",
+            "water turbine laboratory demonstration"
           ]
         },
         {
@@ -679,8 +679,8 @@
           "papel_visual": "mecanismo",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "electric generator rotating magnet coil demonstration",
-            "electric generator rotating magnet coil demonstration vertical footage"
+            "generator rotating magnet demonstration",
+            "electromagnetic induction rotating coil experiment"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -696,8 +696,8 @@
           "papel_visual": "contexto",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "hydropower electrical substation video",
-            "hydropower electrical substation video vertical footage"
+            "hydroelectric substation",
+            "power plant switchyard"
           ]
         },
         {
@@ -713,7 +713,7 @@
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
             "pumped storage lower reservoir",
-            "pumped storage lower reservoir vertical footage"
+            "pumped hydro tailwater basin"
           ]
         },
         {
@@ -728,8 +728,8 @@
           "papel_visual": "mecanismo",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "pumped storage pumping mode animation",
-            "pumped storage pumping mode animation vertical footage"
+            "pumped hydro pumping animation",
+            "reversible hydropower water lift demonstration"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -745,8 +745,8 @@
           "papel_visual": "detalhe",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "reversible pump turbine cross section",
-            "reversible pump turbine cross section vertical footage"
+            "reversible pump turbine",
+            "pump turbine cutaway"
           ]
         },
         {
@@ -761,8 +761,8 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "pumped storage upper reservoir overview",
-            "pumped storage upper reservoir overview vertical footage"
+            "pumped storage reservoirs aerial",
+            "upper lower hydro reservoirs overview"
           ]
         },
         {
@@ -777,8 +777,8 @@
           "papel_visual": "comparacao",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "pumped storage stored potential energy diagram",
-            "pumped storage stored potential energy diagram vertical footage"
+            "pumped hydro energy storage diagram",
+            "gravitational potential energy water schematic"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -794,8 +794,8 @@
           "papel_visual": "detalhe",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "hydropower penstock valve gate",
-            "hydropower penstock valve gate vertical footage"
+            "hydropower penstock valve",
+            "hydraulic turbine inlet gate"
           ]
         },
         {
@@ -810,8 +810,8 @@
           "papel_visual": "mecanismo",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "pumped storage charge discharge cycle",
-            "pumped storage charge discharge cycle vertical footage"
+            "pumped storage generation pumping cycle",
+            "pumped hydro charge discharge animation"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -828,7 +828,7 @@
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
             "pumped storage powerhouse interior",
-            "pumped storage powerhouse interior vertical footage"
+            "reversible hydro turbine machine hall"
           ]
         },
         {
@@ -843,8 +843,8 @@
           "papel_visual": "contexto",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "pumped storage power station aerial video",
-            "pumped storage power station aerial video vertical footage"
+            "pumped storage station aerial",
+            "pumped hydro facility panorama"
           ]
         }
       ],
@@ -968,8 +968,8 @@
           "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "breathing chest movement educational footage",
-            "breathing chest movement educational footage vertical footage"
+            "breathing chest movement",
+            "respiration diaphragm demonstration"
           ]
         },
         {
@@ -984,8 +984,8 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "respiratory tract anatomy NIH",
-            "respiratory tract anatomy NIH vertical footage"
+            "human respiratory tract anatomy",
+            "airways lung anatomical diagram"
           ]
         },
         {
@@ -1000,8 +1000,8 @@
           "papel_visual": "mecanismo",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "airway inhalation anatomy animation",
-            "airway inhalation anatomy animation vertical footage"
+            "inhalation airflow animation",
+            "nasal airway lung airflow demonstration"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -1017,8 +1017,8 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "trachea respiratory anatomy",
-            "trachea respiratory anatomy vertical footage"
+            "human trachea anatomy",
+            "windpipe anatomical illustration"
           ]
         },
         {
@@ -1034,7 +1034,7 @@
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
             "bronchial tree anatomy",
-            "bronchial tree anatomy vertical footage"
+            "lung bronchial branching diagram"
           ]
         },
         {
@@ -1049,8 +1049,8 @@
           "papel_visual": "mecanismo",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "bronchioles alveoli airflow animation",
-            "bronchioles alveoli airflow animation vertical footage"
+            "bronchioles alveoli airflow",
+            "terminal airways ventilation animation"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -1066,8 +1066,8 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "alveoli lung histology image",
-            "alveoli lung histology image vertical footage"
+            "lung alveoli histology",
+            "alveolar sacs micrograph"
           ]
         },
         {
@@ -1082,8 +1082,8 @@
           "papel_visual": "detalhe",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "alveolar capillary network anatomy",
-            "alveolar capillary network anatomy vertical footage"
+            "alveolar capillary network",
+            "pulmonary alveolus blood vessels diagram"
           ]
         },
         {
@@ -1098,8 +1098,8 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "alveolar capillary membrane cross section NIH",
-            "alveolar capillary membrane cross section NIH vertical footage"
+            "alveolar capillary membrane",
+            "blood air barrier cross section"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -1115,8 +1115,8 @@
           "papel_visual": "mecanismo",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "oxygen alveoli capillaries gas exchange animation",
-            "oxygen alveoli capillaries gas exchange animation vertical footage"
+            "alveolar gas exchange animation",
+            "oxygen diffusion lung capillary demonstration"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -1133,7 +1133,7 @@
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
             "red blood cells microscopy",
-            "red blood cells microscopy vertical footage"
+            "erythrocytes blood smear micrograph"
           ]
         },
         {
@@ -1148,8 +1148,8 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "oxygen blood transport educational diagram",
-            "oxygen blood transport educational diagram vertical footage"
+            "oxygen blood transport diagram",
+            "hemoglobin oxygen binding illustration"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -1165,8 +1165,8 @@
           "papel_visual": "mecanismo",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "carbon dioxide alveoli capillary exchange animation",
-            "carbon dioxide alveoli capillary exchange animation vertical footage"
+            "carbon dioxide gas exchange animation",
+            "carbon dioxide diffusion alveolus demonstration"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -1182,8 +1182,8 @@
           "papel_visual": "comparacao",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "NIH oxygen carbon dioxide exchange diagram",
-            "NIH oxygen carbon dioxide exchange diagram vertical footage"
+            "alveolar oxygen carbon dioxide diagram",
+            "pulmonary gas exchange arrows schematic"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -1199,8 +1199,8 @@
           "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "exhalation chest movement demonstration",
-            "exhalation chest movement demonstration vertical footage"
+            "exhalation chest movement",
+            "expiration diaphragm demonstration"
           ]
         },
         {
@@ -1215,8 +1215,8 @@
           "papel_visual": "estrutura",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "pulmonary circulation NIH diagram",
-            "pulmonary circulation NIH diagram vertical footage"
+            "pulmonary circulation diagram",
+            "lung blood flow anatomical illustration"
           ]
         },
         {
@@ -1232,7 +1232,7 @@
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
             "pulmonary ventilation circulation animation",
-            "pulmonary ventilation circulation animation vertical footage"
+            "alveolar perfusion respiration demonstration"
           ],
           "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento."
         },
@@ -1248,8 +1248,8 @@
           "papel_visual": "acao",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "respiratory cycle breathing demonstration",
-            "respiratory cycle breathing demonstration vertical footage"
+            "respiratory cycle demonstration",
+            "inspiration expiration breathing movement"
           ]
         }
       ],

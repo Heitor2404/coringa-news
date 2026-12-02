@@ -14,6 +14,12 @@ def preflight(spec):
         ids=[i for ch in c['chapters'] for i in ch['needs']]
         if ids!=[n['id'] for n in c['necessidades']] or len(ids)!=len(set(ids)):raise ValueError('E405-FRESH-CAPITULOS')
         if any(not str(f.get('fonte','')).startswith('https://') for f in c['fatos']):raise ValueError('E405-FRESH-FONTE')
+        from src.v4.formatos.revisao_documental import termos_consulta
+        for n in c['necessidades']:
+            queries=n.get('consultas_en') or []
+            signatures=[frozenset(termos_consulta(q))-{'vertical','portrait','horizontal','footage','video'} for q in queries]
+            if len(signatures)<2 or any(not s for s in signatures) or len(set(signatures))!=len(signatures):
+                raise ValueError('E405-FRESH-CONSULTAS-DUPLICADAS')
         tri=D.triagem_documental(c['necessidades'],c['fatos'],biblioteca={},progressivo=True)
         if not tri or tri[0]['evidencia_visual']!='movimento':raise ValueError('E405-FRESH-GANCHO')
         if any(n['pronto_para_render'] or not n['pesquisa']['verificar_direitos'] for n in tri):raise ValueError('E405-FRESH-READY')

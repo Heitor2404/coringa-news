@@ -76,3 +76,18 @@ def test_empty_short_estuary_uses_affinity(monkeypatch):
     n=dict(id='n',necessidade='registro',evidencia_visual='movimento',pesquisa={'consultas_en':['estuary tidal channel','estuary tidal channel vertical footage']})
     r=A.pesquisar_cobertura(n,max_buscas=2,progressivo=True)
     assert calls==['commons','noaa'] and r['buscas'][1]['prioridade']=='AFINIDADE_FONTE'
+
+
+def test_pretriage_preserves_default_diversity(monkeypatch):
+    routes=[];calls=[]
+    def providers(kind,**kw):
+        routes.append((kind,kw))
+        return [('commons',lambda q:calls.append('commons') or []),('figshare',lambda q:calls.append('figshare') or [])] if kind=='foto' else [('commons_video',lambda q:calls.append('commons_video') or [])]
+    monkeypatch.setattr(A,'fontes_documentais',providers)
+    n=dict(id='n',necessidade='registro',evidencia_visual='estatica',preferir_imersao_vertical=True,pesquisa={'consultas_en':['river channel','tidal creek']})
+    r=A.pesquisar_cobertura(n,max_buscas=2,progressivo=True,pretriagem=True)
+    assert calls==['commons','figshare'] and len(r['buscas'])==2
+    assert all(k['pretriagem'] and k['expandir'] and k['preferir_vertical'] for _,k in routes)
+    routes.clear();calls.clear()
+    A.pesquisar_cobertura(n,max_buscas=1,progressivo=True,somente_video=True)
+    assert [k for k,_ in routes]==['video']

@@ -12,3 +12,9 @@ def test_reject_stale_or_repeated_obligations():
     with pytest.raises(ValueError,match='HISTORICO'):preflight(s)
     s=spec();s['cases'][0]['chapters'][1]['needs'][0]=s['cases'][0]['chapters'][0]['needs'][0]
     with pytest.raises(ValueError,match='CAPITULOS'):preflight(s)
+
+
+def test_reject_format_only_query_variants():
+    s=spec()
+    s['cases'][0]['necessidades'][0]['consultas_en']=['river mouth vertical','river mouth vertical footage']
+    with pytest.raises(ValueError,match='CONSULTAS-DUPLICADAS'):preflight(s)

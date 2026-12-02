@@ -433,9 +433,8 @@ def _main(t):
                 if replay or revisar_acervo or total_search>=phase_limit:return {'id':n['id'],'buscas':[],'candidatos':[],'biblioteca':[]}
                 # The no-vision preview run never acquires a master. Keep normal
                 # resolution variants for any run that can inspect full media.
-                providers=(lambda tipo:A.fontes_documentais(tipo,pretriagem=True)) if preview_pending and (budget==0 or n['id'] in reserved) else None
-                if somente_video:providers=lambda tipo:A.fontes_documentais(tipo) if tipo=='video' else []
-                r=A.pesquisar_cobertura(n,biblioteca=lib,fontes=providers,max_buscas=min(limit,search_limit-total_search,phase_limit-total_search),max_candidatos=64,progressivo=True,buscas_vistas=attempted)
+                preview_routes=preview_pending and (budget==0 or n['id'] in reserved) and not somente_video
+                r=A.pesquisar_cobertura(n,biblioteca=lib,pretriagem=preview_routes,somente_video=somente_video,max_buscas=min(limit,search_limit-total_search,phase_limit-total_search),max_candidatos=64,progressivo=True,buscas_vistas=attempted)
                 total_search+=len(r['buscas']);reports.append(r);return r
             # First pass: one logical review for each obligation if available.
             # Second pass: pool all unused budget across unresolved obligations.

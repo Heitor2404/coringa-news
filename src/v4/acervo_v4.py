@@ -243,7 +243,7 @@ def _candidato_documental(c,fonte,tipo):
 
 
 def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspecionar=None,
-                       max_buscas=6, max_candidatos=12, progressivo=False, buscas_vistas=None):
+                       max_buscas=6, max_candidatos=12, progressivo=False, buscas_vistas=None, pretriagem=False, somente_video=False):
     """Bounded discovery from director needs, not a list of media by topic.
     A search result or textual match never constitutes verified coverage.
     Optional inspector receives candidates for this exact obligation; its
@@ -260,6 +260,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
     if ev not in ('movimento','estatica','contexto','indefinida'):raise ValueError('E246-EVIDENCIA')
     tipos={'movimento':('video',),'estatica':('foto','video'),
            'contexto':('foto','video'),'indefinida':('video','foto')}[ev]
+    if somente_video:tipos=('video',)
     # Preference orders eligible routes; never relax a motion requirement.
     if necessidade.get('preferencia_midia')=='video_preferencial' and len(tipos)==2:tipos=('video','foto')
     if necessidade.get('preferencia_midia')=='foto_preferencial' and len(tipos)==2:tipos=('foto','video')
@@ -305,12 +306,12 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
     # Optional stock is context-only, a separate lane that cannot satisfy the
     # existing factual evidence queue. Reserve one logical search slot.
     import os
-    stock_context=(default_routes and progressivo and ev=='contexto' and
+    stock_context=(default_routes and not pretriagem and progressivo and ev=='contexto' and
         necessidade.get('exigir_evidencia_direta') is not True and max_buscas>=2 and
         os.getenv('CORINGA_STOCK_CONTEXT_ENABLED')=='1' and bool(os.getenv('PIXABAY_API_KEY')) and
         bool(os.getenv('CORINGA_STOCK_CACHE_DB')))
     if fontes is None:
-        fontes=lambda tipo:fontes_documentais(tipo,preferir_vertical=necessidade.get('preferir_imersao_vertical') is True,expandir=progressivo)
+        fontes=lambda tipo:fontes_documentais(tipo,**({'pretriagem':True} if pretriagem else {}),preferir_vertical=necessidade.get('preferir_imersao_vertical') is True,expandir=progressivo)
     # Interleave evidence types and sources. The second query reformulates
     # the search only if nothing reviewed has satisfied the obligation.
     rotas=[(tipo,nome,fn) for tipo in tipos for nome,fn in fontes(tipo)]

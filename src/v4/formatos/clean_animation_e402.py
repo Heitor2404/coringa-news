@@ -20,6 +20,16 @@ def validate_reference(proof,sha):
 
 
 def external_window_plan(review, source_sha, width, height, duration):
+    return _external_window_plan(review,source_sha,width,height,duration,reference_only=False)
+
+
+def external_reference_window_plan(review, source_sha, width, height, duration):
+    # Isolated visual review of an already acquired source. No production rights,
+    # no coverage or permission to register a production candidate.
+    return _external_window_plan(review,source_sha,width,height,duration,reference_only=True)
+
+
+def _external_window_plan(review, source_sha, width, height, duration, *, reference_only):
     """Prepare a source-faithful external clip for the existing Taiwan shell.
 
     A real inspected time window is required; a provider hit or download receipt
@@ -33,7 +43,7 @@ def external_window_plan(review, source_sha, width, height, duration):
         or not re.fullmatch('[a-f0-9]{64}',str(source_sha))
         or review.get('literal_identity') is not False
         or review.get('preserve_full_source') is not True
-        or review.get('rights_review') not in ('CC0_VERIFICADO','CC_BY_VERIFICADO','CC_BY_SA_ADAPTACAO_REVISADA','DOMINIO_PUBLICO_REVISADO')
+        or review.get('rights_review') not in (('PRIVATE_REFERENCE_PENDING',) if reference_only else ('CC0_VERIFICADO','CC_BY_VERIFICADO','CC_BY_SA_ADAPTACAO_REVISADA','DOMINIO_PUBLICO_REVISADO'))
         or not isinstance(review.get('action'),str) or len(review['action'].strip())<10
         or not isinstance(review.get('inspection'),str) or len(review['inspection'].strip())<30
         or not isinstance(review.get('source_credit'),str) or not review['source_credit'].strip()):
@@ -57,4 +67,4 @@ def external_window_plan(review, source_sha, width, height, duration):
         'stage':[0,300,720,900],'source_rect':[x,y,w,h],
         'filter':f'scale={w}:{h}:flags=lanczos,pad=720:1280:{x}:{y}:black,setsar=1,fps=30',
         'preserve_full_source':True,'literal_identity':False,
-        'visual_approval':'PENDING','registered_candidate':False}
+        'visual_approval':'PENDING','registered_candidate':False,'reference_only':reference_only,'production_rights':False}

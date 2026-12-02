@@ -162,7 +162,7 @@ def animation_leads(report,packets,search):
 
 def commons_animation_search(query):
     from src import midia
-    return midia.candidatos_arquivo(query,estrito=True,preferir_vertical=True)
+    return midia.candidatos_arquivo(query,estrito=True,preferir_vertical=True,explicativo=True)
 
 def prepare(report,operation,root,*,map_producer,fetch,animation_search=None):
     case=report['case'];cid=case['id']

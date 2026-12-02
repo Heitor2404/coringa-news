@@ -175,15 +175,15 @@ def montar(ep: dict, pasta: Path) -> tuple[dict, list[dict]]:
 
 
 # E246: discovery for the documentary director. No legacy selection fallback.
-def fontes_documentais(tipo, *, pretriagem=False, preferir_vertical=False, expandir=False, representacao=False):
+def fontes_documentais(tipo, *, pretriagem=False, preferir_vertical=False, expandir=False, representacao=False, discovery_pool=False):
     from src import acervo, midia
     from src.v4 import fontes_cientificas as FC
     from src.v4.descoberta_paralela_e363 import rotas_publicas
     if tipo=='video':
-        return [('commons_video',lambda q:midia.candidatos_arquivo(q,estrito=True,preferir_vertical=True) if preferir_vertical else midia.candidatos_arquivo(q,estrito=True)),
+        return [('commons_video',lambda q:midia.candidatos_arquivo(q,estrito=True,preferir_vertical=True,**({'discovery_pool':True} if discovery_pool else {})) if preferir_vertical else midia.candidatos_arquivo(q,estrito=True,**({'discovery_pool':True} if discovery_pool else {}))),
                 ('figshare',lambda q:FC.candidatos(q,'video')),
                 ('nasa_video',lambda q:midia.candidatos_nasa_video(q,documental=True)),
-                ('archive_video',lambda q:midia.candidatos_archive(q,documental=True))]+(rotas_publicas(tipo) if expandir else [])+([('commons_video_retrato',lambda q:midia.candidatos_arquivo(q,estrito=True,preferir_vertical=True,pesquisa_retrato=True))] if expandir and preferir_vertical else [])
+                ('archive_video',lambda q:midia.candidatos_archive(q,documental=True))]+(rotas_publicas(tipo) if expandir else [])+([('commons_video_retrato',lambda q:midia.candidatos_arquivo(q,estrito=True,preferir_vertical=True,pesquisa_retrato=True,**({'discovery_pool':True} if discovery_pool else {})))] if expandir and preferir_vertical else [])
     if tipo=='foto':
         return [('commons',(lambda q:acervo.f_commons_documental(q,preview_width=1600,vector=True)) if representacao else (lambda q:acervo.f_commons_documental(q,preview_width=640)) if pretriagem else acervo.f_commons_documental),
                 ('figshare',lambda q:FC.candidatos(q,'foto')),
@@ -244,7 +244,7 @@ def _candidato_documental(c,fonte,tipo):
 
 
 def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspecionar=None,
-                       max_buscas=6, max_candidatos=12, progressivo=False, buscas_vistas=None, pretriagem=False, somente_video=False):
+                       max_buscas=6, max_candidatos=12, progressivo=False, buscas_vistas=None, pretriagem=False, somente_video=False, discovery=None):
     """Bounded discovery from director needs, not a list of media by topic.
     A search result or textual match never constitutes verified coverage.
     Optional inspector receives candidates for this exact obligation; its
@@ -312,7 +312,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
         os.getenv('CORINGA_STOCK_CONTEXT_ENABLED')=='1' and bool(os.getenv('PIXABAY_API_KEY')) and
         bool(os.getenv('CORINGA_STOCK_CACHE_DB')))
     if fontes is None:
-        fontes=lambda tipo:fontes_documentais(tipo,**({'pretriagem':True} if pretriagem else {}),**({'representacao':True} if necessidade.get('representacao_documentada') is True and tipo=='foto' else {}),preferir_vertical=necessidade.get('preferir_imersao_vertical') is True,expandir=progressivo)
+        fontes=lambda tipo:fontes_documentais(tipo,**({'pretriagem':True} if pretriagem else {}),**({'representacao':True} if necessidade.get('representacao_documentada') is True and tipo=='foto' else {}),preferir_vertical=necessidade.get('preferir_imersao_vertical') is True,expandir=progressivo,**({'discovery_pool':True} if discovery is not None else {}))
     # Interleave evidence types and sources. The second query reformulates
     # the search only if nothing reviewed has satisfied the obligation.
     rotas=[(tipo,nome,fn) for tipo in tipos for nome,fn in fontes(tipo)]
@@ -340,6 +340,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
         from src.v4.prioridade_fontes_e369 import afinidade,candidato_promissor
         batches=[];suspended=set();wave_used=False;specialty_used=False
         expanded={'usgs_pagina','noaa_pagina','openverse','inaturalist','nist_pagina','smithsonian'}
+        if discovery is not None:suspended=discovery.suspended
         def route_info(entry):
             _,_,_,ri,qi=entry
             tipo,nome,fn=rotas[ri];consulta=consultas[qi]
@@ -350,6 +351,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                 c=_candidato_documental(item,'commons_video' if row['fonte']=='commons_video_retrato' else row['fonte'],row['tipo'])
                 if not c or c['url'] in vistos:continue
                 vistos.add(c['url']);c['consulta_origem']=row['consulta'];batch.append(c)
+                if discovery is not None:discovery.add(c,necessidade['id'])
             row.update(estado='OK' if batch else 'SEM_NOVOS_CANDIDATOS',novos=len(batch),retidos=0,
                        promissores=sum(candidato_promissor(necessidade,c) for c in batch),
                        retrato_promissor=sum(candidato_promissor(necessidade,c) and c['tipo']=='video' and type(c.get('largura_declarada')) is int and type(c.get('altura_declarada')) is int and c['altura_declarada']>c['largura_declarada']>=360 for c in batch))
@@ -399,12 +401,22 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                 if not any(x.get('retrato_promissor',0) for x in report['buscas']):
                     pi=next((i for i,x in enumerate(schedule) if x[-1]==0 and route_info(x)[1]=='commons_video_retrato' and route_info(x)[4] not in attempted),None)
                     if pi is not None:index=pi;portrait_used=True;reason='ALTERNATIVA_RETRATO'
+            if discovery is not None and default_routes:
+                # Rank across all untried routes, including within the same provider.
+                available=[i for i,x in enumerate(schedule) if route_info(x)[4] not in attempted]
+                if not available:break
+                index=min(available,key=lambda i:(discovery.priority(necessidade,*[route_info(schedule[i])[j] for j in (0,1,3)]),schedule[i]))
+                reason='RENDIMENTO_E_AFINIDADE_COMPARTILHADOS'
             entry=schedule.pop(index)
             tipo,nome,fn,consulta,key=route_info(entry)
             if key in attempted:continue
             attempted.add(key)
             row={'consulta':consulta,'tipo':tipo,'fonte':nome}
             if reason:row['prioridade']=reason
+            if discovery is not None:
+                cached=discovery.get(tipo,nome,consulta)
+                if cached is not None:
+                    row['cache_metadados']=True;collect(row,cached);continue
             if isinstance(fn,RotaPublica) and default_routes:
                 if fn.origem in suspended:
                     report['buscas'].append({**row,'estado':'FONTE_SUSPENSA','novos':0,'retidos':0})
@@ -412,7 +424,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                 selected=[(row,fn,consulta)]
                 # A single concurrent wave per invocation, only distinct
                 # hosts and only when both calls fit the remaining budget.
-                if weak and not wave_used and documental_budget-len(report['buscas'])>=2:
+                if discovery is None and weak and not wave_used and documental_budget-len(report['buscas'])>=2:
                     second=next((i for i,x in enumerate(schedule) if x[-1]==entry[-1]
                         and isinstance(route_info(x)[2],RotaPublica)
                         and route_info(x)[2].origem not in suspended|{fn.origem}
@@ -431,13 +443,16 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                 for (r,f,q),result in zip(selected,results):
                     r['rede']=result['rede']
                     suspended.update(result['rede'].get('fontes_suspensas',[]))
+                    if discovery is not None:discovery.record(r['tipo'],r['fonte'],q,result['raw'],error=bool(result['error']))
                     if result['error']:
                         report['buscas'].append({**r,'estado':'FALHA','tipo_erro':result['error'],'novos':0,'retidos':0})
                     else:collect(r,result['raw'])
             else:
                 try:raw=fn(consulta) or []
                 except Exception as e:
+                    if discovery is not None:discovery.record(tipo,nome,consulta,[],error=True)
                     report['buscas'].append({**row,'estado':'FALHA','tipo_erro':type(e).__name__});continue
+                if discovery is not None:discovery.record(tipo,nome,consulta,raw)
                 collect(row,raw)
         # Interleave ranked query batches before enforcing the global cap.
         # Unretained candidates are counted, never called semantic negatives.

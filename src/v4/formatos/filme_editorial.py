@@ -1039,6 +1039,26 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
         relatorio.append({'id':mid,'sha256':sha,'resolucao':[w,h],
                           'licenca':item['license'],'pagina':item['page'],
                           'direitos_status':item.get('rights_status','NAO_DECLARADO_NO_CONTRATO')})
+    # Check actual authenticated video bytes before any editorial pan, zoom or
+    # caption can disguise a nearly static source. Only the current canonical
+    # identity is affected; historical replay fixtures remain unchanged.
+    if plano.get('documentary_identity')=='TAIWAN_CURRENT_PRIVATE':
+        from . import fiscal_progressao as FP
+        movement=[]
+        for c in plano['shots']:
+            duration=float(c['end'])-float(c['start'])
+            if c['type']=='video':
+                path=public_root/medias[c['asset']]['asset']
+                start=float(c.get('source_in_seconds',0))
+            elif c['type']=='animation_clip':
+                path=Path(c['local_source'])
+                start=0.
+            else:continue
+            result=FP.diagnosticar_janela_video(path,start,duration)
+            movement.append({'id':c['id'],'type':c['type'],**result})
+        (destino/'progressao-pixels.json').write_text(json.dumps(movement,ensure_ascii=False,indent=2),encoding='utf8')
+        stalled=[r['id'] for r in movement if r['status']=='REVISAR_CENA_QUASE_ESTATICA']
+        if stalled:raise ValueError('F-REPLANEJAR-CENA-QUASE-ESTATICA '+','.join(stalled))
     shots=[]
     from src.v4.formatos import comparacao_documental_e311 as COMPAR
     comparison_panels=COMPAR.preparar_paineis(plano,medias)

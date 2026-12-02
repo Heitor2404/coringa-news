@@ -433,6 +433,8 @@ def triagem_documental(necessidades: list[dict], fatos: list[dict], biblioteca: 
         if type(representation) is not bool or (representation and (evidencia not in ('estatica','contexto') or tipo=='territorio')):raise ValueError('E405-REPRESENTACAO-ESCOPO')
         references=n.get('referencias_commons') or []
         if references and (not representation or not isinstance(references,list) or len(references)>8 or any(not isinstance(t,str) or not t.startswith('File:') or len(t)>185 or any(x in t for x in ('|','\r','\n')) for t in references)):raise ValueError('E405-REFERENCIAS-COMMONS')
+        video_refs=n.get('referencias_video_commons') or []
+        if video_refs and (tipo=='territorio' or evidencia not in ('movimento','contexto') or not isinstance(video_refs,list) or len(video_refs)>8 or any(not isinstance(t,str) or not re.fullmatch(r'File:[^|\r\n]{1,180}\.(?:webm|ogv|mp4)',t,re.I) for t in video_refs)):raise ValueError('E405-REFERENCIAS-VIDEO-COMMONS')
         domain=n.get('dominio_busca')
         if domain not in (None,'biomedico','energia','costeiro'):raise ValueError('E405-DOMINIO-BUSCA')
         candidatos = diretor_roteiro.candidatos({'acontecimento': {'sujeito': sujeito}}, 'ambiente', bib)
@@ -471,6 +473,7 @@ def triagem_documental(necessidades: list[dict], fatos: list[dict], biblioteca: 
                     **({'representacao_documentada':True} if representation else {}),
                     **({'dominio_busca':domain} if domain else {}),
                     **({'referencias_commons':references} if references else {}),
+                    **({'referencias_video_commons':video_refs} if video_refs else {}),
                     'candidatos': candidatos, 'lacuna': n.get('lacuna'),
                     **({'solicitacao_atlas': geo} if geo is not None else {}),
                     'pesquisa': {'consultas': [sujeito + ' ' + mostrar, sujeito],

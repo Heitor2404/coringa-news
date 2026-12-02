@@ -167,7 +167,11 @@
             "rising tide timelapse",
             "flood tide tidal creek"
           ],
-          "dominio_busca": "costeiro"
+          "dominio_busca": "costeiro",
+          "referencias_video_commons": [
+            "File:Awaroa Inlet - timelapse.webm",
+            "File:Salt Marsh Tidal Creek Timelapse.webm"
+          ]
         },
         {
           "id": "n3_2",
@@ -184,7 +188,10 @@
             "falling tide timelapse",
             "ebb tide mudflat"
           ],
-          "dominio_busca": "costeiro"
+          "dominio_busca": "costeiro",
+          "referencias_video_commons": [
+            "File:Salt Marsh Tidal Creek Timelapse.webm"
+          ]
         },
         {
           "id": "n3_3",
@@ -690,7 +697,11 @@
             "hydraulic turbine operation",
             "water turbine laboratory demonstration"
           ],
-          "dominio_busca": "energia"
+          "dominio_busca": "energia",
+          "referencias_video_commons": [
+            "File:From Turbine to Line Shaft.webm",
+            "File:Micro-hydro turbine jet Langtang Valley.webm"
+          ]
         },
         {
           "id": "n3_2",
@@ -1226,6 +1237,7 @@
           "dominio_busca": "biomedico",
           "representacao_documentada": true,
           "referencias_commons": [
+            "File:1904 Hemoglobin.jpg",
             "File:225 Peptide Bond-01 labeled.jpg"
           ]
         },

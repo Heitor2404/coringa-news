@@ -25,3 +25,22 @@ def test_curated_file_hints_requery_provider_no_review_assumed(monkeypatch):
     rows=V.referencias_commons_documentadas(n)
     assert len(rows)==1 and rows[0]['estado']=='CANDIDATO_NAO_INSPECIONADO' and not rows[0]['publicar']
     assert V.referencias_commons_documentadas({**n,'representacao_documentada':False})==[]
+
+
+def test_exact_video_reference_requeries_metadata_and_is_not_approval(monkeypatch):
+    from src import midia
+    t='File:Fixture.webm'
+    def row(title,mime='video/webm',artist='Documented author'):
+        return {'title':title,'pageid':12,'videoinfo':[{'url':'https://upload.wikimedia.org/wikipedia/commons/a/ab/Fixture.webm','descriptionurl':'https://commons.wikimedia.org/wiki/File:Fixture.webm','mime':mime,'width':1920,'height':1080,'duration':15,'size':1000,'extmetadata':{'LicenseShortName':{'value':'CC BY 3.0'},'Artist':{'value':artist}}}]}
+    seen=[]
+    def query(q,video,**kwargs):
+        seen.append(kwargs['titles'])
+        return [row(t),row('File:Wrong.webm'),row(t,'audio/ogg'),row(t,artist='')]
+    monkeypatch.setattr(midia,'_commons',query)
+    n={'necessidade':'registro','evidencia_visual':'movimento','referencias_video_commons':[t]}
+    rows=V.referencias_video_commons(n)
+    assert seen==[[t]] and len(rows)==1 and rows[0]['tipo']=='video'
+    assert rows[0]['estado']=='CANDIDATO_NAO_INSPECIONADO' and not rows[0]['publicar']
+    assert V.referencias_video_commons({**n,'evidencia_visual':'estatica'})==[]
+    import pytest
+    with pytest.raises(ValueError):V.referencias_video_commons({**n,'referencias_video_commons':['https://example.com/file.webm']})

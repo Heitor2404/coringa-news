@@ -26,6 +26,7 @@ on:
       - 'scripts/espelhar_revisao_cofre.py'
       - 'scripts/relatorio_documental_e405.py'
       - 'src/acervo.py'
+      - 'src/midia.py'
       - 'tests/test_scientific_svg_e405.py'
       - 'tests/test_relatorio_documental_e405.py'
       - 'scripts/prova_complemento_novo_e405.py'

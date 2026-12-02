@@ -532,3 +532,20 @@ def referencias_commons_documentadas(n):
             c['consulta_origem']='REFERENCIA_DOCUMENTADA'
             result.append(c)
     return result
+
+
+def referencias_video_commons(n):
+    """Exact title hints for real footage. Requery source; no semantic approval."""
+    from src import midia
+    if n.get('necessidade') not in ('registro','lacuna_explicativa') or n.get('evidencia_visual') not in ('movimento','contexto'):return []
+    titles=n.get('referencias_video_commons') or []
+    if not titles:return []
+    if not isinstance(titles,list) or not 1<=len(titles)<=8 or any(not isinstance(t,str) or not re.fullmatch(r'File:[^|\r\n]{1,180}\.(?:webm|ogv|mp4)',t,re.I) for t in titles):raise ValueError('E405-REFERENCIAS-VIDEO-COMMONS')
+    result=[]
+    for raw in midia.candidatos_arquivo('',estrito=True,preferir_vertical=True,titulos=titles):
+        if raw.get('source_title') not in titles:continue
+        c=_candidato_documental(raw,'commons_video','video')
+        if c and c['direitos']=='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA' and c['natureza_preliminar']!='REPRESENTACAO_DECLARADA':
+            c['consulta_origem']='REFERENCIA_VIDEO_DOCUMENTADA'
+            result.append(c)
+    return result

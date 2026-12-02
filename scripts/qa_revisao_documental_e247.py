@@ -437,16 +437,20 @@ def _main(t):
                         r={'id':n['id'],'buscas':[],'candidatos':local,'biblioteca':[],'publicar':False,'pronto_para_render':False}
                         reports.append(r);return r
                 if phase<0:return {'id':n['id'],'buscas':[],'candidatos':[],'biblioteca':[]}
-                if livre and not (replay or revisar_acervo) and fresh_ok() and n.get('referencias_commons') and n['id'] not in reference_checked and total_search<phase_limit:
-                    reference_checked.add(n['id'])
-                    try:
-                        refs=A.referencias_commons_documentadas(n)
-                        state='OK' if refs else 'SEM_NOVOS_CANDIDATOS'
-                    except (ValueError,RuntimeError,OSError) as exc:
-                        refs=[];state='FALHA'
-                    total_search+=1
-                    rr={'id':n['id'],'buscas':[{'fonte':'commons_referencia','consulta':' | '.join(n['referencias_commons']),'estado':state,'novos':len(refs),'retidos':len(refs)}],'candidatos':refs,'biblioteca':[],'publicar':False,'pronto_para_render':False}
-                    reports.append(rr);return rr
+                if livre and not (replay or revisar_acervo) and fresh_ok() and total_search<phase_limit:
+                    routes=[('referencias_video_commons','commons_video_referencia',A.referencias_video_commons)]
+                    if not somente_video:routes.append(('referencias_commons','commons_referencia',A.referencias_commons_documentadas))
+                    for key,provider,resolver in routes:
+                        if not n.get(key) or (n['id'],key) in reference_checked:continue
+                        reference_checked.add((n['id'],key))
+                        try:
+                            refs=resolver(n)
+                            state='OK' if refs else 'SEM_NOVOS_CANDIDATOS'
+                        except (ValueError,RuntimeError,OSError):
+                            refs=[];state='FALHA'
+                        total_search+=1
+                        rr={'id':n['id'],'buscas':[{'fonte':provider,'consulta':' | '.join(n[key]),'estado':state,'novos':len(refs),'retidos':len(refs)}],'candidatos':refs,'biblioteca':[],'publicar':False,'pronto_para_render':False}
+                        reports.append(rr);return rr
                 if integral and not (replay or revisar_acervo) and (not preview_pending or post_preview) and calls<budget and (phase,n['id']) not in related_checked:
                     from src.v4.formatos import fonte_relacionada_e317 as FR
                     related_checked.add((phase,n['id']))

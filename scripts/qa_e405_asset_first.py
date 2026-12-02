@@ -33,14 +33,14 @@ def exact(title):
         out.append({**c,'revisao_direitos':lic,'natureza_preliminar':'REPRESENTACAO_DECLARADA','literal_identity':False})
     return out
 
-def acquire(c,root,t):
+def acquire(c,root,t,*,hosts=frozenset({'upload.wikimedia.org'})):
     # Preserve source exactly. No masking, removal of marks, or rights promotion.
     u=c.get('url_master') or c['url'];p=urlsplit(u)
-    if p.scheme!='https' or p.hostname!='upload.wikimedia.org' or p.username or p.password or p.port not in (None,443):raise ValueError('ANIMATION-HOST')
+    if p.scheme!='https' or p.hostname not in hosts or p.username or p.password or p.port not in (None,443):raise ValueError('ANIMATION-HOST')
     suffix=Path(p.path).suffix.lower()
     if suffix not in ('.webm','.ogv','.mp4'):raise ValueError('ANIMATION-FORMAT')
     tmp=root/('original'+suffix)
-    receipt=t.get_file(u,{'upload.wikimedia.org'},80_000_000,tmp)
+    receipt=t.get_file(u,hosts,80_000_000,tmp)
     w,h,d=V.probe(tmp)
     if min(w,h)<360 or d<3:raise ValueError('ANIMATION-QUALITY')
     subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(tmp),'-map','0:v:0','-f','null','-'],check=True,timeout=180)

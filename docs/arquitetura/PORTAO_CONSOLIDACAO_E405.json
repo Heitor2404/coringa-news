@@ -54,8 +54,8 @@
     "paid_api_allowed": false,
     "existing_budget_books_required": true,
     "single_launch_request": {
-      "id": "e405-validacao-20261202-asset-first-animal",
-      "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_ASSET_FIRST_ANIMAL.json",
+      "id": "e405-validacao-20261202-viabilidade-animal",
+      "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_VIABILIDADE_ANIMAL.json",
       "initial_attempt_only": true
     },
     "politica_recursos": "CONTABILIZACAO_SEM_COTA",
@@ -81,10 +81,16 @@
         "id": "e405-validacao-20261202-eficiencia",
         "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_EFICIENCIA.json",
         "initial_attempt_only": true
+      },
+      {
+        "id": "e405-validacao-20261202-asset-first-animal",
+        "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_ASSET_FIRST_ANIMAL.json",
+        "initial_attempt_only": true
       }
     ],
     "efficiency_validation_record": "2026-12-02: owner requested completion of the corrective block; same three previously authorized private cases, existing books, no paid API, no production or publication.",
     "pilot_validation_record": "2026-12-02 owner requested next corrective step; single hardest already authorized case (jubartes), same books and free API only. Other cases preserved, no production release.",
-    "asset_first_validation_record": "2026-12-02 owner: faça o que tiver que fazer só resolve. Verify generic evidence-first route on same hardest authorized whale brief; preserve title promise, free existing books, private only, final decoded frame QA."
+    "asset_first_validation_record": "2026-12-02 owner: faça o que tiver que fazer só resolve. Verify generic evidence-first route on same hardest authorized whale brief; preserve title promise, free existing books, private only, final decoded frame QA.",
+    "viability_validation_record": "2026-12-02 owner: cara so resolve os problemas. Existing private whale validation scope only; test core unseen windows and authorized same-subject editorial alternative; existing books, no paid API, no publication."
   }
 }

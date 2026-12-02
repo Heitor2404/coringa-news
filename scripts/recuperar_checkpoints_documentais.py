@@ -157,7 +157,7 @@ def main():
     # Rehydrate them first for the authorized comparison; never request origin media.
     exact=None;versions=set();skip=set()
     if case['id'] in ('estuario','hidro_reversivel','jubartes'):
-        from scripts.recuperar_run_e405 import recover,LATEST_RUN,LATEST_ANIMAL_RUN
+        from scripts.recuperar_run_e405 import recover,LATEST_RUN,LATEST_ANIMAL_RUN,ASSET_FIRST_ANIMAL_RUN
         try:
             exact=recover(case['id'],root/'exact',source_run=LATEST_ANIMAL_RUN if case['id']=='jubartes' else LATEST_RUN)
             paths={Path(d).name for d in exact.get('pacotes',[])}
@@ -166,6 +166,16 @@ def main():
             if exact.get('checkpoint_recovery_complete'):skip.add(exact['tag'])
         except Exception as exc:
             exact={'pacotes':[],'errors':[type(exc).__name__+':'+str(exc)[:180]],'publicar':False}
+    extra=None
+    if case['id']=='jubartes':
+        try:
+            extra=recover(case['id'],root/'exact-asset-first',source_run=ASSET_FIRST_ANIMAL_RUN)
+            paths={Path(d).name for d in extra.get('pacotes',[])}
+            versions.update((a['name'][:-4],a['digest']) for a in extra.get('assets',[])
+                            if a['name'].endswith('.zip') and a['name'][:-4] in paths and a.get('digest'))
+            if extra.get('checkpoint_recovery_complete'):skip.add(extra['tag'])
+        except Exception as exc:
+            extra={'pacotes':[],'errors':[type(exc).__name__+':'+str(exc)[:180]],'publicar':False}
     try:
         report=discover(case['necessidades'],root,case_id=case['id'],exclude_versions=versions,skip_tags=skip)
     except Exception as exc:
@@ -174,6 +184,9 @@ def main():
     if exact is not None:
         report['recuperacao_exata']={k:v for k,v in exact.items() if k!='assets'}
         report['pacotes']=list(dict.fromkeys(exact.get('pacotes',[])+report['pacotes']))
+    if extra is not None:
+        report['recuperacao_asset_first']={k:v for k,v in extra.items() if k!='assets'}
+        report['pacotes']=list(dict.fromkeys(report['pacotes']+extra['pacotes']))
     (root/'descoberta.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
     print('E259 PACOTES',len(report['pacotes']))
 if __name__=='__main__':main()

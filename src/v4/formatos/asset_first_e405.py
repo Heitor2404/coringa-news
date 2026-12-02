@@ -175,7 +175,7 @@ def choose(report,case,prepare,*,minimum=60,allow_alternative=True):
     for angle in alternatives:
         if not isinstance(angle,dict) or set(angle)!={'title','core_units','allowed_units'}:raise ValueError('E405-AF-ANGLE')
         title=angle['title'];core=angle['core_units'];allowed=angle['allowed_units']
-        if not isinstance(title,str) or not title.strip() or any(c in title for c in '\\r\\n') or title==case['tema']:raise ValueError('E405-AF-ANGLE-TITLE')
+        if not isinstance(title,str) or not title.strip() or any(c in title for c in '\r\n') or title==case['tema']:raise ValueError('E405-AF-ANGLE-TITLE')
         if not isinstance(core,list) or not core or not isinstance(allowed,list) or len(core)!=len(set(core)) or len(allowed)!=len(set(allowed)) or not set(core)<=set(allowed)<=set(u):raise ValueError('E405-AF-ANGLE-UNITS')
         alternate=deepcopy(case);alternate['tema']=title
         ap=alternate['editorial_asset_first'];ap['core_units']=core;ap.pop('authorized_angles',None)
@@ -287,8 +287,12 @@ def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,r
     # Original needs supply search vocabulary only; they never dictate the
     # number of final cuts. Complete shared waves until feasible or exhausted.
     seeds.extend(ordered)
+    refined=False
     for n in seeds:
         if not can_continue():break
+        if not refined and not any(u[k]['fact'] in n['fatos'] for k in p['core_units']):
+            refine_core();refined=True
+            if ready():return snapshot()
         wave(search(n),'SOURCE_DISCOVERY')
         if ready():return snapshot()
     refine_core()

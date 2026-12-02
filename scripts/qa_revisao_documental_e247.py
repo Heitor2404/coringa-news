@@ -696,6 +696,11 @@ def _main(t):
                 if any(n.get('preferencia_midia')=='video_preferencial' for n in tri):
                     replanejamento.extend(RP.replanejar(report,lambda r:PF.preparar_cobertura(r,case),alternative,finish))
                 for n,row in zip(tri,results):row['encaminhamento']=C.encaminhar(n,row)
+            if discovery is not None and fresh_ok() and any(r['estado']=='LACUNA_PENDENTE' for r in results):
+                from src.v4.fontes_catalogos_e405 import discover as discover_catalogs
+                missing={r['necessidade_id'] for r in results if r['estado']=='LACUNA_PENDENTE'}
+                queries=list(dict.fromkeys(q for n in tri if n['id'] in missing for q in (n.get('pesquisa') or {}).get('consultas_en',[])))
+                Q.write(out/'catalogos-especializados-e405.json',discover_catalogs(queries,t))
             aggregate={'cobertura':results,'total':len(results),'resumo':{k:sum(x['estado']==k for x in results) for k in ('CANDIDATO_PRIVADO_REVISADO','LACUNA_PENDENTE','DELEGAR_ATLAS')},'consumo':{'visao':calls,'http':t.http,'bytes':t.bytes,'buscas':total_search},'publicar':False,'pronto_para_render':False}
         elif adaptive:
             reports=[];consulted=set()

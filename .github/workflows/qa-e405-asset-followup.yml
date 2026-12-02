@@ -1,0 +1,59 @@
+name: E405 - asset first source followup
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-e405-asset-followup.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e405-asset-followup
+  cancel-in-progress: false
+jobs:
+  proof:
+    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        case: [estuario, hidro_reversivel, respiracao]
+    env:
+      CAIXA_TETO_USD: '0'
+      CAIXA_MAX_CHAMADAS: '0'
+      USAR_CLAUDE: '0'
+      E405_CASE: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: ./.github/actions/setup-ffmpeg
+      - run: python -m pip install -q -r requirements.txt beautifulsoup4 pytest
+      - run: python -m pytest -q tests/test_entregas_integral_e405.py
+      - name: Restore previous report and target source
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m scripts.qa_e405_asset_followup "$E405_CASE"
+      - name: Archive private proof
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_asset_followup/*.json qa_asset_followup/*.jpg qa_asset_followup/*.webm qa_asset_followup/*.ogv qa_asset_followup/*.mp4)
+          if (( ${#files[@]} )); then bash scripts/arquivar_cofre_review.sh "review-e405-asset-followup-${E405_CASE//_/-}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+  alert:
+    needs: [proof]
+    if: ${{ always() && (contains(needs.*.result,'failure') || contains(needs.*.result,'cancelled')) }}
+    permissions:
+      actions: read
+      contents: none
+    uses: ./.github/workflows/notificar-falha-documental.yml
+    with:
+      result: ${{ contains(needs.*.result,'failure') && 'failure' || 'cancelled' }}
+      job_name: E405-asset-followup
+    secrets: inherit

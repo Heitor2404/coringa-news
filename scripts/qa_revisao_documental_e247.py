@@ -115,7 +115,7 @@ def _main(t):
     hold_http,hold_bytes=(0,0) if livre else reserva_rede_encadeamento(global_http,global_bytes,len(reserved))
     t.max_http-=hold_http;t.max_bytes-=hold_bytes
     format_repairs=set();telemetry=[];calls=0;boards=[];results=[];acquired={};window_history={};saved_ids=set();cache_hits=0;reuse_ids=[];deferred_angles=[];checkpoint_rows=[];seen_bytes=set();reuses=0;aggregate=None;used_pages=set();used_sha=set();video_reservations={}
-    from src.v4.descoberta_compartilhada_e405 import Discovery,editorial_diagnostic
+    from src.v4.descoberta_compartilhada_e405 import Discovery,editorial_diagnostic,seed_for
     discovery=Discovery() if livre and integral and progressive else None
     provider_failures=0;provider_stopped=False
     def fresh_ok():
@@ -487,6 +487,18 @@ def _main(t):
                 # The no-vision preview run never acquires a master. Keep normal
                 # resolution variants for any run that can inspect full media.
                 preview_routes=preview_pending and not post_preview and (budget==0 or n['id'] in reserved) and not somente_video
+                if discovery is not None and not preview_routes:
+                    seed=seed_for(discovery,n,tri)
+                    if seed:
+                        # Use the existing transport, progress scheduler and
+                        # factual inspector. Only the discovery query is broader.
+                        broad={**n,'pesquisa':{**n['pesquisa'],'consultas_en':[seed],'consultas':[],'consultas_precisas':[]}}
+                        rr=A.pesquisar_cobertura(broad,biblioteca=None,somente_video=somente_video,
+                            max_buscas=min(2,limit,search_limit-total_search,phase_limit-total_search),max_candidatos=64,
+                            progressivo=True,buscas_vistas=attempted,discovery=discovery)
+                        rr['origem']='BUSCA_COMPARTILHADA_POR_ASSUNTO';rr['seed']=seed
+                        total_search+=len(rr['buscas']);reports.append(rr)
+                        if rr['buscas'] or rr['candidatos']:return rr
                 r=A.pesquisar_cobertura(n,biblioteca=lib,pretriagem=preview_routes,somente_video=somente_video,max_buscas=min(limit,search_limit-total_search,phase_limit-total_search),max_candidatos=64,progressivo=True,buscas_vistas=attempted,**({'discovery':discovery} if discovery is not None else {}))
                 total_search+=len(r['buscas']);reports.append(r);return r
             # First pass: one logical review for each obligation if available.

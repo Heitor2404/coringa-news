@@ -6,9 +6,9 @@ BRANCH='atlas-direcao-visual-20261118'
 SPEC='benchmarks/e405/validacao_integral_nova.json'
 CASES=('estuario','hidro_reversivel','jubartes')
 FROZEN_CASES=('respiracao',)
-REQUEST='docs/arquitetura/execucoes/E405_INTEGRACAO_AUTONOMA_20261202.json'
-REQUEST_ID='e405-integracao-autonoma-20261202'
-REQUEST_CASES=CASES
+REQUEST='docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json'
+REQUEST_ID='e405-retomada-estuario-20261202'
+REQUEST_CASES=('estuario',)
 def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     if ref!='refs/heads/'+BRANCH or (event!='workflow_dispatch' and not (event=='push' and mode=='private_validation' and launch==REQUEST_ID)):raise ValueError('E405-VALIDACAO-REF-EVENTO')
     if mode=='production':

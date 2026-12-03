@@ -199,7 +199,11 @@ def main():
     chosen=select(op['case_id'],mode='private_validation')
     if op['spec_sha256']!=chosen['spec_sha256'] or report['case']!=next(c for c in json.loads(Path(chosen['spec']).read_text())['cases'] if c['id']==op['case_id']):raise ValueError('E405-ENTREGAS-SPEC')
     if gh('api','repos/'+COFRE,'--jq','.private and (.id == 1454059520)')!='true':raise ValueError('E405-ENTREGAS-COFRE')
-    deliveries,audit=prepare(report,op,root,map_producer=reserved_map,fetch=acquire,animation_search=commons_animation_search)
+    map_producer=reserved_map
+    if (root/'retomada-integral.json').is_file():
+        from scripts.retomar_integral_e405 import restore_map
+        map_producer=restore_map
+    deliveries,audit=prepare(report,op,root,map_producer=map_producer,fetch=acquire,animation_search=None if '--autonomo' in sys.argv[2:] else commons_animation_search)
     if '--autonomo' in sys.argv[2:]:
         from scripts.complemento_autonomo_e405 import produce
         packets={p['necessidade_id']:p for p in deliveries['complementos_revisados']}

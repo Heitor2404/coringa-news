@@ -37,11 +37,22 @@ A cena precisa mostrar a relação e a ação real do modelo, com elementos reco
 Não faça slide, setas isoladas, ícones decorativos, nem invente valores, geometria industrial, anatomia, escala ou dados.
 Crie 1 ou 2 beats; cada beat contém uma ação. Use rótulos curtos e contraste, sem títulos ou legendas no desenho.
 Use o vocabulário E202 e estrutura da cena do contrato. A fonte deve sustentar a demonstração.
-Retorne somente {"scene":<objeto de cena E202>,"reason":"justificativa concreta de por que a relação é conceitual e não pode ser vista diretamente por filmagem externa"}.
-""" + D.VOCABULARIO + '\n' + D.SAIDA + '\nNECESSIDADE: '+json.dumps({'id':n['id'],'mostrar':n['mostrar'],'fatos':n['fatos'],'fact':unit['text'],'source':unit['source']},ensure_ascii=False)
+Retorne exclusivamente um objeto JSON com as chaves scene e reason. reason deve justificar em pelo menos 30 caracteres a relação conceitual. scene tem a estrutura abaixo, não um episódio ou lista de cenas. Use exatamente o id da necessidade e os ids dos fatos fornecidos.
+{"scene":{"id":"ID DA NECESSIDADE","verbo":"DEMONSTRAR","acontecimento":"ação a mostrar","modalidade":"cena_declarativa","justificativa_modalidade":"limite do esquema","atores":[{"id":"a","rotulo":"rótulo curto","papel":"origem","forma":{"tipo":"primitiva","nome":"recipiente","cor":"#3985AF"},"fatos":["ID DO FATO"]}],"relacoes":[],"beats":[{"fala":"frase baseada no fato","etapa":"etapa","fatos":["ID DO FATO"],"acoes":[{"verbo":"fluxo","de":"a","para":"b","item":{"rotulo":"Água","cor":"#55BAEA"},"quantidade":6,"inicio":0.1,"fim":0.9}],"camera":{"foco":"b","enquadramento":"geral","motivo":"mostrar a relação"}}]},"reason":"justificativa concreta"}
+O exemplo de campos não é uma cena pronta: declare todos os atores usados e ajuste forma, ações e relações ao fato.
+""" + D.VOCABULARIO + '\nNECESSIDADE: '+json.dumps({'id':n['id'],'mostrar':n['mostrar'],'fatos':n['fatos'],'fact':unit['text'],'source':unit['source']},ensure_ascii=False)
 
 def proposal(n,unit,answer):
-    if not isinstance(answer,dict) or set(answer)!={'scene','reason'} or not isinstance(answer['scene'],dict) or not isinstance(answer['reason'],str) or len(answer['reason'].strip())<30:raise ValueError('E405-NATIVE-PROPOSAL')
+    # Normalize the one-scene E202 envelope accepted by the existing compiler.
+    # Never discard a second scene, assign missing facts, or invent a reason.
+    if isinstance(answer,list) and len(answer)==1 and isinstance(answer[0],dict):answer=answer[0]
+    if isinstance(answer,dict) and isinstance(answer.get('cenas'),list) and len(answer['cenas'])==1 and isinstance(answer['cenas'][0],dict):
+        scene=answer['cenas'][0];answer={'scene':scene,'reason':scene.get('justificativa_modalidade')}
+    if isinstance(answer,dict) and answer.get('modalidade')=='cena_declarativa':
+        answer={'scene':answer,'reason':answer.get('justificativa_modalidade')}
+    if not isinstance(answer,dict) or set(answer)!={'scene','reason'}:raise ValueError('E405-NATIVE-PROPOSAL-ENVELOPE '+str(list(answer)[:12] if isinstance(answer,dict) else type(answer).__name__))
+    if answer['scene'] is None:raise ValueError('E405-NATIVE-DECLINED '+str(answer['reason'])[:200])
+    if not isinstance(answer['scene'],dict) or not isinstance(answer['reason'],str) or len(answer['reason'].strip())<30:raise ValueError('E405-NATIVE-PROPOSAL-CONTENT')
     scene=answer['scene'];beats=scene.get('beats')
     if scene.get('id')!=n['id'] or scene.get('modalidade')!='cena_declarativa' or not isinstance(beats,list) or not 1<=len(beats)<=2:raise ValueError('E405-NATIVE-SCENE')
     if any(not isinstance(x,dict) or not x.get('acoes') or x.get('fatos')!=n['fatos'] for x in beats):raise ValueError('E405-NATIVE-FACTS')
@@ -101,6 +112,7 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
                 prompt=request(n,unit)
                 if failure:prompt+='\nCorrija a falha concreta da tentativa anterior, sem alterar o fato: '+failure[:1500]+'\nProposta anterior: '+json.dumps(answer,ensure_ascii=False)[:12000]
                 answer=ask(prompt,[])
+                write(dest/f'proposta-resposta-{attempt}.json',{'publish':False,'need':n['id'],'response':answer})
                 p,frames=proposal(n,unit,answer);p['case_id']=case['id']
                 props,alerts=compile_proposal(case,n,p)
                 if alerts:raise ValueError('GEOMETRIA '+json.dumps(alerts,ensure_ascii=False)[:1000])
@@ -122,7 +134,7 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
                 failure=type(exc).__name__+': '+str(exc)[:1200]
                 audit.append({'id':n['id'],'status':'BLOCKED','attempt':attempt,'reason':failure})
                 (dest/'portrait.mp4').unlink(missing_ok=True)
-                if any(x in failure.lower() for x in ('429','resource_exhausted','quota','cota','faturamento','e405-pixel-resource')):break
+                if any(x in failure.lower() for x in ('429','resource_exhausted','quota','cota','faturamento','e405-pixel-resource','orcamento-reserva-nao-liquidada')):break
         if n['id'] not in results:write(dest/'blocked.json',{'publish':False,'coverage_credit':False,'reason':failure})
     # Local-only policy consumed by the unchanged Python and TS checks.
     # No registered repository change or global approval.

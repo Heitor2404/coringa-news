@@ -29,3 +29,13 @@ def test_proposal_must_use_exact_need_and_fact():
     assert p['fatos']==['f'] and 90<=frames<=240
     scene['beats'][0]['fatos']=['inventado']
     with pytest.raises(ValueError,match='FACTS'):A.proposal(n,u,a)
+
+
+def test_native_prompt_one_envelope_and_legacy_single_scene():
+    r,n,u=fixture()
+    assert '"cenas":[' not in A.request(n,u)
+    scene={'id':'n','modalidade':'cena_declarativa','justificativa_modalidade':'Relação conceitual não visível diretamente por filmagem externa.','beats':[{'fatos':['f'],'acoes':[{'verbo':'fluxo'}]}]}
+    p,_=A.proposal(n,u,{'titulo':'Modelo','cenas':[scene]})
+    assert p['scene']==scene
+    with pytest.raises(ValueError,match='ENVELOPE'):A.proposal(n,u,{'cenas':[scene,scene]})
+    with pytest.raises(ValueError,match='DECLINED'):A.proposal(n,u,{'scene':None,'reason':'Não há base para demonstrar.'})

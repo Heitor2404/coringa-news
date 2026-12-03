@@ -121,6 +121,9 @@ def _main(t):
     discovery=Discovery() if livre and integral and progressive else None
     catalog_report=None
     provider_failures=0;provider_stopped=False
+    # P09: provider stop decided by failure category, not by any "429" text.
+    from src.v4 import provedores_e405 as PV
+    provider_route=PV.Rota(max_consecutivas=3)
     def fresh_ok():
         return not livre or (not provider_stopped and (t.deadline is None or t.clock()<t.deadline))
     def ask(prompt,images):
@@ -146,10 +149,11 @@ def _main(t):
         except Exception as e:
             if livre:
                 provider_failures+=1
-                if provider_failures>=3 or any(x in str(e).lower() for x in ('429','resource_exhausted','quota','cota','faturamento')):provider_stopped=True
+                provider_route.falhou(e,etapa='visao')
+                if not provider_route.ativa:provider_stopped=True
             if ticket:OV.liquidar(autorizacao,ticket['id'],operacoes=max(1,len(rows)-before),ok=False,motivo=type(e).__name__)
             raise
-        provider_failures=0
+        provider_failures=0;provider_route.sucesso()
         if ticket:
             new_rows=rows[before:]
             OV.liquidar(autorizacao,ticket['id'],operacoes=max(1,len(new_rows)),ok=True,
@@ -184,7 +188,7 @@ def _main(t):
                 else:
                     meta,im,p=Q.sample(c,assets,t,progressivo=progressive,min_video_px=FE.MIN_VIDEO_COMPOSITION_PX if integral else 360,necessidade=n)
                     if progressive:acquired[identity]=(meta,im.copy(),p,{k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs','recibo_nps','licenca','credito') if k in c})
-        except Exception as e:return {'estado':'FALHA_AQUISICAO','motivo':str(e)[:200]}
+        except Exception as e:return {'estado':'FALHA_AQUISICAO','motivo':str(e)[:200],'categoria_falha':PV.classificar(e),'falha_tecnica':True}
         c['aquisicao']=meta
         from src.v3.pacote_biblioteca import sha as file_sha
         if file_sha(p)!=meta['sha256']:raise ValueError('E247-SHA')
@@ -254,7 +258,7 @@ def _main(t):
                     return {'estado':'ORCAMENTO','motivo':'ANALISE_COMPATIVEL_NAO_DISPONIVEL'}
                 else:q=R.revisar_foto(m,im,n,ask)
             except Exception as e:
-                boards.append((c,[im],'FALHA_VISAO'));return {'estado':'FALHA_VISAO','motivo':type(e).__name__}
+                boards.append((c,[im],'FALHA_VISAO'));return {'estado':'FALHA_VISAO','motivo':type(e).__name__,'categoria_falha':PV.classificar(e),'falha_tecnica':True}
             c['revisao']=q;dec=R.decidir(n,c,q,tipo='foto')
             if progressive and not replay and dec.get('motivo')=='FORMATO_EVIDENCIA_DIRETA_INVALIDO':
                 # Cache-only pass must defer a malformed observation, not mark
@@ -364,7 +368,7 @@ def _main(t):
                 batch={**fresh_result,'janelas':[entries.get(i,{'falha':'CACHE_AUSENTE_SEM_NOVA_IA'}) for i in range(len(windows))]}
             except Exception as e:
                 for pack,frames in windows:boards.append((c,frames,'FALHA_VISAO_LOTE'))
-                return {'estado':'FALHA_VISAO','motivo':type(e).__name__+':'+str(e)[:100]}
+                return {'estado':'FALHA_VISAO','motivo':type(e).__name__+':'+str(e)[:100],'categoria_falha':PV.classificar(e),'falha_tecnica':True}
             c['visao_lote']={'chamadas_logicas':batch['chamadas_logicas'],'imagens_enviadas':batch['imagens_enviadas']}
             eligible=[]
             for (pack,frames),row in zip(windows,batch['janelas']):
@@ -876,7 +880,7 @@ def _main(t):
     write_standard(out/'revisao.json',{'case':case,'triagem':tri,'pesquisa':reports,'cobertura':results,
         **({'asset_first':asset_first_result['asset_first']} if asset_first_result is not None else {}),
         'restauracao':rest,'rede_aquisicao':t.resumo(),'visao_chamadas_logicas':calls,
-        'visao_limite':None if livre and budget==float('inf') else budget,'politica_recursos':'CONTABILIZACAO_SEM_COTA' if livre else 'COTA_LEGADA','provedor_interrompido':provider_stopped,'telemetria_visao':telemetry,'reusos_analises':cache_hits,'reusos_ids':reuse_ids,'angulos_adiados':deferred_angles,'checkpoints':checkpoint_rows,'modo_adaptativo':adaptive,'modo_progressivo':progressive,'modo_replay_privado':replay,'modo_somente_acervo':somente_acervo,'modo_revisar_acervo':revisar_acervo,'modo_multicenas':multi,'modo_qualidade':qualidade,'replanejamento_editorial':replanejamento,'cobertura_documentario':aggregate,'reuso_bytes_validado':reuses>0,'reusos_bytes':reuses,'publish':False,'pronto_para_render':False})
+        'visao_limite':None if livre and budget==float('inf') else budget,'politica_recursos':'CONTABILIZACAO_SEM_COTA' if livre else 'COTA_LEGADA','provedor_interrompido':provider_stopped,'provedor_falhas':provider_route.resumo(),'telemetria_visao':telemetry,'reusos_analises':cache_hits,'reusos_ids':reuse_ids,'angulos_adiados':deferred_angles,'checkpoints':checkpoint_rows,'modo_adaptativo':adaptive,'modo_progressivo':progressive,'modo_replay_privado':replay,'modo_somente_acervo':somente_acervo,'modo_revisar_acervo':revisar_acervo,'modo_multicenas':multi,'modo_qualidade':qualidade,'replanejamento_editorial':replanejamento,'cobertura_documentario':aggregate,'reuso_bytes_validado':reuses>0,'reusos_bytes':reuses,'publish':False,'pronto_para_render':False})
     for i,(c,ims,verdict) in enumerate(boards):
         board=Image.new('RGB',(1080,380*len(ims)+45),'#101c28');d=ImageDraw.Draw(board)
         d.text((12,10),verdict+' | '+c['aquisicao']['sha256'][:12],fill='white')

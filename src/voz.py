@@ -109,49 +109,74 @@ def gemini_tts(texto: str, wav: Path, voz: str = 'Charon', estilo: str = ESTILO_
     raise RuntimeError(erros[-1] if erros else 'sem resposta')
 
 
-def _tts_autorizada(pedido,sistema,wav,voz):
+MODELO_TTS_AUTORIZADO='gemini-3.8-flash-tts'
+MAX_TENTATIVAS_TTS_POR_CHAVE=2
+
+
+def _tts_autorizada(pedido,sistema,wav,voz,*,dormir=None):
     """Bounded private free voice, using the existing persistent reservation
     mechanism with a separate namespace from every vision authorization.
-    One HTTP operation per reservation, no fallback/retry inside the provider.
+    One HTTP operation per reservation (each attempt is accounted).
+
+    P18: the approved identity is fixed — same model, same prebuilt voice,
+    same request; only the *authorized key* and the moment of the attempt may
+    change. Transient failures (overload, network, per-minute limit) retry
+    with bounded backoff; daily limit or invalid credential moves to the next
+    already-configured key; a format/request error stops immediately.
     """
     from . import caixa
     from .v4 import orcamento_visao as O
+    from .v4 import provedores_e405 as PV
+    import time
+    dormir=dormir or time.sleep
     autorizacao=os.environ['CORINGA_TTS_AUTORIZACAO']
     if not re.fullmatch(r'tts-[a-z0-9-]{1,60}',autorizacao):
         raise ValueError('TTS-AUTORIZACAO')
+    chaves=[(i,k) for i,k in enumerate((os.getenv('GEMINI_API_KEY'),os.getenv('GEMINI_API_KEY_2'))) if k]
     if caixa.faturamento('gemini')!='cota' or not os.getenv('GEMINI_API_KEY') or not os.getenv('CORINGA_ORCAMENTO_TOKEN'):
         raise RuntimeError('TTS-COTA-GRATUITA-OU-LIVRO-NAO-CONFIRMADOS')
     livre=os.getenv('CORINGA_SEM_COTA_DOCUMENTAL')=='1'
     if livre:
         if O.saldo(autorizacao).get('politica')!='CONTABILIZACAO_SEM_COTA':raise ValueError('TTS-POLITICA-LIVRO')
-    else:O.abrir(autorizacao,limite_logico=2,limite_operacoes=2,max_operacoes_por_chamada=1)
-    ticket=O.reservar(autorizacao,'sintese-voz',limite_finalidade=None if livre else 2)
-    ok=False
-    motivo=None
-    try:
-        # This REST model has already rejected systemInstruction (400).
-        # Preserve the established legacy fallback: only the actual spoken script.
-        # Never inject the style prompt into contents, nor spend a trial on it.
-        pcm=_rest_tts('gemini-3.8-flash-tts',pedido,voz,'antigo',sistema=None)
-        if not isinstance(pcm,bytes) or len(pcm)<48000 or len(pcm)%2:
-            raise ValueError('TTS-PCM-INVALIDO')
-        with wave.open(str(wav),'wb') as f:
-            f.setnchannels(1);f.setsampwidth(2);f.setframerate(24000);f.writeframes(pcm)
-        ok=True
-        import hashlib
-        # Bind the raw recording before transcription or rendering can fail.
-        receipt={'publicar':False,'modelo':'gemini-3.8-flash-tts','voz':voz,
-                 'pedido_sha256':hashlib.sha256(pedido.encode()).hexdigest(),
-                 'audio_sha256':hashlib.sha256(Path(wav).read_bytes()).hexdigest(),
-                 'autorizacao':autorizacao,'estilo_externo':False}
-        Path(wav).with_suffix('.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding='utf8')
-        print('TTS autorizada: uma operação na cota configurada',flush=True)
-        return wav
-    except Exception as ex:
-        motivo=type(ex).__name__+': '+str(ex)[:160] if isinstance(ex,(ValueError,RuntimeError)) else type(ex).__name__
-        raise
-    finally:
-        print('TTS saldo',O.liquidar(autorizacao,ticket['id'],operacoes=1,ok=ok,motivo=motivo),flush=True)
+    else:
+        O.abrir(autorizacao,limite_logico=2,limite_operacoes=2,max_operacoes_por_chamada=1)
+        chaves=chaves[:1]  # legacy capped books keep their single-attempt contract
+    tentativas=[];ultimo=None
+    for indice,chave in chaves:
+        for tentativa in range(MAX_TENTATIVAS_TTS_POR_CHAVE if livre else 1):
+            ticket=O.reservar(autorizacao,'sintese-voz',limite_finalidade=None if livre else 2)
+            ok=False;motivo=None
+            try:
+                # This REST model has already rejected systemInstruction (400).
+                # Preserve the established legacy fallback: only the actual spoken script.
+                # Never inject the style prompt into contents, nor spend a trial on it.
+                pcm=_rest_tts(MODELO_TTS_AUTORIZADO,pedido,voz,'antigo',sistema=None,**({'chave':chave} if indice else {}))
+                if not isinstance(pcm,bytes) or len(pcm)<48000 or len(pcm)%2:
+                    raise ValueError('TTS-PCM-INVALIDO')
+                with wave.open(str(wav),'wb') as f:
+                    f.setnchannels(1);f.setsampwidth(2);f.setframerate(24000);f.writeframes(pcm)
+                ok=True
+                import hashlib
+                # Bind the raw recording before transcription or rendering can fail.
+                receipt={'publicar':False,'modelo':MODELO_TTS_AUTORIZADO,'voz':voz,
+                         'pedido_sha256':hashlib.sha256(pedido.encode()).hexdigest(),
+                         'audio_sha256':hashlib.sha256(Path(wav).read_bytes()).hexdigest(),
+                         'autorizacao':autorizacao,'estilo_externo':False,
+                         'chave_indice':indice,'tentativas_anteriores':tentativas}
+                Path(wav).with_suffix('.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding='utf8')
+                print('TTS autorizada: uma operação na cota configurada',flush=True)
+                return wav
+            except Exception as ex:
+                ultimo=ex
+                motivo=type(ex).__name__+': '+str(ex)[:160] if isinstance(ex,(ValueError,RuntimeError)) else type(ex).__name__
+                cat=PV.classificar(ex)
+                tentativas.append({'chave_indice':indice,'tentativa':tentativa,'categoria':cat})
+                if cat in (PV.FORMATO,PV.BLOQUEIO_POLITICA,PV.INTERNA):raise
+                if cat in PV.ESGOTA_CHAVE or cat==PV.MODELO_INDISPONIVEL:break
+                if tentativa+1<(MAX_TENTATIVAS_TTS_POR_CHAVE if livre else 1):dormir(PV.espera_s(tentativa,cat,PV.espera_sugerida(ex)))
+            finally:
+                print('TTS saldo',O.liquidar(autorizacao,ticket['id'],operacoes=1,ok=ok,motivo=motivo),flush=True)
+    raise RuntimeError('TTS-INDISPONIVEL '+json.dumps(tentativas)) from ultimo
 
 
 def _estilo(e: str) -> str:

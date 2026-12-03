@@ -6,6 +6,13 @@ import hashlib,json,math,re
 from collections import defaultdict
 from copy import deepcopy
 VERSION='coringa.asset_first.v1'
+MAX_RETENTATIVAS_TRANSITORIAS=2
+from src.v4 import provedores_e405 as PV
+
+def _falha_transitoria(d):
+    if not isinstance(d,dict) or d.get('estado') not in ('FALHA','FALHA_VISAO','FALHA_AQUISICAO'):return False
+    cat=d.get('categoria_falha') or PV.classificar({'motivo':d.get('motivo')})
+    return cat in PV.TRANSITORIAS
 DYNAMIC={'video','atlas_map','animation_clip'}
 ROLES={'acao','estrutura','detalhe','comparacao','consequencia','mecanismo','contexto'}
 
@@ -355,6 +362,10 @@ def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,r
     No 18-shot obligation, no provider cap beyond actual safety/accounting.
     """
     u=units(case);p=case['editorial_asset_first'];options=[];rows=[];needs=[];events=[];seen=set();seen_needs=set();failed_batches=set();deferred=[];inspected_units=set();offered_assets=set();inspected_assets=set();observed_assets=set();metadata_rejected=set();failed_assets=set()
+    # P15: a technical failure is not an editorial rejection. Transient
+    # failures are retried later in the same session (bounded), never
+    # recorded as a permanent lacuna or a failed asset.
+    transient=[];transient_tries={}
     priority_units=set(p['core_units'])|{k for angle in p.get('authorized_angles',[]) for k in angle['core_units']}
     for n in tri:
         if n['necessidade'] not in ('territorio','lacuna_explicativa'):continue
@@ -374,9 +385,16 @@ def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,r
             if aid in failed_assets:continue
             inspected_assets.add(aid);inspected_units.add((aid,item['unit']));register_order(n['id'],len(needs))
             try:d=inspect(c,n)
-            except Exception as exc:d={'estado':'FALHA','motivo':type(exc).__name__}
+            except Exception as exc:d={'estado':'FALHA','motivo':type(exc).__name__,'categoria_falha':PV.classificar(exc),'falha_tecnica':True}
             c['decisao']=d
-            if d.get('estado')=='FALHA_AQUISICAO':failed_assets.add(aid)
+            if _falha_transitoria(d):
+                k=(aid,n['id']);transient_tries[k]=transient_tries.get(k,0)+1
+                if transient_tries[k]<=MAX_RETENTATIVAS_TRANSITORIAS:
+                    seen_needs.discard(n['id']);transient.append(item)
+                    events.append({'wave':'TRANSIENT_FAILURE_RETRY_QUEUED','asset':aid,'need':n['id'],'category':d.get('categoria_falha'),'attempt':transient_tries[k],'publish':False})
+                    continue
+                d={**d,'motivo_final':'FALHA_TECNICA_PERSISTENTE','rejeicao_editorial':False};c['decisao']=d
+            elif d.get('estado')=='FALHA_AQUISICAO':failed_assets.add(aid)
             ok=d.get('estado')=='PERTINENTE_PRIVADO' and d.get('necessidade_id')==n['id'] and bool(d.get('revisao_id')) and d.get('publicar') is False and d.get('direitos_aprovados') is False
             key=[c.get('fonte'),c.get('source_id') or c.get('url')]
             row={'necessidade_id':n['id'],'fatos':n['fatos'],'estado':'CANDIDATO_PRIVADO_REVISADO' if ok else 'LACUNA_PENDENTE','rodadas':[{'pesquisa':{'id':n['id'],'buscas':[],'candidatos':[c]},'cobertura':{'tentativas':1,'trilha':[{'key':key,'decisao':d}]}}],'tentativas':1,'publicar':False}
@@ -428,7 +446,13 @@ def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,r
             if fallback:
                 events.append({'wave':'PIXEL_REVIEW_FALLBACK','assets':len(pending),'hypotheses':len(fallback),'publish':False})
                 inspect_items(fallback)
+            retry_transient()
             if ready(alternatives=True):return
+    def retry_transient():
+        while transient and can_continue():
+            batch=transient[:];transient.clear()
+            events.append({'wave':'TRANSIENT_FAILURE_RETRY','items':len(batch),'publish':False})
+            inspect_items(batch)
     def ready(*,alternatives=False):
         return choose(snapshot(),case,prepare,allow_alternative=alternatives)[4]['applied']
     def refine_core():
@@ -479,4 +503,5 @@ def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,r
         wave(search(n),'SOURCE_DISCOVERY')
         if ready(alternatives=True):return snapshot()
     refine_core()
+    retry_transient()
     return snapshot()

@@ -121,3 +121,17 @@ def test_selecao_global_chama_o_diretor_so_para_o_que_falta(tmp_path):
     assert 'secao_ar' not in {v['source_id'] for v in esc.values()}        # diagrama em árabe = mesma informação
     assert 'a3-g' not in {v['source_id'] for v in esc.values()}            # sem licença declarada
     assert cob['capacidade_s'] >= 60
+
+
+def test_workflows_sem_chaves_duplicadas():
+    """O GitHub rejeita chaves duplicadas (o PyYAML aceita): regressão do push da 3ª rodada."""
+    class U(yaml.SafeLoader):
+        pass
+
+    def cm(loader, node, deep=False):
+        keys = [loader.construct_object(k, deep=deep) for k, _ in node.value]
+        assert len(keys) == len(set(keys)), f'chave duplicada em {node.start_mark}'
+        return yaml.SafeLoader.construct_mapping(loader, node, deep)
+    U.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, cm)
+    for f in ('qa-documentario-integral-e254.yml', 'qa-consolidacao-offline-e405.yml'):
+        yaml.load((REPO / '.github/workflows' / f).read_text(), Loader=U)

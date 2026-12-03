@@ -147,7 +147,6 @@ jobs:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
           CORINGA_AUTORIZACAO_VISAO: ${{ matrix.vision_authorization }}
           CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
-          CORINGA_ACQUISITION_SCOPE: ${{ matrix.acquisition_scope }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           CAIXA_TETO_USD: '0'
@@ -241,7 +240,6 @@ jobs:
           E405_CASE_REQUEST: ${{ matrix.case_id }}
           CORINGA_TTS_AUTORIZACAO: ${{ matrix.tts_authorization }}
           CORINGA_ACQUISITION_SCOPE: ${{ matrix.acquisition_scope }}
-          CORINGA_TTS_AUTORIZACAO: ${{ matrix.tts_authorization }}
           CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
           CAIXA_TETO_USD: '0'
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

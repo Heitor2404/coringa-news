@@ -318,6 +318,12 @@ def _main(t):
             # Historical positives for other scopes only prioritize sampling.
             # The exact-scope cache remains separate and only it can avoid vision.
             sampling_starts=set(cached_starts);sampling_exact=dict(cached_exact)
+            if not cache_only and calls<budget and c.get('pixel_observation_hint'):
+                from src.v4.formatos.asset_first_e405 import observation_starts
+                observed=observation_starts(c,n,meta)
+                for a in observed:
+                    k=round(a,4);sampling_starts.add(k);sampling_exact[k]=sorted(set(sampling_exact.get(k,[]))|{a})
+                if observed:c['pistas_temporais_observadas']={'inicios_s':observed,'publicar':False,'nova_revisao_obrigatoria':True}
             if discovery is not None and not cache_only and calls<budget:
                 hints=RE.inicios_memoria(lib,n,meta['sha256'])
                 sampling_starts.update(hints)
@@ -501,11 +507,17 @@ def _main(t):
                     saved=lib.ingerir(p,{'titulo':c['titulo'],'desc':c.get('descricao',''),'url':meta['url_adquirida'],'pagina':c.get('pagina'),'fonte':c['fonte'],'wh':[meta['width'],meta['height']],'licenca_prova':'Revisao privada; direitos pendentes'})
                     saved_ids.add(saved['id'])
                     lib.gravar_analise(meta['sha256'],'documental:recibo:'+hashlib.sha256(str(c.get('pagina') or c.get('source_id')).encode()).hexdigest(),{'publicar':False,'direitos_aprovados':False,'aquisicao':meta,'fonte':c['fonte'],'pagina':c.get('pagina'),'licenca_declarada':c.get('licenca'),'credito_declarado':c.get('credito'),'recibos':{k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs','recibo_nps') if k in c}},origem='E258')
-                dur=meta['duration_s'];images=[]
-                for fraction in (.12,.32,.52,.72,.9):
-                    frame=E.frame(p,min(dur-.15,max(0,dur*fraction)),width=640).convert('RGB')
-                    buf=io.BytesIO();frame.save(buf,format='JPEG',quality=85);images.append(buf.getvalue())
-                return ask(prompt,images)
+                dur=meta['duration_s'];images=[];span=min(3.8,dur-.15)
+                end=max(0,dur-span-.05)
+                starts=sorted(set(end*f for f in (.08,.5,.92)))
+                # Each three-frame group matches the exact canonical window
+                # duration and sampling fractions, never unrelated frames.
+                for a in starts:
+                    for fraction in (0,.5,.9):
+                        frame=E.frame(p,a+span*fraction,width=min(768,meta['width'])).convert('RGB')
+                        buf=io.BytesIO();frame.save(buf,format='JPEG',quality=85);images.append(buf.getvalue())
+                response=ask(prompt,images)
+                return {'response':response,'sha256':meta['sha256'],'starts_s':starts,'duration_s':dur}
             def af_inspect(c,n):
                 if (c.get('fonte'),c.get('source_id') or c.get('url')) in observation_failures:return {'estado':'FALHA_AQUISICAO','motivo':'E405-OBS-AQUISICAO-JA-FALHOU'}
                 # Portfolio alternatives are not yet selected cuts. Do not

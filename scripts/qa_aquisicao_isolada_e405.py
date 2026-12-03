@@ -13,6 +13,8 @@ def evaluate(report,editorial,discovery):
                 digest=(c.get('aquisicao') or {}).get('sha256')
                 if not digest:raise ValueError('E405-AQUISICAO-RECIBO')
                 assets[digest]=c.get('tipo')
+    from src.v4.formatos.asset_first_e405 import gap_plan
+    gaps=gap_plan(report.get('case') or {},report.get('triagem') or [],editorial)
     raw=float(editorial.get('verified_capacity_s',0))
     feasible=float(editorial.get('after_capacity',0))
     ready=editorial.get('applied') is True and not editorial.get('missing_core_units') and feasible>=60
@@ -20,9 +22,9 @@ def evaluate(report,editorial,discovery):
             'production_release':False,'case_id':(report.get('case') or {}).get('id'),'inventory_assets':(report.get('asset_first') or {}).get('inventory_assets'),'inspected_assets':(report.get('asset_first') or {}).get('inspected_assets'),'pixel_observed_assets':(report.get('asset_first') or {}).get('pixel_observed_assets'),'metadata_rejected_assets':(report.get('asset_first') or {}).get('metadata_rejected_assets'),'reviewed_candidates':len(approved),'unique_reviewed_originals':len(assets),
             'unique_reviewed_videos':sum(v=='video' for v in assets.values()),'unique_reviewed_photos':sum(v=='foto' for v in assets.values()),
             'verified_capacity_s':raw,'feasible_capacity_s':feasible,'raw_deficit_s':max(0,60-raw),
-            'missing_core_units':editorial.get('missing_core_units',[]),'alternatives':editorial.get('alternative_evaluations',[]),
+            'missing_core_units':editorial.get('missing_core_units',[]),'next_proof_routes':gaps,'native_proofs_pending':sum(g['route']=='NATIVE_PROOF_PENDING' for g in gaps),'real_media_pending':sum(g['route']=='REAL_MEDIA_PENDING' for g in gaps),'alternatives':editorial.get('alternative_evaluations',[]),
             'provider_calls':discovery.get('provider_calls'),'provider_stats':discovery.get('provider_stats',{}),
-            'vision_calls':report.get('visao_chamadas_logicas'),'baseline':{'run_id':46988099989,**{'estuario':{'provider_calls':64,'reviewed_candidates':2,'verified_capacity_s':7.6,'unique_reviewed_videos':1},'hidro_reversivel':{'provider_calls':72,'reviewed_candidates':1,'verified_capacity_s':3.8,'unique_reviewed_videos':0},'jubartes':{'provider_calls':77,'reviewed_candidates':3,'verified_capacity_s':11.4,'unique_reviewed_videos':0}}.get((report.get('case') or {}).get('id'),{})}}
+            'vision_calls':report.get('visao_chamadas_logicas'),'baseline':{'run_id':47000317880,**{'estuario':{'provider_calls':24,'reviewed_candidates':15,'verified_capacity_s':53.2,'unique_reviewed_videos':1},'hidro_reversivel':{'provider_calls':72,'reviewed_candidates':19,'verified_capacity_s':72.2,'unique_reviewed_videos':0},'jubartes':{'provider_calls':77,'reviewed_candidates':5,'verified_capacity_s':19,'unique_reviewed_videos':0}}.get((report.get('case') or {}).get('id'),{})}}
 
 def main():
     root=Path(sys.argv[1]);read=lambda n:json.loads((root/n).read_text())

@@ -147,3 +147,25 @@ def test_pixel_observer_selects_registered_second_sentence_and_never_approves(mo
     assert r['asset_first']['pixel_observed_assets']==1 and r['asset_first']['metadata_rejected_assets']==1
     assert r['cobertura'][0]['estado']=='LACUNA_PENDENTE'
     assert not A.choose(r,c,lambda *args:({},{}))[4]['applied']
+
+
+def test_observer_exact_times_are_hints_bound_to_bytes_and_need():
+    c=case();n={'id':'old','necessidade':'registro','fatos':['f'],'sujeito':'Animal','mostrar':'Mostrar animal emergindo para respirar','evidencia_visual':'movimento','papel_visual':'acao','pesquisa':{'consultas_en':['animal surfacing']}}
+    v={'tipo':'video','pagina':'https://example.org/v','titulo':'Animal surfacing'}
+    aid=next(iter(A.inventory([v])))
+    response={'response':{'observations':[{'need':'old','windows':[1]},{'need':'invented','windows':[0]}]},'sha256':'a'*64,'starts_s':[1.,12.,23.],'duration_s':30.}
+    items=A.observed_items(c,[n],aid,v,response)
+    assert len(items)==1
+    x=items[0];meta={'sha256':'a'*64,'duration_s':30.}
+    assert A.observation_starts(x['candidate'],x['need'],meta)==[12.]
+    assert A.observation_starts(x['candidate'],x['need'],{**meta,'sha256':'b'*64})==[]
+    assert A.observation_starts(x['candidate'],{**x['need'],'id':'other'},meta)==[]
+    assert A.observed_items(c,[n],aid,v,{**response,'response':{'observations':[{'need':'old','windows':[99]}]}})==[]
+    assert A.observed_items(c,[n],aid,v,{**response,'starts_s':[1.,99.,23.]})==[]
+
+def test_native_gap_does_not_count_as_footage():
+    c=case();c['editorial_asset_first']['complement_units']={'native':'f:1'}
+    tri=[{'id':'native','necessidade':'lacuna_explicativa','mostrar':'Demonstracao conceitual'}]
+    result=A.gap_plan(c,tri,{'missing_core_units':['f:1','f:2']})
+    assert [r['route'] for r in result]==['NATIVE_PROOF_PENDING','REAL_MEDIA_PENDING']
+    assert all(r['coverage_credit'] is False for r in result)

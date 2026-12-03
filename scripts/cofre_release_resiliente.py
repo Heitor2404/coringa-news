@@ -72,14 +72,23 @@ def exact_release(tag,run,pause,view=None,*,pages=12):
     return find_recent(tag,run,pause,pages=pages)
 
 
-def missing_files(rel,expected):
+# P17: append-only contract, ONLY for the incremental vault index release.
+# Previous immutable deltas/bases of the index may exist remotely; normal
+# documentary archives keep the strict "no unexpected asset" contract.
+APPEND_ONLY={'review-indice-acervo':re.compile(r'indice-(?:delta|base)-[0-9]+-[0-9]+\.json')}
+
+def missing_files(rel,expected,*,append_only=None):
     if rel.get('draft') is not True:raise ValueError('COFRE_RELEASE_NAO_PRIVADA')
     assets=rel.get('assets')
     if not isinstance(assets,list):raise ValueError('COFRE_ASSETS_INVALIDOS')
     names=set()
     for a in assets:
         name=a.get('name')
-        if name in names or name not in expected:raise ValueError('COFRE_ASSET_INESPERADO')
+        if name in names:raise ValueError('COFRE_ASSET_INESPERADO')
+        if name not in expected:
+            if append_only is not None and isinstance(name,str) and append_only.fullmatch(name):
+                names.add(name);continue
+            raise ValueError('COFRE_ASSET_INESPERADO')
         path,size,sha=expected[name]
         if a.get('size')!=size or a.get('digest')!='sha256:'+sha:
             raise ValueError('COFRE_ASSET_DIVERGENTE')
@@ -96,6 +105,8 @@ def archive(tag,paths,*,run=invoke,pause=time.sleep):
         with p.open('rb') as f:h=hashlib.file_digest(f,'sha256').hexdigest()
         expected[p.name]=(p,p.stat().st_size,h)
     if not expected:raise ValueError('COFRE_SEM_ARQUIVOS')
+    append=APPEND_ONLY.get(tag)
+    if append is not None and any(not append.fullmatch(n) for n in expected):raise ValueError('COFRE_APPEND_SO_INDICE')
     view=run(['release','view',tag,'--repo',REPO,'--json','isDraft,tagName,apiUrl'])
     if success(view):
         v=json.loads(view.stdout)
@@ -111,13 +122,18 @@ def archive(tag,paths,*,run=invoke,pause=time.sleep):
     for attempt in range(3):
         if rel is not None:
             if rel.get('tag_name')!=tag:raise ValueError('COFRE_TAG_DIVERGENTE')
-            files=missing_files(rel,expected)
+            files=missing_files(rel,expected,append_only=append)
             if not files:
                 print('COFRE_RELEASE_VERIFICADA',tag,flush=True);return
             args=['release','upload',tag,*files,'--repo',REPO]
         else:
             args=['release','create',tag,*[str(x[0]) for x in expected.values()],'--repo',REPO,'--draft','--title','Revisão documental privada '+tag,'--notes','Arquivos de trabalho para revisão humana. Não publicados em redes.']
         r=run(args)
+        if not success(r) and not transient(r) and rel is None:
+            # A concurrent writer may have created the release first: adopt it
+            # (read-only reconciliation) instead of failing; never recreate.
+            rel=exact_release(tag,run,pause)
+            if rel is not None:continue
         if not success(r) and not transient(r):checked(r)
         if not success(r):
             print('COFRE_HTTP_TRANSITORIO tentativa',attempt+1,flush=True)
@@ -127,7 +143,7 @@ def archive(tag,paths,*,run=invoke,pause=time.sleep):
         for check in range(4 if success(r) else 1):
             rel=exact_release(tag,run,pause)
             if rel is not None:
-                missing=missing_files(rel,expected)
+                missing=missing_files(rel,expected,append_only=append)
                 if not missing:
                     print('COFRE_RELEASE_VERIFICADA',tag,flush=True);return
                 print('COFRE_RECIBO_PENDENTE',len(expected)-len(missing),'/',len(expected),flush=True)

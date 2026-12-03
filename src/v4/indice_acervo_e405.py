@@ -46,19 +46,53 @@ def _pacotes(rel):
             if re.fullmatch(r'cm-[0-9a-f]{12}\.zip', a.get('name', ''))}
 
 
-def carregar(deltas: list[dict]) -> dict:
-    idx = {}
-    for d in deltas:
-        if d.get('schema') != SCHEMA or d.get('publicar') is not False:
+BASE_SCHEMA = 'coringa.vault.index.base.v1'
+NOME_RE = re.compile(r'indice-(delta|base)-([0-9]+)-([0-9]+)\.json')
+# Readers load at most one base plus COMPACTAR_APOS deltas; a writer that sees
+# more emits a new consolidated base (append-only, older files preserved).
+COMPACTAR_APOS = 20
+
+
+def ordem(nome: str):
+    m = NOME_RE.fullmatch(nome)
+    if not m:
+        raise ValueError('E405-INDICE-NOME')
+    return (int(m[2]), int(m[3]), m[1] == 'base')
+
+
+def _aplicar(idx: dict, doc: dict) -> None:
+    if doc.get('schema') not in (SCHEMA, BASE_SCHEMA) or doc.get('publicar') is not False:
+        raise ValueError('E405-INDICE-ESQUEMA')
+    for tag, e in (doc.get('releases') or {}).items():
+        idx[tag] = e
+
+
+def carregar(docs) -> dict:
+    """docs: list of dicts (legacy) or (name, dict). Latest base + newer deltas, numeric order."""
+    pares = [(None, d) if isinstance(d, dict) else d for d in docs]
+    nomeados = [(n, d) for n, d in pares if n]
+    idx: dict = {}
+    for _, d in [(n, d) for n, d in pares if not n]:
+        _aplicar(idx, d)
+    bases = sorted((x for x in nomeados if ordem(x[0])[2]), key=lambda x: ordem(x[0]))
+    incluidos = set()
+    if bases:
+        nome, base = bases[-1]
+        if base.get('schema') != BASE_SCHEMA:
             raise ValueError('E405-INDICE-ESQUEMA')
-        for tag, e in (d.get('releases') or {}).items():
-            idx[tag] = e
+        _aplicar(idx, base)
+        incluidos = set(base.get('inclui') or [])
+    for nome, d in sorted((x for x in nomeados if not ordem(x[0])[2]), key=lambda x: ordem(x[0])):
+        if nome not in incluidos:
+            _aplicar(idx, d)
     return idx
 
 
 def indexado(idx: dict, rel: dict) -> bool:
     e = idx.get(rel.get('tag_name'))
-    return bool(e) and e.get('pacotes') == _pacotes(rel)
+    man = next((a for a in rel.get('assets', []) if a.get('name') == 'manifesto-revisoes.jsonl'), {})
+    # Packages AND manifest digest must match; a re-written manifest is re-read.
+    return bool(e) and e.get('pacotes') == _pacotes(rel) and e.get('manifest_digest') == man.get('digest')
 
 
 def entrada(rel: dict, manifest_rows: list[dict]) -> dict:
@@ -74,13 +108,32 @@ def novo_delta(entradas: dict, run_id: str) -> tuple[str, dict]:
     return f'indice-delta-{run_id}.json', {'schema': SCHEMA, 'publicar': False, 'direitos_aprovados': False, 'releases': entradas}
 
 
-def baixar_deltas(releases: list[dict], download) -> list[dict]:
-    """download(tag, asset) -> Path, already SHA-verified by the caller."""
-    rel = next((r for r in releases if r.get('tag_name') == TAG), None)
+def nova_base(idx: dict, incluidos: list[str], run_id: str) -> tuple[str, dict]:
+    if not re.fullmatch(r'[0-9]+-[0-9]+', run_id):
+        raise ValueError('E405-INDICE-RUN')
+    return f'indice-base-{run_id}.json', {'schema': BASE_SCHEMA, 'publicar': False, 'direitos_aprovados': False,
+                                          'inclui': sorted(incluidos, key=ordem), 'releases': idx}
+
+
+def baixar_deltas(releases: list[dict], download, localizar=None) -> list:
+    """Returns [(name, doc)]: latest base + deltas it does not include (bounded read).
+    localizar() finds the index release directly (independent of recent listing)."""
+    rel = None
+    if localizar is not None:
+        try:
+            rel = localizar()
+        except Exception:
+            rel = None
+    rel = rel or next((r for r in releases if r.get('tag_name') == TAG), None)
     if not rel:
         return []
-    out = []
-    for a in sorted(rel.get('assets', []), key=lambda a: a['name']):
-        if re.fullmatch(DELTA_RE, a.get('name', '')) and 0 < (a.get('size') or 0) <= 8_000_000:
-            out.append(json.loads(download(TAG, a).read_text(encoding='utf8')))
+    assets = [a for a in rel.get('assets', []) if NOME_RE.fullmatch(a.get('name', '')) and 0 < (a.get('size') or 0) <= 50_000_000]
+    bases = sorted((a for a in assets if ordem(a['name'])[2]), key=lambda a: ordem(a['name']))
+    out, incluidos = [], set()
+    if bases:
+        b = json.loads(download(TAG, bases[-1]).read_text(encoding='utf8'))
+        out.append((bases[-1]['name'], b))
+        incluidos = set(b.get('inclui') or [])
+    for a in sorted((a for a in assets if not ordem(a['name'])[2] and a['name'] not in incluidos), key=lambda a: ordem(a['name'])):
+        out.append((a['name'], json.loads(download(TAG, a).read_text(encoding='utf8'))))
     return out

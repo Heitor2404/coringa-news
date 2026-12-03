@@ -86,9 +86,17 @@ def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max
     # P17: persistent incremental index; releases already indexed with the same
     # package digests are ranked from the index without downloading manifests.
     from src.v4 import indice_acervo_e405 as IX
-    try:idx=IX.carregar(IX.baixar_deltas(releases,lambda tag,a:verified_download(tag,a,root/'indice'/tag)))
+    def localizar():
+        from scripts.cofre_release_resiliente import exact_release,invoke
+        import time as _t
+        return exact_release(IX.TAG,invoke,_t.sleep)
+    docs=[]
+    try:
+        docs=IX.baixar_deltas(releases,lambda tag,a:verified_download(tag,a,root/'indice'/tag),localizar=localizar if os.getenv('GITHUB_ACTIONS')=='true' else None)
+        idx=IX.carregar(docs)
     except (OSError,ValueError,subprocess.SubprocessError,KeyError) as e:
-        idx={};events.append({'motivo':'INDICE_INDISPONIVEL','erro':type(e).__name__})
+        # An incomplete/corrupt index never blocks recovery: fall back to manifests.
+        idx={};docs=[];events.append({'motivo':'INDICE_INDISPONIVEL','erro':type(e).__name__})
     novos={};index_hits=0
     for rel in releases:
         tag=rel.get('tag_name','')
@@ -160,12 +168,18 @@ def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max
             seen[mid]={nid:max(scores.get(nid,0),previous.get(nid,0)) for nid in set(scores)|set(previous)}
             events.append({'id':mid,'tag':tag,'score':max(scores.values()),'prioridades_por_necessidade':scores, 'pista_historica':any(v==2 for v in scores.values()),'estado':'PACOTE_LOCAL_VERIFICADO'})
         except (OSError,ValueError,subprocess.SubprocessError,KeyError) as e:events.append({'id':mid,'motivo':type(e).__name__})
-    delta_path=None
+    delta_path=base_path=None
     if novos and os.getenv('GITHUB_RUN_ID'):
-        name,delta=IX.novo_delta(novos,os.environ['GITHUB_RUN_ID']+'-'+os.getenv('GITHUB_RUN_ATTEMPT','1'))
+        run_id=os.environ['GITHUB_RUN_ID']+'-'+os.getenv('GITHUB_RUN_ATTEMPT','1')
+        name,delta=IX.novo_delta(novos,run_id)
         delta_path=root/'indice'/name;delta_path.parent.mkdir(parents=True,exist_ok=True)
         delta_path.write_text(json.dumps(delta,ensure_ascii=False))
-    return {'indice':{'releases_indexadas':len(idx),'releases_do_indice':index_hits,'releases_novas_indexadas':len(novos),'delta':str(delta_path) if delta_path else None},
+        lidos=[n for n,_ in docs if n and not IX.ordem(n)[2]]
+        if len(lidos)+1>IX.COMPACTAR_APOS:
+            base=next((d for n,d in docs if n and IX.ordem(n)[2]),{})
+            bname,bdoc=IX.nova_base({**idx,**novos},sorted(set(base.get('inclui') or [])|set(lidos)|{name},key=IX.ordem),run_id)
+            base_path=root/'indice'/bname;base_path.write_text(json.dumps(bdoc,ensure_ascii=False))
+    return {'indice':{'releases_indexadas':len(idx),'releases_do_indice':index_hits,'releases_novas_indexadas':len(novos),'delta':str(delta_path) if delta_path else None,'base':str(base_path) if base_path else None,'documentos_lidos':len(docs)},
             'pacotes':dirs,'releases_examinadas':len(releases),'limite_releases':max_releases,'catalogue_limit_reached':len(releases)>=max_releases,'manifestos_lidos':manifests,'manifestos_reutilizados':manifest_reuses,'candidatos_ranqueados':len(ranked),'originais_distintos':len(seen),'pacotes_complementares_por_escopo':complementary,'limite_pacotes':max_packages,'nao_restaurados':skipped,'bytes_reservados':spent+metadata_spent,'bytes_pacotes_reservados':spent,'bytes_manifestos_reservados':metadata_spent,'limite_bytes_pacotes':max_bytes,'limite_bytes_manifestos':max_manifest_bytes,'eventos':events,'publicar':False,'direitos_aprovados':False}
 def main():
     spec=json.loads(Path(sys.argv[1]).read_text());case=next(c for c in spec['cases'] if c['id']==sys.argv[2])

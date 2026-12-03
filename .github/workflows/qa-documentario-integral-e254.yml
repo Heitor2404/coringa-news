@@ -130,7 +130,7 @@ jobs:
             echo "CORINGA_CHECKPOINTS_DESCOBERTOS=qa_e254_checkpoints/descoberta.json" >> "$GITHUB_ENV"
             # P17: append-only index delta of newly read manifests (no overwrite).
             shopt -s nullglob
-            deltas=(qa_e254_checkpoints/indice/indice-delta-*.json)
+            deltas=(qa_e254_checkpoints/indice/indice-*.json)
             if (( ${#deltas[@]} > 0 )); then bash scripts/arquivar_cofre_review.sh review-indice-acervo "${deltas[@]}" || echo "::warning::indice incremental nao arquivado"; fi
           else
             echo "::warning::Cofre indisponivel; pesquisa externa permanece permitida pela política autorizada"

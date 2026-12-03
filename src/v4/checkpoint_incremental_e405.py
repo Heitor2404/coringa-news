@@ -159,44 +159,207 @@ class TransporteCofre:
 
 
 class ObjetosPersistentes:
-    """Content-addressed objects (obj-<sha256>) + versioned manifests.
+    """Content-addressed objects + append-only, mergeable manifests (P16, 3ª rodada).
 
-    A 45 MB original is uploaded once; adding an observation only uploads the
-    small changed artifact and a new manifest. Manifests are append-only
-    (manifesto-<seq>.json), each mapping logical names to object SHAs, so a
-    run can be restored after total loss of the local directory.
+    * keys are paths RELATIVE to the stage root (same name in two folders never
+      collides; relative layout restored);
+    * a JSON output is persisted with every local file it references inside the
+      root (a report never travels without its bytes);
+    * manifests are named manifesto-<seq>-<writer>-<digest>.json: two writers
+      that pick the same seq never overwrite each other; a new instance first
+      MERGES every valid manifest, so an update never loses earlier references;
+      partially written / corrupted manifests are ignored and reported;
+    * an existing remote object is verified (SHA) before being trusted; a
+      corrupted one is re-uploaded under a new object name (append-only vaults);
+    * originals larger than PARTE_MAX are stored as hashed segments
+      (same P08 contract) and reassembled with full-file SHA verification;
+    * unchanged originals are never uploaded twice.
     """
-    def __init__(self, transporte, *, prefixo='orq'):
-        self.t, self.prefixo, self.mapa, self.enviados = transporte, prefixo, {}, []
+    def __init__(self, transporte, *, prefixo='orq', raiz=None, escritor=None, verificar=True):
+        import uuid
+        self.t, self.prefixo = transporte, prefixo
+        self.raiz = Path(raiz).resolve() if raiz else None
+        self.escritor = escritor or f'{os.getpid()}x{uuid.uuid4().hex[:8]}'
+        self.verificar = verificar
+        self.mapa, self.enviados, self.invalidos, self._ok = {}, [], [], set()
+        self._carregar()
 
-    def put(self, path):
-        path = Path(path); h = PB.sha(path); nome = 'obj-' + h
+    # ── naming ──
+    def _rel(self, path):
+        path = Path(path)
+        if self.raiz is not None:
+            try:
+                return path.resolve().relative_to(self.raiz).as_posix()
+            except ValueError:
+                pass
+        return path.name
+
+    # ── object integrity ──
+    def _objeto_integro(self, nome, h):
+        if nome in self._ok:
+            return True
         if not self.t.existe(nome):
-            self.t.enviar(path, nome); self.enviados.append(nome)
-        self.mapa[path.name] = h
-        self._manifesto()
+            return False
+        if not self.verificar:
+            return True
+        import tempfile
+        d = Path(tempfile.mkdtemp()); x = d / 'v'
+        try:
+            self.t.baixar(nome, x)
+            ok = PB.sha(x) == h
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+        if ok:
+            self._ok.add(nome)
+        return ok
+
+    def _enviar_bytes(self, path, h):
+        base = 'obj-' + h
+        for k in range(8):
+            nome = base if k == 0 else f'{base}.r{k}'
+            if self._objeto_integro(nome, h):
+                return nome
+            if not self.t.existe(nome):
+                self.t.enviar(path, nome); self.enviados.append(nome)
+                if self._objeto_integro(nome, h):
+                    return nome
+        raise ValueError('E405-OBJETO-REMOTO-CORROMPIDO ' + h)
+
+    def _enviar(self, path, h, tamanho):
+        if tamanho <= PB.PARTE_MAX:
+            return {'objeto': self._enviar_bytes(path, h)}
+        import tempfile
+        partes = []
+        d = Path(tempfile.mkdtemp())
+        try:
+            with open(path, 'rb') as f:
+                i = 0
+                while True:
+                    b = f.read(PB.PARTE_MAX)
+                    if not b:
+                        break
+                    ph = hashlib.sha256(b).hexdigest(); pp = d / f'p{i:03d}'; pp.write_bytes(b)
+                    partes.append({'objeto': self._enviar_bytes(pp, ph), 'sha256': ph, 'bytes': len(b)}); pp.unlink(); i += 1
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+        return {'partes': partes}
+
+    # ── public API ──
+    def put(self, path, *, dependencias=True):
+        path = Path(path); h = PB.sha(path); rel = self._rel(path); tam = path.stat().st_size
+        atual = self.mapa.get(rel)
+        if not (atual and atual['sha256'] == h):
+            self.mapa[rel] = {'sha256': h, 'bytes': tam, **self._enviar(path, h, tam)}
+            self._manifesto()
+        if dependencias and path.suffix == '.json' and self.raiz is not None:
+            for dep in self._referencias(path):
+                self.put(dep, dependencias=False)
         return h
+
+    def _referencias(self, path):
+        """Local files inside the root referenced by a JSON artifact."""
+        try:
+            doc = json.loads(path.read_text(encoding='utf8'))
+        except (OSError, ValueError):
+            return []
+        out, pilha = set(), [doc]
+        while pilha:
+            x = pilha.pop()
+            if isinstance(x, dict):
+                pilha.extend(x.values())
+            elif isinstance(x, list):
+                pilha.extend(x)
+            elif isinstance(x, str) and 0 < len(x) < 400 and '://' not in x and '\n' not in x:
+                for base in (self.raiz, Path.cwd(), path.parent):
+                    q = (base / x)
+                    try:
+                        if q.is_file() and q.resolve().is_relative_to(self.raiz) and q.resolve() != path.resolve():
+                            out.add(q.resolve()); break
+                    except (OSError, ValueError):
+                        continue
+        return sorted(out)
 
     def _manifesto(self):
         import tempfile
-        seqs = [int(n.split('-')[1].split('.')[0]) for n in self.t.listar() if n.startswith('manifesto-')]
+        seqs = [m[0] for m in self._listar_manifestos()]
         seq = max(seqs, default=0) + 1
-        d = Path(tempfile.mkdtemp()); p = d / f'manifesto-{seq:06d}.json'
-        p.write_text(json.dumps({'schema': 'coringa.objects.manifest.v1', 'publicar': False, 'seq': seq, 'arquivos': dict(sorted(self.mapa.items()))}, ensure_ascii=False))
+        corpo = {'schema': 'coringa.objects.manifest.v2', 'publicar': False, 'seq': seq, 'escritor': self.escritor,
+                 'arquivos': dict(sorted(self.mapa.items()))}
+        digest = hashlib.sha256(json.dumps(corpo, sort_keys=True).encode()).hexdigest()
+        corpo['digest'] = digest
+        d = Path(tempfile.mkdtemp()); p = d / f'manifesto-{seq:06d}-{self.escritor}-{digest[:12]}.json'
+        p.write_text(json.dumps(corpo, ensure_ascii=False))
         self.t.enviar(p, p.name)
+        shutil.rmtree(d, ignore_errors=True)
 
-    def restaurar(self, destino):
-        """Rebuild the working directory from the latest manifest; every object SHA verified."""
+    def _listar_manifestos(self):
+        out = []
+        for n in self.t.listar():
+            if not n.startswith('manifesto-') or not n.endswith('.json'):
+                continue
+            partes = n[len('manifesto-'):-5].split('-')
+            try:
+                out.append((int(partes[0]), '-'.join(partes[1:]), n))
+            except ValueError:
+                continue
+        return sorted(out)
+
+    def _ler_manifesto(self, nome):
+        import tempfile
+        d = Path(tempfile.mkdtemp()); x = d / 'm.json'
+        try:
+            self.t.baixar(nome, x)
+            m = json.loads(x.read_text(encoding='utf8'))
+        except (OSError, ValueError, RuntimeError):
+            return None
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+        if not isinstance(m, dict) or not isinstance(m.get('arquivos'), dict):
+            return None
+        if m.get('schema') == 'coringa.objects.manifest.v2':
+            dig = m.pop('digest', None)
+            if dig != hashlib.sha256(json.dumps(m, sort_keys=True).encode()).hexdigest():
+                return None
+        arquivos = {}
+        for rel, v in m['arquivos'].items():  # v1 manifests: {name: sha}
+            arquivos[rel] = v if isinstance(v, dict) else {'sha256': v, 'objeto': 'obj-' + v}
+        return arquivos
+
+    def _carregar(self):
+        mapa = {}
+        for seq, esc, nome in self._listar_manifestos():
+            a = self._ler_manifesto(nome)
+            if a is None:
+                self.invalidos.append(nome); continue
+            mapa.update(a)  # deterministic order (seq, writer): later wins, nothing earlier is lost
+        self.mapa = mapa
+        return mapa
+
+    def restaurar(self, destino, *, somente_faltantes=True):
+        """Rebuild the working directory (relative layout) from the merged manifests;
+        every object and every reassembled original is SHA-verified."""
         destino = Path(destino); destino.mkdir(parents=True, exist_ok=True)
-        mans = sorted(n for n in self.t.listar() if n.startswith('manifesto-'))
-        if not mans:
-            return {}
-        tmp = destino / '.manifesto.tmp'; self.t.baixar(mans[-1], tmp)
-        m = json.loads(tmp.read_text()); tmp.unlink()
-        for nome, h in m['arquivos'].items():
-            out = destino / nome
-            self.t.baixar('obj-' + h, out)
-            if PB.sha(out) != h:
-                out.unlink(); raise ValueError('E405-OBJETO-SHA ' + nome)
-        self.mapa = dict(m['arquivos'])
-        return m['arquivos']
+        self._carregar()
+        restaurados = {}
+        for rel, e in self.mapa.items():
+            out = destino / rel
+            if somente_faltantes and out.is_file() and PB.sha(out) == e['sha256']:
+                continue
+            out.parent.mkdir(parents=True, exist_ok=True)
+            tmp = out.with_name(out.name + '.restaurando')
+            if 'partes' in e:
+                with open(tmp, 'wb') as f:
+                    for pt in e['partes']:
+                        pp = out.with_name(out.name + '.parte')
+                        self.t.baixar(pt['objeto'], pp)
+                        if PB.sha(pp) != pt['sha256']:
+                            pp.unlink(); tmp.unlink(missing_ok=True); raise ValueError('E405-SEGMENTO-SHA ' + rel)
+                        f.write(pp.read_bytes()); pp.unlink()
+            else:
+                self.t.baixar(e['objeto'], tmp)
+            if PB.sha(tmp) != e['sha256']:
+                tmp.unlink(); raise ValueError('E405-OBJETO-SHA ' + rel)
+            os.replace(tmp, out)
+            restaurados[rel] = e['sha256']
+        self.ultimos_restaurados = restaurados
+        return {rel: e['sha256'] for rel, e in self.mapa.items()}

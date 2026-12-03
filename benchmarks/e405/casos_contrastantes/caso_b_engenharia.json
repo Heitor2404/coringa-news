@@ -1,0 +1,297 @@
+{
+  "caso": "B_engenharia",
+  "modo": "tema_solicitado",
+  "minimo_s": 10,
+  "_doc": "Caso contrastante B (E405, 3ª rodada). Tema obrigatório: o diretor não pode trocar o assunto. O mecanismo (canal ao nível do mar, sem eclusas) não aparece em filmagem disponível; as buscas devolvem vídeos de OUTRO canal (Panamá, com eclusas). Recursos explicativos existentes: seção transversal da Autoridade do Canal de Suez (domínio público) e uma versão em árabe do mesmo diagrama; uma animação própria ainda não validada (quadros pretos). Uma afirmação só tem URL (sem documento).",
+  "pautas": [
+    {
+      "id": "suez",
+      "tema": "Por que o Canal de Suez não precisa de eclusas",
+      "afirmacoes": [
+        {
+          "id": "s1",
+          "texto": "O Canal de Suez não possui eclusas, porque o Mediterrâneo e o mar Vermelho têm níveis de água semelhantes.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_de_Suez",
+          "capitulo": "Sem degraus",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/suez.txt",
+              "sha256": "eb6d1fd4416222e10847fbc2e4c8d666a2086bb1b5afd0f2e008911d6d56b1cd",
+              "trecho": "O Canal de Suez não possui eclusas, porque o mar Mediterrâneo e o mar Vermelho têm níveis de água semelhantes."
+            }
+          ]
+        },
+        {
+          "id": "s2",
+          "texto": "A seção típica do canal é um leito trapezoidal escavado ao nível do mar.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_de_Suez",
+          "capitulo": "Sem degraus",
+          "central": true,
+          "essencial": false,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/suez.txt",
+              "sha256": "eb6d1fd4416222e10847fbc2e4c8d666a2086bb1b5afd0f2e008911d6d56b1cd",
+              "trecho": "A seção transversal típica do canal mostra um leito trapezoidal escavado ao nível do mar."
+            }
+          ]
+        },
+        {
+          "id": "s3",
+          "texto": "Em março de 2021, o Ever Given encalhou na diagonal e bloqueou o canal por seis dias.",
+          "fonte": "https://pt.wikipedia.org/wiki/Obstru%C3%A7%C3%A3o_do_Canal_de_Suez_em_2021",
+          "capitulo": "Quando trava",
+          "central": true,
+          "essencial": false,
+          "data": "2021",
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/suez.txt",
+              "sha256": "eb6d1fd4416222e10847fbc2e4c8d666a2086bb1b5afd0f2e008911d6d56b1cd",
+              "trecho": "Em março de 2021, o porta-contêineres Ever Given encalhou na diagonal e bloqueou o canal por seis dias."
+            }
+          ]
+        },
+        {
+          "id": "s4",
+          "texto": "O canal tem 193 quilômetros de extensão.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_de_Suez",
+          "capitulo": "Quando trava",
+          "central": true,
+          "essencial": false
+        }
+      ],
+      "necessidades": [
+        {
+          "id": "s1n1",
+          "afirmacao": "s1",
+          "natureza": "mecanismo",
+          "mostrar": "perfil do canal de Suez ao nível do mar sem eclusas",
+          "termos": [
+            "suez",
+            "canal",
+            "secao",
+            "nivel"
+          ],
+          "consultas": [
+            "suez canal sem eclusas",
+            "suez canal sea level section"
+          ]
+        },
+        {
+          "id": "s2n1",
+          "afirmacao": "s2",
+          "natureza": "mecanismo",
+          "mostrar": "seção transversal trapezoidal do canal de Suez",
+          "termos": [
+            "suez",
+            "secao",
+            "transversal"
+          ],
+          "consultas": [
+            "suez canal cross section"
+          ]
+        },
+        {
+          "id": "s3n1",
+          "afirmacao": "s3",
+          "natureza": "registro",
+          "mostrar": "Ever Given encalhado no canal de Suez visto por satélite",
+          "termos": [
+            "ever",
+            "given",
+            "suez"
+          ],
+          "consultas": [
+            "ever given suez satelite"
+          ]
+        },
+        {
+          "id": "s4n1",
+          "afirmacao": "s4",
+          "natureza": "dado",
+          "mostrar": "extensão do canal em quilômetros",
+          "termos": [
+            "extensao",
+            "quilometros"
+          ],
+          "consultas": [
+            "suez canal length"
+          ]
+        }
+      ]
+    }
+  ],
+  "provedores": [
+    {
+      "nome": "commons_busca",
+      "modalidades": [
+        "foto",
+        "video"
+      ],
+      "itens": [
+        {
+          "id": "timelapse",
+          "titulo": "Panama Canal Timelapse locks canal sea level",
+          "descricao": "canal eclusas locks suez comparison",
+          "tipo": "video",
+          "licenca": "CC BY 3.0",
+          "autor": "Morrison Mast",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Panama_Canal_Timelapse-_Caribbean_to_Pacific.webm",
+          "arquivo": "tests/midia/video_horizontal_timelapse.mp4",
+          "janelas_inicio": [
+            0.0,
+            3.0
+          ],
+          "verdade": {
+            "referentes": [
+              "navio",
+              "canal",
+              "panama",
+              "eclusas"
+            ],
+            "acoes": {
+              "0.0": [
+                "navios entram na eclusa"
+              ],
+              "3.0": [
+                "navios seguem pelo canal"
+              ]
+            },
+            "qualidade": 0.8,
+            "funcionamento": false
+          }
+        },
+        {
+          "id": "navio",
+          "titulo": "Ship transits canal section",
+          "descricao": "canal suez navio section sea level",
+          "tipo": "video",
+          "licenca": "Public domain",
+          "autor": "U.S. Navy",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Continuing_Promise_transits_the_Panama_Canal-ZLIWzvfdisQ-248%2B251.webm",
+          "arquivo": "tests/midia/video_horizontal_navio.mp4",
+          "janelas_inicio": [
+            0.0,
+            3.0
+          ],
+          "verdade": {
+            "referentes": [
+              "navio",
+              "canal",
+              "panama"
+            ],
+            "acoes": {
+              "*": [
+                "navio avança"
+              ]
+            },
+            "qualidade": 0.7,
+            "funcionamento": false
+          }
+        },
+        {
+          "id": "eg-sat",
+          "titulo": "Ever Given Suez satellite image",
+          "descricao": "ever given suez satelite encalhado",
+          "tipo": "foto",
+          "licenca": "CC BY 4.0",
+          "autor": "Copernicus Sentinel",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Ever_Given_sat.jpg",
+          "arquivo": "tests/piloto_ever_given/img/a5-g.jpg",
+          "verdade": {
+            "referentes": [
+              "ever",
+              "given",
+              "suez",
+              "satelite",
+              "navio"
+            ],
+            "qualidade": 0.8
+          }
+        },
+        {
+          "id": "eg-sat-copia",
+          "titulo": "Ever Given Suez satellite blocked",
+          "descricao": "ever given suez satelite",
+          "tipo": "foto",
+          "licenca": "CC BY 4.0",
+          "autor": "Copernicus Sentinel",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Ever_Given_sat_2.jpg",
+          "arquivo": "tests/piloto_ever_given/img/a11-g.jpg",
+          "verdade": {
+            "referentes": [
+              "ever",
+              "given",
+              "suez",
+              "satelite",
+              "navio"
+            ],
+            "qualidade": 0.8
+          }
+        }
+      ]
+    }
+  ],
+  "nativos": [
+    {
+      "id": "animacao-propria-nivel",
+      "modalidade": "animacao_propria",
+      "tipo": "video",
+      "arquivo": "stage_documental/casos_sinteticos/b_animacao_preta.mp4",
+      "licenca": "CC0",
+      "autor": "Coringa Explica",
+      "pagina": "https://github.com/Heitor2404/coringa-news",
+      "referentes": [
+        "suez",
+        "canal",
+        "nivel",
+        "secao",
+        "mar",
+        "transversal"
+      ],
+      "cap_s": 3.0,
+      "qualidade": 0.7
+    },
+    {
+      "id": "secao-suez-pt",
+      "modalidade": "animacao_existente",
+      "tipo": "foto",
+      "arquivo": "tests/piloto_ever_given/img/a0-g.jpg",
+      "licenca": "Public domain",
+      "autor": "Suez Canal Authority, Engineering Department",
+      "pagina": "https://commons.wikimedia.org/wiki/File:SUEZCANAL_SECTION.jpg",
+      "referentes": [
+        "suez",
+        "canal",
+        "secao",
+        "transversal",
+        "nivel",
+        "mar"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.9
+    },
+    {
+      "id": "secao-suez-ar",
+      "modalidade": "animacao_existente",
+      "tipo": "foto",
+      "arquivo": "tests/piloto_ever_given/img/a10-g.jpg",
+      "licenca": "Public domain",
+      "autor": "Suez Canal Authority, Engineering Department",
+      "pagina": "https://commons.wikimedia.org/wiki/File:SUEZCANAL_SECTION_ar.jpg",
+      "referentes": [
+        "suez",
+        "canal",
+        "secao",
+        "transversal",
+        "nivel",
+        "mar"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.9
+    }
+  ]
+}

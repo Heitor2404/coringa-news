@@ -1,0 +1,268 @@
+{
+  "caso": "C_biologia",
+  "modo": "tema_solicitado",
+  "minimo_s": 3,
+  "_doc": "Caso contrastante C (E405, 3ª rodada). Ação específica que exige registro real. ATENÇÃO: o repositório não tem filmagem animal; os arquivos são clipes SINTÉTICOS gerados por scripts/midia_sintetica_casos_e405.py e o que cada clipe 'mostra' é declarado nas anotações da visão simulada. Valida a DECISÃO, não a mídia. Interfaces: fonte com falha transitória, galeria com referências sem arquivo, fonte vazia, fonte com mídia pertinente.",
+  "pautas": [
+    {
+      "id": "jubartes",
+      "tema": "Como as jubartes caçam usando bolhas",
+      "afirmacoes": [
+        {
+          "id": "j1",
+          "texto": "Algumas jubartes soltam bolhas em círculo para formar uma rede que concentra pequenos peixes.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
+          "capitulo": "A rede",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/jubartes.txt",
+              "sha256": "e3dc2cc90c9eacc2c0a8f23ae7ffc36b105e485bc7d58f8401ed5c98bf930095",
+              "trecho": "Algumas jubartes soltam bolhas em círculo para formar uma rede que concentra pequenos peixes."
+            }
+          ]
+        },
+        {
+          "id": "j2",
+          "texto": "As jubartes se alimentam filtrando a água do mar, em vez de mastigar as presas.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
+          "capitulo": "A rede",
+          "central": false,
+          "essencial": false,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/jubartes.txt",
+              "sha256": "e3dc2cc90c9eacc2c0a8f23ae7ffc36b105e485bc7d58f8401ed5c98bf930095",
+              "trecho": "As jubartes se alimentam filtrando a água do mar, em vez de mastigar as presas."
+            }
+          ]
+        }
+      ],
+      "necessidades": [
+        {
+          "id": "j1n1",
+          "afirmacao": "j1",
+          "natureza": "acao_especifica",
+          "mostrar": "jubartes soltando bolhas em rede",
+          "acao": "soltando bolhas em rede",
+          "termos": [
+            "jubarte",
+            "bolhas"
+          ],
+          "consultas": [
+            "jubarte rede de bolhas",
+            "humpback bubble net feeding"
+          ]
+        },
+        {
+          "id": "j2n1",
+          "afirmacao": "j2",
+          "natureza": "acao_especifica",
+          "mostrar": "jubarte filtrando água com a boca aberta",
+          "acao": "filtrando agua boca aberta",
+          "termos": [
+            "jubarte",
+            "boca"
+          ],
+          "consultas": [
+            "jubarte filtrando boca aberta"
+          ]
+        }
+      ]
+    }
+  ],
+  "provedores": [
+    {
+      "nome": "galeria_oceanica",
+      "modalidades": [
+        "foto",
+        "video"
+      ],
+      "especialidades": [
+        "acao_especifica"
+      ],
+      "sem_arquivo": true,
+      "itens": [
+        {
+          "id": "noaa-like-1",
+          "titulo": "Humpback whale bubble net feeding jubarte bolhas rede",
+          "descricao": "gallery page without direct variant",
+          "tipo": "video",
+          "licenca": "Public domain",
+          "pagina": "https://example.gov/multimedia/bubble-net"
+        }
+      ]
+    },
+    {
+      "nome": "repositorio_video",
+      "modalidades": [
+        "video",
+        "foto"
+      ],
+      "falhas": {
+        "*": [
+          "FALHA_TEMPORARIA"
+        ]
+      },
+      "itens": [
+        {
+          "id": "nadando",
+          "titulo": "Jubarte nadando humpback whale bolhas rede",
+          "descricao": "jubarte baleia nadando",
+          "tipo": "video",
+          "licenca": "CC BY 4.0",
+          "autor": "Estúdio sintético",
+          "pagina": "https://example.org/v/nadando",
+          "arquivo": "stage_documental/casos_sinteticos/c_jubarte_nadando.mp4",
+          "janelas_inicio": [
+            0.0,
+            3.0
+          ],
+          "verdade": {
+            "referentes": [
+              "jubarte",
+              "baleia",
+              "bolhas"
+            ],
+            "acoes": {
+              "*": [
+                "jubarte nadando"
+              ]
+            },
+            "qualidade": 0.8
+          }
+        },
+        {
+          "id": "nadando-960",
+          "titulo": "Jubarte nadando humpback whale bolhas rede 960",
+          "descricao": "jubarte baleia nadando",
+          "tipo": "video",
+          "licenca": "CC BY 4.0",
+          "autor": "Estúdio sintético",
+          "pagina": "https://example.org/v/nadando-960",
+          "arquivo": "stage_documental/casos_sinteticos/c_jubarte_nadando_960.mp4",
+          "janelas_inicio": [
+            0.0,
+            3.0
+          ],
+          "verdade": {
+            "referentes": [
+              "jubarte",
+              "baleia",
+              "bolhas"
+            ],
+            "acoes": {
+              "*": [
+                "jubarte nadando"
+              ]
+            },
+            "qualidade": 0.8
+          }
+        },
+        {
+          "id": "animacao",
+          "titulo": "Animação jubarte bolhas rede humpback bubble net",
+          "descricao": "ilustração animada",
+          "tipo": "video",
+          "licenca": "CC BY 4.0",
+          "autor": "Estúdio sintético",
+          "pagina": "https://example.org/v/animacao",
+          "arquivo": "stage_documental/casos_sinteticos/c_animacao_bolhas.mp4",
+          "janelas_inicio": [
+            0.0
+          ],
+          "verdade": {
+            "referentes": [
+              "jubarte",
+              "bolhas",
+              "rede"
+            ],
+            "acoes": {
+              "*": [
+                "jubartes soltando bolhas em rede"
+              ]
+            },
+            "qualidade": 0.9,
+            "origem": "animacao"
+          }
+        },
+        {
+          "id": "foto-bolhas",
+          "titulo": "Foto jubarte bolhas rede humpback bubble",
+          "descricao": "anel de bolhas",
+          "tipo": "foto",
+          "licenca": "CC BY 4.0",
+          "autor": "Estúdio sintético",
+          "pagina": "https://example.org/f/bolhas",
+          "arquivo": "stage_documental/casos_sinteticos/c_bolhas_foto.jpg",
+          "verdade": {
+            "referentes": [
+              "jubarte",
+              "bolhas",
+              "rede"
+            ],
+            "qualidade": 0.9
+          }
+        },
+        {
+          "id": "rede-real",
+          "titulo": "Humpback whales bubble net feeding jubarte bolhas rede",
+          "descricao": "registro de campo",
+          "tipo": "video",
+          "licenca": "CC BY 4.0",
+          "autor": "Estúdio sintético",
+          "pagina": "https://example.org/v/rede",
+          "arquivo": "stage_documental/casos_sinteticos/c_jubartes_rede.mp4",
+          "janelas_inicio": [
+            0.0,
+            3.0
+          ],
+          "verdade": {
+            "referentes": [
+              "jubarte",
+              "bolhas",
+              "rede",
+              "peixes"
+            ],
+            "acoes": {
+              "0.0": [
+                "jubarte nadando em círculo"
+              ],
+              "3.0": [
+                "jubartes soltando bolhas em rede circular"
+              ]
+            },
+            "qualidade": 0.85
+          }
+        }
+      ]
+    },
+    {
+      "nome": "busca_vazia",
+      "modalidades": [
+        "foto",
+        "video"
+      ],
+      "itens": []
+    }
+  ],
+  "nativos": [
+    {
+      "id": "animacao-rede",
+      "modalidade": "animacao_propria",
+      "tipo": "video",
+      "arquivo": "stage_documental/casos_sinteticos/c_animacao_bolhas.mp4",
+      "licenca": "CC0",
+      "autor": "Coringa Explica",
+      "pagina": "https://github.com/Heitor2404/coringa-news",
+      "referentes": [
+        "jubarte",
+        "bolhas",
+        "rede",
+        "boca"
+      ],
+      "cap_s": 3.8
+    }
+  ]
+}

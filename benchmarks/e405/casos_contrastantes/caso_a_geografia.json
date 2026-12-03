@@ -1,0 +1,563 @@
+{
+  "caso": "A_geografia",
+  "modo": "pauta_automatica",
+  "minimo_s": 15,
+  "_doc": "Caso contrastante A (E405, 3ª rodada). Duas pautas autorizadas; o diretor escolhe pela qualidade das evidências, não pelo volume bruto. Nenhuma solução esperada está neste arquivo. Provedores, visão e nativos são interfaces externas simuladas (src/v4/interfaces_offline_e405.py); a mídia é real (Commons/Natural Earth/Sentinel-2 versionados).",
+  "pautas": [
+    {
+      "id": "caracas",
+      "tema": "Caracas, a capital entre montanhas",
+      "afirmacoes": [
+        {
+          "id": "k1",
+          "texto": "Caracas fica em um vale cercado por montanhas.",
+          "fonte": "https://pt.wikipedia.org/wiki/Caracas",
+          "capitulo": "O vale",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/caracas.txt",
+              "sha256": "c31b48904c2fddb0be8241906e3e3500e046e09f70dd387bdcd0ee3f3e142b62",
+              "trecho": "Caracas fica em um vale cercado por montanhas."
+            }
+          ]
+        },
+        {
+          "id": "k2",
+          "texto": "A cidade foi fundada em 1567 e cresceu ao longo do vale.",
+          "fonte": "https://pt.wikipedia.org/wiki/Caracas",
+          "capitulo": "O vale",
+          "central": true,
+          "essencial": true,
+          "data": "1567",
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/caracas.txt",
+              "sha256": "c31b48904c2fddb0be8241906e3e3500e046e09f70dd387bdcd0ee3f3e142b62",
+              "trecho": "A cidade foi fundada em 1567 e cresceu ao longo do vale."
+            }
+          ]
+        }
+      ],
+      "necessidades": [
+        {
+          "id": "k1n1",
+          "afirmacao": "k1",
+          "natureza": "registro",
+          "mostrar": "vale de Caracas cercado por montanhas",
+          "termos": [
+            "caracas",
+            "vale",
+            "montanhas"
+          ],
+          "consultas": [
+            "caracas vale montanhas venezuela"
+          ]
+        },
+        {
+          "id": "k2n1",
+          "afirmacao": "k2",
+          "natureza": "registro",
+          "mostrar": "cidade de Caracas no vale",
+          "termos": [
+            "caracas",
+            "cidade"
+          ],
+          "consultas": [
+            "caracas cidade venezuela"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "panama",
+      "tema": "O atalho do Panamá",
+      "afirmacoes": [
+        {
+          "id": "p1",
+          "texto": "O Canal do Panamá liga o oceano Atlântico ao oceano Pacífico atravessando o istmo do Panamá.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_do_Panam%C3%A1",
+          "capitulo": "O atalho",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/panama.txt",
+              "sha256": "c4b279a96c46f1f859d02016717cccdd7296e5656bf4f8c11a468477e5990220",
+              "trecho": "O Canal do Panamá liga o oceano Atlântico ao oceano Pacífico atravessando o istmo do Panamá."
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "texto": "Navios de carga cruzam o canal todos os dias.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_do_Panam%C3%A1",
+          "capitulo": "O atalho",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/panama.txt",
+              "sha256": "c4b279a96c46f1f859d02016717cccdd7296e5656bf4f8c11a468477e5990220",
+              "trecho": "Navios de carga cruzam o canal todos os dias."
+            }
+          ]
+        },
+        {
+          "id": "p3",
+          "texto": "Nas eclusas de Miraflores e de Gatún, câmaras com água elevam e baixam os navios.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_do_Panam%C3%A1",
+          "capitulo": "As eclusas",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/panama.txt",
+              "sha256": "c4b279a96c46f1f859d02016717cccdd7296e5656bf4f8c11a468477e5990220",
+              "trecho": "Nas eclusas de Miraflores e de Gatún, câmaras com água elevam e baixam os navios."
+            }
+          ]
+        },
+        {
+          "id": "p4",
+          "texto": "O istmo do Panamá é a estreita faixa de terra que une a América do Norte e a América do Sul.",
+          "fonte": "https://pt.wikipedia.org/wiki/Istmo_do_Panam%C3%A1",
+          "capitulo": "O atalho",
+          "central": false,
+          "essencial": false,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/panama.txt",
+              "sha256": "c4b279a96c46f1f859d02016717cccdd7296e5656bf4f8c11a468477e5990220",
+              "trecho": "O istmo do Panamá é a estreita faixa de terra que une a América do Norte e a América do Sul."
+            }
+          ]
+        }
+      ],
+      "necessidades": [
+        {
+          "id": "p1n1",
+          "afirmacao": "p1",
+          "natureza": "localizacao",
+          "mostrar": "istmo do Panamá entre Atlântico e Pacífico",
+          "termos": [
+            "istmo",
+            "panama"
+          ],
+          "consultas": [
+            "istmo panama mapa"
+          ]
+        },
+        {
+          "id": "p2n1",
+          "afirmacao": "p2",
+          "natureza": "registro",
+          "mostrar": "navios de carga cruzando o canal do Panamá",
+          "termos": [
+            "navio",
+            "canal",
+            "panama"
+          ],
+          "consultas": [
+            "navio canal panama",
+            "panama canal ship transit"
+          ]
+        },
+        {
+          "id": "p2n2",
+          "afirmacao": "p2",
+          "natureza": "registro",
+          "mostrar": "navio atravessando o canal do Panamá",
+          "termos": [
+            "navio",
+            "canal",
+            "panama"
+          ],
+          "consultas": [
+            "navio canal panama"
+          ]
+        },
+        {
+          "id": "p3n1",
+          "afirmacao": "p3",
+          "natureza": "localizacao",
+          "mostrar": "eclusas de Miraflores",
+          "termos": [
+            "eclusas",
+            "miraflores"
+          ],
+          "consultas": [
+            "eclusas miraflores"
+          ]
+        },
+        {
+          "id": "p3n2",
+          "afirmacao": "p3",
+          "natureza": "localizacao",
+          "mostrar": "eclusas de Gatún",
+          "termos": [
+            "eclusas",
+            "gatun"
+          ],
+          "consultas": [
+            "eclusas gatun"
+          ]
+        },
+        {
+          "id": "p4n1",
+          "afirmacao": "p4",
+          "natureza": "localizacao",
+          "mostrar": "faixa de terra entre as Américas",
+          "termos": [
+            "istmo",
+            "america"
+          ],
+          "consultas": [
+            "istmo america mapa"
+          ],
+          "opcional": true
+        }
+      ]
+    }
+  ],
+  "provedores": [
+    {
+      "nome": "galeria_institucional",
+      "modalidades": [
+        "foto",
+        "video"
+      ],
+      "sem_arquivo": true,
+      "itens": [
+        {
+          "id": "g-panama-1",
+          "titulo": "Panama canal ship transit gallery page",
+          "descricao": "navio canal panama",
+          "tipo": "video",
+          "licenca": "Public domain",
+          "pagina": "https://example.gov/gallery/panama-1"
+        },
+        {
+          "id": "g-caracas-1",
+          "titulo": "Caracas valley montanhas venezuela",
+          "descricao": "caracas vale",
+          "tipo": "foto",
+          "licenca": "Public domain",
+          "pagina": "https://example.gov/gallery/caracas-1"
+        },
+        {
+          "id": "g-caracas-2",
+          "titulo": "Caracas venezuela vale montanhas cidade vista 2",
+          "descricao": "caracas cidade vale",
+          "tipo": "foto",
+          "licenca": "Public domain",
+          "pagina": "https://example.gov/gallery/caracas-2"
+        },
+        {
+          "id": "g-caracas-3",
+          "titulo": "Caracas venezuela vale montanhas cidade vista 3",
+          "descricao": "caracas cidade vale",
+          "tipo": "foto",
+          "licenca": "Public domain",
+          "pagina": "https://example.gov/gallery/caracas-3"
+        },
+        {
+          "id": "g-caracas-4",
+          "titulo": "Caracas venezuela vale montanhas cidade vista 4",
+          "descricao": "caracas cidade vale",
+          "tipo": "foto",
+          "licenca": "Public domain",
+          "pagina": "https://example.gov/gallery/caracas-4"
+        },
+        {
+          "id": "g-caracas-5",
+          "titulo": "Caracas venezuela vale montanhas cidade vista 5",
+          "descricao": "caracas cidade vale",
+          "tipo": "foto",
+          "licenca": "Public domain",
+          "pagina": "https://example.gov/gallery/caracas-5"
+        },
+        {
+          "id": "g-caracas-6",
+          "titulo": "Caracas venezuela vale montanhas cidade vista 6",
+          "descricao": "caracas cidade vale",
+          "tipo": "foto",
+          "licenca": "Public domain",
+          "pagina": "https://example.gov/gallery/caracas-6"
+        },
+        {
+          "id": "g-caracas-7",
+          "titulo": "Caracas venezuela vale montanhas cidade vista 7",
+          "descricao": "caracas cidade vale",
+          "tipo": "foto",
+          "licenca": "Public domain",
+          "pagina": "https://example.gov/gallery/caracas-7"
+        },
+        {
+          "id": "g-caracas-8",
+          "titulo": "Caracas venezuela vale montanhas cidade vista 8",
+          "descricao": "caracas cidade vale",
+          "tipo": "foto",
+          "licenca": "Public domain",
+          "pagina": "https://example.gov/gallery/caracas-8"
+        }
+      ]
+    },
+    {
+      "nome": "busca_generica",
+      "modalidades": [
+        "foto",
+        "video"
+      ],
+      "itens": []
+    },
+    {
+      "nome": "commons_busca",
+      "modalidades": [
+        "foto",
+        "video"
+      ],
+      "itens": [
+        {
+          "id": "timelapse",
+          "titulo": "Panama Canal Timelapse Caribbean to Pacific",
+          "descricao": "navio canal panama ship transit eclusas",
+          "tipo": "video",
+          "licenca": "CC BY 3.0",
+          "autor": "Morrison Mast",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Panama_Canal_Timelapse-_Caribbean_to_Pacific.webm",
+          "arquivo": "tests/midia/video_horizontal_timelapse.mp4",
+          "janelas_inicio": [
+            0.0,
+            3.0
+          ],
+          "verdade": {
+            "referentes": [
+              "navio",
+              "canal",
+              "panama",
+              "eclusas"
+            ],
+            "acoes": {
+              "0.0": [
+                "navios entram na eclusa"
+              ],
+              "3.0": [
+                "navios seguem pelo canal"
+              ]
+            },
+            "qualidade": 0.8
+          }
+        },
+        {
+          "id": "navio",
+          "titulo": "Continuing Promise transits the Panama Canal",
+          "descricao": "navio canal panama ship transit",
+          "tipo": "video",
+          "licenca": "Public domain",
+          "autor": "U.S. Navy",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Continuing_Promise_transits_the_Panama_Canal-ZLIWzvfdisQ-248%2B251.webm",
+          "arquivo": "tests/midia/video_horizontal_navio.mp4",
+          "janelas_inicio": [
+            0.0,
+            3.0
+          ],
+          "verdade": {
+            "referentes": [
+              "navio",
+              "canal",
+              "panama"
+            ],
+            "acoes": {
+              "0.0": [
+                "navio avança no canal"
+              ],
+              "3.0": [
+                "navio avança no canal"
+              ]
+            },
+            "qualidade": 0.7
+          }
+        },
+        {
+          "id": "caracas-pano",
+          "titulo": "Panorámica de Caracas venezuela vale montanhas",
+          "descricao": "caracas cidade vale",
+          "tipo": "foto",
+          "licenca": "CC BY-SA 4.0",
+          "autor": "Commons",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Caracas_pano.jpg",
+          "arquivo": "tests/midia/foto_panoramica_caracas.jpg",
+          "verdade": {
+            "referentes": [
+              "caracas",
+              "cidade",
+              "vale",
+              "montanhas"
+            ],
+            "qualidade": 0.4
+          }
+        },
+        {
+          "id": "salto-q",
+          "titulo": "Salto Angel venezuela montanhas",
+          "descricao": "caracas venezuela cachoeira",
+          "tipo": "foto",
+          "licenca": "CC BY-SA 4.0",
+          "autor": "Commons",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Salto_q.jpg",
+          "arquivo": "tests/midia/foto_quadrada_salto_angel.jpg",
+          "verdade": {
+            "referentes": [
+              "cachoeira",
+              "tepui"
+            ],
+            "qualidade": 0.8
+          }
+        },
+        {
+          "id": "salto-v",
+          "titulo": "Salto Angel vertical venezuela montanhas",
+          "descricao": "caracas venezuela cachoeira",
+          "tipo": "foto",
+          "licenca": "CC BY-SA 4.0",
+          "autor": "Commons",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Salto_v.jpg",
+          "arquivo": "tests/midia/foto_vertical_salto_angel.jpg",
+          "verdade": {
+            "referentes": [
+              "cachoeira",
+              "tepui"
+            ],
+            "qualidade": 0.8
+          }
+        },
+        {
+          "id": "roraima",
+          "titulo": "Monte Roraima venezuela montanhas",
+          "descricao": "caracas venezuela tepui",
+          "tipo": "foto",
+          "licenca": "CC BY-SA 4.0",
+          "autor": "Commons",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Roraima.jpg",
+          "arquivo": "tests/midia/foto_horizontal_roraima.jpg",
+          "verdade": {
+            "referentes": [
+              "tepui",
+              "montanha"
+            ],
+            "qualidade": 0.8
+          }
+        },
+        {
+          "id": "mapa-1635",
+          "titulo": "Mapa histórico venezuela caracas 1635",
+          "descricao": "caracas cidade mapa",
+          "tipo": "foto",
+          "licenca": "Public domain",
+          "autor": "Commons",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Mapa_1635.jpg",
+          "arquivo": "tests/midia/documento_mapa_1635.jpg",
+          "verdade": {
+            "referentes": [
+              "mapa",
+              "costa"
+            ],
+            "qualidade": 0.5
+          }
+        },
+        {
+          "id": "pano-1913",
+          "titulo": "Panorama 1913 caracas cidade venezuela",
+          "descricao": "caracas cidade vale",
+          "tipo": "foto",
+          "licenca": "Public domain",
+          "autor": "Commons",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Pano_1913.jpg",
+          "arquivo": "tests/midia/foto_panoramica_1913.jpg",
+          "verdade": {
+            "referentes": [
+              "cidade",
+              "porto"
+            ],
+            "qualidade": 0.5
+          }
+        }
+      ]
+    }
+  ],
+  "nativos": [
+    {
+      "id": "atlas-istmo",
+      "modalidade": "atlas_map",
+      "tipo": "foto",
+      "arquivo": "motor4/formatos/dados/raster/ne2_istmo_panama.jpg",
+      "licenca": "Natural Earth PD",
+      "autor": "Natural Earth",
+      "pagina": "https://www.naturalearthdata.com/downloads/10m-raster-data/10m-natural-earth-2/",
+      "referentes": [
+        "istmo",
+        "panama",
+        "america",
+        "faixa",
+        "terra"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.9
+    },
+    {
+      "id": "atlas-canal",
+      "modalidade": "atlas_map",
+      "tipo": "foto",
+      "arquivo": "motor4/formatos/dados/raster/s2_panama_canal.webp",
+      "licenca": "CC BY 4.0",
+      "autor": "EOX IT Services GmbH",
+      "atribuicao": "Sentinel-2 cloudless 2016 · EOX IT Services GmbH",
+      "pagina": "https://s2maps.eu",
+      "referentes": [
+        "canal",
+        "panama",
+        "istmo",
+        "atlantico",
+        "pacifico"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.85
+    },
+    {
+      "id": "atlas-miraflores",
+      "modalidade": "atlas_map",
+      "tipo": "foto",
+      "arquivo": "motor4/formatos/dados/raster/s2_miraflores_eclusas.webp",
+      "licenca": "CC BY 4.0",
+      "autor": "EOX IT Services GmbH",
+      "atribuicao": "Sentinel-2 cloudless 2016 · EOX IT Services GmbH",
+      "pagina": "https://s2maps.eu",
+      "referentes": [
+        "eclusas",
+        "miraflores",
+        "panama"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.85
+    },
+    {
+      "id": "atlas-gatun",
+      "modalidade": "atlas_map",
+      "tipo": "foto",
+      "arquivo": "motor4/formatos/dados/raster/s2_gatun_eclusas.webp",
+      "licenca": "CC BY 4.0",
+      "autor": "EOX IT Services GmbH",
+      "atribuicao": "Sentinel-2 cloudless 2016 · EOX IT Services GmbH",
+      "pagina": "https://s2maps.eu",
+      "referentes": [
+        "eclusas",
+        "gatun",
+        "panama"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.85
+    }
+  ]
+}

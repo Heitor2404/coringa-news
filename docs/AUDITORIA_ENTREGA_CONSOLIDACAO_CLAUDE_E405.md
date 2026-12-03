@@ -588,4 +588,8 @@ escopo. A prova anterior (`tests/test_prova_integral_offline_e405.py`) permanece
 - Regressões específicas preservadas: contrato temporal 224 quadros, índice append-only, Telegram com posse exclusiva,
   reservas órfãs, segmentação P08, narração resiliente, checkpoints, quarentena, fiscais, ATLAS, identidade Taiwan
   (nenhum TSX, tipografia, legenda ou paleta alterados), portões de autorização (`test_portao_validacao_privada_e405`).
-- CI remoto: ver feedback final (execução disparada pelo push desta rodada).
+- CI remoto 47176400298 (SHA `08ed78e`): suíte 3.042 aprovados; comparador novo: **1 falha nova**, no próprio teste da
+  prova de 60 s pela rota — no runner o re-render foi byte-idêntico e o fiscal foi (corretamente) reutilizado, e o teste
+  exigia reexecução. Teste corrigido para aceitar as duas situações verificando o SHA. Todos os demais testes novos
+  passaram no runner. Push anterior (`c8b4c41`) gerou uma execução E254 com falha de arquivo de workflow (chaves `env`
+  duplicadas, aceitas pelo PyYAML e rejeitadas pelo GitHub; nenhum job executou): corrigido em `08ed78e` com teste.

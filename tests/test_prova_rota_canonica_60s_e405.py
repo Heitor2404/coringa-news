@@ -38,7 +38,12 @@ def test_prova_60s_rota_canonica_render_real_perda_total_e_rerender(tmp_path):
     (raiz / 'filme.mp4').unlink()                         # invalidação seletiva da composição
     o3 = R.executar(raiz, perfil, cofre=cofre)
     st = dict(o3.execucoes)
-    assert st['direcao'] == st['planejamento_temporal'] == 'REUTILIZADA' and st['composicao'] == st['fiscalizacao'] == 'EXECUTADA'
+    assert st['direcao'] == st['planejamento_temporal'] == 'REUTILIZADA' and st['composicao'] == 'EXECUTADA'
+    from src.v3.pacote_biblioteca import sha
+    novo = sha(raiz / 'filme.mp4')
+    # o fiscal só é refeito se o re-render mudou os bytes (render determinístico no runner: reutilizado com o mesmo SHA)
+    assert st['fiscalizacao'] == ('REUTILIZADA' if novo == film else 'EXECUTADA')
+    assert json.loads((raiz / 'qa.json').read_text())['video_sha256'] == novo
     qa3 = json.loads((raiz / 'qa.json').read_text())
     # re-render a partir dos originais recuperados: mesma composição (props idênticas), filme novo aprovado
     # (os bytes do MP4 não são garantidamente idênticos entre renders do Remotion)

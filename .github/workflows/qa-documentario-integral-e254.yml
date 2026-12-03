@@ -110,6 +110,8 @@ jobs:
           CORINGA_AUTORIZACAO_VISAO: ${{ matrix.vision_authorization }}
           CORINGA_TTS_AUTORIZACAO: ${{ matrix.tts_authorization }}
           CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          # R08: read-only Actions status of the run/attempt that owns a pending reservation.
+          GH_TOKEN: ${{ github.token }}
         run: python -m scripts.operacao_integral_e405
       - name: Confirmar destino privado
         env:

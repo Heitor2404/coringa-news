@@ -143,7 +143,7 @@ def reservar(autorizacao, finalidade, *, execucao=None, limite_finalidade=None, 
         if not livre and limite_finalidade is not None and r['por_finalidade'].get(finalidade, 0) >= limite_finalidade:
             raise SaldoEsgotado(f'ORCAMENTO-FINALIDADE-ESGOTADA {finalidade}')
         ticket = {'id': uuid.uuid4().hex, 'estado': 'RESERVADA', 'finalidade': finalidade,
-                  'execucao': execucao or os.getenv('GITHUB_RUN_ID') or 'local',
+                  'execucao': execucao or execucao_atual(),
                   'reservado_em': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
         lv['eventos'].append(ticket)
         return lv, dict(ticket)
@@ -161,35 +161,65 @@ def liquidar(autorizacao, ticket_id, *, operacoes, tokens=None, ok=True, motivo=
     return (armazem or armazem_padrao(autorizacao)).aplicar(fn)
 
 
-def reconciliar_orfas(autorizacao, *, execucao_atual, idade_min_s=900, agora=None, armazem=None):
-    """R08: a cancelled runner can leave a RESERVADA ticket that blocks every
-    later reservation of an accounting-only book (ORCAMENTO-RESERVA-NAO-
-    LIQUIDADA). Reservations of ANOTHER execution older than ``idade_min_s``
-    are closed as orphans with worst-case accounting (max operations per call,
-    exactly what the balance already charged an open reservation). Nothing is
-    deleted, no operation is invented as successful (ok=None), and the current
-    execution's reservations are never touched.
+def execucao_atual():
+    """run-attempt identity (a re-run attempt is a different owner)."""
+    run = os.getenv('GITHUB_RUN_ID')
+    return f"{run}-{os.getenv('GITHUB_RUN_ATTEMPT', '1')}" if run else 'local'
+
+
+def status_execucao_github(execucao, repo='Heitor2404/coringa-news'):
+    """ATIVA | CONCLUIDA | CANCELADA | DESCONHECIDA from the real Actions API."""
+    import re as _re
+    import subprocess
+    m = _re.fullmatch(r'([0-9]+)(?:-([0-9]+))?', str(execucao))
+    if not m:
+        return 'DESCONHECIDA'
+    path = f'repos/{repo}/actions/runs/{m[1]}' + (f'/attempts/{m[2]}' if m[2] else '')
+    try:
+        r = subprocess.run(['gh', 'api', path], capture_output=True, text=True, timeout=30)
+        if r.returncode != 0:
+            return 'DESCONHECIDA'
+        j = json.loads(r.stdout)
+    except Exception:
+        return 'DESCONHECIDA'
+    if j.get('status') != 'completed':
+        return 'ATIVA' if j.get('status') in ('queued', 'in_progress', 'waiting', 'requested', 'pending') else 'DESCONHECIDA'
+    return 'CANCELADA' if j.get('conclusion') == 'cancelled' else 'CONCLUIDA'
+
+
+def reconciliar_orfas(autorizacao, *, execucao_atual, status=None, armazem=None, agora=None):
+    """R08: a reservation left RESERVADA by an execution that is PROVEN finished
+    (completed or cancelled, per the real run/attempt status) is closed as an
+    orphan with worst-case accounting (max operations per call, exactly what the
+    balance already charged), ok=None, without deleting history. Reservations of
+    the current execution, of active executions or of executions whose state
+    cannot be proven are preserved and reported.
     """
-    import calendar
-    now = time.time() if agora is None else agora
+    status = status or status_execucao_github
+    arm = armazem or armazem_padrao(autorizacao)
     atual = str(execucao_atual)
+    pendentes = arm.aplicar(lambda lv: (None, [dict(e) for e in (lv or {}).get('eventos', []) if e['estado'] == 'RESERVADA']))
+    veredito = {}
+    for e in pendentes:
+        ex = str(e.get('execucao'))
+        if ex == atual or ex in veredito:
+            continue
+        veredito[ex] = status(ex)
+    now = time.time() if agora is None else agora
 
     def fn(lv):
         if lv is None:
             raise RuntimeError('ORCAMENTO-INEXISTENTE')
-        fechadas = []
+        fechadas, preservadas = [], []
         for e in lv['eventos']:
             if e['estado'] != 'RESERVADA' or str(e.get('execucao')) == atual:
                 continue
-            try:
-                t = calendar.timegm(time.strptime(e['reservado_em'], '%Y-%m-%dT%H:%M:%SZ'))
-            except (KeyError, ValueError):
-                continue
-            if now - t < idade_min_s:
-                continue
+            v = veredito.get(str(e.get('execucao')), 'DESCONHECIDA')
+            if v not in ('CANCELADA', 'CONCLUIDA'):
+                preservadas.append({'id': e['id'], 'execucao': e.get('execucao'), 'estado_execucao': v}); continue
             e.update(estado='LIQUIDADA', operacoes=int(lv['max_operacoes_por_chamada']), tokens=None, ok=None, orfa=True,
-                     motivo='RESERVA_ORFA_RECONCILIADA_PIOR_CASO', reconciliado_por=atual,
+                     estado_execucao_dona=v, motivo='RESERVA_ORFA_RECONCILIADA_PIOR_CASO', reconciliado_por=atual,
                      liquidado_em=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now)))
             fechadas.append(e['id'])
-        return (lv if fechadas else None), {**_resumo(lv), 'reservas_orfas_reconciliadas': fechadas}
-    return (armazem or armazem_padrao(autorizacao)).aplicar(fn)
+        return (lv if fechadas else None), {**_resumo(lv), 'reservas_orfas_reconciliadas': fechadas, 'reservas_preservadas': preservadas}
+    return arm.aplicar(fn)

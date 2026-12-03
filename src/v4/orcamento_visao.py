@@ -159,3 +159,37 @@ def liquidar(autorizacao, ticket_id, *, operacoes, tokens=None, ok=True, motivo=
                  liquidado_em=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
         return lv, _resumo(lv)
     return (armazem or armazem_padrao(autorizacao)).aplicar(fn)
+
+
+def reconciliar_orfas(autorizacao, *, execucao_atual, idade_min_s=900, agora=None, armazem=None):
+    """R08: a cancelled runner can leave a RESERVADA ticket that blocks every
+    later reservation of an accounting-only book (ORCAMENTO-RESERVA-NAO-
+    LIQUIDADA). Reservations of ANOTHER execution older than ``idade_min_s``
+    are closed as orphans with worst-case accounting (max operations per call,
+    exactly what the balance already charged an open reservation). Nothing is
+    deleted, no operation is invented as successful (ok=None), and the current
+    execution's reservations are never touched.
+    """
+    import calendar
+    now = time.time() if agora is None else agora
+    atual = str(execucao_atual)
+
+    def fn(lv):
+        if lv is None:
+            raise RuntimeError('ORCAMENTO-INEXISTENTE')
+        fechadas = []
+        for e in lv['eventos']:
+            if e['estado'] != 'RESERVADA' or str(e.get('execucao')) == atual:
+                continue
+            try:
+                t = calendar.timegm(time.strptime(e['reservado_em'], '%Y-%m-%dT%H:%M:%SZ'))
+            except (KeyError, ValueError):
+                continue
+            if now - t < idade_min_s:
+                continue
+            e.update(estado='LIQUIDADA', operacoes=int(lv['max_operacoes_por_chamada']), tokens=None, ok=None, orfa=True,
+                     motivo='RESERVA_ORFA_RECONCILIADA_PIOR_CASO', reconciliado_por=atual,
+                     liquidado_em=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now)))
+            fechadas.append(e['id'])
+        return (lv if fechadas else None), {**_resumo(lv), 'reservas_orfas_reconciliadas': fechadas}
+    return (armazem or armazem_padrao(autorizacao)).aplicar(fn)

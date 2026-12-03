@@ -49,6 +49,11 @@ def main():
     if livre:
         from src import caixa
         if caixa.faturamento('gemini')!='cota':raise ValueError('E405-PROVEDOR-NAO-GRATUITO')
+    if livre:
+        # R08: close orphan reservations left by a cancelled earlier run
+        # (worst-case accounting, never deleted) so the book is not blocked forever.
+        for book in (os.environ['CORINGA_AUTORIZACAO_VISAO'],os.environ['CORINGA_TTS_AUTORIZACAO']):
+            O.reconciliar_orfas(book,execucao_atual=os.getenv('GITHUB_RUN_ID') or 'local')
     q=quotas(os.environ['CORINGA_AUTORIZACAO_VISAO'],os.environ['CORINGA_TTS_AUTORIZACAO'],livre=livre)
     if authorization['mode']=='private_validation':
         from scripts.reserva_cofre_e404 import Store

@@ -2660,7 +2660,7 @@
       ],
       "correcao": "Livro de entrega no cofre (CAS) antes do envio; ambígua bloqueia reenvio",
       "testes": [
-        "tests/test_entrega_persistente_e405.py::test_runner_perdido_depois_do_aceite_nao_reenvia"
+        "tests/test_entrega_persistente_e405.py::test_resposta_perdida_apos_aceite_nao_reenvia"
       ],
       "tags": [
         "telegram",
@@ -2683,7 +2683,7 @@
       ],
       "correcao": "Reconciliação no pior caso, sem apagar eventos",
       "testes": [
-        "tests/test_reservas_orfas_e405.py::test_reserva_de_run_cancelado_trava_e_e_reconciliada_no_pior_caso"
+        "tests/test_reservas_orfas_e405.py::test_execucao_encerrada_e_reconciliada_no_pior_caso"
       ],
       "tags": [
         "orcamento",

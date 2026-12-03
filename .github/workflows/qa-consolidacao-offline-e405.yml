@@ -14,12 +14,16 @@ env:
   CAIXA_TETO_USD: '0'
   USAR_CLAUDE: '0'
   DO_NOT_TRACK: '1'
+  # Offline CI only: test stores are local (no vault token exists in this workflow).
+  CORINGA_CI_OFFLINE: '1'
 jobs:
   offline:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -37,10 +41,20 @@ jobs:
             if [[ -n "${!v:-}" ]]; then echo "segredo presente: $v"; exit 1; fi
           done
           python -c "import json;h=json.load(open('docs/arquitetura/PORTAO_CONSOLIDACAO_E405.json'));assert h['production_hold'] is True and h['publication_allowed'] is False"
-      - name: Suite Python inteira comparada com as falhas pre-existentes
+      - name: Linha de base no MESMO ambiente (SHA de referencia 753eccc)
+        run: |
+          git worktree add -q ../base 753eccc7c9e818bd4c372f2a70ceacde8ae0d574
+          ln -s "$PWD/motor4/node_modules" ../base/motor4/node_modules
+          (cd ../base && python -m pytest -q -p no:cacheprovider --continue-on-collection-errors --junitxml=../base.xml >/dev/null 2>&1 || true)
+          python - <<'PY'
+          from scripts.ci_comparar_falhas_e405 import falhas
+          open('base-falhas.txt','w').write('\n'.join(sorted(falhas('../base.xml'))))
+          print('LINHA_DE_BASE_FALHAS', len(falhas('../base.xml')))
+          PY
+      - name: Suite Python inteira comparada com a linha de base do mesmo ambiente
         run: |
           python -m pytest -q -p no:cacheprovider --continue-on-collection-errors --junitxml=pytest.xml || true
-          python -m scripts.ci_comparar_falhas_e405 pytest.xml docs/arquitetura/falhas_preexistentes_753eccc.txt
+          python -m scripts.ci_comparar_falhas_e405 pytest.xml base-falhas.txt
       - name: Contrato Python-TypeScript e render Remotion real de 224 quadros
         run: |
           python -m pytest -q -p no:cacheprovider tests/test_contrato_temporal_e405.py tests/test_render_224_e405.py

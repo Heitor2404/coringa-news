@@ -47,7 +47,7 @@ def armazem(root: Path, key: str):
     token = os.getenv('CORINGA_ORCAMENTO_TOKEN')
     if token:
         return O.ArmazemCofre(f'entregas/{key}.json', token)
-    if os.getenv('GITHUB_ACTIONS') == 'true':
+    if os.getenv('GITHUB_ACTIONS') == 'true' and os.getenv('CORINGA_CI_OFFLINE') != '1':
         raise EntregaBloqueada('E405-ENTREGA-LIVRO-SEM-TOKEN')
     return O.ArmazemLocal(Path(root) / 'entregas' / f'{key}.json')
 

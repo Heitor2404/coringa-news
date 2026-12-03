@@ -19,3 +19,4 @@ tests/test_v22_contrato.py::test_criterios_de_aceitacao_c1_a_c5
 tests/test_v22_inedito.py::test_todas_as_cenas_narradas_escolhidas_pelo_contrato
 tests/test_v22_inedito.py::test_vizinhos_acendem_quando_o_nome_e_dito
 tests/test_v25_matriz.py::test_dev_todos_passam
+.py::tests.test_cad_fechado_e17

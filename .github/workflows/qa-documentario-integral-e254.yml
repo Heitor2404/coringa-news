@@ -320,6 +320,8 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # P21: delivery state persisted in the existing private vault before sending.
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
           root=stage_documental/e254
           if [[ "${{ steps.render.outputs.verificado }}" == true ]]; then

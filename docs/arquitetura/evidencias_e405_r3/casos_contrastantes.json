@@ -1,0 +1,670 @@
+{
+  "schema": "coringa.e405.casos_contrastantes.v1",
+  "publish": false,
+  "casos": [
+    {
+      "caso": "caso_a_geografia",
+      "modo": "pauta_automatica",
+      "pauta": "panama",
+      "tema": "O atalho do Panamá",
+      "sondagem_pautas": [
+        {
+          "pauta": "caracas",
+          "brutos": 14,
+          "centrais": 2,
+          "centrais_sustentaveis": 1,
+          "segundos_estimados": 11.4,
+          "qualidade": 1.0
+        },
+        {
+          "pauta": "panama",
+          "brutos": 13,
+          "centrais": 5,
+          "centrais_sustentaveis": 5,
+          "segundos_estimados": 34.2,
+          "qualidade": 5.9
+        }
+      ],
+      "verificacao_factual": {
+        "p1": "VERIFICADA_DOCUMENTALMENTE",
+        "p2": "VERIFICADA_DOCUMENTALMENTE",
+        "p3": "VERIFICADA_DOCUMENTALMENTE",
+        "p4": "VERIFICADA_DOCUMENTALMENTE"
+      },
+      "afirmacoes_mantidas": [
+        "p1",
+        "p2",
+        "p3",
+        "p4"
+      ],
+      "afirmacoes_removidas": [],
+      "lacunas_essenciais": [],
+      "necessidades": [
+        "p1n1",
+        "p2n1",
+        "p2n2",
+        "p3n1",
+        "p3n2",
+        "p4n1"
+      ],
+      "candidatos_descobertos": 4,
+      "inventario": {
+        "COMPLEMENTO_POTENCIAL": 4,
+        "COMPLEMENTO_EM_PRODUCAO": 4,
+        "COMPLEMENTO_VALIDADO": 4,
+        "DESCOBERTA": 4,
+        "REJEITADA": 2,
+        "ADQUIRIDA": 2,
+        "REVISADA_APROVADA": 2
+      },
+      "rejeitados_por_motivo": {
+        "REFERENCIA_SEM_ARQUIVO": [
+          "p2n1:g-panama-1"
+        ]
+      },
+      "decisoes_complemento": [
+        {
+          "acao": "PRODUZIR_COMPLEMENTO",
+          "necessidade": "p1n1",
+          "modalidade": "atlas_map",
+          "motivo": "HIERARQUIA_NATUREZA",
+          "estado": "VALIDADO"
+        },
+        {
+          "acao": "PRODUZIR_COMPLEMENTO",
+          "necessidade": "p3n1",
+          "modalidade": "atlas_map",
+          "motivo": "HIERARQUIA_NATUREZA",
+          "estado": "VALIDADO"
+        },
+        {
+          "acao": "PRODUZIR_COMPLEMENTO",
+          "necessidade": "p3n2",
+          "modalidade": "atlas_map",
+          "motivo": "HIERARQUIA_NATUREZA",
+          "estado": "VALIDADO"
+        },
+        {
+          "acao": "PRODUZIR_COMPLEMENTO",
+          "necessidade": "p4n1",
+          "modalidade": "atlas_map",
+          "motivo": "HIERARQUIA_NATUREZA",
+          "estado": "VALIDADO"
+        }
+      ],
+      "escolhidos": {
+        "p1n1": {
+          "kind": "photo",
+          "cap": 3.8,
+          "sha256": "4d823bbd813772da4a858f5c662e147169b5adaeb85319613136e5868cc666db",
+          "fonte": "nativo:atlas_map",
+          "source_id": "atlas-istmo"
+        },
+        "p2n1": {
+          "kind": "video",
+          "cap": 3.0,
+          "sha256": "cf50c2126cf95c627c5b30fcc08f9380a276cc10b9fc1ad61a3deaf80f4a4427",
+          "fonte": "commons_busca",
+          "source_id": "timelapse"
+        },
+        "p2n2": {
+          "kind": "video",
+          "cap": 3.0,
+          "sha256": "a4ec3dd30751a359fc64ac7a63f7fe2c7d91b2d8af43e4506f06fcba41bca943",
+          "fonte": "commons_busca",
+          "source_id": "navio"
+        },
+        "p3n1": {
+          "kind": "photo",
+          "cap": 3.8,
+          "sha256": "e3595ab6fe5fc8bef77db1e5e553ddc39d8f4994d760203005f6dc6ac5d1fb34",
+          "fonte": "nativo:atlas_map",
+          "source_id": "atlas-miraflores"
+        },
+        "p3n2": {
+          "kind": "photo",
+          "cap": 3.8,
+          "sha256": "e5f1a2488ff5acbcd791c77710d416c778886497c6a5fcbcedfe506e9a7f1d6a",
+          "fonte": "nativo:atlas_map",
+          "source_id": "atlas-gatun"
+        }
+      },
+      "modalidades_escolhidas": [
+        "photo:nativo:atlas_map",
+        "video:commons_busca"
+      ],
+      "conflitos_resolvidos_por_rodada": [
+        {
+          "rodada": 0,
+          "lacunas": [
+            {
+              "id": "p2n2",
+              "motivo": "JANELA_REPETIDA_OU_MESMO_FATO_SEM_ACAO_DISTINTA"
+            }
+          ],
+          "removidas_no_planejamento": []
+        },
+        {
+          "rodada": 1,
+          "lacunas": [
+            {
+              "id": "p2n2",
+              "motivo": "JANELA_REPETIDA_OU_MESMO_FATO_SEM_ACAO_DISTINTA"
+            }
+          ],
+          "removidas_no_planejamento": []
+        },
+        {
+          "rodada": 2,
+          "lacunas": [],
+          "removidas_no_planejamento": []
+        }
+      ],
+      "afirmacoes_reorganizadas": [
+        "p4"
+      ],
+      "replanejamento_temporal": {
+        "status": "SEM_AJUSTE",
+        "recuperacao": [
+          {
+            "acao": "REPLANEJAMENTO_GLOBAL_COM_ORCAMENTO_MEDIDO",
+            "orcamento_s": {
+              "0": 12.266666666666667,
+              "1": 8.166666666666666
+            }
+          },
+          {
+            "acao": "CORTES_SEMANTICAMENTE_ADMISSIVEIS",
+            "cortes": [
+              {
+                "afirmacao": "p2",
+                "necessidade_cortada": "p2n2"
+              }
+            ]
+          },
+          {
+            "acao": "AMPLIAR_EVIDENCIA_DAS_AFIRMACOES",
+            "deficit_s": {
+              "p1": 4.802,
+              "p2": 0.764,
+              "p3": 0.467
+            },
+            "novas_necessidades": [
+              {
+                "id": "p1n1+1",
+                "candidatos": [
+                  [
+                    "atlas-canal",
+                    null
+                  ]
+                ]
+              },
+              {
+                "id": "p2n1+1",
+                "candidatos": [
+                  [
+                    "timelapse",
+                    3.0
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "acao": "AMPLIAR_EVIDENCIA_DAS_AFIRMACOES",
+            "deficit_s": {
+              "p1": 1.002,
+              "p2": 0.764,
+              "p3": 0.467
+            },
+            "novas_necessidades": [
+              {
+                "id": "p1n1+2",
+                "candidatos": [
+                  [
+                    "atlas-americas",
+                    null
+                  ]
+                ]
+              },
+              {
+                "id": "p3n1+1",
+                "candidatos": [
+                  [
+                    "timelapse",
+                    3.0
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "acao": "AMPLIAR_EVIDENCIA_DAS_AFIRMACOES",
+            "deficit_s": {
+              "p2": 0.764
+            },
+            "novas_necessidades": [
+              {
+                "id": "p2n1+1",
+                "candidatos": [
+                  [
+                    "navio",
+                    0.0
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "acao": "CORTES_SEMANTICAMENTE_ADMISSIVEIS",
+            "cortes": [
+              {
+                "afirmacao": "p2",
+                "necessidade_cortada": "p2n1+1"
+              }
+            ]
+          },
+          {
+            "acao": "AMPLIAR_EVIDENCIA_DAS_AFIRMACOES",
+            "deficit_s": {
+              "p2": 0.764
+            },
+            "novas_necessidades": [
+              {
+                "id": "p2n1+1",
+                "candidatos": [
+                  [
+                    "navio",
+                    3.0
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "capacidade_revisada_s": 21.2,
+      "capacidade_selecionada_s": 17.4,
+      "eficiencia_diretor": {
+        "consultas": 20,
+        "consultas_evitadas_cache": 7,
+        "consultas_evitadas_cobertura": 14,
+        "consultas_evitadas_rendimento": 0,
+        "aquisicoes": 2,
+        "aquisicoes_evitadas": 4,
+        "revisoes": 2,
+        "revisoes_evitadas_memoria": 0,
+        "reutilizacoes_acervo": 0,
+        "retentativas": 0,
+        "revisoes_evitadas_equivalencia": 0,
+        "falhas": {
+          "FONTE_SEM_RESULTADOS": 10,
+          "REFERENCIA_SEM_ARQUIVO": 2
+        }
+      },
+      "comparacao_quantitativa": {
+        "linha_de_base_sem_otimizacao": {
+          "consultas": 30,
+          "aquisicoes": 6,
+          "chamadas_visao": 8
+        },
+        "diretor_otimizado": {
+          "consultas": 20,
+          "aquisicoes": 2,
+          "chamadas_visao": 2
+        }
+      },
+      "execucoes_orquestrador": null,
+      "resultado_final": "DIAGNOSTICO",
+      "diagnostico": "E405-ROTA-SINCRONIA {\"p2\": {\"fala_s\": 3.764, \"min_s\": 6.0, \"cap_s\": 6.0}}",
+      "simulado": [
+        "provedores",
+        "visao",
+        "nativos",
+        "narracao"
+      ],
+      "publish": false
+    },
+    {
+      "caso": "caso_b_engenharia",
+      "modo": "tema_solicitado",
+      "pauta": "suez",
+      "tema": "Por que o Canal de Suez não precisa de eclusas",
+      "sondagem_pautas": [],
+      "verificacao_factual": {
+        "s1": "VERIFICADA_DOCUMENTALMENTE",
+        "s2": "VERIFICADA_DOCUMENTALMENTE",
+        "s3": "VERIFICADA_DOCUMENTALMENTE",
+        "s4": "FONTE_SEM_EVIDENCIA_DOCUMENTAL"
+      },
+      "afirmacoes_mantidas": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "afirmacoes_removidas": [
+        {
+          "afirmacao": "s4",
+          "motivo": "FONTE_SEM_EVIDENCIA_DOCUMENTAL"
+        }
+      ],
+      "lacunas_essenciais": [],
+      "necessidades": [
+        "s1n1",
+        "s2n1",
+        "s3n1"
+      ],
+      "candidatos_descobertos": 13,
+      "inventario": {
+        "DESCOBERTA": 13,
+        "ADQUIRIDA": 5,
+        "REJEITADA": 12,
+        "COMPLEMENTO_POTENCIAL": 2,
+        "COMPLEMENTO_EM_PRODUCAO": 2,
+        "COMPLEMENTO_VALIDADO": 2,
+        "REVISADA_APROVADA": 1
+      },
+      "rejeitados_por_motivo": {
+        "NAO_MOSTRA_O_REFERENTE": [
+          "s1n1:navio",
+          "s1n1:timelapse"
+        ],
+        "MODALIDADE_INADEQUADA": [
+          "s1n1:eg-sat",
+          "s1n1:eg-sat-copia",
+          "s2n1:eg-sat",
+          "s2n1:eg-sat-copia"
+        ],
+        "MIDIA_IRRELEVANTE": [
+          "s2n1:navio",
+          "s2n1:timelapse"
+        ]
+      },
+      "decisoes_complemento": [
+        {
+          "acao": "PRODUZIR_COMPLEMENTO",
+          "necessidade": "s1n1",
+          "modalidade": "animacao_existente",
+          "motivo": "BUSCAS_REAIS_SEM_GANHO",
+          "estado": "VALIDADO"
+        },
+        {
+          "acao": "PRODUZIR_COMPLEMENTO",
+          "necessidade": "s2n1",
+          "modalidade": "animacao_existente",
+          "motivo": "LACUNA_APOS_BUSCA",
+          "estado": "VALIDADO"
+        }
+      ],
+      "escolhidos": {
+        "s1n1": {
+          "kind": "photo",
+          "cap": 3.8,
+          "sha256": "259237e75632551bf5b4313780afe9c97e0347fdf988e9d998cb2219783f5e11",
+          "fonte": "nativo:animacao_existente",
+          "source_id": "secao-suez-pt"
+        },
+        "s3n1": {
+          "kind": "photo",
+          "cap": 3.8,
+          "sha256": "6fe661357ee350b8f4ef89515d0aad2b9c5647aea735ecaf6f215019930e42f8",
+          "fonte": "commons_busca",
+          "source_id": "eg-sat"
+        }
+      },
+      "modalidades_escolhidas": [
+        "photo:commons_busca",
+        "photo:nativo:animacao_existente"
+      ],
+      "conflitos_resolvidos_por_rodada": [
+        {
+          "rodada": 0,
+          "lacunas": [
+            {
+              "id": "s2n1",
+              "motivo": "REPETICAO"
+            }
+          ],
+          "removidas_no_planejamento": []
+        },
+        {
+          "rodada": 1,
+          "lacunas": [
+            {
+              "id": "s2n1",
+              "motivo": "REPETICAO"
+            }
+          ],
+          "removidas_no_planejamento": []
+        }
+      ],
+      "afirmacoes_reorganizadas": [
+        "s2"
+      ],
+      "replanejamento_temporal": {
+        "status": "FALA_EXCEDE_EVIDENCIA_REPLANEJAR",
+        "recuperacao": [
+          {
+            "acao": "REPLANEJAMENTO_GLOBAL_COM_ORCAMENTO_MEDIDO",
+            "orcamento_s": {
+              "0": 10.133333333333333,
+              "1": 9.233333333333333
+            }
+          },
+          {
+            "acao": "AMPLIAR_EVIDENCIA_DAS_AFIRMACOES",
+            "deficit_s": {
+              "s1": 6.415,
+              "s3": 5.352
+            },
+            "novas_necessidades": [
+              {
+                "id": "s1n1+1",
+                "candidatos": [
+                  [
+                    "secao-suez-ar",
+                    null
+                  ]
+                ]
+              },
+              {
+                "id": "s3n1+1",
+                "candidatos": [
+                  [
+                    "eg-sat-copia",
+                    null
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "acao": "AMPLIAR_EVIDENCIA_DAS_AFIRMACOES",
+            "deficit_s": {
+              "s1": 6.415,
+              "s3": 5.352
+            },
+            "novas_necessidades": []
+          }
+        ]
+      },
+      "capacidade_revisada_s": 11.4,
+      "capacidade_selecionada_s": 7.6,
+      "eficiencia_diretor": {
+        "consultas": 4,
+        "consultas_evitadas_cache": 0,
+        "consultas_evitadas_cobertura": 0,
+        "consultas_evitadas_rendimento": 0,
+        "aquisicoes": 5,
+        "aquisicoes_evitadas": 11,
+        "revisoes": 5,
+        "revisoes_evitadas_memoria": 0,
+        "reutilizacoes_acervo": 0,
+        "retentativas": 0,
+        "revisoes_evitadas_equivalencia": 0,
+        "falhas": {
+          "MIDIA_IRRELEVANTE": 2
+        }
+      },
+      "comparacao_quantitativa": {
+        "linha_de_base_sem_otimizacao": {
+          "consultas": 4,
+          "aquisicoes": 6,
+          "chamadas_visao": 6
+        },
+        "diretor_otimizado": {
+          "consultas": 4,
+          "aquisicoes": 5,
+          "chamadas_visao": 5
+        }
+      },
+      "execucoes_orquestrador": null,
+      "resultado_final": "DIAGNOSTICO",
+      "diagnostico": "E405-ROTA-TEMPO {\"capitulos\": [{\"capitulo\": \"Sem degraus\", \"quadros_fala\": 304, \"minimo\": 42, \"capacidade\": 114, \"deficit_quadros\": 190, \"excesso_quadros\": 0}, {\"capitulo\": \"Quando trava\", \"quadros_fala\": 277, \"minimo\": 42, \"capacidade\": 114, \"deficit_quadros\": 163, \"excesso_quadros\": 0}], \"deficit_por_afirmacao_s\": {\"s1\": 6.415, \"s3\": 5.352}}",
+      "simulado": [
+        "provedores",
+        "visao",
+        "nativos",
+        "narracao"
+      ],
+      "publish": false
+    },
+    {
+      "caso": "caso_c_biologia",
+      "modo": "tema_solicitado",
+      "pauta": "jubartes",
+      "tema": "Como as jubartes caçam usando bolhas",
+      "sondagem_pautas": [],
+      "verificacao_factual": {
+        "j1": "VERIFICADA_DOCUMENTALMENTE",
+        "j2": "VERIFICADA_DOCUMENTALMENTE"
+      },
+      "afirmacoes_mantidas": [
+        "j1"
+      ],
+      "afirmacoes_removidas": [
+        {
+          "afirmacao": "j2",
+          "motivo": "SEM_EVIDENCIA_VISUAL"
+        }
+      ],
+      "lacunas_essenciais": [],
+      "necessidades": [
+        "j1n1",
+        "j2n1"
+      ],
+      "candidatos_descobertos": 12,
+      "inventario": {
+        "DESCOBERTA": 12,
+        "REJEITADA": 17,
+        "ADQUIRIDA": 8,
+        "REVISADA_APROVADA": 1,
+        "LACUNA_SEM_SOLUCAO": 1
+      },
+      "rejeitados_por_motivo": {
+        "REFERENCIA_SEM_ARQUIVO": [
+          "j1n1:noaa-like-1",
+          "j2n1:noaa-like-1"
+        ],
+        "ACAO_SOLICITADA_NAO_OBSERVADA": [
+          "j1n1:nadando",
+          "j1n1:rede-real",
+          "j2n1:animacao",
+          "j2n1:nadando",
+          "j2n1:rede-real"
+        ],
+        "REPETICAO_SEMANTICA_DE_INSPECIONADO": [
+          "j1n1:nadando-960",
+          "j2n1:nadando-960"
+        ],
+        "REPRESENTACAO_NAO_E_REGISTRO": [
+          "j1n1:animacao"
+        ],
+        "MODALIDADE_INADEQUADA": [
+          "j2n1:foto-bolhas"
+        ]
+      },
+      "decisoes_complemento": [],
+      "escolhidos": {
+        "j1n1": {
+          "kind": "video",
+          "cap": 3.0,
+          "sha256": "f3dcecd8342c0de26fe97f29ff749c9f4495b1db6d3634e43191cbd536bab296",
+          "fonte": "repositorio_video",
+          "source_id": "rede-real"
+        }
+      },
+      "modalidades_escolhidas": [
+        "video:repositorio_video"
+      ],
+      "conflitos_resolvidos_por_rodada": [
+        {
+          "rodada": 0,
+          "lacunas": [],
+          "removidas_no_planejamento": []
+        }
+      ],
+      "afirmacoes_reorganizadas": [],
+      "replanejamento_temporal": {
+        "status": "FALA_EXCEDE_EVIDENCIA_REPLANEJAR",
+        "recuperacao": [
+          {
+            "acao": "REPLANEJAMENTO_GLOBAL_COM_ORCAMENTO_MEDIDO",
+            "orcamento_s": {
+              "0": 7.533333333333333
+            }
+          },
+          {
+            "acao": "AMPLIAR_EVIDENCIA_DAS_AFIRMACOES",
+            "deficit_s": {
+              "j1": 4.533
+            },
+            "novas_necessidades": []
+          }
+        ]
+      },
+      "capacidade_revisada_s": 3.0,
+      "capacidade_selecionada_s": 3.0,
+      "eficiencia_diretor": {
+        "consultas": 7,
+        "consultas_evitadas_cache": 0,
+        "consultas_evitadas_cobertura": 1,
+        "consultas_evitadas_rendimento": 0,
+        "aquisicoes": 8,
+        "aquisicoes_evitadas": 5,
+        "revisoes": 10,
+        "revisoes_evitadas_memoria": 0,
+        "reutilizacoes_acervo": 0,
+        "retentativas": 1,
+        "revisoes_evitadas_equivalencia": 4,
+        "falhas": {
+          "REFERENCIA_SEM_ARQUIVO": 3,
+          "FALHA_TEMPORARIA": 1,
+          "FONTE_SEM_RESULTADOS": 1
+        }
+      },
+      "comparacao_quantitativa": {
+        "linha_de_base_sem_otimizacao": {
+          "consultas": 10,
+          "aquisicoes": 12,
+          "chamadas_visao": 14
+        },
+        "diretor_otimizado": {
+          "consultas": 7,
+          "aquisicoes": 8,
+          "chamadas_visao": 10
+        }
+      },
+      "execucoes_orquestrador": null,
+      "resultado_final": "DIAGNOSTICO",
+      "diagnostico": "E405-ROTA-TEMPO {\"capitulos\": [{\"capitulo\": \"A rede\", \"quadros_fala\": 226, \"minimo\": 90, \"capacidade\": 90, \"deficit_quadros\": 136, \"excesso_quadros\": 0}], \"deficit_por_afirmacao_s\": {\"j1\": 4.533}}",
+      "simulado": [
+        "provedores",
+        "visao",
+        "nativos",
+        "narracao"
+      ],
+      "publish": false
+    }
+  ]
+}

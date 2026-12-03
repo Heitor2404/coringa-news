@@ -208,9 +208,17 @@ def etapa_selecao(raiz, perfil):
                                                                      'fonte': (c.get('candidate') or {}).get('fonte'), 'source_id': (c.get('candidate') or {}).get('source_id')}
                                                                  for i, c in chosen.items()},
                                  'capacidade_s': gate['capacidade_s'], 'lacunas': gate['lacunas'], 'rodadas': rodadas, 'afirmacoes_reorganizadas': removidas,
-                                 'chamadas_diretor_alternativas': d.cont, 'pronto': not gate['lacunas']})
-    if gate['lacunas']:
-        raise RuntimeError('E405-ROTA-SELECAO ' + json.dumps(gate['lacunas'], ensure_ascii=False)[:300])
+                                 'chamadas_diretor_alternativas': d.cont,
+                                 'lacunas_resolvidas_por_reorganizacao': [x for x in gate['lacunas'] if x.get('id') not in {i for ch in case['chapters'] for i in ch['needs']}],
+                                 'pronto': not _restantes(gate, case)})
+    if _restantes(gate, case):
+        raise RuntimeError('E405-ROTA-SELECAO ' + json.dumps(_restantes(gate, case), ensure_ascii=False)[:300])
+
+
+def _restantes(gate, case):
+    """Gaps that still matter after the authorized reorganization (needs that remain in the film)."""
+    ids = {i for ch in case['chapters'] for i in ch['needs']}
+    return [x for x in gate['lacunas'] if x.get('id') in ids or x.get('id') == 'filme']
 
 
 def etapa_roteiro(raiz, perfil):

@@ -1,0 +1,13 @@
+# Testes que o CI offline exige EXECUTADOS e aprovados (não basta não falhar):
+# integração e renderização não podem ser ignorados por falta de Chrome, FFmpeg ou Remotion.
+tests/test_contrato_temporal_e405.py
+tests/test_render_224_e405.py
+tests/test_prova_integral_offline_e405.py
+tests/test_prova_rota_canonica_60s_e405.py
+tests/test_rota_canonica_e405.py
+tests/test_diretor_editorial_e405.py
+tests/test_planejador_global_e405.py
+tests/test_persistencia_objetos_e405.py
+tests/test_orquestrador_e405.py
+tests/test_ci_comparador_e405.py
+tests/test_provedor_noaa_contrato_e405.py

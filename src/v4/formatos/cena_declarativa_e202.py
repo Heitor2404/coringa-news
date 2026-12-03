@@ -21,6 +21,7 @@ import re
 
 from src.v4.formatos import formas_e202 as F
 
+from . import tempo_quadros_e405 as TQ
 SCHEMA = 'coringa.scene_graph.private.v2'
 W, H = 1080, 1920
 # E204: palco visual amplo, textos em faixa protegida acima. Prévia privada; não certifica sobreposição dos apps.
@@ -320,7 +321,7 @@ class Trilha:
 def _estados(tr: Trilha, dur: float) -> list[dict]:
     out = []
     for t in tr.chaves(dur):
-        st = {'t': round(t, 4)}
+        st = {'t': TQ.serializar(t, dur)}
         for p in PROPS:
             st[p] = round(tr.valor(p, t), 4)
         st['scale'] = max(st['scale'], 1e-3); st['sx'] = max(st['sx'], 1e-3); st['sy'] = max(st['sy'], 1e-3)
@@ -386,6 +387,10 @@ def compilar(cena: dict, duracoes: list[float], fatos: list[dict], palavras: lis
     atores = {a['id']: a for a in cena['atores']}
     inicio = [sum(duracoes[:k]) for k in range(len(duracoes))]
     dur = sum(duracoes)
+    try:  # P06: frame-aligned beats use the exact frames/fps duration of the TS side
+        dur = TQ.duracao_exata(duracoes)
+    except ValueError:
+        pass  # estimated (non frame-aligned) durations keep historical behaviour
     nb = len(cena['beats'])
     # participantes por beat (ação + foco); "geral" = todos os essenciais
     envolvidos = []
@@ -491,7 +496,7 @@ def compilar(cena: dict, duracoes: list[float], fatos: list[dict], palavras: lis
         if k + 1 < nb:                          # efeitos pertencem ao beat: saem quando a encenação muda
             for e in extras[n0:]:
                 e['trilha'].ir('opacity', inicio[k + 1], inicio[k + 1] + .3, 0)
-    camera = [{'t': 0.0, 'x': cx, 'y': cy, 'zoom': 1.0}, {'t': round(dur, 4), 'x': cx, 'y': cy, 'zoom': 1.0}]
+    camera = [{'t': 0.0, 'x': cx, 'y': cy, 'zoom': 1.0}, {'t': TQ.serializar(dur, dur), 'x': cx, 'y': cy, 'zoom': 1.0}]
     focos = []
     for k, b in enumerate(cena['beats']):
         f = (b.get('camera') or {}).get('foco')
@@ -534,7 +539,7 @@ def compilar(cena: dict, duracoes: list[float], fatos: list[dict], palavras: lis
         if x0<CAIXA[0] or x1>CAIXA[2] or y0<CAIXA[1] or y1>CAIXA[3]:
             fit=_enquadrar((x0,y0,x1,y1))
             fit['zoom']=min(1.,fit['zoom'])
-            camera=[{'t':0.,**fit},{'t':round(dur,4),**fit}]
+            camera=[{'t':0.,**fit},{'t':TQ.serializar(dur,dur),**fit}]
 
     fontes = sorted({f['fonte'] for f in fatos if any(f['id'] in (b.get('fatos') or []) for b in cena['beats'])})
     creditos = sorted({o['credito'] for o in origem.values() if o.get('credito')})
@@ -562,7 +567,7 @@ def _cam_monotona(cam: list[dict], dur: float) -> list[dict]:
             continue
         out.append(c)
     if out[-1]['t'] < dur:
-        out.append({**out[-1], 't': round(dur, 4)})
+        out.append({**out[-1], 't': TQ.serializar(dur, dur)})
     return out
 
 

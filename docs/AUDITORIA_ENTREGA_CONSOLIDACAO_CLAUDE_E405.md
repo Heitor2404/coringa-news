@@ -266,3 +266,141 @@ E254; rodar a suíte inteira e comparar com as 22 falhas pré-existentes.
 
 **Rollback**: cada problema está num commit separado e reversível (`git revert <sha>`); P08 mantém leitura de pacotes
 antigos; deltas do índice podem ser ignorados sem efeito (descoberta volta ao modo de releitura).
+
+---
+
+# SEGUNDA RODADA — CORREÇÕES DA AUDITORIA INDEPENDENTE
+
+Partida: `33114a283ad75ac67c52ee2f4ba4a537cb4e9f10` (SHA auditado). Mesma branch. `main` e `atlas-direcao-visual-20261118`
+inalteradas; sem merge; portão/hold/destino privado intactos; nenhuma API externa chamada (a sessão continua sem rede
+para provedores: tentativas de `archive.org` e `images-api.nasa.gov` feitas por testes antigos foram recusadas pelo proxy).
+
+**Mudança decisiva desta rodada**: o ambiente tem Chrome local; o Remotion renderiza aqui. Por isso houve render real
+de 224 quadros e uma prova integral renderizada de 60,77 s.
+
+Estados (separados, como pedido): IMPL = implementado; T-ISO = testado isoladamente; T-INT = testado em integração;
+ART = validado com artefato real offline; PROV = validado com provedores reais; HOMOL = homologado editorialmente.
+**Nenhum item chegou a PROV ou HOMOL.**
+
+## R2.1 Índice incremental append-only (P17) — `f90042e`
+- Defeito **confirmado**: `missing_files()` rejeitava assets remotos fora do pedido → 2º delta = `COFRE_ASSET_INESPERADO`.
+- Correção: `cofre_release_resiliente.APPEND_ONLY` só para `review-indice-acervo` (nomes `indice-delta|base-<run>-<attempt>.json`);
+  demais tags estritas; digest divergente = erro (sem sobrescrita); retomada de upload; adoção de release criada por escritor
+  concorrente. `indice_acervo_e405`: ordem numérica, base consolidada a cada 20 deltas (leitura ≤ 1 base + deltas não
+  incluídos), digest do manifesto verificado, localização exata da release, índice corrompido não bloqueia.
+- Reprodução: `tests/test_indice_append_only_e405.py` (6) usa `archive()` real com transporte `gh` simulado; **falha no código
+  anterior** (`COFRE_ASSET_INESPERADO` ×4) e passa depois. Cobre os 9 casos exigidos.
+- Estado: IMPL, T-INT. Limitação: upload real ao cofre não executado (sem rede).
+
+## R2.2 Telegram com posse exclusiva (P21) — `21c69a8`
+- Defeitos **confirmados**: `iniciar_envio()` aceitava `ENVIO_INICIADO` de outra execução; `reconciliar()` não gerava recibo.
+- Correção: `tentativa_id` gravado por CAS; só o dono chama a API, confirma ou marca ambígua; identidade = vídeo exato +
+  impressão do destino (props não materiais não reenviam); `pre_recibo` gravado antes da chamada; reconciliação gera recibo
+  compatível só com fatos registrados + `message_id` evidenciado (`reconciliado=True`).
+- Testes: `tests/test_entrega_persistente_e405.py` (8; duas threads → **1 chamada**). 16 testes antigos de entrega intactos.
+- Estado: IMPL, T-INT, ART (usado na prova integral com API simulada).
+
+## R2.3 Orquestrador real (P22) — `4cc66d4`
+- Defeito **confirmado** (só diagnóstico). Correção: `operacao_e405.Orquestrador` executa etapas com contrato, SHA de insumos e
+  saídas, retomada, invalidação seletiva; `validar_brief` aceita brief inédito sem registro em código; autorizações separadas
+  (externa, produção, publicação — publicação sempre bloqueada por padrão).
+- Testes: `tests/test_orquestrador_e405.py` (9): brief inédito, interrupção/retomada, roteiro invalida áudio e dependentes
+  (acervo preservado), recurso visual invalida só o afetado, saída adulterada refeita, externa/produção/publicação bloqueadas.
+- Estado: IMPL, T-INT, ART (prova integral: 2ª execução reutilizou 6 etapas e refez só composição e fiscal).
+- **Pendente**: o workflow E254 ainda não chama o `Orquestrador` (continua com seus passos); etapas de pesquisa factual,
+  produção de complementos e arquivamento remoto real não estão no orquestrador.
+
+## R2.4 Inventário no planejamento (P03) — **PENDENTE**. Inventário existe (1ª rodada) mas ainda não dirige a aquisição.
+
+## R2.5 Otimização global como autoridade (P11) — **PENDENTE** (replanejar após falha na validação final, nativos e
+afirmações centrais no objetivo). O planejamento da 1ª rodada funcionou na prova: 17/17 necessidades, 35 nós, exato.
+
+## R2.6 Persistência remota durante a execução (P16) — `4cc66d4`
+- Correção: `checkpoint_incremental_e405.ObjetosPersistentes` (objetos `obj-<sha256>` deduplicados + manifestos versionados
+  append-only); `TransporteLocal` e `TransporteCofre` (tags `review-objetos-*`, append-only no arquivador); o orquestrador
+  persiste cada saída e o próprio estado ao fim de cada etapa.
+- Testes: perda total do diretório após acervo/narração/plano/render retoma do ponto válido; original grande enviado uma vez.
+  Prova integral: diretório apagado após o fiscal → restaurado só dos objetos → **8/8 etapas reutilizadas, nenhum re-render**,
+  mesmo SHA do filme.
+- Estado: IMPL, T-INT, ART (transporte local). Pendente: transporte do cofre real; E247 ainda sincroniza só ao fim.
+
+## R2.7 Reservas órfãs (R08/P27) — `1de1e69`
+- Defeito **confirmado**. Correção: reservas registram `run-attempt`; só fecha com execução CONCLUIDA/CANCELADA pela API de
+  Actions; ATIVA ou DESCONHECIDA preserva e reporta; pior caso contábil; CAS contra duplicação. Permissões do workflow não alteradas.
+- Testes: `tests/test_reservas_orfas_e405.py` (8, os 6 casos exigidos + leitura da API). Estado: IMPL, T-ISO.
+
+## R2.8 Fiscal determinístico com geometria (P19) — **PENDENTE**. Na prova real o fiscal deu PASS (1.823 quadros), mas os
+falsos positivos/negativos apontados pela auditoria (quadro inteiro 54×96, legenda mascarando congelamento, mídia preta
+sob cabeçalho) não foram corrigidos; a amostragem da IA nos momentos críticos também não.
+
+## R2.9 Pós-narração (P12/P13) — `9acd465`
+- Defeitos **confirmados**: palavras escolhidas pelas fronteiras de imagem; volta silenciosa à distribuição uniforme.
+- Correção: fronteiras da fala (seleção de palavras) separadas das de imagem (alvo); início de afirmação localizado pelas duas
+  primeiras palavras medidas; evidência mira o instante falado; sincronia incompleta bloqueia
+  (`SINCRONIA_POR_AFIRMACAO_INCOMPLETA`); recuperação reaproveita alternativas revisadas da mesma afirmação e refaz a ponte
+  antes de desistir.
+- Testes: `tests/test_replanejamento_temporal_e405.py` (+5; 3 falham no código anterior). Prova integral: SINCRONIZADO.
+- Estado: IMPL, T-INT, ART. Pendente: passos 4–6 do ciclo (produzir complemento, reorganizar afirmações, ajuste seletivo da fala).
+
+## R2.10 Asset-first real (P01) — **PENDENTE**. R2.11 Eficiência de aquisição (P04/P05/P14/P15) — **PENDENTE** (métricas e
+memória ainda não decidem a aquisição; NOAA não investigada com rede). R2.12 Renderizadores (P07) — **PENDENTE**.
+R2.13 Repetição semântica (P26) — **PENDENTE**; a prova evidenciou a necessidade: `a5`/`a11` são o mesmo arquivo Commons e
+`a6`/`a27` a mesma foto com recorte — excluídos manualmente do brief. R2.14 Verificação factual e direitos (R01/R02) — **PENDENTE**.
+
+## R2.15 Contrato temporal, arquivos grandes, provedores
+- **Render Remotion real de 224 quadros** (`CleanSceneGraphE405`): 224 quadros decodificados, 1080×1920, 30/1, 7,466667 s;
+  animação com movimento e último quadro visível (`tests/test_render_224_e405.py`). Inspeção de pixels: a partir da metade da
+  cena sintética da fixture, rótulos ("Bloco A/B") aparecem sem a forma visível — observação da fixture, não corrigida.
+  Estado: ART. SHA de um render local: `6f2d1cce13ef5e31c377e428c3dad7c3896752535510ca67b64a463057a82309`.
+- Arquivos grandes: fluxo completo segmentação → cofre → recuperação → uso pelo motor **não** testado ponta a ponta — PENDENTE.
+- Provedores: sem rede; nada revalidado — PENDENTE/BLOQUEADO.
+
+## R2.16 CI offline (P24/P25/P23) — `3034aa2`, `4b5b492`
+- `.github/workflows/qa-consolidacao-offline-e405.yml`: só esta branch, `contents: read`, **sem nenhum segredo** (passo que
+  falha se algum existir), confere hold; roda a suíte no SHA de referência **no mesmo runner** e só falha em falhas novas;
+  contrato TS e render de 224 quadros; prova integral. Versões em `requirements-ci-e405.txt`.
+- Execuções remotas: 47154242086 e 47154385827 (falha de instalação: pino de Pillow inexistente; apt desatualizado — corrigidos);
+  47154745325 (suíte rodou; 61 "novas" eram diferenças de ambiente do runner — sem Playwright/cadquery — e 3 testes antigos de
+  entrega quebrados pelo livro exigir token no Actions — corrigido com `CORINGA_CI_OFFLINE=1`). Resultado da execução seguinte:
+  ver §R2.19.
+- Falhas pré-existentes: 22 no ambiente local (lista em `docs/arquitetura/falhas_preexistentes_753eccc.txt`, rotas V2/V2.1/V2.2,
+  polvo, formatos, `.env.example`, prospecção NASA + erro de coleta `cadquery`); classificação detalhada — PENDENTE.
+- P29 (`gerar-videos.yml` agendado na `main`): não alterado; medida necessária: decisão do proprietário sobre manter o cron na
+  produção legada enquanto o hold E405 vigora.
+
+## R2.17 Prova integral offline ≥ 60 s — `3034aa2`
+| Item | Resultado |
+|---|---|
+| Brief | inédito (`benchmarks/e405/prova_offline/brief_canais.json`), "Dois canais que encurtam o planeta", 9 afirmações |
+| Mídia real | 2 vídeos Commons do Canal do Panamá (4 janelas), 5 fotos Commons do Ever Given/Suez, 7 rasters versionados (Natural Earth, Sentinel-2 2016, Blue Marble) |
+| Simulado | revisão de visão (decisão sintética), **áudio sintético sem fala** (pulsos tonais por palavra, 1,86 palavra/s), API do Telegram |
+| Portões reais que **recusaram** antes do ajuste do brief | mesmo fato com duas janelas sem ação distinta; rasters com mesma página (repetição); foto < 600 px; arquivo local de host fora da lista confiável |
+| Filme | `8077d92c0728f3aedc696215d12dab2200a4694c08bfc510bf1b682e7f26d1a7` (idêntico em duas renderizações independentes), props `a0c8088830f71137aadcf3366a6c3224840ef5d5620a5e1ae761321399cc5cb3` |
+| Medidas | 60,77 s (probe 60,779 s), 17 cenas, 540×960, com áudio, capacidade revisada 61,4 s |
+| Fiscais | determinístico PASS (1.823 quadros); aderência por cena sem FAIL (PENDING semântico); sincronia por afirmação SINCRONIZADO |
+| Persistência/retomada | 1ª execução falhou na composição (navegador); 2ª reutilizou 6 etapas; perda total → 8/8 reutilizadas, mesmo SHA |
+| Entrega | código real de entrega com API simulada: 1 chamada, recibo `publicado=False`; publicação bloqueada |
+| Folha de contato | `contato.jpg` SHA `24e07f455c271b123b17cf0ba107f0aaad40bb1f91758c5802b8184ca6889388` (não versionada: mídia de terceiros) |
+
+**Inspeção dos pixels** (folha de contato, 21 amostras): identidade Taiwan presente em todas (CORINGA EXPLICA, linha dourada,
+card, legendas brancas, fundo preto, rodapé "PRÉVIA TÉCNICA · DIREITOS PENDENTES · NÃO PUBLICADO"). Defeitos observados:
+(1) **P30** — grupos de legenda atravessam a fronteira entre afirmações ("eclusas. Em março", "as Américas. Nas"); a regra é
+compartilhada com o compositor (identidade protegida) e não foi alterada; (2) mídia horizontal ocupa faixa pequena no topo com
+grande área preta (problema conhecido de escala útil); (3) raster Blue Marble em tela cheia por trás do cabeçalho.
+Não é homologação editorial; o áudio não é voz. Casos contrastantes (engenharia/biologia) — PENDENTE.
+
+## R2.18 Autocorreção integrada — **PENDENTE** (há o ciclo de recuperação temporal do E254 e a invalidação seletiva do
+orquestrador; não há ciclo genérico defeito→causa→reexecução seletiva para mídia, enquadramento, animação e legenda).
+
+## R2.19 Resultado final de testes e CI
+- Local (HEAD antes da documentação): 3.154 aprovados, 23 reprovados, 62 ignorados — as 22 pré-existentes + 1 regressão
+  real minha (ERR-105/106 apontavam para testes renomeados), **corrigida** em `4b5b492` (`test_v3_memoria` passa).
+- **CI remoto offline, run 47157581769 (SHA `4b5b492`): SUCCESS.** Linha de base no mesmo runner (SHA 753eccc): 78 falhas/erros
+  de ambiente e pré-existentes; HEAD: 2.990 aprovados, 74 reprovados + 23 erros de coleta (mesmo conjunto: **0 novas**, 0
+  pré-existentes corrigidas). Contrato TS + render real de 224 quadros no runner: 20 aprovados. Prova integral de 60 s no
+  runner: aprovada (2 min 26 s). Nenhum segredo presente no ambiente (passo de verificação aprovado).
+
+## R2.20 Checkpoint técnico para retomada
+Ordem sugerida: P19 com geometria (caixa de mídia por cena a partir do probe de texto + comparação com o original) e
+amostragem da IA nos momentos críticos; P11 como autoridade com replanejamento; P03 no planejador; E254 chamando o
+`Orquestrador`; P26 com hash perceptual; R01/R02 em contratos offline; P30 com comparação visual antes de alterar a legenda.

@@ -242,3 +242,11 @@ Implementação parcial desta sessão: commits 812fd043/ec747e14/264d033d/580560
 - Suíte inteira na HEAD: 3.125 aprovados, 22 reprovados (as mesmas 22 pré-existentes em `753eccc`), sem regressão. 14 arquivos de teste novos.
 - Branch isolada não pode executar o fluxo real (portão restrito à branch de referência; sessão sem rede para provedores). Próxima validação: CI dos conjuntos após integração, replay de checkpoint privado, render de cena E202 de 224 quadros, uma execução privada autorizada.
 - Entrega completa e procedimentos: [AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md](../AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md). Motor **não homologado**; nenhum documentário produzido.
+
+
+### §720 — Segunda rodada Claude E405 (03/12/2026, mesma branch)
+
+- Corrigidos com teste de reprodução: P17 append-only (contrato real do arquivador), P21 posse exclusiva da tentativa, R08 com estado real do run/attempt, P12/P13 fala×imagem separadas + recuperação por alternativas revisadas, P22 orquestrador executável, P16 objetos persistentes por conteúdo.
+- **Render Remotion real** de 224 quadros (7,466667 s) e **prova integral offline renderizada de 60,77 s** (filme `8077d92c…`, 17 cenas, fiscal determinístico PASS, sincronia por afirmação OK, perda total → 8/8 etapas reutilizadas). Visão, voz (áudio sintético sem fala) e Telegram simulados. Não homologado.
+- Pendentes: P01, P03 no planejador, P07, P11 como autoridade, P19 com geometria, P26, R01/R02, autocorreção genérica, E254 chamando o orquestrador, P30 (legenda cruzando afirmações).
+- CI offline remoto da branch criado (sem segredos, linha de base no mesmo runner). Detalhes: [AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md](../AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md) §SEGUNDA RODADA.

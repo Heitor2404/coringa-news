@@ -279,9 +279,9 @@ def executar(work, cofre=None, *, etapas_ate=None):
         ('revisao_visual', lambda: etapa_revisao(root), dict(insumos=('evidencias.json', 'acervo.json'), saidas=('revisao.json',))),
         ('cobertura', lambda: etapa_cobertura(root), dict(insumos=('brief.json', 'revisao.json', 'acervo.json'), saidas=('cobertura.json',))),
         ('narracao', lambda: etapa_narracao(root), dict(insumos=('brief.json',), saidas=('narracao48k.wav', 'narracao.json'))),
-        ('plano', lambda: etapa_plano(root), dict(insumos=('cobertura.json', 'narracao.json', 'revisao.json'), saidas=('plano.json', 'sincronia-afirmacoes.json'))),
+        ('plano', lambda: etapa_plano(root), dict(insumos=('cobertura.json', 'narracao.json', 'revisao.json'), saidas=('plano.json', 'sincronia-afirmacoes.json', 'replanejamento-temporal.json', 'preflight.json'))),
         ('composicao', lambda: etapa_composicao(root), dict(insumos=('plano.json', 'narracao48k.wav'), saidas=('props.json', 'filme.mp4', 'identidade-documental.json'), contrato='filme_editorial')),
-        ('fiscal', lambda: etapa_fiscal(root), dict(insumos=('filme.mp4', 'props.json'), saidas=('qa.json', 'qa-deterministico.json', 'aderencia-cenas.json', 'contato.jpg'))),
+        ('fiscal', lambda: etapa_fiscal(root), dict(insumos=('filme.mp4', 'props.json'), saidas=('qa.json', 'qa-deterministico.json', 'aderencia-cenas.json', 'contato.jpg', 'fiscal-resumo.json'))),
     ]
     for nome, fn, kw in plano:
         o.etapa(nome, fn, **kw)

@@ -870,5 +870,89 @@
         "failed_equal_to_baseline": true
       }
     }
+  },
+  "consolidacao_claude_20261203_rodada2": {
+    "homologado": false,
+    "validado_com_provedores_reais": [],
+    "estados": {
+      "P17": [
+        "IMPL",
+        "T-INT"
+      ],
+      "P21": [
+        "IMPL",
+        "T-INT",
+        "ART"
+      ],
+      "P22": [
+        "IMPL",
+        "T-INT",
+        "ART"
+      ],
+      "P16": [
+        "IMPL",
+        "T-INT",
+        "ART"
+      ],
+      "R08": [
+        "IMPL",
+        "T-ISO"
+      ],
+      "P12_P13": [
+        "IMPL",
+        "T-INT",
+        "ART"
+      ],
+      "P06_render_224": [
+        "ART"
+      ],
+      "P03": [
+        "PENDENTE"
+      ],
+      "P11_autoridade": [
+        "PENDENTE"
+      ],
+      "P19_geometria": [
+        "PENDENTE"
+      ],
+      "P01": [
+        "PENDENTE"
+      ],
+      "P04_P05_P14_P15_eficiencia": [
+        "PENDENTE"
+      ],
+      "P07": [
+        "PENDENTE"
+      ],
+      "P26": [
+        "PENDENTE"
+      ],
+      "R01_R02": [
+        "PENDENTE"
+      ],
+      "autocorrecao": [
+        "PENDENTE"
+      ],
+      "P08_fluxo_completo": [
+        "PENDENTE"
+      ],
+      "provedores": [
+        "BLOQUEADO"
+      ],
+      "P30": [
+        "PENDENTE"
+      ]
+    },
+    "prova_integral_offline": {
+      "filme_sha256": "8077d92c0728f3aedc696215d12dab2200a4694c08bfc510bf1b682e7f26d1a7",
+      "duracao_s": 60.767,
+      "cenas": 17,
+      "deterministico": "PASS",
+      "aderencia": "PENDING",
+      "sincronia": "SINCRONIZADO",
+      "audio": "SINTETICO_SEM_FALA",
+      "visao": "SIMULADA",
+      "telegram": "SIMULADO"
+    }
   }
 }

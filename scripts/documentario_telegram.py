@@ -13,6 +13,8 @@ def sha(p):
 def validar(pasta,*,canonical=False):
     pasta=Path(pasta)
     video=pasta/'filme.mp4';props=pasta/'props.json'
+    from scripts.quarentena_filme_e405 import bloqueia
+    if video.is_file() and bloqueia(pasta,sha(video)):raise ValueError('E405-ENTREGA-QUARENTENA')
     qa=json.loads((pasta/'qa.json').read_text(encoding='utf8'))
     p=json.loads(props.read_text(encoding='utf8'))
     if (qa.get('publish') is not False or qa.get('visual_approval')!='PENDING'

@@ -146,14 +146,19 @@ jobs:
           export CORINGA_ACQUISITION_ATTEMPT="e254-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           python -m scripts.qa_revisao_documental_e247 "$E405_SPEC" stage_documental/e254 "$E405_CASE" --progressiva --multicenas --integral
       - name: Preservar relatorio original no cofre antes do espelho
-        if: ${{ !cancelled() && github.event_name != 'push' }}
+        # P16: always(), so a failed or timed-out review still archives the
+        # checkpoints it already verified; revisao.json is no longer required.
+        if: ${{ always() && github.event_name != 'push' }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
           shopt -s nullglob
           root=stage_documental/e254
-          if [[ -s "$root/revisao.json" ]]; then
-            files=("$root/revisao.json" "$root"/revisao-*.jpg "$root"/checkpoints/*.zip)
+          zips=("$root"/checkpoints/*.zip)
+          if [[ -s "$root/revisao.json" || ( ${#zips[@]} -gt 0 && -s "$root/manifesto-revisoes.jsonl" ) ]]; then
+            files=("$root"/revisao-*.jpg "${zips[@]}")
+            if [[ -s "$root/revisao.json" ]]; then files+=("$root/revisao.json"); fi
+            if [[ -s "$root/checkpoints/indice-checkpoints.json" ]]; then files+=("$root/checkpoints/indice-checkpoints.json"); fi
             if [[ -s "$root/reserva-aquisicao.json" ]]; then files+=("$root/reserva-aquisicao.json"); fi
             if [[ -s "$root/manifesto-revisoes.jsonl" ]]; then files+=("$root/manifesto-revisoes.jsonl"); fi
             if [[ -s qa_e254_checkpoints/descoberta.json ]]; then files+=(qa_e254_checkpoints/descoberta.json); fi
@@ -344,6 +349,23 @@ jobs:
             if [[ -f "$root/delivery.json" ]]; then files+=("$root/delivery.json"); fi
             if [[ -f "$root/delivery-intent.json" ]]; then files+=("$root/delivery-intent.json"); fi
             bash scripts/arquivar_cofre_review.sh "review-e254-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+          fi
+      - name: Quarentena privada de filme reprovado
+        # P20: a rendered film that failed QA is evidence for correction. It is
+        # archived privately (never delivered as approved, never published).
+        if: ${{ always() && steps.render.outputs.verificado != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          root=stage_documental/e254
+          if [[ -s "$root/filme.mp4" ]]; then
+            python -m scripts.quarentena_filme_e405 "$root"
+            files=("$root/filme.mp4" "$root/quarentena.json")
+            for f in qa.json props.json plano.json integral.json aderencia-cenas.json identidade-documental.json audio-final.json qa-pixels-finais.json qa-deterministico.json contato.jpg; do
+              if [[ -s "$root/$f" ]]; then files+=("$root/$f"); fi
+            done
+            bash scripts/arquivar_cofre_review.sh "review-quarentena-e254-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
           fi
       - name: Portao final exige filme verificado e recibo
         if: ${{ !cancelled() }}

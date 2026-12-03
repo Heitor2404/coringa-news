@@ -448,6 +448,16 @@ def _main(t):
                     if c.get('pagina'):used_pages.add(c['pagina'])
                 return dec
         return {'estado':'INSUFICIENTE','motivo':'SEM_JANELA_PERTINENTE_NO_ORCAMENTO'}
+    # P16: each completed inspection refreshes its private checkpoint atomically,
+    # so an exception or a killed runner never loses already verified work.
+    from src.v4.checkpoint_incremental_e405 import Checkpoints
+    checkpoints=Checkpoints(lib,out) if progressive and not replay else None
+    _inspect_base=inspect
+    def inspect(c,n,*,cache_only=False):
+        try:return _inspect_base(c,n,cache_only=cache_only)
+        finally:
+            if checkpoints is not None and c.get('biblioteca_id') in saved_ids:
+                checkpoints.atualizar(c['biblioteca_id'])
     asset_first_result=None
     try:
         if livre and progressive and integral and not (replay or revisar_acervo or preview_pending) and case.get('editorial_asset_first'):
@@ -851,17 +861,8 @@ def _main(t):
         if progressive and not replay:
             lib.exportar_manifesto(out/'manifesto-revisoes.jsonl')
             (out/'ids-adquiridos.json').write_text(json.dumps(sorted(saved_ids)))
-            import shutil
-            for mid in sorted(saved_ids):
-                record=lib.obter(mid)
-                if record['tamanho']>PB.MAX_TOTAL:
-                    checkpoint_rows.append({'id':mid,'estado':'LIMITE_PACOTE_ORIGINAL'});continue
-                dest=out/'checkpoints'/mid
-                try:
-                    idx=PB.exportar(lib,[mid],dest,incluir_analises_privadas=True)
-                    z=shutil.make_archive(str(dest),'zip',root_dir=dest)
-                    checkpoint_rows.append({'id':mid,'arquivo':Path(z).name,'sha256':PB.sha(z),'estado':'PRIVADO_LOCAL'})
-                except Exception as e:checkpoint_rows.append({'id':mid,'estado':'FALHA_CHECKPOINT','motivo':type(e).__name__+':'+str(e)[:160]})
+            for mid in sorted(saved_ids):checkpoints.atualizar(mid)
+            checkpoint_rows.extend(checkpoints.linhas())
         lib.fechar()
     if preview_pending:Q.write(out/'pretriagem-pendente.json',{'publicar':False,'direitos_aprovados':False,'visao':0,'cobertura_nova':0,'necessidades':preview_report})
     if review_previews:Q.write(out/'observacoes-previas.json',{'case':caseid,'publicar':False,'direitos_aprovados':False,'observacoes':preview_observations,'visao':preview_vision,'cobertura_nova':0,'status':preview_review_status,'encadeamento':chain_status,'reservadas':sorted(reserved)})

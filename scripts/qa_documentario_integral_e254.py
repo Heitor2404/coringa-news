@@ -144,11 +144,31 @@ def main():
     # P13: bind each claim's evidence to its measured sentence interval.
     from src.v4.formatos import replanejamento_temporal_e405 as RT
     adjusted,temporal=RT.fronteiras_capitulos(case,chosen,ends)
+    if adjusted is None:
+        # Recovery step 2-3: reuse reviewed alternatives of the same claims and
+        # re-run the canonical bridge (global plan) before giving up. The voice
+        # is preserved; nothing is stretched.
+        full=json.loads((root/'revisao.json').read_text())
+        deficit=[k for k,c in enumerate(temporal['capitulos']) if c['deficit_quadros']>RT.MAX_DESVIO_CAPITULO]
+        extras=RT.alternativas_revisadas(full,case,deficit)
+        temporal['recuperacao']={'alternativas_revisadas':{str(k):[i for i,_ in v] for k,v in extras.items()}}
+        if extras:
+            from src.v4.formatos import asset_first_e405 as AF
+            case2=RT.ampliar_capitulos(case,extras)
+            r2,c2=AF.subset(full,case,case2['chapters'])
+            chosen2,gate2=bridge(r2,c2)
+            if set(chosen2)>={i for ch in c2['chapters'] for i in ch['needs']}:
+                adjusted,t2=RT.fronteiras_capitulos(c2,chosen2,ends)
+                temporal['recuperacao'].update(status=t2['status'],fronteiras_imagem=t2.get('fronteiras_imagem'))
+                if adjusted is not None:case,chosen,report=c2,chosen2,r2
     write(root/'replanejamento-temporal.json',temporal)
     if adjusted is None:
-        write(root/'integral.json',{**gate,'motivo':'FALA_EXCEDE_EVIDENCIA_REPLANEJAR','capitulos_a_corrigir':temporal['capitulos_a_corrigir'],'duracao_voz':duration,'voz_preservada':True,'pronto_para_render':False});return
-    subdivisoes,claim_sync=RT.subdivisoes_por_afirmacao(case,chosen,adjusted,D.palavras_de_caps(caps))
+        write(root/'integral.json',{**gate,'motivo':'FALA_EXCEDE_EVIDENCIA_REPLANEJAR','capitulos_a_corrigir':temporal['capitulos_a_corrigir'],'duracao_voz':duration,'voz_preservada':True,'proxima_acao':'COMPLEMENTO_OU_AJUSTE_SELETIVO_DA_FALA','pronto_para_render':False});return
+    subdivisoes,claim_sync=RT.subdivisoes_por_afirmacao(case,chosen,ends,D.palavras_de_caps(caps),imagem_ends=adjusted)
     write(root/'sincronia-afirmacoes.json',claim_sync)
+    if claim_sync['status']!='SINCRONIZADO':
+        # Never silently fall back to an even split disconnected from speech.
+        write(root/'integral.json',{**gate,'motivo':'SINCRONIA_POR_AFIRMACAO_INCOMPLETA','capitulos':claim_sync['capitulos_sem_sincronia'],'duracao_voz':duration,'voz_preservada':True,'pronto_para_render':False});return
     try:plan=P.plano(case,chosen,adjusted,subdivisoes=subdivisoes)
     except ValueError as e:
         write(root/'integral.json',{**gate,'motivo':str(e),'duracao_voz':duration,'pronto_para_render':False});return

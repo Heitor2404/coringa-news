@@ -84,30 +84,43 @@ def _normal(w: str) -> str:
     return ''.join(ch for ch in w.lower() if ch.isalnum())
 
 
-def subdivisoes_por_afirmacao(case, chosen, ends, words, *, max_desvio=MAX_DESVIO_AFIRMACAO):
-    """Returns ({chapter_index: [(needs, end_frame), ...]}, report)."""
+def subdivisoes_por_afirmacao(case, chosen, fala_ends, words, *, imagem_ends=None, max_desvio=MAX_DESVIO_AFIRMACAO):
+    """Returns ({chapter_index: [(needs, end_frame), ...]}, report).
+
+    Words are selected with the MEASURED speech boundaries (fala_ends); the
+    image boundaries (imagem_ends, possibly shifted by J/L cuts) are only the
+    target interval of the subdivision. A chapter with claims that cannot be
+    synchronized is reported (never silently returned to an even split)."""
+    imagem_ends = list(imagem_ends or fala_ends)
     subs, rows = {}, []
-    starts = [0] + list(ends[:-1])
-    for idx, (ch, s, e) in enumerate(zip(case['chapters'], starts, ends)):
+    f_starts = [0] + list(fala_ends[:-1])
+    i_starts = [0] + list(imagem_ends[:-1])
+    for idx, (ch, fs, fe, s, e) in enumerate(zip(case['chapters'], f_starts, fala_ends, i_starts, imagem_ends)):
         claims = ch.get('claims') or []
         if len(claims) < 2:
             continue
         if [i for c in claims for i in c['needs']] != list(ch['needs']):
             rows.append({'capitulo': ch.get('title'), 'status': 'AFIRMACOES_INCONSISTENTES'}); continue
-        ws = [w for w in words if s / FPS - 0.05 <= float(w['s']) < e / FPS]
+        ws = [w for w in words if fs / FPS - 0.05 <= float(w['s']) < fe / FPS]
         texts = [c['text'].split() for c in claims]
-        if len(ws) != sum(map(len, texts)):
-            rows.append({'capitulo': ch.get('title'), 'status': 'PALAVRAS_MEDIDAS_NAO_CORRESPONDEM', 'medidas': len(ws), 'texto': sum(map(len, texts))}); continue
-        # The first word of each claim must actually be the spoken word.
+        # Locate each claim start sequentially by its first two (normalized)
+        # words in the MEASURED words of the speech interval. Spoken numbers or
+        # expanded abbreviations change counts, so totals are not required.
         bounds, off, ok = [], 0, True
         for j, t in enumerate(texts):
-            if j:
-                if _normal(ws[off]['w']) != _normal(t[0]):
-                    ok = False; break
-                bounds.append(round(float(ws[off]['s']) * FPS))
-            off += len(t)
-        if not ok:
-            rows.append({'capitulo': ch.get('title'), 'status': 'PALAVRAS_MEDIDAS_NAO_CORRESPONDEM'}); continue
+            if not j:
+                off = 0; continue
+            alvo = [_normal(x) for x in t[:2] if _normal(x)]
+            k = next((k for k in range(off + 1, len(ws)) if [_normal(w['w']) for w in ws[k:k + len(alvo)]] == alvo), None)
+            if k is None:
+                ok = False; break
+            bounds.append(round(float(ws[k]['s']) * FPS)); off = k
+        if not ok or not ws:
+            rows.append({'capitulo': ch.get('title'), 'status': 'PALAVRAS_MEDIDAS_NAO_CORRESPONDEM', 'medidas': len(ws)}); continue
+        # A claim's evidence targets the instant the claim is SPOKEN (maps,
+        # numbers, actions appear when explained); only clamped to the image
+        # interval of the chapter.
+        bounds = [min(max(b, s), e) for b in bounds]
         lim = [_limites(chosen, c['needs']) for c in claims]
         target = bounds + [e]
         adj = ajustar(lim, target, max_desvio, inicio=s)
@@ -116,4 +129,34 @@ def subdivisoes_por_afirmacao(case, chosen, ends, words, *, max_desvio=MAX_DESVI
         subs[idx] = [(c['needs'], x) for c, x in zip(claims, adj)]
         rows.append({'capitulo': ch.get('title'), 'status': 'SINCRONIZADO_POR_AFIRMACAO', 'inicios_fala_quadros': bounds,
                      'inicios_imagem_quadros': adj[:-1], 'desvios_quadros': [a - b for a, b in zip(adj[:-1], bounds)]})
-    return subs, {'schema': 'coringa.sincronia_afirmacao.v1', 'publish': False, 'max_desvio_quadros': max_desvio, 'capitulos': rows}
+    nao = [r['capitulo'] for r in rows if r['status'] != 'SINCRONIZADO_POR_AFIRMACAO']
+    return subs, {'schema': 'coringa.sincronia_afirmacao.v1', 'publish': False, 'max_desvio_quadros': max_desvio, 'capitulos': rows,
+                  'capitulos_sem_sincronia': nao, 'status': 'SINCRONIZADO' if not nao else 'SINCRONIA_INCOMPLETA'}
+
+
+def alternativas_revisadas(report_full, case, capitulos):
+    """Recovery step 2: reviewed options of the SAME claims that the pre-voice
+    estimate left out. Returns {chapter_index: [(need_id, unit), ...]}."""
+    opts = (report_full.get('asset_first') or {}).get('options') or []
+    rows = {r['necessidade_id']: r for r in report_full.get('cobertura') or []}
+    usados = {i for c in case['chapters'] for i in c['needs']}
+    out = {}
+    for idx in capitulos:
+        units = {c['unit'] for c in case['chapters'][idx].get('claims') or []}
+        extra = [(o['id'], o['unit']) for o in opts if o.get('unit') in units and o['id'] not in usados
+                 and (rows.get(o['id']) or {}).get('estado') == 'CANDIDATO_PRIVADO_REVISADO']
+        if extra:
+            out[idx] = extra
+    return out
+
+
+def ampliar_capitulos(case, extras):
+    """Attach each reviewed alternative to the claim of its own unit, keeping order."""
+    import copy
+    c = copy.deepcopy(case)
+    for idx, pares in extras.items():
+        ch = c['chapters'][idx]
+        for cl in ch.get('claims') or []:
+            cl['needs'] = cl['needs'] + [i for i, u in pares if u == cl['unit'] and i not in cl['needs']]
+        ch['needs'] = [i for cl in ch['claims'] for i in cl['needs']]
+    return c

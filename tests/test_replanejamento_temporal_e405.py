@@ -84,3 +84,59 @@ def test_e254_usa_replanejamento_antes_de_desistir():
     src = open('scripts/qa_documentario_integral_e254.py', encoding='utf8').read()
     assert 'RT.fronteiras_capitulos(case,chosen,ends)' in src and 'subdivisoes=subdivisoes' in src
     assert "'voz_preservada':True" in src
+
+
+# ---- 2ª rodada -------------------------------------------------------------
+def test_fronteira_de_imagem_deslocada_nao_atribui_palavras_do_capitulo_anterior():
+    """Defeito da auditoria: as palavras eram escolhidas pelas fronteiras de IMAGEM ajustadas."""
+    cA = 'O rio encontra o mar aqui.'
+    b1, b2 = 'Em 1929 a maré subiu três metros.', 'Depois a água salgada recuou.'
+    case = {'chapters': [{'title': 'A', 'needs': ['a']},
+                         {'title': 'B', 'needs': ['x', 'y'], 'claims': [{'unit': 'g:1', 'text': b1, 'needs': ['x']}, {'unit': 'g:2', 'text': b2, 'needs': ['y']}]}]}
+    chosen = _chosen(a=3.8, x=3.8, y=3.8)
+    words = _words(cA, 5.6, 0.45) + _words(b1, 8.4, 0.35) + _words(b2, 11.5, 0.3)
+    fala = [252, 420]           # fala medida: A até 8,4 s
+    imagem = [228, 420]         # corte de imagem antecipado (J/L)
+    subs, rep = RT.subdivisoes_por_afirmacao(case, chosen, fala, words, imagem_ends=imagem)
+    assert rep['status'] == 'SINCRONIZADO'
+    # 'Depois' é falado em 11,5 s (quadro 345); a evidência de x cabe até 228+114=342:
+    # o início de y fica a 3 quadros da fala (≤ 0,5 s), nunca no capítulo errado.
+    assert subs[1][0] == (['x'], 342) and rep['capitulos'][0]['inicios_fala_quadros'] == [345]
+    # Antes: com as fronteiras de imagem, palavras de A (7,6–8,4 s) entravam em B e desalinhavam tudo.
+
+
+def test_sincronia_incompleta_nao_volta_silenciosamente_a_distribuicao_uniforme():
+    case = {'chapters': [{'title': 'A', 'needs': ['x', 'y'], 'claims': [{'unit': 'u:1', 'text': 'Primeira frase dita.', 'needs': ['x']}, {'unit': 'u:2', 'text': 'Segunda frase dita.', 'needs': ['y']}]}]}
+    subs, rep = RT.subdivisoes_por_afirmacao(case, _chosen(x=3.8, y=3.8), [200], _words('Outra coisa totalmente diferente', 0))
+    assert subs == {} and rep['status'] == 'SINCRONIA_INCOMPLETA' and rep['capitulos_sem_sincronia'] == ['A']
+    src = open('scripts/qa_documentario_integral_e254.py', encoding='utf8').read()
+    assert "SINCRONIA_POR_AFIRMACAO_INCOMPLETA" in src
+
+
+def test_narracao_mais_curta_que_animacao_minima_gera_diagnostico():
+    case = {'chapters': [{'title': 'Mecanismo', 'needs': ['anim']}, {'title': 'B', 'needs': ['b']}]}
+    chosen = {'anim': {'cap': 7.0, 'min': 7.0}, 'b': {'cap': 3.8, 'min': 1.4}}
+    novo, rep = RT.fronteiras_capitulos(case, chosen, [120, 230])  # animação exige 210 quadros, fala dá 120
+    assert novo is None and rep['capitulos'][0]['excesso_quadros'] == 90 and rep['capitulos_a_corrigir'] == ['Mecanismo']
+
+
+def test_replanejamento_reaproveita_alternativa_revisada_da_mesma_afirmacao():
+    case = {'chapters': [{'title': 'A', 'needs': ['af-1'], 'claims': [{'unit': 'f:1', 'text': 't', 'needs': ['af-1']}]},
+                         {'title': 'B', 'needs': ['af-3'], 'claims': [{'unit': 'g:1', 'text': 'u', 'needs': ['af-3']}]}]}
+    full = {'asset_first': {'options': [{'id': 'af-1', 'unit': 'f:1'}, {'id': 'af-2', 'unit': 'f:1'}, {'id': 'af-9', 'unit': 'f:1'}, {'id': 'af-3', 'unit': 'g:1'}]},
+            'cobertura': [{'necessidade_id': 'af-2', 'estado': 'CANDIDATO_PRIVADO_REVISADO'}, {'necessidade_id': 'af-9', 'estado': 'LACUNA_PENDENTE'}]}
+    chosen = _chosen(**{'af-1': 3.8, 'af-2': 3.8, 'af-3': 3.8})
+    novo, rep = RT.fronteiras_capitulos(case, chosen, [200, 300])
+    assert novo is None
+    extras = RT.alternativas_revisadas(full, case, [0])
+    assert extras == {0: [('af-2', 'f:1')]}  # só revisada; a lacuna não entra
+    case2 = RT.ampliar_capitulos(case, extras)
+    assert case2['chapters'][0]['needs'] == ['af-1', 'af-2']
+    novo2, rep2 = RT.fronteiras_capitulos(case2, chosen, [200, 300])
+    assert novo2 == [200, 300]  # resolvido sem regenerar áudio
+
+
+def test_e254_executa_ciclo_de_recuperacao_antes_de_desistir():
+    src = open('scripts/qa_documentario_integral_e254.py', encoding='utf8').read()
+    assert src.index('RT.alternativas_revisadas') < src.index("'FALA_EXCEDE_EVIDENCIA_REPLANEJAR'")
+    assert 'chosen2,gate2=bridge(r2,c2)' in src and 'imagem_ends=adjusted' in src

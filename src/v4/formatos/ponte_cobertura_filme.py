@@ -469,18 +469,31 @@ def credito_em_tela(credito):
     return credito
 
 
-def plano(case,chosen,tempos):
+def _distribuir(ids,chosen,length,title):
+    # Distribute actual measured time in whole frames; no speed change.
+    caps=[math.floor(chosen[i]['cap']*30+1e-6) for i in ids]
+    mins=[math.ceil(chosen[i].get('min',1.4)*30-1e-6) for i in ids]
+    if not sum(mins)<=length<=sum(caps):raise ValueError('E254-TEMPO-CAPITULO '+title)
+    frames=mins.copy()
+    for _ in range(length-sum(frames)):
+        j=min((j for j in range(len(ids)) if frames[j]<caps[j]),key=lambda j:frames[j])
+        frames[j]+=1
+    return frames
+
+
+def plano(case,chosen,tempos,subdivisoes=None):
     shots=[];media={};start=0;maps=[];attachment_reviews={}
-    for ch,end in zip(case['chapters'],tempos,strict=True):
+    for idx,(ch,end) in enumerate(zip(case['chapters'],tempos,strict=True)):
         ids=ch['needs'];length=end-start
-        # Distribute actual measured chapter time in whole frames; no speed change.
-        caps=[math.floor(chosen[i]['cap']*30+1e-6) for i in ids]
-        mins=[math.ceil(chosen[i].get('min',1.4)*30-1e-6) for i in ids]
-        if not sum(mins)<=length<=sum(caps):raise ValueError('E254-TEMPO-CAPITULO '+ch['title'])
-        frames=mins.copy()
-        for _ in range(length-sum(frames)):
-            j=min((j for j in range(len(ids)) if frames[j]<caps[j]),key=lambda j:frames[j])
-            frames[j]+=1
+        groups=(subdivisoes or {}).get(idx)
+        if groups:
+            # P13: claim-level intervals measured from the narration.
+            if [i for g,_ in groups for i in g]!=list(ids) or groups[-1][1]!=end:raise ValueError('E405-SUBDIVISAO-INVALIDA '+ch['title'])
+            by={};g0=start
+            for g,gend in groups:
+                by.update(zip(g,_distribuir(g,chosen,gend-g0,ch['title'])));g0=gend
+            frames=[by[i] for i in ids]
+        else:frames=_distribuir(ids,chosen,length,ch['title'])
         for i,count in zip(ids,frames):
             x=chosen[i];n=x['need']
             if x['kind']=='animation_clip':

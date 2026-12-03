@@ -334,7 +334,7 @@ def _choose_one(report,case,prepare,*,minimum=60):
         audit['reason']='CENTRAL_PROMISE_NOT_DEMONSTRATED';return blocked(r,c,chosen,gate)
     chapters=[];covered=[];cap=0;words=0;skipped=[];deps=dependencias(case,u)
     for f in case['fatos']:
-        selected=[];spoken=[];used=[];frames=0
+        selected=[];spoken=[];used=[];frames=0;claims=[]
         for k,v in u.items():
             if v['fact']!=f['id']:continue
             # P02: semantic dependencies instead of mandatory prefixes. A sentence
@@ -356,10 +356,11 @@ def _choose_one(report,case,prepare,*,minimum=60):
                 if first is None:
                     skipped.append({'unit':k,'reason':'SEM_GANCHO_FILMADO'});continue
                 s=[first]+[i for i in s if i!=first]
-            selected+=s;spoken.append(v['text']);used.append(k);frames+=opt[0]
+            selected+=s;spoken.append(v['text']);used.append(k);frames+=opt[0];claims.append({'unit':k,'text':v['text'],'needs':list(s)})
         if not selected:continue
         title=next((ch['title'] for ch in case['chapters'] if any(n['id'] in ch['needs'] and f['id'] in n['fatos'] for n in case['necessidades'])),f['id'])
-        chapters.append({'title':title,'speech':' '.join(spoken),'source':f['fonte'],'needs':selected})
+        # P13: per-claim grouping lets the timeline bind evidence to the sentence it shows.
+        chapters.append({'title':title,'speech':' '.join(spoken),'source':f['fonte'],'needs':selected,'claims':claims})
         covered+=used;cap+=frames/30;words+=sum(len(s.split()) for s in spoken)
     audit.update(selected_units=covered,skipped_units=skipped,feasible_capacity_s=round(cap,3),speech_words=words,missing_core_units=sorted(core-set(covered)))
     if not chapters or not core<=set(covered) or cap<minimum or words/1.85<minimum:

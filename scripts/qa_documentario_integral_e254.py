@@ -135,7 +135,17 @@ def main():
     if duration<60 or len(tempos)!=len(case['chapters']):
         write(root/'integral.json',{**gate,'motivo':'TEMPO_REAL_INSUFICIENTE','duracao_voz':duration,'pronto_para_render':False});return
     ends=[round(b*30) for a,b in tempos[:-1]]+[total]
-    try:plan=P.plano(case,chosen,ends)
+    # P12: replan image cut points against the MEASURED narration (J/L cut,
+    # bounded, within reviewed capacity) instead of abandoning the film.
+    # P13: bind each claim's evidence to its measured sentence interval.
+    from src.v4.formatos import replanejamento_temporal_e405 as RT
+    adjusted,temporal=RT.fronteiras_capitulos(case,chosen,ends)
+    write(root/'replanejamento-temporal.json',temporal)
+    if adjusted is None:
+        write(root/'integral.json',{**gate,'motivo':'FALA_EXCEDE_EVIDENCIA_REPLANEJAR','capitulos_a_corrigir':temporal['capitulos_a_corrigir'],'duracao_voz':duration,'voz_preservada':True,'pronto_para_render':False});return
+    subdivisoes,claim_sync=RT.subdivisoes_por_afirmacao(case,chosen,adjusted,D.palavras_de_caps(caps))
+    write(root/'sincronia-afirmacoes.json',claim_sync)
+    try:plan=P.plano(case,chosen,adjusted,subdivisoes=subdivisoes)
     except ValueError as e:
         write(root/'integral.json',{**gate,'motivo':str(e),'duracao_voz':duration,'pronto_para_render':False});return
     write(root/'plano.json',plan)

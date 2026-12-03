@@ -2,6 +2,7 @@
 
     python -m src.v4.operacao_e405 estado <stage_dir>
     python -m src.v4.operacao_e405 inventario <stage_dir>
+    python -m src.v4.operacao_e405 rendimento <stage_dir>
     python -m src.v4.operacao_e405 selecionar <case_id> [--modo private_validation|production]
 
 One entry point that *coordinates* the existing stages of the canonical route
@@ -150,6 +151,52 @@ def inventario(root) -> dict:
             'potencial_nao_creditado': resumo['CAPACIDADE_NATIVA_POTENCIAL'] + resumo['COMPLEMENTO_EM_PRODUCAO']}
 
 
+def rendimento_fontes(root) -> dict:
+    """P04: real yield per source, from the artifacts of one run. Registered
+    sources are not capacity: only acquired AND approved bytes count, and the
+    seconds reported are raw reviewed capacity (not viable edited duration)."""
+    root = Path(root)
+    rev = _json(root / 'revisao.json') or {}
+    disc = (_json(root / 'descoberta-compartilhada.json') or {}).get('provider_stats') or {}
+    fontes: dict[str, dict] = {}
+
+    def f(nome):
+        return fontes.setdefault(nome or 'desconhecida', {'consultas': 0, 'consultas_vazias': 0, 'erros_consulta': 0, 'pistas': 0,
+                                                          'inspecionados': 0, 'adquiridos': 0, 'aprovados': 0, 'rejeitados': 0,
+                                                          'falhas_tecnicas': 0, 'segundos_brutos_aprovados': 0.0,
+                                                          'licenca_declarada': 0, 'sem_licenca_declarada': 0})
+    for nome, st in disc.items():
+        x = f(nome)
+        x.update(consultas=st.get('calls', 0), consultas_vazias=st.get('empty', 0), erros_consulta=st.get('errors', 0), pistas=st.get('leads', 0))
+    vistos = set()
+    for row in rev.get('cobertura') or []:
+        for rd in row.get('rodadas') or []:
+            for c in (rd.get('pesquisa') or {}).get('candidatos') or []:
+                key = (c.get('fonte'), c.get('source_id') or c.get('url'), row.get('necessidade_id'))
+                d = c.get('decisao')
+                if key in vistos or not isinstance(d, dict):
+                    continue
+                vistos.add(key)
+                x = f(c.get('fonte'))
+                x['inspecionados'] += 1
+                if c.get('aquisicao'):
+                    x['adquiridos'] += 1
+                    x['licenca_declarada' if c.get('licenca') else 'sem_licenca_declarada'] += 1
+                if d.get('falha_tecnica'):
+                    x['falhas_tecnicas'] += 1
+                elif d.get('estado') == 'PERTINENTE_PRIVADO':
+                    x['aprovados'] += 1
+                    w = c.get('selecao_janela') or {}
+                    x['segundos_brutos_aprovados'] += float(w.get('duracao_s') or 0) if c.get('tipo') == 'video' else 3.8
+                else:
+                    x['rejeitados'] += 1
+    for x in fontes.values():
+        x['segundos_brutos_aprovados'] = round(x['segundos_brutos_aprovados'], 3)
+        x['aprovados_por_consulta'] = round(x['aprovados'] / x['consultas'], 3) if x['consultas'] else None
+    return {'schema': 'coringa.source_yield.v1', 'publish': False, 'fontes': fontes,
+            'nota': 'segundos brutos revisados nao equivalem a duracao editorial viavel; direitos permanecem pendentes de auditoria'}
+
+
 def selecionar(case_id: str, modo: str = 'private_validation') -> dict:
     """Registered brief selection through the existing contract (no secrets, no books)."""
     from scripts.operacao_integral_e405 import select
@@ -162,6 +209,8 @@ def main(argv=None):
         out = estado(a[1])
     elif len(a) >= 2 and a[0] == 'inventario':
         out = inventario(a[1])
+    elif len(a) >= 2 and a[0] == 'rendimento':
+        out = rendimento_fontes(a[1])
     elif len(a) >= 2 and a[0] == 'selecionar':
         out = selecionar(a[1], a[3] if len(a) >= 4 and a[2] == '--modo' else 'private_validation')
     else:

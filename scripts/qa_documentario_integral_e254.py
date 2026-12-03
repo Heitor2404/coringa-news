@@ -90,8 +90,9 @@ def main():
     report,case,chosen,gate,editorial=choose(report,case,bridge)
     write(root/'plano-adaptativo-e405.json',editorial)
     # P03: shared visual inventory (states explicit; potential native capacity never credited).
-    from src.v4.operacao_e405 import inventario
+    from src.v4.operacao_e405 import inventario,rendimento_fontes
     write(root/'inventario-visual.json',inventario(root))
+    write(root/'rendimento-fontes.json',rendimento_fontes(root))  # P04
     if gate.get('pronto_para_tts'):
         write(root/'titulo-selecionado.json',{'title':case['tema'],'case_id':case['id'],'publish':False})
     else:(root/'titulo-selecionado.json').unlink(missing_ok=True)

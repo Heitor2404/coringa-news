@@ -79,3 +79,17 @@ def test_selecao_usa_contrato_registrado_sem_segredos():
     import pytest
     with pytest.raises(ValueError, match='NAO-REGISTRADO'):
         OP.selecionar('anatomia_humana')
+
+
+def test_rendimento_por_fonte_conta_so_bytes_adquiridos_e_aprovados(tmp_path):
+    _w(tmp_path, 'descoberta-compartilhada.json', {'provider_stats': {'noaa': {'calls': 27, 'empty': 25, 'errors': 0, 'leads': 19}, 'commons_video': {'calls': 33, 'empty': 29, 'errors': 1, 'leads': 6}}})
+    cand = lambda fonte, sid, d, **k: {'fonte': fonte, 'source_id': sid, 'decisao': d, **k}
+    _w(tmp_path, 'revisao.json', {'publish': False, 'cobertura': [{'necessidade_id': 'n1', 'rodadas': [{'pesquisa': {'candidatos': [
+        cand('commons_video', 'a', {'estado': 'PERTINENTE_PRIVADO'}, tipo='video', aquisicao={'sha256': 'x'}, licenca='CC BY', selecao_janela={'duracao_s': 3.2}),
+        cand('commons_video', 'b', {'estado': 'INSUFICIENTE'}, tipo='video', aquisicao={'sha256': 'y'}),
+        cand('noaa', 'c', {'estado': 'FALHA_AQUISICAO', 'falha_tecnica': True}, tipo='video')]}}]}]})
+    r = OP.rendimento_fontes(tmp_path)['fontes']
+    assert r['noaa']['consultas'] == 27 and r['noaa']['pistas'] == 19 and r['noaa']['adquiridos'] == 0 and r['noaa']['falhas_tecnicas'] == 1
+    cv = r['commons_video']
+    assert (cv['inspecionados'], cv['adquiridos'], cv['aprovados'], cv['rejeitados']) == (2, 2, 1, 1)
+    assert cv['segundos_brutos_aprovados'] == 3.2 and cv['sem_licenca_declarada'] == 1

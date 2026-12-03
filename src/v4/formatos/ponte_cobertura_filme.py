@@ -338,7 +338,7 @@ def planejar_global(ordem,elegiveis,*,max_nos=20000):
     return best['pick'],{'nos':nodes[0],'exato':nodes[0]<=max_nos,'necessidades_planejadas':len(ids),'cobertas_no_plano':best['score'][0]}
 
 
-def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60):
+def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60,orcamento_capitulos=None):
     if report.get('publish') is not False:raise ValueError('E254-PRIVADO')
     tri={n['id']:n for n in report['triagem']}
     rows={r['necessidade_id']:r for r in report['cobertura']}
@@ -351,30 +351,11 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
     ids=[i for ch in case['chapters'] for i in ch['needs']]
     if len(ids)!=len(set(ids)) or set(ids)!=set(tri):raise ValueError('E254-NECESSIDADES')
     state={'pages':pages,'hashes':hashes,'video_ranges':video_ranges,'video_pages':video_pages}
-    # P11: global pre-planning over reviewed candidates (no reservation committed).
-    ordered={};eligible={}
-    for i in ids:
-        n=tri[i];r=rows.get(i) or {};selected=r.get('selecionado')
-        if r.get('estado')!='CANDIDATO_PRIVADO_REVISADO' or not selected:continue
-        if r.get('estado')=='LACUNA_PENDENTE' and (i in animacoes or complementos_revisados is not None):continue
-        pool=[c for round_ in r['rodadas'] for c in round_['pesquisa']['candidatos'] if (c.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO']
-        primary=[c for c in pool if [c.get('fonte'),c.get('source_id') or c.get('url')]==list(selected)]
-        if not primary:continue
-        # Preserve the selected candidate first. Other already reviewed records
-        # are tried only if the selected record fails a final bridge gate.
-        cands=list(reversed(primary))+[c for c in reversed(pool) if c not in primary];ordered[i]=cands
-    # Only a real competition between needs justifies planning. The (costly)
-    # reservation revalidation stays in the final gate, after the planned
-    # candidate is actually tried, exactly as before.
-    if sum(len(v)>0 for v in ordered.values())>1:
-        for i,cands in ordered.items():
-            options=[]
-            for ci,c in enumerate(cands):
-                try:entry,extra=_tentar(i,tri[i],c,{'pages':set(),'hashes':set(),'video_ranges':{},'video_pages':{}},progressao=progressao)
-                except (KeyError,TypeError,ValueError,OSError,StopIteration,AttributeError):continue
-                if entry is not None:options.append((ci,extra,entry['cap']))
-            if options:eligible[i]=options
-    global_pick,global_audit=planejar_global(ids,eligible) if len(eligible)>1 else ({},{'necessidades_planejadas':len(eligible),'exato':True,'nos':0})
+    lacunas_opcionais=[]
+    capitulo_de={i:k for k,ch in enumerate(case['chapters']) for i in ch['needs']}
+    # Native resources (ATLAS / complements) are resolved first: they are
+    # validated deliveries with their own proofs, and they reserve their hashes.
+    pendentes=[]
     for i in ids:
         n=tri[i];r=rows.get(i) or {}
         if r.get('estado')=='DELEGAR_ATLAS' and n.get('necessidade')=='territorio':
@@ -408,7 +389,6 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
                 chosen[i]={'need':n,'kind':'animation_clip','cap':span,'min':span,'clip':clip}
                 continue
             if r.get('estado')=='LACUNA_PENDENTE' and i in animacoes:
-                # Never silently bypass the new selection after ambiguity/rejection.
                 issues.append({'id':i,'motivo':'E403-ENTREGA-EXPLICITA-CONCORRENTE'});continue
         if r.get('estado')=='LACUNA_PENDENTE' and i in animacoes:
             from . import complemento_integral_e314 as E
@@ -420,41 +400,82 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
                 continue
             except (ValueError,KeyError,TypeError,OSError) as exc:
                 issues.append({'id':i,'motivo':'COMPLEMENTO_NAO_VALIDADO','erro':str(exc)[:200]});continue
-        selected=r.get('selecionado')
-        if r.get('estado')!='CANDIDATO_PRIVADO_REVISADO' or not selected:
-            issues.append({'id':i,'motivo':r.get('estado','SEM_COBERTURA')});continue
-        candidates=ordered.get(i)
-        if candidates is None:issues.append({'id':i,'motivo':'SEM_CANDIDATO_VINCULADO'});continue
-        first=candidates[0]
-        if i in global_pick:
-            # P11: the globally planned candidate is tried first; all others keep
-            # their original order and remain fallbacks under the real gate.
-            g=candidates[global_pick[i]];candidates=[g]+[c for c in candidates if c is not g]
-        local_issues=[];last_failure=[];attempts=[]
-        for idx,c in enumerate(candidates):
-            if idx:
-                if local_issues:last_failure=local_issues
-                local_issues=[]
-            # Records other than the originally selected one always need a
-            # revalidated reservation, whichever order the planner chose.
-            if c is not first and not revalidar_reserva(n,c):
-                local_issues=[{'id':i,'motivo':'RESERVA_SEM_REVISAO_REVALIDADA'}]
-                attempts.append({'source_id':c.get('source_id'),'sha256':(c.get('aquisicao') or {}).get('sha256'),'status':'REJECTED','reasons':local_issues})
-                continue
-            attempts.append({'source_id':c.get('source_id'),'sha256':(c.get('aquisicao') or {}).get('sha256'),'status':'REJECTED','reasons':local_issues})
-            entry,extra=_tentar(i,n,c,state,progressao=progressao)
+        pendentes.append(i)
+    # P11 (3ª rodada): every reviewed candidate that passes the per-candidate
+    # gates becomes an OPTION; the global planner (planejador_global_e405) is
+    # the selection authority, with semantic repetition (P26) as a conflict.
+    from src.v4 import planejador_global_e405 as PG,repeticao_semantica_e405 as RS
+    ordered={};opcoes={};rejeicoes={};vazio=lambda:{'pages':set(),'hashes':set(),'video_ranges':{},'video_pages':{}}
+    for i in pendentes:
+        n=tri[i];r=rows.get(i) or {};selected=r.get('selecionado')
+        if r.get('estado')!='CANDIDATO_PRIVADO_REVISADO' or not selected:continue
+        pool=[c for round_ in r['rodadas'] for c in round_['pesquisa']['candidatos'] if (c.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO']
+        primary=[c for c in pool if [c.get('fonte'),c.get('source_id') or c.get('url')]==list(selected)]
+        if not primary:continue
+        cands=list(reversed(primary))+[c for c in reversed(pool) if c not in primary];ordered[i]=cands
+        for ci,c in enumerate(cands):
+            try:entry,extra=_tentar(i,n,c,vazio(),progressao=progressao)
+            except (KeyError,TypeError,ValueError,OSError,StopIteration,AttributeError) as exc:
+                rejeicoes.setdefault(i,[]).append({'source_id':c.get('source_id'),'motivo':type(exc).__name__});continue
             if entry is None:
-                local_issues.extend(extra);continue
-            _reservar(state,extra)
-            chosen[i]=entry
-            attempts[-1]['status']='SELECTED'
-            break
-        tentativas_registro.append({'id':i,'attempts':attempts,'fallback_used':i in chosen and len(attempts)>1,'global_plan':i in global_pick,'publish':False})
-        if i not in chosen:issues.extend(local_issues or last_failure or [{'id':i,'motivo':'SEM_CANDIDATO_VINCULADO'}])
+                rejeicoes.setdefault(i,[]).append({'source_id':c.get('source_id'),'sha256':(c.get('aquisicao') or {}).get('sha256'),'reasons':extra});continue
+            if extra['sha'] in hashes:
+                rejeicoes.setdefault(i,[]).append({'source_id':c.get('source_id'),'reasons':[{'id':i,'motivo':'REPETICAO'}]});continue
+            d=c.get('decisao') or {}
+            q=d.get('qualidade_explicativa',d.get('relevancia'))
+            opcoes.setdefault(i,[]).append({'chave':f'{i}#{ci}','reserva':{**extra,'_c':c,'_w':entry['window']},'cap':entry['cap'],'min':entry['min'],
+                                            'qualidade':float(q) if isinstance(q,(int,float)) else .5,'modalidade':entry['kind'],'entry':entry,'candidato':c,'primario':ci==0})
+    sigs={}
+    def assin(res):
+        k=id(res['_c']),str(res.get('range'))
+        if k not in sigs:sigs[k]=RS.assinatura(res['_c'],res['_w'])
+        return sigs[k]
+    def conflito(x,y):
+        if _conflitam(x,y):return True
+        if x['sha']==y['sha'] and x['kind']=='video' and y['kind']=='video':
+            return RS.comparar(assin(x),assin(y))['repeticao'] and not distinct_action_receipts(x['range'][3],y['range'][3])
+        return RS.comparar(assin(x),assin(y))['repeticao']
+    def validar(i,o):
+        # Records other than the originally selected one need a revalidated reservation.
+        if o['primario'] or revalidar_reserva(tri[i],o['candidato']):return True,None
+        return False,'RESERVA_SEM_REVISAO_REVALIDADA'
+    needs_pg={i:{'central':not tri[i].get('opcional'),'depende_de':[d for d in tri[i].get('depende_de') or [] if d in tri],'capitulo':capitulo_de.get(i)} for i in pendentes}
+    escolha,global_audit=PG.resolver(needs_pg,opcoes,conflito,validar,minimo_s=max(0.0,minimo_s-sum(x['cap'] for x in chosen.values())),orcamento_capitulos=orcamento_capitulos)
+    global_audit['cobertas_no_plano']=len(escolha);global_audit['necessidades_planejadas']=len(opcoes)
+    for i in pendentes:
+        n=tri[i];r=rows.get(i) or {};selected=r.get('selecionado')
+        attempts=[{'source_id':x.get('source_id'),'sha256':x.get('sha256'),'status':'REJECTED','reasons':x.get('reasons') or [{'id':i,'motivo':x.get('motivo')}]} for x in rejeicoes.get(i,[])]
+        if i in escolha:
+            o=escolha[i];entry,extra=_tentar(i,n,o['candidato'],state,progressao=progressao)
+            if entry is None:
+                issues.append({'id':i,'motivo':'PLANO_GLOBAL_INCONSISTENTE','detalhe':extra});continue
+            _reservar(state,extra);chosen[i]=entry
+            attempts.append({'source_id':o['candidato'].get('source_id'),'sha256':extra['sha'],'status':'SELECTED','reasons':[]})
+            tentativas_registro.append({'id':i,'attempts':attempts,'fallback_used':not o['primario'],'global_plan':True,'publish':False})
+            continue
+        if r.get('estado')!='CANDIDATO_PRIVADO_REVISADO' or not selected:
+            falta={'id':i,'motivo':r.get('estado','SEM_COBERTURA')}
+        elif i not in ordered:falta={'id':i,'motivo':'SEM_CANDIDATO_VINCULADO'}
+        else:
+            # Precise diagnosis: replay the first remaining option against the
+            # committed reservations, else the first per-candidate failure.
+            falta=None
+            for o in opcoes.get(i,[]):
+                entry,extra=_tentar(i,n,o['candidato'],state,progressao=progressao)
+                if entry is None:falta=extra[0];break
+                if any(conflito(extra|{'_c':o['candidato'],'_w':entry['window']},u['reserva']) for j,u in escolha.items()):
+                    falta={'id':i,'motivo':'REPETICAO_SEMANTICA'};break
+            if falta is None:
+                d=next((x for x in global_audit['diagnostico'] if x['id']==i),None)
+                falta={'id':i,'motivo':(d or {}).get('motivo') or 'SEM_CANDIDATO_VINCULADO',**({'reprovacoes':d['reprovacoes']} if d and d.get('reprovacoes') else {})}
+                if attempts and falta['motivo'] in ('SEM_OPCAO_VALIDADA','SEM_CANDIDATO_VINCULADO'):falta=attempts[0]['reasons'][0]
+        tentativas_registro.append({'id':i,'attempts':attempts,'fallback_used':False,'global_plan':True,'publish':False})
+        if tri[i].get('opcional'):lacunas_opcionais.append(falta)
+        else:issues.append(falta)
     capacity=sum(x['cap'] for x in chosen.values())
     if capacity<minimo_s:issues.append({'id':'filme','motivo':'CAPACIDADE_MENOR_MINIMO','segundos':capacity,'minimo_s':minimo_s})
     from . import especificidade_movimento_e331 as M
-    return chosen,{'diagnostico_direcao':diagnostico_direcao(case,tri,rows,chosen,issues,minimo_s=minimo_s),'decisoes_complemento':decisoes_complemento,'tentativas_registro':tentativas_registro,'planejamento_global':global_audit,'replanejamento_por_fato':M.fila([tri[i] for i in ids],issues),'pronto_para_tts':not issues,'total':len(ids),'cobertos':len(chosen),
+    return chosen,{'diagnostico_direcao':diagnostico_direcao(case,tri,rows,chosen,issues,minimo_s=minimo_s),'decisoes_complemento':decisoes_complemento,'tentativas_registro':tentativas_registro,'planejamento_global':global_audit,'lacunas_opcionais':lacunas_opcionais,'replanejamento_por_fato':M.fila([tri[i] for i in ids],issues),'pronto_para_tts':not issues,'total':len(ids),'cobertos':len(chosen),
                   'capacidade_s':round(capacity,3),'lacunas':issues,'publicar':False}
 
 def credito_em_tela(credito):

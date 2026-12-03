@@ -347,7 +347,7 @@ def planejar_global(ordem,elegiveis,*,max_nos=20000):
     return best['pick'],{'nos':nodes[0],'exato':nodes[0]<=max_nos,'necessidades_planejadas':len(ids),'cobertas_no_plano':best['score'][0]}
 
 
-def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60,orcamento_capitulos=None):
+def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60,orcamento_capitulos=None,metas_capitulos=None):
     if report.get('publish') is not False:raise ValueError('E254-PRIVADO')
     tri={n['id']:n for n in report['triagem']}
     rows={r['necessidade_id']:r for r in report['cobertura']}
@@ -449,7 +449,8 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
         if o['primario'] or revalidar_reserva(tri[i],o['candidato']):return True,None
         return False,'RESERVA_SEM_REVISAO_REVALIDADA'
     needs_pg={i:{'central':not tri[i].get('opcional'),'depende_de':[d for d in tri[i].get('depende_de') or [] if d in tri],'capitulo':capitulo_de.get(i)} for i in pendentes}
-    escolha,global_audit=PG.resolver(needs_pg,opcoes,conflito,validar,minimo_s=max(0.0,minimo_s-sum(x['cap'] for x in chosen.values())),orcamento_capitulos=orcamento_capitulos)
+    metas_restantes={k:max(0.0,v-sum(x['cap'] for i,x in chosen.items() if capitulo_de.get(i)==k)) for k,v in (metas_capitulos or {}).items()}
+    escolha,global_audit=PG.resolver(needs_pg,opcoes,conflito,validar,minimo_s=max(0.0,minimo_s-sum(x['cap'] for x in chosen.values())),orcamento_capitulos=orcamento_capitulos,metas_capitulos=metas_restantes)
     global_audit['cobertas_no_plano']=len(escolha);global_audit['necessidades_planejadas']=len(opcoes)
     for i in pendentes:
         n=tri[i];r=rows.get(i) or {};selected=r.get('selecionado')

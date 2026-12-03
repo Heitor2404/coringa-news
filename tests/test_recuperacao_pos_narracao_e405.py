@@ -110,3 +110,10 @@ def test_sem_variante_admissivel_nao_simula_solucao(tmp_path, raiz):
 
 def test_limitacao_da_voz_real_e_declarada():
     assert 'ÚNICA chamada' in R.LIMITACAO_REGENERACAO_GEMINI and 'NÃO emenda' in R.LIMITACAO_REGENERACAO_GEMINI
+
+
+def test_variante_nao_amplia_escopo_nem_inverte_ordem():
+    assert not R.variante_fiel('Algumas jubartes usam redes de bolhas.', 'Jubartes usam redes de bolhas.')[0]
+    assert not R.variante_fiel('A água pode subir quando a bomba funciona.', 'A água sobe.')[0]
+    assert not R.variante_fiel('O rio alimenta o lago lentamente.', 'O lago alimenta o rio.')[0]
+    assert R.variante_fiel(LONGO, CURTO) == (True, [])

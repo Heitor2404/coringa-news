@@ -53,7 +53,7 @@ def _score(pick, needs, opts, minimo_s):
     return (central, len(covered), int(viable), round(qual, 6), div, round(cap, 6), -pref), covered
 
 
-def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_capitulos=None, max_nos=40000) -> dict:
+def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_capitulos=None, max_nos=40000, metas_capitulos=None) -> dict:
     """needs: {id: {'central':bool,'depende_de':[...],'capitulo':int}}
     opcoes: {id: [ {'chave','reserva','cap','min','qualidade','modalidade'} ... ]} (preference order)
     conflito(res_a, res_b) -> bool. orcamento_capitulos: {capitulo: seconds} or None."""
@@ -69,7 +69,7 @@ def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_ca
             cache[k] = bool(conflito(a['reserva'], b['reserva']))
         return cache[k]
 
-    best = {'score': None, 'pick': {}}
+    best = {'score': None, 'rank': None, 'pick': {}}
     nodes = [0]
     total_central = sum(1 for i in ids if needs[i].get('central', True))
     used_min = {}
@@ -86,9 +86,17 @@ def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_ca
         nodes[0] += 1
         if nodes[0] > max_nos:
             return
-        score, _ = _score(pick, needs, opcoes, minimo_s)
-        if best['score'] is None or score > best['score']:
-            best.update(score=score, pick=dict(pick))
+        score, covered = _score(pick, needs, opcoes, minimo_s)
+        # During acquisition, reward closing estimated chapter deficits before
+        # quality tie-breaks, without sacrificing central/total coverage.
+        caps = {}
+        for nid in covered:
+            ch = needs[nid].get('capitulo')
+            caps[ch] = caps.get(ch, 0.0) + opcoes[nid][pick[nid]]['cap']
+        temporal = sum(min(float(target), caps.get(ch, 0.0)) for ch, target in (metas_capitulos or {}).items())
+        rank = (*score[:3], round(temporal, 6), *score[3:])
+        if best['rank'] is None or rank > best['rank']:
+            best.update(score=score, rank=rank, pick=dict(pick))
         if k == len(ids):
             return
         remaining_central = sum(1 for i in ids[k:] if needs[i].get('central', True))
@@ -112,7 +120,7 @@ def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_ca
             'nos': nodes[0], 'exato': nodes[0] <= max_nos, 'conflitos_avaliados': len(cache), 'centrais_planejaveis': total_central}
 
 
-def resolver(needs, opcoes, conflito, validar, *, minimo_s=60.0, orcamento_capitulos=None, max_iter=None):
+def resolver(needs, opcoes, conflito, validar, *, minimo_s=60.0, orcamento_capitulos=None, max_iter=None, metas_capitulos=None):
     """Plan, validate, remove failing options, recompute globally.
 
     validar(need_id, option) -> (ok: bool, motivo: str|None). Results are cached
@@ -122,7 +130,7 @@ def resolver(needs, opcoes, conflito, validar, *, minimo_s=60.0, orcamento_capit
     max_iter = max_iter or (1 + sum(len(v) for v in opcoes.values()))
     plano = None
     for it in range(max_iter):
-        plano = planejar(needs, opcoes, conflito, minimo_s=minimo_s, orcamento_capitulos=orcamento_capitulos)
+        plano = planejar(needs, opcoes, conflito, minimo_s=minimo_s, orcamento_capitulos=orcamento_capitulos, metas_capitulos=metas_capitulos)
         falhas = []
         novas = 0
         for i, rank in plano['escolha'].items():

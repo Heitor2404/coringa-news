@@ -389,7 +389,8 @@ LIMITACAO_REGENERACAO_GEMINI = (
     'mesma voz Gemini e revalida duração, legendas e sincronia; as etapas anteriores (aquisição, revisão, seleção) são preservadas. '
     'A regeneração segmentada está implementada e validada apenas no narrador offline (áudio sintético sem voz).')
 
-_NEG = {'nao', 'nunca', 'nem', 'sem', 'jamais', 'nenhum', 'nenhuma'}
+_NEG = {'nao', 'nunca', 'nem', 'sem', 'jamais', 'nenhum', 'nenhuma', 'not', 'never', 'without'}
+_QUALIFICADORES = set('algum alguma alguns algumas certos certas todo toda todos todas cada sempre apenas somente so exclusivamente pode podem poderia poderiam possivel provavelmente talvez geralmente normalmente raramente frequentemente quase cerca aproximadamente ate minimo maximo menos mais exceto salvo quando enquanto se caso porque portanto antes depois durante entre desde sob segundo'.split())
 
 
 def _tokens_pt(t):
@@ -408,6 +409,13 @@ def variante_fiel(original, variante):
     motivos = []
     if not tv or len(tv) >= len(to):
         motivos.append('NAO_E_MAIS_CURTA')
+    # Preserve word order; deleting/reordering a subject and object can invert the claim.
+    it = iter(to)
+    if not all(any(w == x for x in it) for w in tv):
+        motivos.append('ORDEM_OU_MULTIPLICIDADE_ALTERADA')
+    from collections import Counter
+    if Counter(w for w in to if w in _QUALIFICADORES) != Counter(w for w in tv if w in _QUALIFICADORES):
+        motivos.append('QUALIFICADOR_OU_CONDICAO_ALTERADO')
     if set(tv) - set(to):
         motivos.append('INFORMACAO_NOVA:' + ','.join(sorted(set(tv) - set(to)))[:80])
     num = lambda t: sorted(re.findall(r'\d+(?:[.,]\d+)?', t))
@@ -416,7 +424,7 @@ def variante_fiel(original, variante):
     nomes = lambda t: {w for i, w in enumerate(re.findall(r'\b\w+\b', t)) if i and w[:1].isupper()}
     if not nomes(original) <= nomes(variante) | {variante.split()[0].strip(',.') if variante.split() else ''}:
         motivos.append('NOME_PROPRIO_REMOVIDO')
-    if (set(to) & _NEG) != (set(tv) & _NEG):
+    if Counter(w for w in to if w in _NEG) != Counter(w for w in tv if w in _NEG):
         motivos.append('NEGACAO_ALTERADA')
     return not motivos, motivos
 

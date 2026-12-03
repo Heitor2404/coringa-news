@@ -183,13 +183,31 @@ class DiretorAquisicao:
         cap = sum(ch.get('cap', 0) for i, ch in self.chosen.items() if self.cap_de.get(i) == k)
         return round(self.est_cap.get(k, 0) - cap, 3)
 
+    def metas_temporais(self):
+        # Native deliveries have not been rendered/reviewed yet. Do not
+        # spend searches trying to compensate for their unknown duration.
+        return {k: target for k, target in self.est_cap.items()
+                if not any(self.cap_de.get(i) == k and
+                           (s['n'].get('necessidade') == 'territorio' or s['complemento'])
+                           for i, s in self.S.items())}
+
     def lacunas(self):
         out = []
+        metas = self.metas_temporais()
         for n in self.tri:
             s = self.S[n['id']]
-            if n.get('necessidade') == 'territorio' or s['complemento'] or n['id'] in self.chosen:
+            if n.get('necessidade') == 'territorio' or s['complemento']:
                 continue
-            out.append(n['id'])
+            nid = n['id']
+            if nid in self.chosen:
+                k = self.cap_de.get(nid)
+                if k not in metas or self.deficit_capitulo(k) <= .5:
+                    continue
+                # First cover missing needs; only then seek more usable time.
+                if any(self.cap_de.get(i) == k and i not in self.chosen and
+                       not other['n'].get('opcional') for i, other in self.S.items()):
+                    continue
+            out.append(nid)
         return out
 
     # ───────── candidates ─────────
@@ -367,7 +385,7 @@ class DiretorAquisicao:
         if s['nat'] == 'mecanismo' and not s['aprovados']:
             self._encaminhar_complemento(s, 'LACUNA_APOS_BUSCA')
             return 'COMPLEMENTO'
-        self._inv(nid, 'LACUNA_SEM_SOLUCAO', aprovados=len(s['aprovados']))
+        self._inv(nid, 'LACUNA_SEM_SOLUCAO', aprovados=len(s['aprovados']), motivo='CAPACIDADE_TEMPORAL_INSUFICIENTE' if nid in self.chosen else 'COBERTURA_INSUFICIENTE')
         return 'ESGOTADA'
 
     @staticmethod

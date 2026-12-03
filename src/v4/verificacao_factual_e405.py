@@ -203,11 +203,33 @@ def _valores(s):
     return out
 
 
+# Explicit scope must not be strengthened merely because all keywords match.
+_ESCOPO = {
+    'UNIVERSAL': {'todo', 'toda', 'todos', 'todas', 'sempre', 'all', 'every', 'always', 'each', 'cada'},
+    'PARCIAL': {'algum', 'alguma', 'alguns', 'algumas', 'certas', 'certos', 'some', 'certain', 'several'},
+    'EXCLUSIVO': {'somente', 'apenas', 'so', 'exclusivamente', 'only', 'solely', 'exclusively'},
+}
+
+def _escopo(texto):
+    tokens = set(re.findall(r'\w+', _norm(texto)))
+    return {k for k, v in _ESCOPO.items() if tokens & v}
+
+def _conflito_escopo(afirmacao, trecho):
+    a, b = _escopo(afirmacao), _escopo(trecho)
+    # Absence of a qualifier is not proof of a universal or exclusive claim.
+    if ('UNIVERSAL' in a and ('UNIVERSAL' not in b or 'PARCIAL' in b)) or ('EXCLUSIVO' in a and 'EXCLUSIVO' not in b):
+        return True
+    if 'PARCIAL' in b and 'PARCIAL' not in a:
+        return True
+    return False
+
 def avaliar_semantica(a, trecho, contexto=''):
     """Does the passage SUPPORT what the claim says? Deterministic, conservative."""
     nt = _norm(trecho)
     alvo = _norm(a.get('texto'))
-    if alvo and len(alvo) >= 12 and alvo in nt:
+    if _conflito_escopo(a.get('texto'), trecho):
+        return {'estado': 'PARCIAL', 'metodo': METODO_SEMANTICO, 'motivo': 'ESCOPO_NAO_SUSTENTADO', 'ancoras_presentes': [], 'ancoras_ausentes': [], 'conflitos': []}
+    if alvo and len(alvo) >= 12 and re.search(r'(?<!\\w)' + re.escape(alvo) + r'(?!\\w)', nt):
         return {'estado': 'SUSTENTA', 'metodo': 'IDENTIDADE_LITERAL', 'ancoras_presentes': [], 'ancoras_ausentes': [], 'conflitos': []}
     anc = _ancoras(a)
     if not anc:
@@ -308,10 +330,11 @@ def pesquisar(afirmacoes, acervo: AcervoDocumental):
             v = CE.verificar_afirmacao(a, raiz=acervo.repo)
             sem = [avaliar_semantica(a, e.get('trecho', '')) for e in a['evidencia_documental']]
             contra = [s for s in sem if s['estado'] == 'CONTRADIZ']
-            estado = 'CONTRADITADA' if contra else v['estado_verificacao']
+            escopo = any(s.get('motivo') == 'ESCOPO_NAO_SUSTENTADO' for s in sem)
+            estado = 'CONTRADITADA' if contra else 'EVIDENCIA_INSUFICIENTE' if escopo else v['estado_verificacao']
             out.append({**v, 'estado_verificacao': estado,
                         'verificacao_documental': {'estado': v['estado_verificacao'], 'motivos': v.get('motivos', []), 'documentos': 'CURADOS'},
-                        'verificacao_semantica': {'estado': 'CONTRADIZ' if contra else ('SUSTENTA' if v['estado_verificacao'] == CE.VERIFICADA else 'NAO_AVALIADA'),
+                        'verificacao_semantica': {'estado': 'CONTRADIZ' if contra else 'PARCIAL' if escopo else ('SUSTENTA' if v['estado_verificacao'] == CE.VERIFICADA else 'NAO_AVALIADA'),
                                                   'metodo': 'VINCULO_CURADO_DO_TRECHO', 'verificacao_automatica': [s['estado'] for s in sem]}})
             continue
         out.append(verificar(a, acervo))

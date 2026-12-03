@@ -185,3 +185,12 @@ def test_rota_real_verifica_documentos_e_e254_so_narra_fatos_verificados(tmp_pat
     E254.main()
     integral = json.loads((raiz / 'integral.json').read_text())
     assert integral['motivo'] == 'E405-SEM-AFIRMACOES-VERIFICADAS' and integral['pronto_para_tts'] is False
+
+
+def test_ancoras_nao_autorizam_generalizacao_de_algumas_para_todas():
+    fonte = 'Some humpback whales use bubble nets.'
+    for texto in ('Todas as jubartes usam redes de bolhas.', 'As jubartes usam redes de bolhas.'):
+        r = VF.avaliar_semantica({'texto': texto, 'ancoras': ['humpback whales', 'bubble nets']}, fonte)
+        assert r['estado'] != 'SUSTENTA'
+        assert r['motivo'] == 'ESCOPO_NAO_SUSTENTADO'
+    assert VF.avaliar_semantica({'texto': 'Algumas jubartes usam redes de bolhas.', 'ancoras': ['humpback whales', 'bubble nets']}, fonte)['estado'] == 'SUSTENTA'

@@ -477,7 +477,37 @@ def _main(t):
                 r=A.pesquisar_cobertura(n,biblioteca=None,max_buscas=4,max_candidatos=64,progressivo=True,buscas_vistas=attempted,discovery=discovery)
                 reports.append({'id':n['id'],'buscas':r['buscas'],'candidatos':[],'publicar':False})
                 return list(discovery.pool.values())
+            observation_failures=set()
+            def af_observe(c,prompt):
+                import io
+                from src.v3.pacote_biblioteca import sha as file_sha
+                if c.get('tipo')!='video':raise ValueError('E405-OBS-TIPO')
+                if c.get('fonte') not in ('nasa','nasa_video','archive_video','usgs_pagina','nps_gallery','biblioteca_v3') and (c.get('direitos')!='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA' or not list(Q.variants(c))):raise ValueError('E405-OBS-PROCEDENCIA')
+                identity=(c.get('fonte'),c.get('source_id') or c.get('url'))
+                if identity in observation_failures:raise ValueError('E405-OBS-AQUISICAO-JA-FALHOU')
+                try:
+                    if c.get('fonte')=='biblioteca_v3':
+                        meta,im,p=RE.amostra(lib,c,probe=E.probe,frame=E.frame)
+                    elif identity in acquired:
+                        meta,im,p,receipt=acquired[identity];c.update(receipt)
+                    else:
+                        meta,im,p=Q.sample(c,assets,t,progressivo=True,min_video_px=FE.MIN_VIDEO_COMPOSITION_PX)
+                        receipt={k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs','recibo_nps','licenca','credito') if k in c}
+                        acquired[identity]=(meta,im.copy(),p,receipt)
+                    if file_sha(p)!=meta['sha256'] or min(meta['width'],meta['height'])<FE.MIN_VIDEO_COMPOSITION_PX:raise ValueError('E405-OBS-BYTES-OU-QUALIDADE')
+                except Exception:
+                    observation_failures.add(identity);raise
+                if c.get('fonte')!='biblioteca_v3' and PF.licenca_documental(c,meta) is not None:
+                    saved=lib.ingerir(p,{'titulo':c['titulo'],'desc':c.get('descricao',''),'url':meta['url_adquirida'],'pagina':c.get('pagina'),'fonte':c['fonte'],'wh':[meta['width'],meta['height']],'licenca_prova':'Revisao privada; direitos pendentes'})
+                    saved_ids.add(saved['id'])
+                    lib.gravar_analise(meta['sha256'],'documental:recibo:'+hashlib.sha256(str(c.get('pagina') or c.get('source_id')).encode()).hexdigest(),{'publicar':False,'direitos_aprovados':False,'aquisicao':meta,'fonte':c['fonte'],'pagina':c.get('pagina'),'licenca_declarada':c.get('licenca'),'credito_declarado':c.get('credito'),'recibos':{k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs','recibo_nps') if k in c}},origem='E258')
+                dur=meta['duration_s'];images=[]
+                for fraction in (.12,.32,.52,.72,.9):
+                    frame=E.frame(p,min(dur-.15,max(0,dur*fraction)),width=640).convert('RGB')
+                    buf=io.BytesIO();frame.save(buf,format='JPEG',quality=85);images.append(buf.getvalue())
+                return ask(prompt,images)
             def af_inspect(c,n):
+                if (c.get('fonte'),c.get('source_id') or c.get('url')) in observation_failures:return {'estado':'FALHA_AQUISICAO','motivo':'E405-OBS-AQUISICAO-JA-FALHOU'}
                 # Portfolio alternatives are not yet selected cuts. Do not
                 # reserve a source against a later, more central claim.
                 old=(used_pages.copy(),used_sha.copy(),video_reservations.copy())
@@ -485,7 +515,7 @@ def _main(t):
                 try:return inspect(c,n)
                 finally:
                     used_pages.clear();used_pages.update(old[0]);used_sha.clear();used_sha.update(old[1]);video_reservations.clear();video_reservations.update(old[2])
-            asset_first_result=AF.run(case,tri,local=lambda n:RE.candidatos(lib,n,limite=None),search=af_search,reference=A.referencias_video_commons,propose=ask,inspect=af_inspect,prepare=PF.preparar_cobertura,can_continue=lambda:fresh_ok() and calls<budget,register_order=lambda i,order:story_order.update({i:order}))
+            asset_first_result=AF.run(case,tri,local=lambda n:RE.candidatos(lib,n,limite=None),search=af_search,reference=A.referencias_video_commons,propose=ask,inspect=af_inspect,observe=af_observe,prepare=PF.preparar_cobertura,can_continue=lambda:fresh_ok() and calls<budget,register_order=lambda i,order:story_order.update({i:order}))
             tri=asset_first_result['triagem'];results=asset_first_result['cobertura']
             from src.v4.formatos import cobertura_documental as C
             for n,row in zip(tri,results):row['encaminhamento']=C.encaminhar(n,row)

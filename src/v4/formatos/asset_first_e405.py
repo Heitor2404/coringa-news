@@ -88,44 +88,93 @@ def proposals(case,pool,response):
     priority=set(p['core_units'])|{k for angle in p.get('authorized_angles',[]) for k in angle['core_units']}
     return sorted(out,key=lambda x:(x['unit'] not in priority,x['need']['evidencia_visual']!='movimento',x['candidate'].get('fonte')!='biblioteca_v3'))
 
-def review_hypotheses(case,tri,pool,excluded=()):
-    """Non-authoritative fallback: choose a factual test for each relevant
-    unproposed video, not an approval. Metadata ranks the test only; E247
-    must acquire and examine decoded frames and independently reject it.
-    """
+def metadata_tokens(c):
     from .revisao_documental import termos_consulta
-    u=units(case);p=case['editorial_asset_first']
-    priority=set(p['core_units'])|{k for angle in p.get('authorized_angles',[]) for k in angle['core_units']}
-    subjects=[set(termos_consulta(q)) for q in p['subject_queries']]
-    excluded=set(excluded);out=[]
+    return (set(termos_consulta(' '.join(str(c.get(x) or '') for x in ('titulo','descricao','descricao_integral')))),
+            set(termos_consulta(c.get('categories'))))
+
+def registered_reviews(case,tri,kind):
+    u=units(case);p=case['editorial_asset_first'];mapped=p.get('review_units',{})
+    priority=set(p['core_units'])|{k for a in p.get('authorized_angles',[]) for k in a['core_units']}
+    out={}
+    for n in tri:
+        if n.get('necessidade')!='registro' or not n.get('mostrar') or not n.get('sujeito'):continue
+        keys=[k for k,v in u.items() if v['fact'] in n.get('fatos',[])]
+        k=mapped.get(n['id'])
+        if k is None:
+            if len(keys)!=1:continue
+            k=keys[0]
+        if k not in keys:raise ValueError('E405-REGISTERED-UNIT')
+        e=n.get('evidencia_visual');role=n.get('papel_visual')
+        if kind=='foto' and e=='movimento':continue
+        if k in p['motion_units'] and e!='movimento':continue
+        if e not in ('movimento','estatica','contexto') or role not in ROLES:continue
+        if k in priority and (e=='contexto' or role=='contexto'):continue
+        if k in p['motion_units'] and role=='estrutura':role='mecanismo'
+        if k in p['motion_units'] and role not in ('acao','mecanismo','consequencia','comparacao'):continue
+        out[n['id']]={'unit':k,'need':n,'evidence':e,'role':role}
+    return out
+
+def metadata_match(case,tri,c):
+    from .revisao_documental import termos_consulta
+    words,cats=metadata_tokens(c)
+    queries=[set(termos_consulta(q)) for q in case['editorial_asset_first']['subject_queries']]
+    if any(len(q)>=2 and q<=words|cats for q in queries):return True
+    if c.get('consulta_origem')=='REFERENCIA_VIDEO_DOCUMENTADA':return True
+    if c.get('fonte')=='biblioteca_v3' and (c.get('pista_historica') or c.get('pista_revisao_mesmo_escopo') or c.get('pista_memoria_semantica')):return True
+    for n in tri:
+        if n.get('necessidade')!='registro':continue
+        q=n.get('pesquisa') or {}
+        for term in q.get('consultas_en') or n.get('consultas_en') or []:
+            v=set(termos_consulta(term))
+            if len(v)>=2 and len(v&words)>=2 and len(v&words)/len(v)>=.67:return True
+    return False
+
+def registered_items(case,tri,pool,choices):
+    out=[]
+    for aid,nid in choices:
+        c=pool.get(aid)
+        if c is None:continue
+        x=registered_reviews(case,tri,c['tipo']).get(nid)
+        if not x:continue
+        n=x['need']
+        opts=proposals(case,{aid:c},{'options':[{'asset':aid,'unit':x['unit'],'subject':n['sujeito'],'show':n['mostrar'][:260],'evidence':x['evidence'],'role':x['role']}]})
+        for item in opts:
+            item['need']['consultas_en']=(n.get('pesquisa') or {}).get('consultas_en') or n.get('consultas_en') or case['editorial_asset_first']['subject_queries'][:2]
+        out.extend(opts)
+    return out
+
+def review_hypotheses(case,tri,pool,excluded=()):
+    """Search instructions are not file metadata; categories do not prove action."""
+    from .revisao_documental import termos_consulta
+    subject=set(termos_consulta(case['editorial_asset_first']['subject_queries'][0]))
+    excluded=set(excluded);choices=[]
     for aid,c in pool.items():
-        if c.get('tipo')!='video':continue
-        tokens=set(termos_consulta(' '.join(str(c.get(x) or '') for x in ('titulo','descricao','descricao_integral','categories','consulta_origem'))))
-        subject_match=any(len(q)>=2 and q<=tokens for q in subjects)
-        ranked=[]
-        for n in tri:
-            if n.get('necessidade')!='registro' or not n.get('mostrar') or not n.get('sujeito'):continue
-            q=n.get('pesquisa') or {}
-            queries=[set(termos_consulta(x)) for x in (q.get('consultas_en') or n.get('consultas_en') or [])]
-            specificity=max((len(tokens&v)/len(v) for v in queries if v),default=0)
-            overlap=max((len(tokens&v) for v in queries),default=0)
-            if not subject_match and overlap<2:continue
-            for k,v in u.items():
-                if v['fact'] not in n.get('fatos',[]) or (aid,k) in excluded:continue
-                # The registered need supplies the action hypothesis; it does
-                # not prove the sentence, especially for geographic context.
-                evidence=n.get('evidencia_visual')
-                role=n.get('papel_visual')
-                if k in p['motion_units'] and evidence!='movimento':continue
-                if evidence not in ('movimento','estatica','contexto') or role not in ROLES:continue
-                if k in priority and (evidence=='contexto' or role=='contexto'):continue
-                if k in p['motion_units'] and role=='estrutura':role='mecanismo'
-                if k in p['motion_units'] and role not in ('acao','mecanismo','consequencia','comparacao'):continue
-                ranked.append(((specificity,overlap,k in priority,evidence=='movimento'),k,n,evidence,role))
-        if not ranked:continue
-        _,k,n,e,role=max(ranked,key=lambda x:x[0])
-        out.append({'asset':aid,'unit':k,'subject':n['sujeito'],'show':n['mostrar'][:260],'evidence':e,'role':role})
-    return proposals(case,pool,{'options':out})
+        if not metadata_match(case,tri,c):continue
+        tokens,_=metadata_tokens(c);ranked=[]
+        for nid,x in registered_reviews(case,tri,c['tipo']).items():
+            if (aid,x['unit']) in excluded:continue
+            n=x['need'];q=n.get('pesquisa') or {}
+            for phrase in q.get('consultas_en') or n.get('consultas_en') or []:
+                words=set(termos_consulta(phrase));matched=tokens&words
+                if len(words)<2 or len(matched)<2:continue
+                if matched!=words and (len(matched)/len(words)<.67 or not matched-subject):continue
+                ranked.append(((len(matched-subject),len(matched)/len(words),len(matched)),nid))
+        if ranked:choices.append((aid,max(ranked,key=lambda x:x[0])[1]))
+    return registered_items(case,tri,pool,choices)
+
+def observation_prompt(case,tri,kind):
+    rows=registered_reviews(case,tri,kind);u=units(case)
+    return """Observe somente os quadros decodificados do arquivo, em ordem temporal.
+Escolha necessidades registradas cuja ação ou estrutura aparece concretamente.
+Não confunda nado com salto, mãe com filhote com nascimento, reservatório com bombeamento, rio com estratificação salina.
+Uma amostra não comprova migração, causalidade, identidade, local ou mecanismo invisível.
+Não aprove o arquivo. Retorne JSON {"needs":["id registrado"]} ou {"needs":[]} se incerto.
+Necessidades: """+json.dumps([{'id':nid,'show':x['need']['mostrar'],'subject':x['need']['sujeito'],'evidence':x['evidence'],'fact':u[x['unit']]['text']} for nid,x in rows.items()],ensure_ascii=False)
+
+def observed_items(case,tri,aid,c,response):
+    if not isinstance(response,dict) or set(response)!={'needs'} or not isinstance(response['needs'],list) or any(not isinstance(i,str) for i in response['needs']):return []
+    return registered_items(case,tri,{aid:c},[(aid,nid) for nid in dict.fromkeys(response['needs'])])
 
 def binding(case,report):
     u=units(case);m=report.get('asset_first') or {}
@@ -258,11 +307,11 @@ def choose(report,case,prepare,*,minimum=60,allow_alternative=True):
     original[4]['alternative_evaluations']=decisions
     return original
 
-def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,register_order):
+def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,register_order,observe=None):
     """One acquisition session, first inventory then source-bound options.
     No 18-shot obligation, no provider cap beyond actual safety/accounting.
     """
-    u=units(case);p=case['editorial_asset_first'];options=[];rows=[];needs=[];events=[];seen=set();seen_needs=set();failed_batches=set();deferred=[];inspected_units=set();offered_assets=set();inspected_assets=set()
+    u=units(case);p=case['editorial_asset_first'];options=[];rows=[];needs=[];events=[];seen=set();seen_needs=set();failed_batches=set();deferred=[];inspected_units=set();offered_assets=set();inspected_assets=set();observed_assets=set();metadata_rejected=set();failed_assets=set()
     priority_units=set(p['core_units'])|{k for angle in p.get('authorized_angles',[]) for k in angle['core_units']}
     for n in tri:
         if n['necessidade'] not in ('territorio','lacuna_explicativa'):continue
@@ -270,7 +319,7 @@ def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,r
         k=p.get('complement_units',{}).get(n['id'])
         if k:options.append({'id':n['id'],'unit':k,'page':None})
     def snapshot():
-        return {'case':case,'triagem':needs,'cobertura':rows,'publish':False,'asset_first':{'schema':VERSION,'publish':False,'options':options,'events':events,'inventory_assets':len(offered_assets),'inspected_assets':len(inspected_assets),'uninspected_asset_ids':sorted(offered_assets-inspected_assets)}}
+        return {'case':case,'triagem':needs,'cobertura':rows,'publish':False,'asset_first':{'schema':VERSION,'publish':False,'options':options,'events':events,'inventory_assets':len(offered_assets),'inspected_assets':len(inspected_assets),'pixel_observed_assets':len(observed_assets),'metadata_rejected_assets':len(metadata_rejected),'uninspected_asset_ids':sorted(offered_assets-inspected_assets)}}
     def inspect_items(items):
         from .diretor_visual_e202 import triagem_documental
         for item in items:
@@ -279,10 +328,12 @@ def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,r
             if n['id'] in seen_needs:continue
             seen_needs.add(n['id']);n.update(exigir_evidencia_direta=True,exigir_legibilidade=True,preferir_imersao_vertical=True)
             c=item['candidate'];aid=hashlib.sha256(page(c).encode()).hexdigest()[:20]
+            if aid in failed_assets:continue
             inspected_assets.add(aid);inspected_units.add((aid,item['unit']));register_order(n['id'],len(needs))
             try:d=inspect(c,n)
             except Exception as exc:d={'estado':'FALHA','motivo':type(exc).__name__}
             c['decisao']=d
+            if d.get('estado')=='FALHA_AQUISICAO':failed_assets.add(aid)
             ok=d.get('estado')=='PERTINENTE_PRIVADO' and d.get('necessidade_id')==n['id'] and bool(d.get('revisao_id')) and d.get('publicar') is False and d.get('direitos_aprovados') is False
             key=[c.get('fonte'),c.get('source_id') or c.get('url')]
             row={'necessidade_id':n['id'],'fatos':n['fatos'],'estado':'CANDIDATO_PRIVADO_REVISADO' if ok else 'LACUNA_PENDENTE','rodadas':[{'pesquisa':{'id':n['id'],'buscas':[],'candidatos':[c]},'cobertura':{'tentativas':1,'trilha':[{'key':key,'decisao':d}]}}],'tentativas':1,'publicar':False}
@@ -294,6 +345,10 @@ def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,r
         available={i:c for i,c in inventory(candidates).items() if i not in seen}
         offered_assets.update(available)
         # Videos first: sparse metadata cannot prevent a real review attempt.
+        if observe is not None:
+            metadata_rejected.update(i for i,c in available.items() if not metadata_match(case,tri,c))
+            seen.update(i for i in available if i in metadata_rejected)
+            available={i:c for i,c in available.items() if i not in metadata_rejected}
         keys=sorted(available,key=lambda i:available[i]['tipo']!='video')
         for off in range(0,len(keys),24):
             if not can_continue():return
@@ -301,19 +356,31 @@ def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,r
             signature=tuple(sorted(part))
             if signature in failed_batches:continue
             items=[]
-            try:response=propose(prompt(case,part),[])
+            video_part={i:c for i,c in part.items() if observe is not None and c['tipo']=='video'}
+            text_part={i:c for i,c in part.items() if i not in video_part}
+            for aid,c in video_part.items():
+                if not can_continue():return
+                try:
+                    response=observe(c,observation_prompt(case,tri,'video'))
+                    observed_assets.add(aid)
+                    found=observed_items(case,tri,aid,c,response)
+                    events.append({'wave':'PIXEL_OBSERVATION','asset':aid,'hypotheses':len(found),'publish':False})
+                    inspect_items(found)
+                except Exception as exc:
+                    events.append({'wave':'PIXEL_OBSERVATION','asset':aid,'status':'FAILED','error':type(exc).__name__,'publish':False})
+            try:response=propose(prompt(case,text_part),[]) if text_part else {'options':[]}
             except (ValueError,RuntimeError,TypeError,KeyError) as exc:
                 failed_batches.add(signature)
                 events.append({'wave':label,'status':'PROPOSAL_PROVIDER_FAILED','error':type(exc).__name__,'asset_ids':list(part),'publish':False})
             else:
-                try:items=proposals(case,part,response)
+                try:items=proposals(case,text_part,response)
                 except ValueError:
                     failed_batches.add(signature)
                     events.append({'wave':label,'status':'PROPOSAL_SCHEMA_FAILED','response_type':type(response).__name__,'response_keys':sorted(str(k)[:80] for k in response)[:20] if isinstance(response,dict) else [],'asset_ids':list(part),'publish':False})
             seen.update(part)
             events.append({'wave':label,'assets':len(part),'options':len(items),'publish':False})
             inspect_items(items)
-            pending={aid:c for aid,c in part.items() if aid not in inspected_assets}
+            pending={aid:c for aid,c in part.items() if aid not in inspected_assets and aid not in failed_assets}
             fallback=review_hypotheses(case,tri,pending,inspected_units)
             if fallback:
                 events.append({'wave':'PIXEL_REVIEW_FALLBACK','assets':len(pending),'hypotheses':len(fallback),'publish':False})

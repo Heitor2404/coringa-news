@@ -122,3 +122,28 @@ def test_unproposed_video_reaches_real_inspector_without_fake_approval(monkeypat
     assert not A.choose(r,c,lambda *args:({},{}))[4]['applied']
     assert A.review_hypotheses(c,[n],A.inventory([{**v,'tipo':'foto'}]))==[]
 
+
+
+def test_query_echo_does_not_create_relevance_or_action():
+    c=case()
+    n={'id':'old','necessidade':'registro','fatos':['f'],'sujeito':'Animal','mostrar':'Mostrar animal emergindo para respirar','evidencia_visual':'movimento','papel_visual':'acao','pesquisa':{'consultas_en':['animal surfacing']}}
+    v={'tipo':'video','pagina':'https://example.org/v','titulo':'Notre Dame Football','consulta_origem':'animal surfacing'}
+    assert not A.metadata_match(c,[n],v)
+    assert A.review_hypotheses(c,[n],A.inventory([v]))==[]
+    assert A.review_hypotheses(c,[n],A.inventory([{**v,'titulo':'Animal swimming','categories':'Animal surfacing'}]))==[]
+
+def test_pixel_observer_selects_registered_second_sentence_and_never_approves(monkeypatch):
+    from src.v4.formatos import diretor_visual_e202 as D
+    monkeypatch.setattr(D,'triagem_documental',lambda needs,*args,**kwargs:needs)
+    c=case();c['fatos'][0]['descricao']='O animal emerge para respirar. Depois o animal nada.'
+    c['editorial_asset_first']['review_units']={'old':'f:2'}
+    n={'id':'old','necessidade':'registro','fatos':['f'],'sujeito':'Animal','mostrar':'Mostrar o animal nadando','evidencia_visual':'movimento','papel_visual':'acao','pesquisa':{'consultas_en':['animal swimming']}}
+    v={'tipo':'video','pagina':'https://example.org/v','titulo':'Animal swimming','fonte':'commons_video','source_id':1}
+    other={**v,'pagina':'https://example.org/other','titulo':'Notre Dame Football','consulta_origem':'animal swimming'}
+    calls=[]
+    def inspect(c,n):calls.append(n['mostrar']);return {'estado':'INSUFICIENTE'}
+    r=A.run(c,[n],local=lambda n:[v,other],search=lambda n:[v,other],reference=lambda n:[],propose=lambda *args:{'options':[]},observe=lambda *args:{'needs':['invented','old']},inspect=inspect,prepare=lambda *args:({},{}),can_continue=lambda:True,register_order=lambda *args:None)
+    assert len(calls)==1 and 'Depois o animal nada.' in calls[0] and 'O animal emerge' not in calls[0]
+    assert r['asset_first']['pixel_observed_assets']==1 and r['asset_first']['metadata_rejected_assets']==1
+    assert r['cobertura'][0]['estado']=='LACUNA_PENDENTE'
+    assert not A.choose(r,c,lambda *args:({},{}))[4]['applied']

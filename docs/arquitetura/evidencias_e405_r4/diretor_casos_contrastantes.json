@@ -1,0 +1,497 @@
+{
+  "publish": false,
+  "nota": "E247 real em modo canônico; busca/bytes/visão/livros simulados na fronteira",
+  "casos": {
+    "geografia_estuario": {
+      "retorno": 0,
+      "autoridade": "DIRETOR_E405",
+      "laco_legado_executado": false,
+      "estados": {
+        "n1": "CANDIDATO_PRIVADO_REVISADO",
+        "n2": "CANDIDATO_PRIVADO_REVISADO",
+        "n3": "DELEGAR_ATLAS"
+      },
+      "proxima_acao": {
+        "n1": "USAR_EVIDENCIA_REVISADA",
+        "n2": "USAR_EVIDENCIA_REVISADA",
+        "n3": null
+      },
+      "plano_global": {
+        "escolhidas": [
+          "n1",
+          "n2"
+        ],
+        "lacunas": [
+          {
+            "id": "n3",
+            "motivo": "ATLAS_SEM_VINCULO_GEOGRAFICO"
+          }
+        ],
+        "capacidade_s": 7.6,
+        "erro": null
+      },
+      "contadores": {
+        "acoes": 17,
+        "inspecoes": 3,
+        "aprovacoes": 2,
+        "rejeicoes": 1,
+        "buscas_rotas": 14,
+        "candidatos_descartados_metadados": 0,
+        "candidatos_substituidos_por_original_local": 0,
+        "replanejamentos": 0,
+        "avaliacoes_planejador": 4,
+        "retomada_ignorados": 0,
+        "complementos_encaminhados": 0
+      },
+      "decisoes": [
+        {
+          "acao": "ROTA",
+          "necessidade": "n1",
+          "rota": "local",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "n2",
+          "rota": "local",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "n1",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "n2",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "n1",
+          "rota": "catalogos",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "n2",
+          "rota": "catalogos",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "n1",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "n2",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "n1",
+          "rota": "assunto",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "n2",
+          "rota": "assunto",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "n1",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "n2",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "n1",
+          "rota": "necessidade",
+          "novos_na_fila": 1,
+          "buscas": 2
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "n2",
+          "rota": "necessidade",
+          "novos_na_fila": 2,
+          "buscas": 2
+        },
+        {
+          "acao": "APROVADA",
+          "necessidade": "n1",
+          "fonte": "commons",
+          "revisao_id": "f00d7e41089a0dc5d3e6ec8478b360bcfc88c7da34a59c742232d985e0ebac5b"
+        },
+        {
+          "acao": "APROVADA",
+          "necessidade": "n2",
+          "fonte": "commons",
+          "revisao_id": "faeeed6474d1cc3af15a3f057723ba07b04c1a4580aa75e872026d2165492615"
+        }
+      ],
+      "externo_simulado": {
+        "downloads": [
+          "https://upload.wikimedia.org/fixture/EstuaryA.jpg",
+          "https://upload.wikimedia.org/fixture/MarshBad.jpg",
+          "https://upload.wikimedia.org/fixture/MarshGood.jpg"
+        ],
+        "chamadas_visao": 3,
+        "buscas": [
+          "estuary river mouth aerial",
+          "estuary mouth estuary river mouth aerial",
+          "salt marsh tidal channel",
+          "salt marsh salt marsh tidal channel"
+        ]
+      }
+    },
+    "engenharia_hidro_reversivel": {
+      "retorno": 0,
+      "autoridade": "DIRETOR_E405",
+      "laco_legado_executado": false,
+      "estados": {
+        "e1": "CANDIDATO_PRIVADO_REVISADO",
+        "e2": "LACUNA_PENDENTE"
+      },
+      "proxima_acao": {
+        "e1": "USAR_EVIDENCIA_REVISADA",
+        "e2": "PRODUZIR_COMPLEMENTO_NATIVO"
+      },
+      "plano_global": {
+        "escolhidas": [
+          "e1"
+        ],
+        "lacunas": [
+          {
+            "id": "e2",
+            "motivo": "LACUNA_PENDENTE"
+          }
+        ],
+        "capacidade_s": 3.8,
+        "erro": null
+      },
+      "contadores": {
+        "acoes": 16,
+        "inspecoes": 1,
+        "aprovacoes": 1,
+        "rejeicoes": 0,
+        "buscas_rotas": 14,
+        "candidatos_descartados_metadados": 0,
+        "candidatos_substituidos_por_original_local": 0,
+        "replanejamentos": 0,
+        "avaliacoes_planejador": 3,
+        "retomada_ignorados": 0,
+        "complementos_encaminhados": 1
+      },
+      "decisoes": [
+        {
+          "acao": "ROTA",
+          "necessidade": "e2",
+          "rota": "local",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "e1",
+          "rota": "local",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "e2",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "e1",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "e2",
+          "rota": "catalogos",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "e1",
+          "rota": "catalogos",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "e2",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "e1",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "e2",
+          "rota": "assunto",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "e1",
+          "rota": "assunto",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "e2",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "e1",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "e2",
+          "rota": "necessidade",
+          "novos_na_fila": 0,
+          "buscas": 2
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "e1",
+          "rota": "necessidade",
+          "novos_na_fila": 2,
+          "buscas": 2
+        },
+        {
+          "acao": "ENCAMINHAR_COMPLEMENTO_NATIVO",
+          "necessidade": "e2",
+          "motivo": "BUSCAS_REAIS_SEM_GANHO"
+        },
+        {
+          "acao": "APROVADA",
+          "necessidade": "e1",
+          "fonte": "commons",
+          "revisao_id": "2aace8e639ea6a0b3b23b13a4932fc8b2db833612c6b081ed65ea1a05067a404"
+        }
+      ],
+      "externo_simulado": {
+        "downloads": [
+          "https://upload.wikimedia.org/fixture/DamTop.jpg"
+        ],
+        "chamadas_visao": 1,
+        "buscas": [
+          "pumped storage pumping cycle diagram",
+          "pumped storage cycle water pumped uphill at night",
+          "upper reservoir dam concrete",
+          "upper reservoir dam upper reservoir dam concrete"
+        ]
+      }
+    },
+    "biologia_jubartes": {
+      "retorno": 0,
+      "autoridade": "DIRETOR_E405",
+      "laco_legado_executado": false,
+      "estados": {
+        "b1": "CANDIDATO_PRIVADO_REVISADO",
+        "b2": "LACUNA_PENDENTE"
+      },
+      "proxima_acao": {
+        "b1": "USAR_EVIDENCIA_REVISADA",
+        "b2": "LACUNA"
+      },
+      "plano_global": {
+        "escolhidas": [
+          "b1"
+        ],
+        "lacunas": [
+          {
+            "id": "b2",
+            "motivo": "LACUNA_PENDENTE"
+          }
+        ],
+        "capacidade_s": 3.8,
+        "erro": null
+      },
+      "contadores": {
+        "acoes": 16,
+        "inspecoes": 1,
+        "aprovacoes": 1,
+        "rejeicoes": 0,
+        "buscas_rotas": 14,
+        "candidatos_descartados_metadados": 0,
+        "candidatos_substituidos_por_original_local": 0,
+        "replanejamentos": 0,
+        "avaliacoes_planejador": 3,
+        "retomada_ignorados": 0,
+        "complementos_encaminhados": 0
+      },
+      "decisoes": [
+        {
+          "acao": "ROTA",
+          "necessidade": "b1",
+          "rota": "local",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "b2",
+          "rota": "local",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "b1",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "b2",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "b1",
+          "rota": "catalogos",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "b2",
+          "rota": "catalogos",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "b1",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "b2",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "b1",
+          "rota": "assunto",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "b2",
+          "rota": "assunto",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "b1",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "b2",
+          "rota": "pool",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "b1",
+          "rota": "necessidade",
+          "novos_na_fila": 1,
+          "buscas": 2
+        },
+        {
+          "acao": "ROTA",
+          "necessidade": "b2",
+          "rota": "necessidade",
+          "novos_na_fila": 0,
+          "buscas": 0
+        },
+        {
+          "acao": "ROTA_ENCERRADA",
+          "necessidade": "b2",
+          "rota": "necessidade",
+          "motivo": "AGENDA_DE_FONTES_ESGOTADA"
+        },
+        {
+          "acao": "APROVADA",
+          "necessidade": "b1",
+          "fonte": "commons",
+          "revisao_id": "eacf18c4e417f1b3e55250f480cb2c6e062f05d1c4a44301d139fdea1c4e0443"
+        }
+      ],
+      "externo_simulado": {
+        "downloads": [
+          "https://upload.wikimedia.org/fixture/WhaleBreach.jpg"
+        ],
+        "chamadas_visao": 1,
+        "buscas": [
+          "humpback whale breaching ocean",
+          "humpback whale humpback whale breaching ocean"
+        ]
+      }
+    }
+  }
+}

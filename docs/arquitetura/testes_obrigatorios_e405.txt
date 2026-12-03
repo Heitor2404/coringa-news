@@ -11,3 +11,6 @@ tests/test_persistencia_objetos_e405.py
 tests/test_orquestrador_e405.py
 tests/test_ci_comparador_e405.py
 tests/test_provedor_noaa_contrato_e405.py
+tests/test_aquisicao_dirigida_e405.py
+tests/test_verificacao_factual_e405.py
+tests/test_recuperacao_pos_narracao_e405.py

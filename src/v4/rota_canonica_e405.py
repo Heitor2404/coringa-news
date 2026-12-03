@@ -62,35 +62,95 @@ class PerfilOffline:
         fs = [it['arquivo'] for p in c['provedores'] for it in p['itens'] if it.get('arquivo')] + [n['arquivo'] for n in c.get('nativos', [])]
         return {_sha(REPO / f): f for f in fs if (REPO / f).is_file() and not f.startswith('stage_documental/')}
 
-    def narrar(self, roteiro, raiz):
+    regeneracao_segmentada = True   # synthetic narrator: segments are independent by construction
+
+    def _segmento(self, texto, k0, sr):
+        """One chapter of synthetic narration (tonal pulses, NOT a voice): local
+        timing, local tone index -> identical bytes for identical text."""
         import numpy as np
-        sr, words, t = 48000, [], 0.0
         slot = 1 / self.taxa
-        for ch in roteiro['capitulos']:
-            for w in ch['fala'].split():
-                words.append({'w': w, 's': round(t, 3), 'e': round(t + .82 * slot, 3), 'hl': any(c.isdigit() for c in w)}); t += slot
-        total = math.ceil(t * FPS) / FPS
-        sig = np.zeros(int(total * sr), dtype=np.float32)
-        for k, w in enumerate(words):
-            a, e = int(w['s'] * sr), int(w['e'] * sr); n = e - a; tt = np.arange(n) / sr
-            sig[a:e] += .22 * np.sin(np.pi * np.arange(n) / n) ** 2 * np.sin(2 * np.pi * (150 + 25 * (k % 4)) * tt)
+        ws = texto.split()
+        n = int(round(len(ws) * slot * sr))
+        sig = np.zeros(n, dtype=np.float32)
+        words = []
+        for j, w in enumerate(ws):
+            a, e = int(round(j * slot * sr)), int(round((j + .82) * slot * sr))
+            m = e - a; tt = np.arange(m) / sr
+            sig[a:e] += .22 * np.sin(np.pi * np.arange(m) / m) ** 2 * np.sin(2 * np.pi * (150 + 25 * (j % 4)) * tt)
+            words.append({'w': w, 's': a / sr, 'e': e / sr, 'hl': any(c.isdigit() for c in w)})
+        return sig, words
+
+    def narrar(self, roteiro, raiz):
+        """Per-chapter synthesis with a content cache: after a selective text
+        adjustment only the modified chapters are synthesized again; unchanged
+        chapters reuse their exact samples (Tarefa D, step 7)."""
+        import numpy as np
+        sr = 48000
+        cache = Path(raiz) / 'narracao-segmentos'; cache.mkdir(exist_ok=True)
+        partes, words, segs, off = [], [], [], 0
+        for k, ch in enumerate(roteiro['capitulos']):
+            chave = hashlib.sha256(json.dumps({'texto': ch['fala'], 'taxa': self.taxa, 'sr': sr, 'voz': 'SINTETICA_SEM_VOZ'}, sort_keys=True).encode()).hexdigest()
+            arq = cache / (chave + '.npy'); meta = cache / (chave + '.json')
+            if arq.is_file() and meta.is_file():
+                sig, ws = np.load(arq), _r(meta); reuso = True
+            else:
+                sig, ws = self._segmento(ch['fala'], 0, sr); reuso = False
+                np.save(arq, sig); _w(meta, ws)
+            t0 = off / sr
+            words += [{**w, 's': round(t0 + w['s'], 3), 'e': round(t0 + w['e'], 3)} for w in ws]
+            segs.append({'capitulo': k, 'texto_sha256': hashlib.sha256(ch['fala'].encode()).hexdigest(), 'chave': chave,
+                         'amostras_sha256': hashlib.sha256(sig.tobytes()).hexdigest(), 'reutilizado': reuso, 'inicio_s': round(t0, 6)})
+            partes.append(sig); off += len(sig)
+        total = math.ceil(off / sr * FPS) / FPS
+        sig = np.zeros(int(round(total * sr)), dtype=np.float32)
+        full = np.concatenate(partes) if partes else sig[:0]
+        sig[:len(full)] = full[:len(sig)]
         with wave.open(str(raiz / 'narracao48k.wav'), 'wb') as f:
             f.setnchannels(1); f.setsampwidth(2); f.setframerate(sr); f.writeframes((np.clip(sig, -1, 1) * 32767).astype('<i2').tobytes())
-        return {'origem': 'AUDIO_SINTETICO_OFFLINE_SEM_VOZ', 'audio_sha256': _sha(raiz / 'narracao48k.wav'), 'duration_s': total, 'words': words, 'publish': False}
+        return {'origem': 'AUDIO_SINTETICO_OFFLINE_SEM_VOZ', 'audio_sha256': _sha(raiz / 'narracao48k.wav'), 'duration_s': total, 'words': words,
+                'segmentos': segs, 'regeneracao_segmentada': True, 'publish': False}
 
 
 # ───────────────────────── stages (shared editorial logic) ─────────────────────────
 def etapa_brief(raiz, perfil):
     caso, _ = perfil.interfaces(raiz)
-    _w(raiz / 'brief.json', {'publish': False, 'caso': caso['caso'], 'modo': caso['modo'], 'minimo_s': caso['minimo_s'], 'pautas': caso['pautas']})
+    _w(raiz / 'brief.json', {'publish': False, 'caso': caso['caso'], 'modo': caso['modo'], 'minimo_s': caso['minimo_s'], 'pautas': caso['pautas'],
+                             **({'documentos_locais': caso['documentos_locais']} if caso.get('documentos_locais') else {})})
 
 
 def etapa_pesquisa_factual(raiz, perfil):
-    from src.v4 import contratos_editoriais_e405 as CE
+    """Tarefa C (4ª rodada): documentary research + documentary and semantic
+    verification for every claim; documents acquired once and reused."""
+    from src.v4 import verificacao_factual_e405 as VF
     b = _r(raiz / 'brief.json')
-    out = {p['id']: [CE.verificar_afirmacao(a, raiz=p.get('raiz_documentos', REPO)) for a in p['afirmacoes']] for p in b['pautas']}
-    _w(raiz / 'afirmacoes.json', {'publish': False, 'pautas': out,
+    acervo = VF.AcervoDocumental(raiz, obter=getattr(perfil, 'obter_documento', None), locais=b.get('documentos_locais') or {}, repo=REPO)
+    out = {p['id']: VF.pesquisar(p['afirmacoes'], acervo) for p in b['pautas']}
+    _w(raiz / 'afirmacoes.json', {'publish': False, 'pautas': out, 'documentos': acervo.cont, 'metodo_semantico': VF.METODO_SEMANTICO,
                                   'resumo': {k: {a['id']: a['estado_verificacao'] for a in v} for k, v in out.items()}})
+
+
+def _pautas_verificadas(raiz, b):
+    """Brief pautas with the researched claims (evidence bound to the stage
+    documents). The director re-checks the documentary contract and can only
+    be downgraded by the semantic/contradiction states."""
+    p_af = raiz / 'afirmacoes.json'
+    if not p_af.is_file():
+        return b['pautas']
+    af = _r(p_af)['pautas']
+    out = []
+    for p in b['pautas']:
+        por_id = {a['id']: a for a in af.get(p['id'], [])}
+        novas = []
+        for a in p['afirmacoes']:
+            v = por_id.get(a['id'])
+            if v is None:
+                novas.append(a); continue
+            curada = (v.get('verificacao_documental') or {}).get('documentos') == 'CURADOS'
+            novas.append({**a, **{k: v[k] for k in ('estado_verificacao', 'verificacao_semantica', 'verificacao_documental', 'contradicoes', 'validacao_externa') if k in v},
+                          'evidencia_documental': a.get('evidencia_documental') if curada else v.get('evidencia_documental', []),
+                          '_raiz_evidencia': str(REPO if curada else raiz)})
+        out.append({**p, 'afirmacoes': novas})
+    return out
 
 
 def _diretor(raiz, perfil, b):
@@ -124,7 +184,7 @@ def etapa_direcao(raiz, perfil):
     """Inventory, acervo, gap-driven acquisition, review and native complements (director)."""
     b = _r(raiz / 'brief.json')
     D, itf = _diretor(raiz, perfil, b)
-    r, d = D.dirigir(raiz, b['pautas'], modo=b['modo'], minimo_s=b['minimo_s'], **itf)
+    r, d = D.dirigir(raiz, _pautas_verificadas(raiz, b), modo=b['modo'], minimo_s=b['minimo_s'], **itf)
     _salvar_estado_diretor(raiz, d)
     _w(raiz / 'inventario-visual.json', r['inventario'])
     _w(raiz / 'revisao.json', r['revisao'])
@@ -222,7 +282,7 @@ def _restantes(gate, case):
 
 
 def etapa_roteiro(raiz, perfil):
-    case = _r(raiz / 'case-final.json')
+    case = _aplicar_ajustes(_r(raiz / 'case-final.json'), _ajustes(raiz))
     _w(raiz / 'roteiro.json', {'publish': False, 'tema': case['tema'], 'capitulos': [{'titulo': ch['title'], 'fala': ch['speech'], 'afirmacoes': [c['unit'] for c in ch['claims']]} for ch in case['chapters']]})
 
 
@@ -315,12 +375,116 @@ def _ampliar(raiz, perfil, case, rev, chosen, deficit, tentados):
     return novos
 
 
+class RecuperacaoNarrativa(RuntimeError):
+    """Tarefa D step 6: a verified, meaning-preserving text adjustment was
+    planned; the route re-runs ONLY the stages that depend on the script
+    (roteiro -> narração of the modified segments -> planejamento -> ...)."""
+
+
+# Tarefa D step 7 — limitation of the REAL voice, stated, never simulated.
+LIMITACAO_REGENERACAO_GEMINI = (
+    'src/voz.py gera a narração Gemini (voz configurada) numa ÚNICA chamada para o roteiro inteiro e aplica atempo ao todo; '
+    'regenerar só um capítulo produziria outra tomada (prosódia, energia, ritmo e ruído de fundo próprios) sem verificação de '
+    'continuidade nas emendas. Por isso a rota real NÃO emenda tomadas: com texto ajustado, regenera a narração completa com a '
+    'mesma voz Gemini e revalida duração, legendas e sincronia; as etapas anteriores (aquisição, revisão, seleção) são preservadas. '
+    'A regeneração segmentada está implementada e validada apenas no narrador offline (áudio sintético sem voz).')
+
+_NEG = {'nao', 'nunca', 'nem', 'sem', 'jamais', 'nenhum', 'nenhuma'}
+
+
+def _tokens_pt(t):
+    import unicodedata
+    t = unicodedata.normalize('NFKD', t or '')
+    t = ''.join(c for c in t if not unicodedata.combining(c)).casefold()
+    return [w for w in __import__('re').findall(r'[\w%]+', t)]
+
+
+def variante_fiel(original, variante):
+    """Deletion-only, meaning-preserving adjustment: every word of the variant
+    exists in the original (no new information), all numbers and proper
+    names are kept, negations are kept, and it is actually shorter."""
+    import re
+    to, tv = _tokens_pt(original), _tokens_pt(variante)
+    motivos = []
+    if not tv or len(tv) >= len(to):
+        motivos.append('NAO_E_MAIS_CURTA')
+    if set(tv) - set(to):
+        motivos.append('INFORMACAO_NOVA:' + ','.join(sorted(set(tv) - set(to)))[:80])
+    num = lambda t: sorted(re.findall(r'\d+(?:[.,]\d+)?', t))
+    if num(original) != num(variante):
+        motivos.append('NUMEROS_ALTERADOS')
+    nomes = lambda t: {w for i, w in enumerate(re.findall(r'\b\w+\b', t)) if i and w[:1].isupper()}
+    if not nomes(original) <= nomes(variante) | {variante.split()[0].strip(',.') if variante.split() else ''}:
+        motivos.append('NOME_PROPRIO_REMOVIDO')
+    if (set(to) & _NEG) != (set(tv) & _NEG):
+        motivos.append('NEGACAO_ALTERADA')
+    return not motivos, motivos
+
+
+def _aplicar_ajustes(case, ajustes):
+    for ch in case['chapters']:
+        for c in ch['claims']:
+            if c['unit'] in ajustes:
+                c['text'] = ajustes[c['unit']]['texto_ajustado']
+        ch['speech'] = ' '.join(c['text'] for c in ch['claims'])
+    return case
+
+
+def _ajustes(raiz):
+    p = raiz / 'roteiro-ajustes.json'
+    return _r(p)['ajustes'] if p.is_file() else {}
+
+
+def _planejar_ajuste_textual(raiz, case, chosen, nar):
+    """Step 6: for claims whose MEASURED speech still exceeds their reviewed
+    visual capacity after steps 1–5, use a brief-authored variant that is
+    deletion-only (variante_fiel) and still passes the factual contract. Never
+    below the minimum film duration; never twice for the same claim."""
+    from src.v4 import contratos_editoriais_e405 as CE
+    b = _r(raiz / 'brief.json')
+    afs = {a['id']: a for p in b['pautas'] for a in p['afirmacoes']}
+    pesquisa = _r(raiz / 'afirmacoes.json')['pautas'] if (raiz / 'afirmacoes.json').is_file() else {}
+    estado = {a['id']: a.get('estado_verificacao') for v in pesquisa.values() for a in v}
+    ja = _ajustes(raiz)
+    dur = _duracoes(case, nar)
+    total, novos, recusas = nar['duration_s'], {}, []
+    for ch in case['chapters']:
+        for c in ch['claims']:
+            cap = sum(chosen[n]['cap'] for n in c['needs'] if n in chosen)
+            mn = sum(chosen[n]['min'] for n in c['needs'] if n in chosen)
+            fala = dur[c['unit']]
+            if fala <= cap + 0.5 or c['unit'] in ja:
+                continue
+            spw = fala / max(1, len(c['text'].split()))
+            opcoes = []
+            for v in afs.get(c['unit'], {}).get('variantes') or []:
+                ok, mot = variante_fiel(c['text'], v)
+                est = len(v.split()) * spw
+                if not ok:
+                    recusas.append({'afirmacao': c['unit'], 'variante': v, 'motivos': mot}); continue
+                if estado.get(c['unit']) not in (None, CE.VERIFICADA):
+                    recusas.append({'afirmacao': c['unit'], 'variante': v, 'motivos': ['AFIRMACAO_NAO_VERIFICADA']}); continue
+                if not (mn - 0.5 <= est <= cap + 0.5):
+                    recusas.append({'afirmacao': c['unit'], 'variante': v, 'motivos': ['NAO_CABE', round(est, 3), round(cap, 3)]}); continue
+                opcoes.append((est, v))
+            if not opcoes:
+                continue
+            est, v = max(opcoes)
+            if total - (fala - est) < b['minimo_s']:
+                recusas.append({'afirmacao': c['unit'], 'variante': v, 'motivos': ['FILME_ABAIXO_DO_MINIMO']}); continue
+            total -= fala - est
+            novos[c['unit']] = {'texto_original': c['text'], 'texto_ajustado': v, 'fala_medida_s': round(fala, 3), 'capacidade_visual_s': round(cap, 3),
+                                'fala_estimada_s': round(est, 3), 'verificacao_factual': estado.get(c['unit']) or 'CONTRATO_DOCUMENTAL',
+                                'motivo': 'FALA_EXCEDE_CAPACIDADE_VISUAL_APOS_RECUPERACAO_VISUAL'}
+    return novos, recusas, round(total, 3)
+
+
 def etapa_planejamento_temporal(raiz, perfil):
     """B4: measured speech vs visual capacity. On mismatch: admissible cuts,
     reviewed alternatives, global replan with the measured chapter budgets,
     missing resources via the director. Never stretch, freeze or repeat."""
     from src.v4.formatos import ponte_cobertura_filme as P, filme_editorial as F, replanejamento_temporal_e405 as RT
-    case = _r(raiz / 'case-final.json'); nar = _r(raiz / 'narracao.json')
+    case = _aplicar_ajustes(_r(raiz / 'case-final.json'), _ajustes(raiz)); nar = _r(raiz / 'narracao.json')
     rev = _r(raiz / 'revisao-final.json')
     chosen, gate = P.preparar_cobertura(rev, case, minimo_s=0)
     ends = _fronteiras(case, nar)
@@ -367,6 +531,14 @@ def etapa_planejamento_temporal(raiz, perfil):
             subs, sync = RT.subdivisoes_por_afirmacao(case, chosen, ends, nar['words'], imagem_ends=adjusted)
     temporal['recuperacao'] = recuperacao
     _w(raiz / 'replanejamento-temporal.json', temporal)
+    if adjusted is None or (sync or {}).get('status') != 'SINCRONIZADO':
+        novos, recusas, total = _planejar_ajuste_textual(raiz, case, chosen, nar)
+        recuperacao.append({'acao': 'AJUSTE_TEXTUAL_SELETIVO_VERIFICADO', 'ajustes': novos, 'recusas': recusas, 'duracao_estimada_s': total})
+        _w(raiz / 'replanejamento-temporal.json', temporal)
+        if novos:
+            todos = {**_ajustes(raiz), **novos}
+            _w(raiz / 'roteiro-ajustes.json', {'publish': False, 'ajustes': todos, 'limitacao_voz_real': LIMITACAO_REGENERACAO_GEMINI})
+            raise RecuperacaoNarrativa('E405-ROTA-AJUSTE-TEXTUAL ' + json.dumps(sorted(novos), ensure_ascii=False))
     if adjusted is None:
         raise RuntimeError('E405-ROTA-TEMPO ' + json.dumps({'capitulos': temporal.get('capitulos'), 'deficit_por_afirmacao_s': _deficits(case, chosen, nar)}, ensure_ascii=False)[:600])
     subs, sync = RT.subdivisoes_por_afirmacao(case, chosen, ends, nar['words'], imagem_ends=adjusted)
@@ -466,29 +638,50 @@ def executar(raiz, perfil, *, cofre=None, ate=None, env=None, transporte=None):
             persist.restaurar(raiz)  # total loss -> rebuild every byte from persisted objects
     o = Orquestrador(raiz, persistir=persist.put if persist else None, env=env)
     caso_sha = _sha(perfil.caso_path) if getattr(perfil, 'caso_path', None) else None
-    plano = [
-        ('brief', lambda: etapa_brief(raiz, perfil), dict(parametros={'perfil': perfil.nome, 'caso': caso_sha}, saidas=('brief.json',))),
-        ('pesquisa_factual', lambda: etapa_pesquisa_factual(raiz, perfil), dict(insumos=('brief.json',), saidas=('afirmacoes.json',))),
-        ('direcao', lambda: etapa_direcao(raiz, perfil), dict(insumos=('brief.json', 'afirmacoes.json'), externa=perfil.externo,
-                                                         saidas=('revisao.json', 'case.json', 'inventario-visual.json', 'direcao.json', 'necessidades-diretor.json'))),
-        ('selecao_global', lambda: etapa_selecao(raiz, perfil), dict(insumos=('revisao.json', 'case.json'), saidas=('case-final.json', 'cobertura.json', 'revisao-final.json'), contrato='planejador_global_e405.v2')),
-        ('roteiro', lambda: etapa_roteiro(raiz, perfil), dict(insumos=('case-final.json',), saidas=('roteiro.json',))),
-        ('narracao', lambda: etapa_narracao(raiz, perfil), dict(insumos=('roteiro.json',), externa=perfil.externo, saidas=('narracao48k.wav', 'narracao.json'))),
-        ('planejamento_temporal', lambda: etapa_planejamento_temporal(raiz, perfil), dict(insumos=('case-final.json', 'narracao.json', 'revisao-final.json'),
-                                                                                         saidas=('plano.json', 'replanejamento-temporal.json', 'sincronia-afirmacoes.json', 'preflight.json', 'case-plano.json', 'revisao-plano.json'))),
-    ]
-    if getattr(perfil, 'renderizar', True):
-        plano += [
-            ('composicao', lambda: etapa_composicao(raiz, perfil), dict(insumos=('plano.json', 'narracao48k.wav'), saidas=('props.json', 'filme.mp4', 'identidade-documental.json'), contrato='filme_editorial')),
-            ('fiscalizacao', lambda: etapa_fiscalizacao(raiz, perfil), dict(insumos=('filme.mp4', 'props.json'), saidas=('qa.json', 'qa-deterministico.json', 'aderencia-cenas.json', 'contato.jpg'))),
+    def _plano():
+        aj = ('roteiro-ajustes.json',) if (raiz / 'roteiro-ajustes.json').is_file() else ()
+        plano = [
+            ('brief', lambda: etapa_brief(raiz, perfil), dict(parametros={'perfil': perfil.nome, 'caso': caso_sha}, saidas=('brief.json',))),
+            ('pesquisa_factual', lambda: etapa_pesquisa_factual(raiz, perfil), dict(insumos=('brief.json',), saidas=('afirmacoes.json',), contrato='verificacao_factual_e405.v1')),
+            ('direcao', lambda: etapa_direcao(raiz, perfil), dict(insumos=('brief.json', 'afirmacoes.json'), externa=perfil.externo,
+                                                             saidas=('revisao.json', 'case.json', 'inventario-visual.json', 'direcao.json', 'necessidades-diretor.json'))),
+            ('selecao_global', lambda: etapa_selecao(raiz, perfil), dict(insumos=('revisao.json', 'case.json'), saidas=('case-final.json', 'cobertura.json', 'revisao-final.json'), contrato='planejador_global_e405.v2')),
+            ('roteiro', lambda: etapa_roteiro(raiz, perfil), dict(insumos=('case-final.json',) + aj, saidas=('roteiro.json',))),
+            ('narracao', lambda: etapa_narracao(raiz, perfil), dict(insumos=('roteiro.json',), externa=perfil.externo, saidas=('narracao48k.wav', 'narracao.json'))),
+            ('planejamento_temporal', lambda: etapa_planejamento_temporal(raiz, perfil), dict(insumos=('case-final.json', 'narracao.json', 'revisao-final.json') + aj,
+                                                                                             saidas=('plano.json', 'replanejamento-temporal.json', 'sincronia-afirmacoes.json', 'preflight.json', 'case-plano.json', 'revisao-plano.json'))),
         ]
-    for nome, fn, kw in plano:
-        o.etapa(nome, fn, **kw)
-        if persist is not None and (raiz / 'estado-diretor').is_dir():
-            for f in sorted((raiz / 'estado-diretor').glob('*.json')):
-                persist.put(f, dependencias=False)
-        if ate == nome:
-            return o
+        if getattr(perfil, 'renderizar', True):
+            plano += [
+                ('composicao', lambda: etapa_composicao(raiz, perfil), dict(insumos=('plano.json', 'narracao48k.wav'), saidas=('props.json', 'filme.mp4', 'identidade-documental.json'), contrato='filme_editorial')),
+                ('fiscalizacao', lambda: etapa_fiscalizacao(raiz, perfil), dict(insumos=('filme.mp4', 'props.json'), saidas=('qa.json', 'qa-deterministico.json', 'aderencia-cenas.json', 'contato.jpg'))),
+            ]
+        return plano
+    # Tarefa D: a verified text adjustment re-runs only what depends on the script;
+    # every other stage is REUTILIZADA by the Orquestrador (same inputs, same outputs).
+    for passada in range(3):
+        try:
+            plano = _plano()
+            for nome, fn, kw in plano:
+                o.etapa(nome, fn, **kw)
+                if persist is not None and (raiz / 'estado-diretor').is_dir():
+                    for f in sorted((raiz / 'estado-diretor').glob('*.json')):
+                        persist.put(f, dependencias=False)
+                if ate == nome:
+                    return o
+            break
+        except RecuperacaoNarrativa as e:
+            hist = _r(raiz / 'recuperacao-narrativa.json') if (raiz / 'recuperacao-narrativa.json').is_file() else {'publish': False, 'passadas': []}
+            antes = _r(raiz / 'replanejamento-temporal.json') if (raiz / 'replanejamento-temporal.json').is_file() else {}
+            hist['passadas'].append({'passada': passada, 'motivo': str(e), 'ajustes': _ajustes(raiz), 'execucoes_ate_aqui': list(o.execucoes),
+                                     'recuperacao_visual_antes_do_ajuste': antes.get('recuperacao', [])})
+            _w(raiz / 'recuperacao-narrativa.json', hist)
+            if persist is not None:
+                persist.put(raiz / 'roteiro-ajustes.json', dependencias=False)
+                persist.put(raiz / 'recuperacao-narrativa.json', dependencias=False)
+            if passada == 2:
+                raise
+    plano = _plano()
     o.etapa('arquivamento', lambda: etapa_arquivamento(raiz, perfil, persist), insumos=tuple(s for _, _, kw in plano for s in kw.get('saidas', ())), saidas=('arquivamento.json',))
     return o
 
@@ -497,7 +690,7 @@ def executar(raiz, perfil, *, cofre=None, ate=None, env=None, transporte=None):
 NATUREZA_E247 = {'territorio': 'localizacao', 'lacuna_explicativa': 'mecanismo'}
 
 
-def ingerir_revisao_real(raiz):
+def ingerir_revisao_real(raiz, *, obter_documento=None):
     """Real acquisition/review interface output (E247 executor) -> director
     inventory and native-complement decision, with the SAME rules (hierarchy by
     nature, potential never credited, specific actions never complemented)."""
@@ -518,13 +711,18 @@ def ingerir_revisao_real(raiz):
         else:
             acao = 'LACUNA_SEM_COMPLEMENTO_ADMISSIVEL'
         decisao.append({'id': n['id'], 'natureza': nat, 'estado_revisao': estado, 'proxima_acao': acao})
-    from src.v4 import contratos_editoriais_e405 as CE
-    fatos = (rev.get('case') or {}).get('fatos') or rev.get('fatos') or []
+    from src.v4 import verificacao_factual_e405 as VF
+    case = rev.get('case') or {}
+    fatos = case.get('fatos') or rev.get('fatos') or []
     if isinstance(fatos, dict):
         fatos = [{'id': k, **(v if isinstance(v, dict) else {'texto': str(v)})} for k, v in fatos.items()]
-    afirmacoes = [CE.verificar_afirmacao({**f, 'texto': f.get('texto') or f.get('descricao')}, raiz=REPO) for f in fatos if isinstance(f, dict)]
-    _w(raiz / 'verificacao-factual.json', {'publish': False, 'publicacao_permitida': False,
-        'todas_verificadas': bool(afirmacoes) and all(CE.sustentavel(a) for a in afirmacoes), 'afirmacoes': afirmacoes})
+    # Tarefa C (4ª rodada): documentary research through the same verifier as the
+    # offline route. Network documents only with the existing authorization of
+    # private external operations; local documents only when declared as such.
+    acervo = VF.AcervoDocumental(raiz, obter=obter_documento, locais=case.get('documentos_locais') or {}, repo=REPO)
+    claims = [{**f, 'texto': f.get('texto') or f.get('descricao')} for f in fatos if isinstance(f, dict)]
+    verif = VF.resumo(VF.pesquisar(claims, acervo))
+    _w(raiz / 'verificacao-factual.json', {**verif, 'publish': False, 'documentos': acervo.cont})
     _w(raiz / 'inventario-visual.json', inv)
     _w(raiz / 'decisao-diretor.json', {'publish': False, 'necessidades': decisao,
                                         'complementos_necessarios': [d['id'] for d in decisao if d['proxima_acao'] == 'PRODUZIR_COMPLEMENTO_NATIVO']})
@@ -538,7 +736,7 @@ def _sh(cmd, env):
 ETAPAS_REAIS = ('cobertura_midia', 'inventario_diretor', 'entregas_nativas', 'roteiro_e_voz', 'render_fiscal')
 
 
-def executar_real(raiz, etapa, *, env=None, transporte=None):
+def executar_real(raiz, etapa, *, env=None, transporte=None, obter_documento=None):
     """One E254 step through the Orquestrador (authorization from the contracts,
     selective invalidation, content-addressed persistence of every output)."""
     import os
@@ -587,10 +785,19 @@ def executar_real(raiz, etapa, *, env=None, transporte=None):
                       'identidade-documental.json', 'audio-master.json', 'plano.json', 'titulo-selecionado.json']
         return nomes
     if etapa == 'cobertura_midia':
+        if persist is not None:
+            # Tarefa B (4ª rodada): the executor persists originals and completed
+            # reviews DURING acquisition in the same vault and key space as the
+            # stage objects, so an interrupted run resumes from them.
+            alvo = getattr(transporte, 'tag', None)
+            e['CORINGA_E405_OBJETOS_AQUISICAO'] = ('tag:' + alvo) if alvo else ('dir:' + str(transporte.raiz))
+            e['CORINGA_E405_OBJETOS_RAIZ'] = str(persist.raiz)
         o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.qa_revisao_documental_e247', spec, str(raiz), caso, '--progressiva', '--multicenas', '--integral'], e),
                 insumos=('operacao.json',), parametros={'spec': spec, 'caso': caso}, saidas=('revisao.json',), externa=True)
     elif etapa == 'inventario_diretor':
-        o.etapa(etapa, lambda: ingerir_revisao_real(raiz), insumos=('revisao.json',), saidas=('inventario-visual.json', 'decisao-diretor.json', 'verificacao-factual.json'))
+        from src.v4 import verificacao_factual_e405 as VF
+        o.etapa(etapa, lambda: ingerir_revisao_real(raiz, obter_documento=obter_documento or VF.obtentor_http()), insumos=('revisao.json',),
+                saidas=('inventario-visual.json', 'decisao-diretor.json', 'verificacao-factual.json'), externa=True, contrato='verificacao_factual_e405.v1')
     elif etapa == 'entregas_nativas':
         dec = _r(raiz / 'decisao-diretor.json')
         if not dec['complementos_necessarios']:
@@ -600,8 +807,9 @@ def executar_real(raiz, etapa, *, env=None, transporte=None):
             o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.entregas_integral_e405', str(raiz), '--autonomo'], e),
                     insumos=('revisao.json', 'decisao-diretor.json'), saidas=('entregas_verificadas.json',), externa=True)
     elif etapa == 'roteiro_e_voz':
+        # the script only voices verified facts (E254 reads verificacao-factual.json)
         o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.qa_documentario_integral_e254', str(raiz)], e),
-                insumos=('revisao.json', 'entregas_verificadas.json'), saidas=saidas_voz, externa=True)
+                insumos=('revisao.json', 'entregas_verificadas.json', 'verificacao-factual.json'), saidas=saidas_voz, externa=True)
     elif etapa == 'render_fiscal':
         integral = _r(raiz / 'integral.json')
         if integral.get('pronto_para_render_privado') is not True:

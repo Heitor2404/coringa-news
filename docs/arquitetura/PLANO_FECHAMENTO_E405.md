@@ -23,6 +23,7 @@ Atualizado 02/12/2026 (UTC; 01/12 em São Paulo). Branch `atlas-direcao-visual-2
 | 5 Homologação/versão estável | PENDENTE | Direitos por fonte, audição da voz, UI real Reels/Shorts/TikTok, autorizações persistentes integradas, entrega persistente/reconciliação, seleção inédita, revisão de regressões e autorização expressa do proprietário. PORTAO_CONSOLIDACAO_E405 permanece fechado. |
 
 ## Próximo checkpoint obrigatório
+§724 (vigente, 4ª rodada Claude): integração estrutural do macrobloco 1 implementada e testada offline (A diretor no E247, B persistência durante aquisição, C verificação factual, D recuperação pós-narração). Próximo: publicar o pacote git na branch, CI remoto, anexar documentos/âncoras reais às pautas e uma execução privada autorizada (PROV/OPER). Não homologar nem abrir macrobloco 2 antes disso.
 §702 (vigente): recuperação 29/43 concluída em bytes/replay, recibo falhou; CI §701 e memória temporal aprovados (412 testes). Prova focal 46933073617 SUCCESS (5 hashes e recibo confirmado), não repetir. Fechar fontes, adaptação factual e eficiência real; não repetir matriz antiga.
 §681: CI da integração ATLAS/E314 aprovado após ajuste de contrato e staging; descoberta pré-triagem reconectada às rotas padrão e consultas dos briefs revistas, CI pendente. Execução antiga de respiração ainda ativa na última consulta, não duplicar. Faltam prova prática, animações inéditas e retomada escopada.
 §680: integração do produtor ATLAS e do seletor E314 na rota E254 implementada, CI pendente; três localizações assistidas para estuário, sem prova prática. Animações inéditas/relevo ainda lacunas. Conferir matriz anterior e regressões, manter cotas e portão.
@@ -285,3 +286,12 @@ Implementação parcial desta sessão: commits 812fd043/ec747e14/264d033d/580560
 - Verificação factual passa a gerar relatório explícito na rota real, sem aprovar URL isolada e sem autorizar publicação.
 - Quatro testes novos: retomada com transporte local, efeito do rendimento na ordenação após revisão vinculada, persistência restrita/referência pública de composição, rejeição de travessia de diretório. CI a confirmar; não se trata de validação com provedores reais.
 - Estado: macrobloco 1 **parcial**. Ainda faltam migração integral do laço atender do diretor para E247 (preservar recibos/janelas/revisão Gemini), checkpoints remotos durante aquisição (não apenas entre etapas), evidência documental verdadeira das pautas, recuperação seletiva pós-narração e validação real autorizada. Não avançar para macrobloco 2 nem declarar homologação. Nenhuma mudança na main, branch experimental, portão, custos ou publicação. Identidade Taiwan preservada.
+
+
+## §724 — Quarta rodada Claude E405: fechamento da integração estrutural do macrobloco 1 (03/12/2026)
+
+- Partida `b6279bd`; branch `claude-consolidacao-estrutural-e405-20261203`; main/branch experimental/portão/hold/livros/Telegram/custos intactos; sem rede de provedores e **sem push** (pacote git entregue ao proprietário).
+- A: `DiretorAquisicao` (`src/v4/aquisicao_dirigida_e405.py`) é o único controlador do E247 canônico; planejador global como autoridade; reage a cada revisão Gemini existente; sem cota fixa. B: originais/revisões concluídas persistidos no cofre DURANTE a aquisição, retomada após interrupção dura sem repetir download/visão/busca; manifestos delta. C: `verificacao_factual_e405` (documental × semântica, estados explícitos), roteiro só com fatos verificados (offline e E254 canônico). D: ajuste textual só por remoção e verificado + regeneração só do segmento alterado (narrador offline); voz Gemini real regenera a narração inteira (limitação declarada).
+- Testes INT/ART novos (18) e provas 60 s/60 s/224 preservadas; nova prova ≥ 60 s renderizada passando pela recuperação. Nada com provedores reais; nada homologado. Detalhes: [AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md](AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md) §QUARTA RODADA.
+
+| 4ª rodada (§724) | IMPL, INT/ART | diretor comanda E247; persistência durante aquisição; verificação factual; recuperação pós-narração. Pendentes: PROV/OPER (rede, Gemini, cofre real), documentos reais das pautas, voz real segmentada |

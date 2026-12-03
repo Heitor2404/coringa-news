@@ -595,3 +595,119 @@ escopo. A prova anterior (`tests/test_prova_integral_offline_e405.py`) permanece
   duplicadas, aceitas pelo PyYAML e rejeitadas pelo GitHub; nenhum job executou): corrigido em `08ed78e` com teste.
 - **CI remoto 47183067045 (SHA `a0ef699`): SUCCESS** — 0 falhas novas pelo comparador com ids completos, todos os obrigatórios
   executados e aprovados no runner, render de 224 quadros e prova integral anterior aprovados.
+
+
+# QUARTA RODADA — FECHAMENTO DA INTEGRAÇÃO ESTRUTURAL DO MACROBLOCO 1
+
+Partida: `b6279bd98c0c37ef1ecd677008a9734fda9b2f38` (após §722/§723 do ChatGPT; nada revertido). Mesma branch.
+`main` e `atlas-direcao-visual-20261118` inalteradas; sem merge, sem force push; portão E405, hold, livros, destinatário
+Telegram e políticas de custo intactos. Sessão **sem rede para provedores** (curl a NOAA/energy.gov/Commons: sem resposta) e
+**sem credencial de escrita no repositório** (proxy git recusou o push: repositório fora do conjunto autorizado da sessão);
+os commits foram entregues como pacote git para o proprietário publicar.
+
+Classificação usada: **UNIT** teste unitário · **INT** teste de integração atravessando o código operacional (E247 real,
+`executar_real`, rota canônica, E254) · **ART** renderização real offline (Remotion/FFmpeg) · **SIM** provedor externo
+simulado na fronteira · **PROV** provedor externo efetivamente usado · **OPER** validação operacional real · **HOMOL**
+homologação. Nesta rodada: nenhum PROV, nenhuma OPER, nenhuma HOMOL.
+
+Simulado (somente fronteiras externas): metadados de busca (Commons), bytes HTTP, visão Gemini (observador determinístico dos
+pixels decodificados que recebe), livros de visão/aquisição (contrato em memória), cofre (`TransporteLocal`, mesmo contrato do
+`TransporteCofre`), documentos factuais (arquivos LOCAIS DE TESTE identificados), narração (áudio sintético sem voz).
+Não simulado: diretor, laço de aquisição, inspetor/decisão E247, planejador global, repetição semântica, checkpoints,
+persistência/restauração, contrato factual, verificação semântica, replanejamento temporal, composição, render, fiscais.
+
+## R4.A Diretor editorial comanda a aquisição do E247 — `5a89a2c`, `fca9952`, `d844bf0`
+- Antes: no modo canônico o E247 decidia sozinho (`AF.run` ou `cobertura_progressiva`); o diretor só ordenava fontes (§723).
+- Agora: `src/v4/aquisicao_dirigida_e405.DiretorAquisicao` é o **único** controlador quando `CORINGA_E405_CANONICAL=1`,
+  sem cota, integral e progressivo (`canonico_dirigido` no E247); os laços antigos ficam para modos históricos/benchmark.
+- Próxima necessidade = lacunas reais do **planejador global** (`preparar_cobertura`, autoridade de seleção) → justiça
+  (menos ações) → maior déficit temporal estimado do capítulo → ordem da história. Próxima ação = inspecionar o melhor
+  candidato (local/biblioteca e mesmo escopo primeiro; depois rendimento revisado da fonte) | próxima rota (local, referências
+  exatas, pool, catálogos, assunto, busca da necessidade) | complemento nativo | encerrar.
+- Reação à revisão Gemini existente (inspetor E247: aquisição, procedência, licença, SHA, janelas, memória, varredura):
+  aprovação → reavaliação do plano; reprovação → próximo candidato; janelas promissoras → reabertura enquanto houver novas
+  janelas revisadas; falha transitória → reenfileirada (limite existente 2); parada de provedor → só o local gratuito.
+- Inventário antes/durante: território → ATLAS sem busca de filmagem; ação específica → foto descartada **sem download**;
+  mecanismo → complemento após 2 buscas reais sem ganho; conflito do plano (aprovada mas não escolhida) → replanejamento
+  excluindo originais em uso. Sem cota fixa: a busca para por agenda esgotada ou 3 lotes consecutivos sem ganho.
+- Evidência INT: `tests/test_aquisicao_dirigida_e405.py` (E247 real) — diretor no laço e laços legados proibidos; reação à
+  reprovação; conflito → alternativa; engenharia → complemento; biologia → foto não baixada; parada por progresso.
+  Arquivo: `docs/arquitetura/evidencias_e405_r4/diretor_casos_contrastantes.json`.
+- Limitação: o caminho de janelas de vídeo do inspetor sob o diretor não tem teste próprio desta rodada (o inspetor é o
+  mesmo dos testes existentes); nenhuma execução com Gemini/Commons reais.
+
+## R4.B Persistência remota durante a aquisição — `5a89a2c`, `fca9952`
+- `PersistenciaAquisicao` + `Checkpoints(..., remoto=)`: o pacote E250 de cada original revisado (original, análises privadas,
+  recibos, janelas, vínculos SHA) vai ao cofre por conteúdo; diário `progresso.json` só com decisões **concluídas**; estado
+  retomável da descoberta (cache, consultas tentadas, pool de pistas). Descarga imediata quando houve download ou visão nova;
+  reuso gratuito em lote. Bytes idênticos nunca reenviados; > 40 MB pela segmentação E250 (objetos ≤ 40 MB).
+- `ObjetosPersistentes`: `put(manifestar=False)`+`confirmar()` (um manifesto por descarga), manifestos **delta** (corrige
+  ERR-109: escritor antigo republicava valor obsoleto), leitura de manifestos em cache.
+- `executar_real('cobertura_midia')` repassa o mesmo cofre e a mesma raiz ao E247 (`CORINGA_E405_OBJETOS_*`).
+- Evidência INT: interrupção **dura** (`os._exit` no meio da 3ª revisão, sem `finally`) → diretório local apagado → retomada:
+  1 download (só o da revisão interrompida), 1 chamada de visão, 0 buscas repetidas, aprovação anterior refeita do armazenado
+  sem visão, reprovação concluída nunca reinspecionada; a revisão interrompida não estava no diário. Mesmo cenário pela
+  **etapa real** `executar_real` (portão real de validação privada) e reuso integral da etapa após nova perda. Original de
+  43 MB persistido segmentado e restaurado sem download nem reenvio. Arquivo: `retomada_interrupcao_aquisicao.json`.
+- Limitação: `TransporteCofre` (GitHub Releases) não executado; volume real de operações no cofre não medido.
+
+## R4.C Verificação factual operacional — `313ead3`
+- `src/v4/verificacao_factual_e405.py`: acervo documental (uma aquisição por URL, SHA, origem, recibo, reuso), trechos com
+  contexto, verificação **documental** (contrato existente) separada da **semântica** (âncoras determinísticas: identidade
+  literal ou todas as âncoras, sem negação nem valor divergente na mesma unidade). Estados: `VERIFICADA_DOCUMENTALMENTE`,
+  `CONTRADITADA`, `EVIDENCIA_INSUFICIENTE`, `EVIDENCIA_NAO_CONFERE`, `DOCUMENTO_INDISPONIVEL`. URL não é evidência; trecho
+  existente sem sustentação também não. Trecho curado do brief = vínculo humano registrado; contradição automática ainda rebaixa.
+- Rota offline: a pesquisa alimenta o diretor (só rebaixa); roteiro reconstruído só com afirmações sustentadas; tema preservado;
+  essencial sem sustentação → pauta inviável explícita (nunca troca de tema). Rota real: `inventario_diretor` pesquisa
+  (rede só com a autorização existente; local só declarado); E254 canônico só narra capítulos com fatos verificados e
+  bloqueia TTS sem nenhum (`E405-SEM-AFIRMACOES-VERIFICADAS`).
+- Evidência INT com documentos **LOCAIS DE TESTE** (estuário, hidrelétrica reversível, jubartes; redação própria, não cópia
+  das fontes): `tests/test_verificacao_factual_e405.py`; `verificacao_factual_tres_temas.json`.
+- Pendências: validação externa com rede; as pautas reais ainda não têm âncoras/documentos — **com esta rodada o E254 real
+  bloqueia antes do TTS até que haja fatos verificados** (efeito intencional do requisito, não regressão); verificador
+  semântico por modelo de linguagem não implementado (o determinístico não reconhece paráfrase).
+- Teste existente alterado: `test_rota_real_recupera_etapas_e_nao_repete_executor` esperava `FONTE_SEM_EVIDENCIA_DOCUMENTAL`;
+  a URL agora é pesquisada e, sem rede (obtentor injetado que falha), o estado é `DOCUMENTO_INDISPONIVEL` — continua não verificada.
+
+## R4.D Recuperação seletiva pós-narração — `45037c7`
+- Ordem: (1) replanejamento/cortes, (2) alternativas revisadas, (3–4) inventário e aquisição pelo diretor (`_ampliar`),
+  (5) complementos — existentes; **(6) novo**: variante do texto só por remoção (`variante_fiel`: sem palavra nova, mesmos
+  números, nomes e negações) e ainda verificada, nunca abaixo de 60 s, uma vez por afirmação; **(7) novo**: narrador offline por
+  capítulo com cache por conteúdo (só o segmento alterado é sintetizado); **(8)** a rota repete só roteiro → narração →
+  planejamento → composição → fiscais; brief/pesquisa/direção/seleção são REUTILIZADAS pelo Orquestrador.
+- Sem aceleração (mesmo ritmo por palavra verificado), sem esticar/congelar/repetir mídia.
+- Evidência ART: `tests/test_recuperacao_pos_narracao_e405.py::test_prova_60s_narracao_excede_capacidade_e_recuperacao_seletiva`
+  — afirmação c7 com fala medida 6,45 s × capacidade visual 3,8 s; variante verificada aplicada; só o segmento 2 regenerado;
+  filme ≥ 60 s renderizado (Remotion), fiscal determinístico PASS, sincronia SINCRONIZADO, aderência ≠ FAIL; retomada total
+  reutilizada. Sem variante admissível → diagnóstico preciso por afirmação, nada simulado.
+- **Limitação identificada (não simulada)**: `src/voz.py` gera a voz Gemini numa única chamada e aplica atempo ao todo;
+  regenerar só um capítulo seria outra tomada sem garantia de continuidade. A rota real regenera a narração inteira com a mesma
+  voz (`LIMITACAO_REGENERACAO_GEMINI`). Variantes vêm do brief; reescrita por modelo não implementada.
+
+## R4.E Validação integrada e testes
+- Novos arquivos: `tests/test_aquisicao_dirigida_e405.py` (8), `tests/test_verificacao_factual_e405.py` (6),
+  `tests/test_recuperacao_pos_narracao_e405.py` (4), harness `tests/harness_e247_e405.py`, gerador
+  `tests/gerar_evidencias_e405_r4.py`. Incluídos em `testes_obrigatorios_e405.txt`. Memória de erros ERR-107..110.
+- Provas preservadas (executadas nesta sessão): `test_prova_rota_canonica_60s_e405`, `test_prova_integral_offline_e405`,
+  `test_render_224_e405` — 3/3 aprovadas.
+- Suíte completa: ver R4.F (comparação com a linha de base `b6279bd` no mesmo ambiente).
+- CI remoto: **não executado** — sem push possível nesta sessão.
+
+## R4.F Suíte completa e comparação com a linha de base (mesmo ambiente)
+- Ambiente: Python 3.13.18, Node 22, FFmpeg 6.1.1, Chrome local, `npm ci --ignore-scripts --prefix motor4`.
+- HEAD (`3bbefca` + docs): **2.791 aprovados, 32 falhas, 38 erros de coleta, 62 ignorados** (21 min).
+- Linha de base `b6279bd` nos mesmos 60 arquivos com problema: **70 falhas/erros idênticos**.
+- `scripts.ci_comparar_falhas_e405` com os obrigatórios: `EXECUTADOS 2861 … PREEXISTENTES 70 NOVAS 0 … AUSENTES 0` (RC 0);
+  todos os obrigatórios executados e aprovados, incluindo render 224 quadros, as duas provas de 60 s anteriores e a nova.
+- Primeira execução da suíte mostrou 29 "novas" falhas (`test_v3_p0_travas`, `test_pretriagem_e269`, `test_tts_autorizada_e289`,
+  `test_metricas_robustez`): contaminação de ambiente pelo harness desta rodada (variáveis canônicas não restauradas).
+  Corrigido no fixture (`3bbefca`); nenhuma asserção ou tolerância alterada.
+
+## R4.G Avaliação do macrobloco 1
+A integração estrutural pedida está implementada e comprovada por testes que atravessam o código operacional: o diretor
+comanda a aquisição real do E247 com o revisor existente; o trabalho de aquisição sobrevive a interrupção dura; a
+verificação factual governa as afirmações e o roteiro nas duas rotas; a recuperação pós-narração é seletiva. **Não declaro
+o macrobloco 1 encerrado**: nada foi executado com provedores reais (Gemini, Commons/NOAA, cofre GitHub), o CI remoto não
+rodou (sem push), as pautas reais ainda não têm documentos/âncoras (o E254 real agora para antes do TTS por isso) e a voz
+real não suporta regeneração segmentada. O que resta é validação operacional (PROV/OPER) e conteúdo factual — não nova
+arquitetura.

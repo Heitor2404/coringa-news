@@ -1019,5 +1019,43 @@
       }
     },
     "evidencias": "docs/arquitetura/evidencias_e405_r3/casos_contrastantes.json"
+  },
+  "consolidacao_claude_20261203_rodada4": {
+    "titulo": "QUARTA RODADA — FECHAMENTO DA INTEGRAÇÃO ESTRUTURAL DO MACROBLOCO 1",
+    "partida": "b6279bd98c0c37ef1ecd677008a9734fda9b2f38",
+    "provedores_reais": false,
+    "homologado": false,
+    "rede_nesta_sessao": false,
+    "estados": "IMPL=implementado; T_INT=teste de integração pela rota operacional (E247/E254/rota canônica reais, simuladores só nas fronteiras externas); ART=artefato real offline (render Remotion/FFmpeg); PROV=provedor externo real; HOMOL=homologação",
+    "itens": {
+      "A_diretor_comanda_E247": {
+        "estado": "IMPL_T_INT",
+        "modulo": "src/v4/aquisicao_dirigida_e405.py",
+        "integracao": "scripts/qa_revisao_documental_e247.py (ramo canônico exclusivo)",
+        "teste": "tests/test_aquisicao_dirigida_e405.py",
+        "pendente": "PROV: execução real autorizada com Gemini/Commons; caminho de janelas de vídeo sob o diretor só por testes existentes do inspetor"
+      },
+      "B_persistencia_durante_aquisicao": {
+        "estado": "IMPL_T_INT",
+        "modulo": "src/v4/aquisicao_dirigida_e405.py (PersistenciaAquisicao) + checkpoint_incremental_e405.py (manifestos delta, lote)",
+        "teste": "tests/test_aquisicao_dirigida_e405.py (interrupção dura, etapa real, >40 MB)",
+        "transporte": "TransporteLocal (mesmo contrato do cofre); TransporteCofre não executado"
+      },
+      "C_verificacao_factual": {
+        "estado": "IMPL_T_INT",
+        "modulo": "src/v4/verificacao_factual_e405.py",
+        "integracao": "rota_canonica_e405 (pesquisa_factual, direcao, inventario_diretor) + E254 canônico",
+        "teste": "tests/test_verificacao_factual_e405.py",
+        "documentos": "LOCAIS DE TESTE identificados (benchmarks/e405/verificacao_factual)",
+        "pendente": "validação externa com rede; verificador semântico por LLM não implementado (âncoras determinísticas)"
+      },
+      "D_recuperacao_pos_narracao": {
+        "estado": "IMPL_T_INT_ART",
+        "modulo": "src/v4/rota_canonica_e405.py",
+        "teste": "tests/test_recuperacao_pos_narracao_e405.py (prova >= 60 s renderizada)",
+        "limitacao": "regeneração segmentada só no narrador offline; voz Gemini real regenera a narração inteira (LIMITACAO_REGENERACAO_GEMINI)"
+      }
+    },
+    "evidencias": "docs/arquitetura/evidencias_e405_r4/"
   }
 }

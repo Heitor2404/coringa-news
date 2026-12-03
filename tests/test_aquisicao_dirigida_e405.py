@@ -1,0 +1,387 @@
+"""E405 4ª rodada — Tarefas A e B pela rota operacional real (E247 canônico).
+
+Integration tests: the REAL executor ``scripts.qa_revisao_documental_e247`` runs
+in the canonical mode; simulators exist only at the external boundaries
+(search metadata, HTTP bytes, Gemini vision, ledgers) — see
+``tests/harness_e247_e405.py``. Director, planner, inspector, checkpoints,
+persistence and restoration are the production code.
+"""
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / 'tests'))
+import harness_e247_e405 as H  # noqa: E402
+
+VERDE, VERMELHO = (40, 200, 60), (200, 40, 40)
+
+
+def _item(sid, titulo, desc, cor):
+    return {'pagina': f'https://commons.wikimedia.org/wiki/File:{sid}.jpg', 'source_id': sid, 'titulo': titulo, 'desc': desc,
+            'url': f'https://upload.wikimedia.org/fixture/{sid}.jpg', 'cor': list(cor)}
+
+
+def caso_geografia():
+    """Geografia (estuário): registro estático + território + segundo registro cujo
+    primeiro candidato é reprovado pelo revisor."""
+    case = {'id': 'geo', 'tema': 'Estuário controlado', 'publish': False,
+            'fatos': [{'id': 'f1', 'tipo': 'fato_documental', 'descricao': 'Fato 1', 'fonte': 'https://example.org/1'},
+                      {'id': 'f2', 'tipo': 'fato_documental', 'descricao': 'Fato 2', 'fonte': 'https://example.org/2'}],
+            'necessidades': [
+                {'id': 'n1', 'fatos': ['f1'], 'sujeito': 'estuary mouth', 'mostrar': 'estuary river mouth aerial', 'necessidade': 'registro',
+                 'evidencia_visual': 'estatica', 'consultas_en': ['estuary river mouth aerial']},
+                {'id': 'n2', 'fatos': ['f2'], 'sujeito': 'salt marsh', 'mostrar': 'salt marsh tidal channel', 'necessidade': 'registro',
+                 'evidencia_visual': 'estatica', 'consultas_en': ['salt marsh tidal channel']},
+                {'id': 'n3', 'fatos': ['f1'], 'sujeito': 'Chesapeake Bay', 'mostrar': 'mapa da baía', 'necessidade': 'territorio',
+                 'evidencia_visual': 'estatica', 'consultas_en': ['chesapeake bay map']}],
+            'chapters': [{'title': 'A', 'speech': 'Onde o rio encontra o mar forma-se um estuário amplo e cheio de vida.', 'needs': ['n1', 'n3']},
+                         {'title': 'B', 'speech': 'Nas margens, marismas recebem a maré duas vezes ao dia.', 'needs': ['n2']}]}
+    catalogo = [_item('EstuaryA', 'Estuary river mouth aerial view', 'aerial estuary river mouth', VERDE),
+                _item('MarshBad', 'Salt marsh tidal channel wide', 'salt marsh tidal channel', VERMELHO),
+                _item('MarshGood', 'Salt marsh tidal channel close', 'salt marsh tidal channel detail', VERDE)]
+    return case, catalogo
+
+
+def _cfg(tmp_path, case, catalogo, *, saida, **kw):
+    spec = tmp_path / 'spec.json'
+    spec.write_text(json.dumps({'publish': False, 'cases': [case]}))
+    return {'spec': str(spec), 'saida': saida, 'caso': case['id'], 'catalogo': catalogo, **kw}
+
+
+@pytest.fixture
+def stage(tmp_path):
+    """The film bridge only accepts originals under ``stage_documental/`` (relative
+    to the repository), exactly like the E254 workflow; use a unique folder."""
+    rel = Path('stage_documental') / ('teste-e405-' + tmp_path.name)
+    shutil.rmtree(REPO / rel, ignore_errors=True)
+    yield rel
+    shutil.rmtree(REPO / rel, ignore_errors=True)
+
+
+@pytest.fixture
+def isolado(monkeypatch):
+    monkeypatch.chdir(REPO)
+    """In-process runs patch module attributes; restore them afterwards."""
+    from src.v4 import acervo_v4 as A, orcamento_visao as OV, fontes_catalogos_e405 as FC
+    from src import acervo, gemini
+    import src.caixa as caixa
+    from scripts import orcamento_documental_e405 as Budget
+    for mod, nome in ((A, 'fontes_documentais'), (acervo, '_commons_infos'), (gemini, 'json_visao'), (Budget, 'Transporte'),
+                      (OV, 'saldo'), (OV, 'reservar'), (OV, 'liquidar'), (caixa, 'faturamento'), (FC, 'discover'), (FC, 'acquisition_leads')):
+        monkeypatch.setattr(mod, nome, getattr(mod, nome))
+    monkeypatch.setattr(Budget.Store, 'connect', Budget.Store.connect)
+    for k in ('CORINGA_ACQUISITION_SCOPE', 'CORINGA_ACQUISITION_ATTEMPT', 'GH_TOKEN', 'CORINGA_E405_CANONICAL', 'CORINGA_SEM_COTA_DOCUMENTAL',
+              'CORINGA_AUTORIZACAO_VISAO', 'CORINGA_E405_OBJETOS_AQUISICAO'):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(sys, 'argv', list(sys.argv))
+    # the harness writes the canonical-mode variables into os.environ: restore the
+    # WHOLE environment afterwards (delenv of an absent key is not recorded)
+    import os
+    antes = dict(os.environ)
+    yield monkeypatch
+    os.environ.clear(); os.environ.update(antes)
+
+
+def test_diretor_comanda_a_aquisicao_real_e_reage_a_revisao(tmp_path, isolado, stage):
+    from src.v4.formatos import asset_first_e405 as AF, revisao_documental as R
+    isolado.setattr(AF, 'run', lambda *a, **k: pytest.fail('laço asset-first executado em paralelo ao diretor'))
+    isolado.setattr(R, 'cobertura_progressiva', lambda *a, **k: pytest.fail('agendador legado executado em paralelo ao diretor'))
+    case, catalogo = caso_geografia()
+    case['editorial_asset_first'] = {'schema': 'coringa.asset_first.v1', 'core_units': [], 'subject_queries': []}
+    cont = H.executar(_cfg(tmp_path, case, catalogo, saida=str(stage)))
+    out = REPO / stage
+    rel = json.loads((out / 'diretor-aquisicao-e405.json').read_text())
+    rev = json.loads((out / 'revisao.json').read_text())
+    assert rel['autoridade'] == 'DIRETOR_E405' and rel['laco_legado_executado'] is False
+    assert rev['diretor_aquisicao']['autoridade'] == 'DIRETOR_E405'
+    estados = {r['necessidade_id']: r['estado'] for r in rev['cobertura']}
+    assert estados == {'n1': 'CANDIDATO_PRIVADO_REVISADO', 'n2': 'CANDIDATO_PRIVADO_REVISADO', 'n3': 'DELEGAR_ATLAS'}
+    # território: inventário decide ANTES da aquisição (nenhuma busca de filmagem para o mapa)
+    assert not any('chesapeake' in q.casefold() for q in cont['buscas'])
+    # revisão reprovada -> a próxima operação do diretor é outro candidato da MESMA necessidade
+    dec = rel['decisoes']
+    i_rej = next(i for i, d in enumerate(dec) if d.get('acao') == 'ROTA' and d['necessidade'] == 'n2')
+    trilha_n2 = next(r for r in rev['cobertura'] if r['necessidade_id'] == 'n2')['rodadas'][0]['cobertura']['trilha']
+    assert [t['decisao']['estado'] for t in trilha_n2][-1] == 'PERTINENTE_PRIVADO'
+    assert any(t['decisao']['estado'] == 'INSUFICIENTE' for t in trilha_n2) or len(trilha_n2) == 1
+    assert i_rej >= 0
+    # cada original baixado uma vez; uma chamada de visão por revisão (sem chamadas redundantes)
+    assert len(cont['downloads']) == len(set(cont['downloads']))
+    assert len(cont['visao']) == sum(len(r['rodadas'][0]['cobertura']['trilha']) for r in rev['cobertura'] if r['rodadas'])
+    # o planejador global é a autoridade de seleção
+    assert set(rel['plano_global']['escolhidas']) == {'n1', 'n2'} and rel['contadores']['avaliacoes_planejador'] >= 2
+    assert rev['publish'] is False
+
+
+def _subprocesso(cfg, tmp_path, nome):
+    p = tmp_path / (nome + '.json')
+    cfg = {**cfg, 'saida_contadores': str(tmp_path / (nome + '-contadores.json'))}
+    p.write_text(json.dumps(cfg))
+    r = subprocess.run([sys.executable, str(REPO / 'tests/harness_e247_e405.py'), str(p)], cwd=REPO, capture_output=True, text=True, timeout=600)
+    return r, json.loads(Path(cfg['saida_contadores']).read_text())
+
+
+def test_interrupcao_dura_durante_aquisicao_retoma_do_cofre_sem_repetir(tmp_path, stage):
+    """Tarefa B: o executor é MORTO (os._exit, sem finally) no meio de uma revisão;
+    o diretório local é apagado; a nova execução restaura do cofre (transporte
+    local com o contrato do cofre) os originais e revisões concluídas, continua
+    a partir das lacunas restantes e não repete download, busca nem visão."""
+    case, catalogo = caso_geografia()
+    catalogo[1]['titulo'], catalogo[1]['desc'] = 'Salt marsh tidal channel wide', 'salt marsh tidal channel aerial'
+    catalogo[2]['titulo'], catalogo[2]['desc'] = 'Salt marsh close view', 'tidal channel detail'
+    cofre = tmp_path / 'cofre'
+    cfg = _cfg(tmp_path, case, catalogo, saida=str(stage), cofre_dir=str(cofre), matar_apos_rejeicao=True)
+    r1, c1 = _subprocesso(cfg, tmp_path, 'execucao1')
+    assert r1.returncode == 137, r1.stderr[-2000:]
+    assert len(c1['visao']) == 3 and c1['rejeicoes'] == 1          # 3ª revisão interrompida no meio
+    from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes, TransporteLocal
+    remoto = ObjetosPersistentes(TransporteLocal(cofre), raiz=REPO / stage)
+    prog_rel = 'aquisicao-persistente/progresso.json'
+    assert prog_rel in remoto.mapa
+    tmp = tmp_path / 'p.json'; TransporteLocal(cofre).baixar(remoto.mapa[prog_rel]['objeto'], tmp)
+    concl = json.loads(tmp.read_text())['concluidas'].values()
+    assert sorted((e['necessidade_id'], e['estado']) for e in concl) == [('n1', 'PERTINENTE_PRIVADO'), ('n2', 'INSUFICIENTE')]
+    # a revisão interrompida NÃO está no diário (nunca vira evidência aprovada)
+    assert not any(e['identidade'][1] == 'MarshGood' for e in concl)
+    # perda total do diretório local
+    shutil.rmtree(REPO / stage)
+    r2, c2 = _subprocesso({**cfg, 'matar_apos_rejeicao': False, 'tentativa': 'fixture-attempt-2'}, tmp_path, 'execucao2')
+    assert r2.returncode == 0, r2.stderr[-3000:]
+    assert 'E405 AQUISICAO RETOMADA' in r2.stdout
+    url = {it['source_id']: it['url'] for it in catalogo}
+    assert c2['downloads'] == [url['MarshGood']]                    # só o que não foi concluído
+    assert len(c2['visao']) == 1                                    # aprovação de n1 refeita do armazenado, sem visão
+    assert not set(c2['buscas']) & set(c1['buscas'])                # nenhuma busca repetida
+    rev = json.loads((REPO / stage / 'revisao.json').read_text())
+    est = {r['necessidade_id']: r['estado'] for r in rev['cobertura']}
+    assert est == {'n1': 'CANDIDATO_PRIVADO_REVISADO', 'n2': 'CANDIDATO_PRIVADO_REVISADO', 'n3': 'DELEGAR_ATLAS'}
+    n1 = next(r for r in rev['cobertura'] if r['necessidade_id'] == 'n1')
+    c = next(c for c in n1['rodadas'][0]['pesquisa']['candidatos'] if c['decisao']['estado'] == 'PERTINENTE_PRIVADO')
+    assert c['fonte'] == 'biblioteca_v3' and c.get('revisao_reutilizada') is True
+    rel = json.loads((REPO / stage / 'diretor-aquisicao-e405.json').read_text())
+    # diário: as 2 conclusões da 1ª execução + a revisão refeita (MarshGood) + a
+    # reconfirmação de n1 a partir do original restaurado (sem visão)
+    assert rel['persistencia']['concluidas_no_diario'] == 4 and rel['persistencia']['descargas'] >= 1
+    # MarshBad (reprovado e concluído) nunca reinspecionado
+    trilha = next(r for r in rev['cobertura'] if r['necessidade_id'] == 'n2')['rodadas'][0]['cobertura']['trilha']
+    assert [t['key'][1] for t in trilha] == ['MarshGood']
+
+
+def caso_engenharia():
+    """Engenharia (hidrelétrica reversível): o mecanismo de bombeamento não tem
+    registro literal no catálogo -> após buscas reais sem ganho o diretor encaminha
+    o complemento nativo existente e para de procurar filmagem literal."""
+    case = {'id': 'eng', 'tema': 'Hidrelétrica reversível controlada', 'publish': False,
+            'fatos': [{'id': 'f1', 'tipo': 'fato_documental', 'descricao': 'Fato 1', 'fonte': 'https://example.org/1'},
+                      {'id': 'f2', 'tipo': 'fato_documental', 'descricao': 'Fato 2', 'fonte': 'https://example.org/2'}],
+            'necessidades': [
+                {'id': 'e1', 'fatos': ['f1'], 'sujeito': 'upper reservoir dam', 'mostrar': 'upper reservoir dam concrete', 'necessidade': 'registro',
+                 'evidencia_visual': 'estatica', 'consultas_en': ['upper reservoir dam concrete']},
+                {'id': 'e2', 'fatos': ['f2'], 'sujeito': 'pumped storage cycle', 'mostrar': 'water pumped uphill at night', 'necessidade': 'lacuna_explicativa',
+                 'lacuna': 'ciclo de bombeamento e geração', 'evidencia_visual': 'estatica', 'consultas_en': ['pumped storage pumping cycle diagram']}],
+            'chapters': [{'title': 'A', 'speech': 'No alto da montanha, um reservatório guarda água para gerar energia.', 'needs': ['e1']},
+                         {'title': 'B', 'speech': 'À noite, a água é bombeada de volta para cima usando energia barata.', 'needs': ['e2']}]}
+    catalogo = [_item('DamTop', 'Upper reservoir dam concrete wall', 'upper reservoir dam concrete', VERDE),
+                _item('DamOther', 'Concrete dam spillway', 'reservoir spillway concrete', VERMELHO)]
+    return case, catalogo
+
+
+def caso_biologia():
+    """Biologia animal (jubartes): a AÇÃO específica (rede de bolhas) exige vídeo;
+    fotos encontradas são descartadas sem download; o registro estático é aceito."""
+    case = {'id': 'bio', 'tema': 'Jubartes controladas', 'publish': False,
+            'fatos': [{'id': 'f1', 'tipo': 'fato_documental', 'descricao': 'Fato 1', 'fonte': 'https://example.org/1'},
+                      {'id': 'f2', 'tipo': 'fato_documental', 'descricao': 'Fato 2', 'fonte': 'https://example.org/2'}],
+            'necessidades': [
+                {'id': 'b1', 'fatos': ['f1'], 'sujeito': 'humpback whale', 'mostrar': 'humpback whale breaching ocean', 'necessidade': 'registro',
+                 'evidencia_visual': 'estatica', 'consultas_en': ['humpback whale breaching ocean']},
+                {'id': 'b2', 'fatos': ['f2'], 'sujeito': 'bubble net feeding', 'mostrar': 'humpback whales bubble net feeding', 'necessidade': 'registro',
+                 'evidencia_visual': 'movimento', 'consultas_en': ['humpback whales bubble net feeding']}],
+            'chapters': [{'title': 'A', 'speech': 'A jubarte salta e cai de costas no oceano aberto.', 'needs': ['b1']},
+                         {'title': 'B', 'speech': 'Em grupo, elas cercam cardumes com uma rede de bolhas.', 'needs': ['b2']}]}
+    catalogo = [_item('WhaleBreach', 'Humpback whale breaching ocean', 'humpback whale breaching ocean surface', VERDE),
+                _item('BubblePhoto', 'Humpback whales bubble net feeding', 'bubble net feeding humpback whales photo', VERDE)]
+    return case, catalogo
+
+
+def test_engenharia_mecanismo_sem_registro_vai_ao_complemento_apos_buscas_sem_ganho(tmp_path, isolado, stage):
+    case, catalogo = caso_engenharia()
+    cont = H.executar(_cfg(tmp_path, case, catalogo, saida=str(stage)))
+    rel = json.loads((REPO / stage / 'diretor-aquisicao-e405.json').read_text())
+    rev = json.loads((REPO / stage / 'revisao.json').read_text())
+    row = {r['necessidade_id']: r for r in rev['cobertura']}
+    assert row['e1']['estado'] == 'CANDIDATO_PRIVADO_REVISADO'
+    assert row['e2']['estado'] == 'LACUNA_PENDENTE' and row['e2']['diretor_e405']['proxima_acao'] == 'PRODUZIR_COMPLEMENTO_NATIVO'
+    enc = [d for d in rel['decisoes'] if d.get('acao') == 'ENCAMINHAR_COMPLEMENTO_NATIVO']
+    assert [d['necessidade'] for d in enc] == ['e2'] and enc[0]['motivo'] == 'BUSCAS_REAIS_SEM_GANHO'
+    # depois do encaminhamento o diretor não faz mais nenhuma busca literal para e2
+    i = next(k for k, d in enumerate(rel['decisoes']) if d.get('acao') == 'ENCAMINHAR_COMPLEMENTO_NATIVO')
+    assert not any(d.get('necessidade') == 'e2' and d.get('acao') == 'ROTA' for d in rel['decisoes'][i + 1:])
+    # o diretor de entregas (etapa inventario_diretor) lê a mesma decisão
+    from src.v4 import rota_canonica_e405 as RC
+    raiz = REPO / stage
+    RC.ingerir_revisao_real(raiz)
+    dec = json.loads((raiz / 'decisao-diretor.json').read_text())
+    assert dec['complementos_necessarios'] == ['e2']
+
+
+def test_biologia_acao_exige_video_foto_descartada_sem_download(tmp_path, isolado, stage):
+    case, catalogo = caso_biologia()
+    cont = H.executar(_cfg(tmp_path, case, catalogo, saida=str(stage)))
+    rel = json.loads((REPO / stage / 'diretor-aquisicao-e405.json').read_text())
+    rev = json.loads((REPO / stage / 'revisao.json').read_text())
+    row = {r['necessidade_id']: r for r in rev['cobertura']}
+    assert row['b1']['estado'] == 'CANDIDATO_PRIVADO_REVISADO'
+    assert row['b2']['estado'] == 'LACUNA_PENDENTE'          # sem vídeo real revisado: lacuna precisa, nunca uma foto
+    url = {it['source_id']: it['url'] for it in catalogo}
+    assert url['BubblePhoto'] not in cont['downloads']       # inventário decide DURANTE a aquisição: sem download inútil
+    assert len(cont['visao']) == 1
+    assert row['b2']['diretor_e405']['proxima_acao'] == 'LACUNA'   # ação específica nunca vira complemento
+
+
+def test_conflito_do_plano_global_dispara_alternativa_admissivel(tmp_path, isolado, stage):
+    """O mesmo original é aprovado para duas necessidades: o planejador global usa-o
+    em uma só; o diretor replaneja a outra excluindo o original em uso e revisa a
+    alternativa admissível (sem novo download do original compartilhado)."""
+    case, catalogo = caso_geografia()
+    case['necessidades'][1].update(mostrar='estuary river mouth aerial view', sujeito='estuary river mouth',
+                                   consultas_en=['estuary river mouth aerial view'])
+    catalogo = [catalogo[0], _item('EstuaryAlt', 'Estuary channel', 'river estuary channel seen from boat', VERDE)]
+    cont = H.executar(_cfg(tmp_path, case, catalogo, saida=str(stage)))
+    rel = json.loads((REPO / stage / 'diretor-aquisicao-e405.json').read_text())
+    assert set(rel['plano_global']['escolhidas']) == {'n1', 'n2'}
+    rep = [d for d in rel['decisoes'] if d.get('acao') == 'REPLANEJAR_ALTERNATIVA']
+    assert rep and rep[0]['motivo'] == 'APROVADA_NAO_SELECIONADA_PELO_PLANO_GLOBAL'
+    rev = json.loads((REPO / stage / 'revisao.json').read_text())
+    usados = {r['necessidade_id']: r['selecionado'][1] for r in rev['cobertura'] if r['estado'] == 'CANDIDATO_PRIVADO_REVISADO'}
+    escolhidos = rel['plano_global']['escolhidas']
+    assert len(escolhidos) == 2 and len(cont['downloads']) == len(set(cont['downloads'])) == 2
+    n2 = next(r for r in rev['cobertura'] if r['necessidade_id'] == rep[0]['necessidade'])
+    assert [t['key'][1] for t in n2['rodadas'][0]['cobertura']['trilha']][-1] == 'EstuaryAlt'
+
+
+def test_original_maior_que_40mb_persistido_segmentado_e_restaurado_sem_novo_download(tmp_path, stage):
+    from src.v3 import pacote_biblioteca as PB
+    from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes, TransporteLocal
+    case, catalogo = caso_geografia()
+    catalogo[0] = {**_item('EstuaryBig', 'Estuary river mouth aerial view', 'aerial estuary river mouth', VERDE), 'grande': True}
+    catalogo[0]['url'] = catalogo[0]['url'].replace('.jpg', '.png'); catalogo[0]['pagina'] = catalogo[0]['pagina'].replace('.jpg', '.png')
+    cofre = tmp_path / 'cofre'
+    cfg = _cfg(tmp_path, case, catalogo, saida=str(stage), cofre_dir=str(cofre))
+    r1, c1 = _subprocesso(cfg, tmp_path, 'grande1')
+    assert r1.returncode == 0, r1.stderr[-2000:]
+    mapa = ObjetosPersistentes(TransporteLocal(cofre), raiz=REPO / stage).mapa
+    # the existing package export (E250/P08) segments the original; every vault
+    # object stays <= 40 MB and the index records the segments
+    assert all(v['bytes'] <= PB.PARTE_MAX for v in mapa.values()) and all(
+        all(p['bytes'] <= PB.PARTE_MAX for p in v.get('partes', [])) for v in mapa.values())
+    idx_rel = [k for k in mapa if k.startswith('aquisicao-persistente/pacotes/') and k.endswith('/index.json')]
+    segmentados = []
+    for k in idx_rel:
+        tmpi = tmp_path / 'idx.json'; TransporteLocal(cofre).baixar(mapa[k]['objeto'], tmpi)
+        segmentados += [e for e in json.loads(tmpi.read_text())['arquivos'] if e.get('partes')]
+    assert segmentados and all(e['bytes'] > 40_000_000 for e in segmentados)
+    assert all(any(k.endswith('/' + p['arquivo']) for k in mapa) for e in segmentados for p in e['partes'])
+    enviados_1 = sorted(n for n in TransporteLocal(cofre).listar() if n.startswith('obj-'))
+    shutil.rmtree(REPO / stage)
+    r2, c2 = _subprocesso({**cfg, 'tentativa': 'fixture-attempt-2'}, tmp_path, 'grande2')
+    assert r2.returncode == 0, r2.stderr[-3000:]
+    assert c2['downloads'] == [] and c2['visao'] == [] and c2['buscas'] == []
+    rev = json.loads((REPO / stage / 'revisao.json').read_text())
+    est = {r['necessidade_id']: r['estado'] for r in rev['cobertura']}
+    assert est['n1'] == est['n2'] == 'CANDIDATO_PRIVADO_REVISADO'
+    # bytes idênticos não foram reenviados: só manifestos/diário novos
+    novos = sorted(n for n in TransporteLocal(cofre).listar() if n.startswith('obj-') and n not in enviados_1)
+    grandes = {mapa[k]['objeto'] for k in mapa if any(k.endswith('/' + p['arquivo']) for e in segmentados for p in e['partes'])}
+    assert grandes and not grandes & set(novos)
+
+
+def test_rota_operacional_real_interrompida_na_aquisicao_retoma_pelo_cofre_da_etapa(tmp_path, stage, monkeypatch):
+    """A etapa real ``cobertura_midia`` (executar_real, portão real de validação
+    privada) lança o E247 com o cofre da etapa; o executor é morto no meio de uma
+    revisão; o estágio local é apagado; a etapa é executada de novo pela rota e
+    retoma do mesmo cofre (mesmo espaço de chaves da etapa)."""
+    import os
+    from src.v4 import rota_canonica_e405 as RC
+    from src.v4.checkpoint_incremental_e405 import TransporteLocal
+    sys.path.insert(0, str(REPO / 'tests'))
+    from test_rota_canonica_e405 import _env_validacao_privada_e405
+    monkeypatch.chdir(REPO)
+    case, catalogo = caso_geografia()
+    catalogo[1]['titulo'], catalogo[1]['desc'] = 'Salt marsh tidal channel wide', 'salt marsh tidal channel aerial'
+    catalogo[2]['titulo'], catalogo[2]['desc'] = 'Salt marsh close view', 'tidal channel detail'
+    spec = tmp_path / 'spec.json'; spec.write_text(json.dumps({'publish': False, 'cases': [case]}))
+    env = {**_env_validacao_privada_e405(), 'E405_SPEC': str(spec), 'E405_CASE': case['id']}
+    cofre = TransporteLocal(tmp_path / 'cofre')
+    execucoes = []
+
+    def sh(cmd, e):
+        assert e['CORINGA_E405_OBJETOS_AQUISICAO'] == 'dir:' + str(cofre.raiz)
+        n = len(execucoes)
+        cfg = {'catalogo': catalogo, 'matar_apos_rejeicao': n == 0, 'tentativa': f'rota-{n}', 'saida_contadores': str(tmp_path / f'rota{n}.json')}
+        p = tmp_path / f'rota{n}-cfg.json'; p.write_text(json.dumps(cfg))
+        r = subprocess.run([sys.executable, str(REPO / 'tests/harness_e247_e405.py'), '--como-e247', str(p), *cmd[3:]],
+                           cwd=REPO, env={**os.environ, **e}, capture_output=True, text=True, timeout=600)
+        execucoes.append(r)
+        if r.returncode:
+            raise subprocess.CalledProcessError(r.returncode, cmd, r.stdout, r.stderr)
+    monkeypatch.setattr(RC, '_sh', sh)
+    raiz = stage            # relative, exactly like the workflow (stage_documental/e254)
+    raiz.mkdir(parents=True)
+    (raiz / 'operacao.json').write_text('{}')
+    with pytest.raises(subprocess.CalledProcessError):
+        RC.executar_real(raiz, 'cobertura_midia', env=env, transporte=cofre)
+    assert execucoes[0].returncode == 137
+    shutil.rmtree(raiz); raiz.mkdir(parents=True); (raiz / 'operacao.json').write_text('{}')
+    o = RC.executar_real(raiz, 'cobertura_midia', env=env, transporte=cofre)
+    assert o.execucoes == [('cobertura_midia', 'EXECUTADA')]
+    c2 = json.loads((tmp_path / 'rota1.json').read_text())
+    assert len(c2['downloads']) == 1 and len(c2['visao']) == 1 and c2['buscas'] == []
+    rev = json.loads((raiz / 'revisao.json').read_text())
+    assert {r['necessidade_id']: r['estado'] for r in rev['cobertura']} == {
+        'n1': 'CANDIDATO_PRIVADO_REVISADO', 'n2': 'CANDIDATO_PRIVADO_REVISADO', 'n3': 'DELEGAR_ATLAS'}
+    # etapa seguinte pela mesma rota: o diretor lê o resultado e decide os complementos
+    def sem_rede(url):
+        raise OSError('sem rede no teste')
+    RC.executar_real(raiz, 'inventario_diretor', env=env, transporte=cofre, obter_documento=sem_rede)
+    dec = json.loads((raiz / 'decisao-diretor.json').read_text())
+    assert dec['complementos_necessarios'] == ['n3']
+    # nova perda total: a etapa inteira é reutilizada a partir do cofre, sem relançar o executor
+    shutil.rmtree(raiz); raiz.mkdir(parents=True); (raiz / 'operacao.json').write_text('{}')
+    o = RC.executar_real(raiz, 'cobertura_midia', env=env, transporte=cofre)
+    assert o.execucoes == [('cobertura_midia', 'REUTILIZADA')] and len(execucoes) == 2
+
+
+def test_sem_cota_fixa_de_buscas_parada_por_falta_de_progresso():
+    """Unidade do laço do diretor (interfaces de fronteira falsas): a busca por
+    necessidade continua enquanto a agenda de fontes produz candidatos e para por
+    agenda esgotada ou 3 lotes consecutivos sem ganho — nunca por número fixo."""
+    from src.v4 import aquisicao_dirigida_e405 as AQ
+    n = {'id': 'x', 'fatos': ['f'], 'mostrar': 'river delta aerial', 'sujeito': 'river delta', 'necessidade': 'registro',
+         'evidencia_visual': 'estatica', 'pesquisa': {'consultas_en': ['river delta aerial']}}
+    case = {'chapters': [{'speech': 'Um delta de rio visto do alto.', 'needs': ['x']}]}
+
+    def amb(rodadas_produtivas, rodadas_total):
+        k = {'i': 0}
+        def buscar(need, somente_video=False):
+            k['i'] += 1
+            if k['i'] > rodadas_total:
+                return [], []
+            c = [{'fonte': 'commons', 'source_id': f"c{k['i']}", 'tipo': 'foto', 'titulo': 'river delta aerial', 'descricao': 'river delta aerial'}] if k['i'] <= rodadas_produtivas else []
+            return c, [{'fonte': 'commons', 'consulta': 'q', 'estado': 'OK'}]
+        a = AQ.Ambiente(local=lambda n: [], inspecionar=lambda c, n: {'estado': 'INSUFICIENTE', 'motivo': 'SEM_PERTINENCIA'},
+                        planejar=lambda rev: ({}, {'lacunas': []}), pode_continuar=lambda: True, buscar=buscar)
+        return a, k
+    a, k = amb(rodadas_produtivas=11, rodadas_total=11)
+    d = AQ.DiretorAquisicao(case, [n], a); r = d.executar()
+    assert k['i'] == 12 and d.cont['inspecoes'] == 11            # 11 lotes produtivos (> antigo teto de 8) e fim pela agenda
+    assert any(x.get('motivo') == 'AGENDA_DE_FONTES_ESGOTADA' for x in r['decisoes'])
+    a, k = amb(rodadas_produtivas=2, rodadas_total=50)
+    d = AQ.DiretorAquisicao(case, [n], a); r = d.executar()
+    assert k['i'] == 5                                          # 2 produtivos + 3 consecutivos sem ganho
+    assert any(x.get('motivo') == 'SEM_PROGRESSO_EM_LOTES_CONSECUTIVOS' for x in r['decisoes'])

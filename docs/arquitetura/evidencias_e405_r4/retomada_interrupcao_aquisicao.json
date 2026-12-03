@@ -1,0 +1,36 @@
+{
+  "publish": false,
+  "execucao_1": {
+    "retorno": 137,
+    "downloads": [
+      "https://upload.wikimedia.org/fixture/EstuaryA.jpg",
+      "https://upload.wikimedia.org/fixture/MarshBad.jpg",
+      "https://upload.wikimedia.org/fixture/MarshGood.jpg"
+    ],
+    "chamadas_visao": 3,
+    "buscas": [
+      "estuary river mouth aerial",
+      "estuary mouth estuary river mouth aerial",
+      "salt marsh tidal channel",
+      "salt marsh salt marsh tidal channel"
+    ],
+    "objetos_no_cofre": 13
+  },
+  "diretorio_local": "APAGADO",
+  "execucao_2": {
+    "retorno": 0,
+    "downloads": [
+      "https://upload.wikimedia.org/fixture/MarshGood.jpg"
+    ],
+    "chamadas_visao": 1,
+    "buscas": [],
+    "persistencia": {
+      "pacotes": 2,
+      "inspecoes_registradas": 2,
+      "descargas": 2,
+      "objetos_enviados_inicio": 0,
+      "objetos_enviados": 6,
+      "concluidas_no_diario": 4
+    }
+  }
+}

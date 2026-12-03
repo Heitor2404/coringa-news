@@ -1,0 +1,258 @@
+{
+  "publish": false,
+  "execucoes": [
+    [
+      "brief",
+      "EXECUTADA"
+    ],
+    [
+      "pesquisa_factual",
+      "EXECUTADA"
+    ],
+    [
+      "direcao",
+      "EXECUTADA"
+    ],
+    [
+      "selecao_global",
+      "EXECUTADA"
+    ],
+    [
+      "roteiro",
+      "EXECUTADA"
+    ],
+    [
+      "narracao",
+      "EXECUTADA"
+    ],
+    [
+      "brief",
+      "REUTILIZADA"
+    ],
+    [
+      "pesquisa_factual",
+      "REUTILIZADA"
+    ],
+    [
+      "direcao",
+      "REUTILIZADA"
+    ],
+    [
+      "selecao_global",
+      "REUTILIZADA"
+    ],
+    [
+      "roteiro",
+      "EXECUTADA"
+    ],
+    [
+      "narracao",
+      "EXECUTADA"
+    ],
+    [
+      "planejamento_temporal",
+      "EXECUTADA"
+    ],
+    [
+      "arquivamento",
+      "EXECUTADA"
+    ]
+  ],
+  "recuperacao": {
+    "publish": false,
+    "passadas": [
+      {
+        "passada": 0,
+        "motivo": "E405-ROTA-AJUSTE-TEXTUAL [\"c7\"]",
+        "ajustes": {
+          "c7": {
+            "texto_original": "Imagens de satélites mostraram claramente, de cima, o navio encalhado na diagonal.",
+            "texto_ajustado": "Satélites mostraram o navio encalhado na diagonal.",
+            "fala_medida_s": 6.451,
+            "capacidade_visual_s": 3.8,
+            "fala_estimada_s": 3.763,
+            "verificacao_factual": "VERIFICADA_DOCUMENTALMENTE",
+            "motivo": "FALA_EXCEDE_CAPACIDADE_VISUAL_APOS_RECUPERACAO_VISUAL"
+          }
+        },
+        "execucoes_ate_aqui": [
+          [
+            "brief",
+            "EXECUTADA"
+          ],
+          [
+            "pesquisa_factual",
+            "EXECUTADA"
+          ],
+          [
+            "direcao",
+            "EXECUTADA"
+          ],
+          [
+            "selecao_global",
+            "EXECUTADA"
+          ],
+          [
+            "roteiro",
+            "EXECUTADA"
+          ],
+          [
+            "narracao",
+            "EXECUTADA"
+          ]
+        ],
+        "recuperacao_visual_antes_do_ajuste": [
+          {
+            "acao": "REPLANEJAMENTO_GLOBAL_COM_ORCAMENTO_MEDIDO",
+            "orcamento_s": {
+              "0": 30.533333333333335,
+              "1": 15.066666666666666,
+              "2": 17.866666666666667
+            },
+            "rodadas": [
+              {
+                "rodada": 0,
+                "cobertas": [
+                  "c0n0",
+                  "c0n1",
+                  "c0n2",
+                  "c1n0",
+                  "c1n1",
+                  "c2n0",
+                  "c2n1",
+                  "c3n0",
+                  "c3n1",
+                  "c4n0",
+                  "c4n1",
+                  "c4n2",
+                  "c5n0",
+                  "c6n0",
+                  "c6n1",
+                  "c7n0",
+                  "c8n0"
+                ],
+                "lacunas": [],
+                "opcionais": [],
+                "planejamento": {
+                  "pontuacao": {
+                    "centrais": 17,
+                    "cobertas": 17,
+                    "viavel_tempo": true,
+                    "qualidade": 13.65,
+                    "diversidade": 17,
+                    "segundos_brutos": 61.4
+                  },
+                  "iteracoes": [
+                    {
+                      "iteracao": 0,
+                      "escolhas": 17,
+                      "validacoes_novas": 17,
+                      "falhas": [],
+                      "pontuacao": {
+                        "centrais": 17,
+                        "cobertas": 17,
+                        "viavel_tempo": true,
+                        "qualidade": 13.65,
+                        "diversidade": 17,
+                        "segundos_brutos": 61.4
+                      }
+                    }
+                  ],
+                  "opcoes_removidas": [],
+                  "diagnostico": []
+                }
+              }
+            ]
+          },
+          {
+            "acao": "AMPLIAR_EVIDENCIA_DAS_AFIRMACOES",
+            "deficit_s": {
+              "c7": 2.651
+            },
+            "novas_necessidades": [
+              {
+                "id": "c7n0+1",
+                "candidatos": [
+                  [
+                    "a11-g",
+                    null
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "acao": "AMPLIAR_EVIDENCIA_DAS_AFIRMACOES",
+            "deficit_s": {
+              "c7": 2.651
+            },
+            "novas_necessidades": []
+          },
+          {
+            "acao": "AJUSTE_TEXTUAL_SELETIVO_VERIFICADO",
+            "ajustes": {
+              "c7": {
+                "texto_original": "Imagens de satélites mostraram claramente, de cima, o navio encalhado na diagonal.",
+                "texto_ajustado": "Satélites mostraram o navio encalhado na diagonal.",
+                "fala_medida_s": 6.451,
+                "capacidade_visual_s": 3.8,
+                "fala_estimada_s": 3.763,
+                "verificacao_factual": "VERIFICADA_DOCUMENTALMENTE",
+                "motivo": "FALA_EXCEDE_CAPACIDADE_VISUAL_APOS_RECUPERACAO_VISUAL"
+              }
+            },
+            "recusas": [
+              {
+                "afirmacao": "c7",
+                "variante": "Imagens de satélites mostraram o navio encalhado na diagonal.",
+                "motivos": [
+                  "NAO_CABE",
+                  4.838,
+                  3.8
+                ]
+              },
+              {
+                "afirmacao": "c7",
+                "variante": "Satélites mostraram um navio parado na diagonal.",
+                "motivos": [
+                  "INFORMACAO_NOVA:parado,um"
+                ]
+              }
+            ],
+            "duracao_estimada_s": 60.779
+          }
+        ]
+      }
+    ]
+  },
+  "segmentos_narracao": [
+    {
+      "capitulo": 0,
+      "texto_sha256": "67f6f684e1aebcc5e37f1eed2e272fd44c1a353803ce5976ab78e8a4869e36ae",
+      "chave": "76d69bb5a0e57cf65b985ba330208d74c9df4bc8e330ef64224b21c18aec4e38",
+      "amostras_sha256": "3f4a25513a5ba79eb8e4cecb7efd70970a12534448edb93d43702c7c20db51b7",
+      "reutilizado": true,
+      "inicio_s": 0.0
+    },
+    {
+      "capitulo": 1,
+      "texto_sha256": "a87e3f870e9f3c0183e08e8bd357ca31daff55e6565bf15cd4fd0d9e1712ccc4",
+      "chave": "f5119cd3abcba84f7063228f82be6418389547053b5bebd239f18e59ca311cd2",
+      "amostras_sha256": "a68346cbc0179d1868262447a31c9685aa3c7d654ee8974f4ece1d23884e17a9",
+      "reutilizado": true,
+      "inicio_s": 30.645167
+    },
+    {
+      "capitulo": 2,
+      "texto_sha256": "7e4eb88d98aa3e23e67bf73438ae5c3f7908ed54cd77415feedb3ce5acdb2a79",
+      "chave": "9bfa5e1afa2403fb5c96cd8f27eddf4381128827c0be0f1a4537258e1ed37f4d",
+      "amostras_sha256": "a68346cbc0179d1868262447a31c9685aa3c7d654ee8974f4ece1d23884e17a9",
+      "reutilizado": false,
+      "inicio_s": 45.698937
+    }
+  ],
+  "duracao_narracao_s": 60.766666666666666,
+  "origem_audio": "AUDIO_SINTETICO_OFFLINE_SEM_VOZ",
+  "sincronia": "SINCRONIZADO",
+  "limitacao_voz_real": "src/voz.py gera a narração Gemini (voz configurada) numa ÚNICA chamada para o roteiro inteiro e aplica atempo ao todo; regenerar só um capítulo produziria outra tomada (prosódia, energia, ritmo e ruído de fundo próprios) sem verificação de continuidade nas emendas. Por isso a rota real NÃO emenda tomadas: com texto ajustado, regenera a narração completa com a mesma voz Gemini e revalida duração, legendas e sincronia; as etapas anteriores (aquisição, revisão, seleção) são preservadas. A regeneração segmentada está implementada e validada apenas no narrador offline (áudio sintético sem voz)."
+}

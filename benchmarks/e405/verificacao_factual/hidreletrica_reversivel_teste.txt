@@ -1,0 +1,5 @@
+DOCUMENTO LOCAL DE TESTE - redacao propria do teste, nao e copia da fonte declarada; validacao externa pendente.
+A pumped storage hydropower plant uses two reservoirs at different elevations.
+When electricity demand is low, the plant pumps water from the lower reservoir to the upper reservoir.
+When electricity demand is high, the stored water flows back down through turbines to generate electricity.
+The plant works like a large battery that stores energy as water at height.

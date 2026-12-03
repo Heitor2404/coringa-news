@@ -2692,6 +2692,109 @@
       "gravidade": "alta",
       "estado": "parcial",
       "referencia": "Consolidação Claude 03/12/2026 (branch claude-consolidacao-estrutural-e405-20261203); corrigido e testado offline, validação prática pendente"
+    },
+    {
+      "id": "ERR-107",
+      "titulo": "Duas lógicas editoriais concorrentes na aquisição canônica",
+      "data": "2026-12-03",
+      "versao": "E405",
+      "sintoma": "No modo canônico integral o E247 decidia sozinho (asset-first ou agendador progressivo) e o diretor E405 só ordenava fontes e lia o relatório depois.",
+      "causa_raiz": "O laço de aquisição/inspeção não estava sob o diretor; a seleção do plano global só acontecia depois da aquisição.",
+      "arquivos": [
+        "src/v4/aquisicao_dirigida_e405.py",
+        "scripts/qa_revisao_documental_e247.py"
+      ],
+      "correcao": "DiretorAquisicao é o único controlador do modo canônico: lacunas do planejador global, reação a cada revisão, replanejamento por conflito, complemento após buscas sem ganho; AF.run/cobertura_progressiva restritos a modos históricos.",
+      "testes": [
+        "tests/test_aquisicao_dirigida_e405.py::test_diretor_comanda_a_aquisicao_real_e_reage_a_revisao",
+        "tests/test_aquisicao_dirigida_e405.py::test_conflito_do_plano_global_dispara_alternativa_admissivel"
+      ],
+      "gravidade": "alta",
+      "estado": "corrigido",
+      "referencia": "quarta rodada Claude E405 (§724)",
+      "verificavel": true,
+      "tags": [
+        "aquisicao",
+        "diretor",
+        "e247"
+      ]
+    },
+    {
+      "id": "ERR-108",
+      "titulo": "Trabalho de aquisição perdido em interrupção antes do fim da etapa",
+      "data": "2026-12-03",
+      "versao": "E405",
+      "sintoma": "Um runner morto durante a aquisição perdia originais e revisões já concluídos; a persistência remota só ocorria ao fim de cada etapa.",
+      "causa_raiz": "Checkpoints incrementais eram apenas locais; o cofre recebia objetos só pelo Orquestrador entre etapas.",
+      "arquivos": [
+        "src/v4/aquisicao_dirigida_e405.py",
+        "src/v4/checkpoint_incremental_e405.py",
+        "scripts/qa_revisao_documental_e247.py"
+      ],
+      "correcao": "PersistenciaAquisicao envia pacotes E250 e diário de decisões concluídas durante a aquisição; restauração antes de retomar; manifestos delta.",
+      "testes": [
+        "tests/test_aquisicao_dirigida_e405.py::test_interrupcao_dura_durante_aquisicao_retoma_do_cofre_sem_repetir",
+        "tests/test_aquisicao_dirigida_e405.py::test_rota_operacional_real_interrompida_na_aquisicao_retoma_pelo_cofre_da_etapa"
+      ],
+      "gravidade": "alta",
+      "estado": "corrigido",
+      "referencia": "quarta rodada Claude E405 (§724)",
+      "verificavel": true,
+      "tags": [
+        "persistencia",
+        "cofre",
+        "retomada"
+      ]
+    },
+    {
+      "id": "ERR-109",
+      "titulo": "Manifesto completo republicava valor obsoleto de outro escritor",
+      "data": "2026-12-03",
+      "versao": "E405",
+      "sintoma": "Um escritor que carregou o mapa no início (etapa do Orquestrador) republicava, num manifesto posterior, valores antigos de chaves atualizadas por outro escritor (diário do E247).",
+      "causa_raiz": "Cada manifesto continha o mapa inteiro do escritor; a mescla por ordem de sequência fazia o mais recente vencer mesmo com dado velho.",
+      "arquivos": [
+        "src/v4/checkpoint_incremental_e405.py"
+      ],
+      "correcao": "Manifestos carregam só as entradas alteradas pelo escritor (delta); leitura de manifestos imutáveis em cache.",
+      "testes": [
+        "tests/test_aquisicao_dirigida_e405.py::test_rota_operacional_real_interrompida_na_aquisicao_retoma_pelo_cofre_da_etapa",
+        "tests/test_persistencia_objetos_e405.py::test_escritores_concorrentes_com_mesmo_numero_sequencial"
+      ],
+      "gravidade": "media",
+      "estado": "corrigido",
+      "referencia": "quarta rodada Claude E405 (§724)",
+      "verificavel": true,
+      "tags": [
+        "persistencia",
+        "cofre"
+      ]
+    },
+    {
+      "id": "ERR-110",
+      "titulo": "Afirmação com URL tratada como fato no roteiro real",
+      "data": "2026-12-03",
+      "versao": "E405",
+      "sintoma": "O E254 narrava todos os capítulos da pauta embora as afirmações reais só tivessem URLs (estado FONTE_SEM_EVIDENCIA_DOCUMENTAL).",
+      "causa_raiz": "O diagnóstico factual era só relatório; não havia aquisição documental nem efeito sobre o roteiro.",
+      "arquivos": [
+        "src/v4/verificacao_factual_e405.py",
+        "src/v4/rota_canonica_e405.py",
+        "scripts/qa_documentario_integral_e254.py"
+      ],
+      "correcao": "Pesquisa documental (SHA, trecho, contexto), verificação documental separada da semântica, estados explícitos; E254 canônico só narra capítulos com fatos verificados.",
+      "testes": [
+        "tests/test_verificacao_factual_e405.py::test_rota_real_verifica_documentos_e_e254_so_narra_fatos_verificados",
+        "tests/test_verificacao_factual_e405.py::test_trecho_existente_nao_basta_e_url_nao_e_evidencia"
+      ],
+      "gravidade": "alta",
+      "estado": "corrigido",
+      "referencia": "quarta rodada Claude E405 (§724)",
+      "verificavel": true,
+      "tags": [
+        "factual",
+        "roteiro"
+      ]
     }
   ]
 }

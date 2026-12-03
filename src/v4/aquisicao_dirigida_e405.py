@@ -1,0 +1,550 @@
+"""E405 4ª rodada — o diretor editorial COMANDA a aquisição real do E247.
+
+Antes: no modo canônico o E247 decidia sozinho (asset-first ``AF.run`` ou o
+agendador ``cobertura_progressiva``); o diretor E405 só ordenava fontes e lia um
+relatório depois. Duas lógicas editoriais conviviam sobre a mesma produção.
+
+Agora, no modo canônico integral, :class:`DiretorAquisicao` é a ÚNICA autoridade
+do laço: escolhe a próxima necessidade (lacunas reais apontadas pelo planejador
+global + déficit temporal estimado por capítulo), a próxima ação (inspecionar o
+melhor candidato da fila, executar a próxima rota de busca, encaminhar
+complemento nativo, encerrar) e reage ao resultado de cada revisão. As
+operações continuam sendo as do E247 — busca, transporte/aquisição, procedência,
+licença, revisão Gemini vinculada a SHA/necessidade/janela, memória de
+observações, varredura temporal, reutilização da biblioteca — recebidas como
+interfaces (:class:`Ambiente`). Nada aqui chama visão, rede ou decide
+pertinência: a decisão de pertinência continua sendo a do revisor existente.
+
+:class:`PersistenciaAquisicao` grava no cofre (append-only, por conteúdo) os
+originais adquiridos e as revisões CONCLUÍDAS durante a aquisição, em lotes, com
+um diário de progresso; uma revisão interrompida nunca vira evidência aprovada
+(o diário só recebe decisões concluídas e a aprovação, na retomada, é refeita
+pelo revisor a partir da análise armazenada — sem nova chamada de visão).
+"""
+from __future__ import annotations
+
+import copy
+import json
+import os
+import re
+import shutil
+import time
+from pathlib import Path
+
+from src.v4.diretor_editorial_e405 import POLITICA, Rendimento, natureza_documental
+
+SCHEMA = 'coringa.e405.aquisicao_dirigida.v1'
+FOTO_S = 3.8
+PALAVRAS_POR_S = 2.6            # mesma convenção de diretor_visual_e202 (estimativa, nunca medida)
+from src.v4.formatos.asset_first_e405 import MAX_RETENTATIVAS_TRANSITORIAS as MAX_TRANSITORIAS  # same bound as before
+BUSCAS_SEM_GANHO_COMPLEMENTO = POLITICA['mecanismo']['buscas_reais_sem_ganho']
+LOTES_SEM_PROGRESSO = 3         # same stopping rule as the existing scheduler (parar_sem_progresso): no fixed search quota
+
+
+def identidade(c):
+    return (c.get('fonte'), c.get('source_id') or c.get('pagina') or c.get('url'))
+
+
+def aprovada(d, need_id):
+    """Same binding the existing inspector/asset-first use: bound to the need,
+    a review id, private and without rights approval."""
+    return (isinstance(d, dict) and d.get('estado') == 'PERTINENTE_PRIVADO' and d.get('necessidade_id') == need_id
+            and bool(d.get('revisao_id')) and d.get('publicar') is False and d.get('direitos_aprovados') is False)
+
+
+def concluida(d):
+    """A finished review decision. Failures/budget stops are NOT conclusions."""
+    return isinstance(d, dict) and d.get('estado') in ('PERTINENTE_PRIVADO', 'INSUFICIENTE') and not d.get('falha_tecnica')
+
+
+def _palavras(t):
+    return len(re.findall(r'\w+', str(t or '')))
+
+
+class Ambiente:
+    """Interfaces supplied by the E247 executor (real) or by tests at the
+    EXTERNAL boundary only. Every callable may be ``None`` when unavailable."""
+
+    def __init__(self, *, local, inspecionar, planejar, pode_continuar, buscar=None, referencias=None, pool=None,
+                 catalogos=None, assunto=None, local_por_sha=None, rendimento=None):
+        self.local, self.inspecionar, self.planejar, self.pode_continuar = local, inspecionar, planejar, pode_continuar
+        self.buscar, self.referencias, self.pool, self.catalogos, self.assunto = buscar, referencias, pool, catalogos, assunto
+        self.local_por_sha = local_por_sha
+        self.rendimento = rendimento
+
+
+class DiretorAquisicao:
+    """Gap-driven acquisition loop under the editorial director."""
+
+    def __init__(self, case, tri, amb: Ambiente, *, persistencia=None, progresso=None, minimo_s=60.0):
+        self.case, self.tri, self.amb, self.persist = case, tri, amb, persistencia
+        self.minimo_s = minimo_s
+        self.rend = amb.rendimento if amb.rendimento is not None else Rendimento()
+        self.log, self.inventario = [], []
+        self.cont = {'acoes': 0, 'inspecoes': 0, 'aprovacoes': 0, 'rejeicoes': 0, 'buscas_rotas': 0, 'candidatos_descartados_metadados': 0,
+                     'candidatos_substituidos_por_original_local': 0, 'replanejamentos': 0, 'avaliacoes_planejador': 0,
+                     'retomada_ignorados': 0, 'complementos_encaminhados': 0}
+        self.parada = None
+        self.chosen, self.gate = {}, {}
+        self.ordem = {nid: k for k, nid in enumerate(i for ch in case.get('chapters') or [] for i in ch['needs'])}
+        self.cap_de = {i: k for k, ch in enumerate(case.get('chapters') or []) for i in ch['needs']}
+        self.est_cap = {k: _palavras(ch.get('speech')) / PALAVRAS_POR_S for k, ch in enumerate(case.get('chapters') or [])}
+        prog = (progresso or {}).get('concluidas') or {}
+        self.S = {}
+        for n in tri:
+            nat = natureza_documental(n)
+            s = {'n': n, 'nat': nat, 'aprovados': [], 'inspecionados': [], 'trilha': [], 'buscas': [], 'fila': [], 'vistos': set(),
+                 'shas_rejeitados': set(), 'reaberturas': {}, 'transitorias': {}, 'rotas': self._rotas(n, nat), 'buscas_rede_sem_ganho': 0,
+                 'acoes': 0, 'complemento': False, 'esgotada': False, 'excluir_uso': set()}
+            # Resume: completed reviews are never repeated (rejections skipped;
+            # approvals come back through the restored local original + stored analysis).
+            for e in prog.values():
+                if e.get('necessidade_id') != n['id']:
+                    continue
+                s['vistos'].add(tuple(e['identidade']))
+                if e.get('estado') != 'PERTINENTE_PRIVADO' and e.get('sha256'):
+                    s['shas_rejeitados'].add(e['sha256'])
+            self.S[n['id']] = s
+        self.prog_identidades = {tuple(e['identidade']): e.get('sha256') for e in prog.values() if e.get('sha256')}
+        # originals already APPROVED for a need in an earlier (interrupted) run:
+        # their restored local copy is reviewed first (stored analysis, no vision)
+        self.prog_aprovados = {}
+        for e in prog.values():
+            if e.get('estado') == 'PERTINENTE_PRIVADO' and e.get('sha256'):
+                self.prog_aprovados.setdefault(e['necessidade_id'], set()).add(e['sha256'])
+
+    # ───────── routes (ordered by cost; within a route the source order is the director's yield) ─────────
+    def _rotas(self, n, nat):
+        if n.get('necessidade') == 'territorio':
+            return []
+        r = ['local']
+        if n.get('referencias_video_commons') or n.get('referencias_commons'):
+            r.append('referencias')
+        # 'necessidade' re-enters the queue while the provider schedule still has
+        # untried pairs AND searches keep producing candidates (no fixed quota)
+        r += ['pool', 'catalogos', 'pool', 'assunto', 'pool', 'necessidade']
+        return r
+
+    def _inv(self, nid, estado, **kw):
+        self.inventario.append({'necessidade': nid, 'estado': estado, 'credito_cobertura': estado == 'REVISADA_APROVADA', **kw})
+
+    # ───────── global planner = selection authority ─────────
+    def snapshot(self):
+        rows = []
+        for n in self.tri:
+            s = self.S[n['id']]
+            if n.get('necessidade') == 'territorio':
+                rows.append({'necessidade_id': n['id'], 'fatos': n['fatos'], 'estado': 'DELEGAR_ATLAS', 'rodadas': [], 'tentativas': 0, 'publicar': False})
+                continue
+            ok = [c for c in s['aprovados'] if identidade(c)]
+            rodada = {'rodada': 1, 'pesquisa': {'id': n['id'], 'buscas': copy.deepcopy(s['buscas']), 'candidatos': s['inspecionados']},
+                      'cobertura': {'tentativas': len(s['trilha']), 'trilha': s['trilha']}}
+            row = {'necessidade_id': n['id'], 'fatos': n['fatos'], 'estado': 'CANDIDATO_PRIVADO_REVISADO' if ok else 'LACUNA_PENDENTE',
+                   'rodadas': [rodada], 'tentativas': len(s['trilha']), 'publicar': False, 'pronto_para_render': False,
+                   'diretor_e405': {'natureza': s['nat'], 'aprovados': len(ok), 'esgotada': s['esgotada'],
+                                    'proxima_acao': 'PRODUZIR_COMPLEMENTO_NATIVO' if s['complemento'] else ('USAR_EVIDENCIA_REVISADA' if ok else 'LACUNA')}}
+            if ok:
+                pref = self.chosen.get(n['id'])
+                sel = next((c for c in ok if pref and (pref.get('candidate') or {}).get('aquisicao', {}).get('sha256') == c['aquisicao']['sha256']), ok[0])
+                row['selecionado'] = list(identidade(sel))
+            rows.append(row)
+        return {'publish': False, 'triagem': self.tri, 'cobertura': rows}
+
+    def avaliar(self):
+        """Ask the global planner which needs are still real gaps. Its choice
+        (and conflicts: same page/bytes/window, semantic repetition) drives
+        the next acquisitions; nothing is chosen greedily here."""
+        self.cont['avaliacoes_planejador'] += 1
+        try:
+            self.chosen, self.gate = self.amb.planejar(self.snapshot())
+        except Exception as e:  # the planner rejected the snapshot: record, never bypass
+            self.chosen, self.gate = {}, {'erro_planejador': type(e).__name__ + ':' + str(e)[:200], 'lacunas': []}
+            self.log.append({'acao': 'PLANEJADOR_FALHOU', 'erro': self.gate['erro_planejador']})
+        usados = set()
+        for i, ch in self.chosen.items():
+            c = ch.get('candidate') or {}
+            h = (c.get('aquisicao') or {}).get('sha256')
+            if h:
+                usados.add(h)
+        for nid, s in self.S.items():
+            if nid in self.chosen or not s['aprovados']:
+                s['excluir_uso'] = set()
+                continue
+            # approved but not chosen: the planner found a conflict -> alternatives
+            # must not share originals already used by the chosen plan.
+            s['excluir_uso'] = usados
+            if not s.get('replanejada'):
+                s['replanejada'] = True
+                self.cont['replanejamentos'] += 1
+                self.log.append({'acao': 'REPLANEJAR_ALTERNATIVA', 'necessidade': nid, 'motivo': 'APROVADA_NAO_SELECIONADA_PELO_PLANO_GLOBAL',
+                                 'originais_em_uso': sorted(usados)[:12]})
+
+    def deficit_capitulo(self, k):
+        cap = sum(ch.get('cap', 0) for i, ch in self.chosen.items() if self.cap_de.get(i) == k)
+        return round(self.est_cap.get(k, 0) - cap, 3)
+
+    def lacunas(self):
+        out = []
+        for n in self.tri:
+            s = self.S[n['id']]
+            if n.get('necessidade') == 'territorio' or s['complemento'] or n['id'] in self.chosen:
+                continue
+            out.append(n['id'])
+        return out
+
+    # ───────── candidates ─────────
+    def _admitir(self, s, c):
+        n = s['n']
+        from src.v4.formatos.revisao_documental import incompatibilidade_metadados
+        k = identidade(c)
+        if not k[1] or k in s['vistos']:
+            return False
+        sha_local = c.get('sha_catalogo')
+        if sha_local and (sha_local in s['shas_rejeitados'] or sha_local in s['excluir_uso']):
+            s['vistos'].add(k); return False
+        motivo = None
+        if (s['nat'] == 'acao_especifica' or n.get('evidencia_visual') == 'movimento') and c.get('tipo') != 'video':
+            motivo = 'FOTO_NAO_DEMONSTRA_ACAO'
+        elif s['nat'] == 'acao_especifica' and c.get('natureza_preliminar') == 'REPRESENTACAO_DECLARADA':
+            motivo = 'REPRESENTACAO_NAO_E_REGISTRO'
+        elif incompatibilidade_metadados(n, c) and not (c.get('fonte') == 'biblioteca_v3' and (c.get('pista_revisao_mesmo_escopo') or sha_local in self.prog_aprovados.get(n['id'], ()))):
+            motivo = 'METADADOS_INCOMPATIVEIS'
+        if motivo:
+            s['vistos'].add(k)
+            self.cont['candidatos_descartados_metadados'] += 1
+            self._inv(n['id'], 'REJEITADA', fonte=c.get('fonte'), ref=str(k[1])[:120], motivo=motivo, sem_aquisicao=True)
+            return False
+        # A remote lead whose original is already in the restored library is
+        # reviewed from the local bytes: no second download.
+        h = self.prog_identidades.get(k)
+        if h and c.get('fonte') != 'biblioteca_v3' and self.amb.local_por_sha:
+            loc = self.amb.local_por_sha(h, c)
+            if loc:
+                self.cont['candidatos_substituidos_por_original_local'] += 1
+                s['vistos'].add(k)
+                c = loc
+                if identidade(c) in s['vistos']:
+                    return False
+        s['fila'].append(c)
+        self._inv(n['id'], 'DESCOBERTA', fonte=c.get('fonte'), ref=str(identidade(c)[1])[:120])
+        return True
+
+    def _ordenar_fila(self, s):
+        from src.v4.formatos.revisao_documental import ordenar_candidatos
+        base = ordenar_candidatos(s['n'], s['fila'])
+        prov = lambda nome: type('P', (), {'nome': nome, 'especialidades': ()})()
+        total = sum(m.get('consultas', 0) for f in self.rend.d.values() for m in f.values()) + 2
+        aprovados_antes = self.prog_aprovados.get(s['n']['id'], set())
+        def chave(ic):
+            i, c = ic
+            local = c.get('fonte') == 'biblioteca_v3'
+            mesmo_escopo = local and (c.get('sha_catalogo') in aprovados_antes or c.get('pista_revisao_mesmo_escopo'))
+            pr = self.rend.prioridade(prov(c.get('fonte')), s['nat'], total)
+            return (0 if mesmo_escopo else 1, 0 if local else 1, -pr[1], -pr[2], i)
+        s['fila'] = [c for _, c in sorted(enumerate(base), key=chave)]
+
+    # ───────── actions ─────────
+    def _inspecionar(self, s, c):
+        n = s['n']
+        k = identidade(c)
+        s['vistos'].add(k)
+        self.cont['inspecoes'] += 1
+        try:
+            d = self.amb.inspecionar(c, n)
+        except Exception as e:  # technical, never an editorial rejection
+            d = {'estado': 'FALHA', 'motivo': type(e).__name__, 'falha_tecnica': True}
+        c['decisao'] = d
+        s['inspecionados'].append(c)
+        s['trilha'].append({'key': list(k), 'decisao': d})
+        if aprovada(d, n['id']):
+            s['aprovados'].append(c)
+            self.cont['aprovacoes'] += 1
+            w = c.get('selecao_janela') or {}
+            self._inv(n['id'], 'REVISADA_APROVADA', fonte=c.get('fonte'), sha256=(c.get('aquisicao') or {}).get('sha256'),
+                      revisao_id=d.get('revisao_id'), segundos=w.get('duracao_s') if c.get('tipo') == 'video' else FOTO_S)
+            self.log.append({'acao': 'APROVADA', 'necessidade': n['id'], 'fonte': c.get('fonte'), 'revisao_id': d.get('revisao_id')})
+            return 'APROVADA'
+        if d.get('estado') == 'ORCAMENTO' and c.get('fonte') != 'biblioteca_v3':
+            # provider/time/accounting stop: no further fresh inspections this session
+            s['vistos'].discard(k); s['inspecionados'].pop(); s['trilha'].pop()
+            self.parada = 'ORCAMENTO_OU_PROVEDOR:' + str(d.get('motivo'))
+            self.log.append({'acao': 'PARADA', 'motivo': self.parada})
+            return 'PARADA'
+        if d.get('falha_tecnica') or d.get('estado') in ('FALHA', 'FALHA_VISAO'):
+            t = s['transitorias'][k] = s['transitorias'].get(k, 0) + 1
+            from src.v4 import provedores_e405 as PV
+            if t <= MAX_TRANSITORIAS and d.get('categoria_falha') in PV.TRANSITORIAS:
+                s['vistos'].discard(k); s['fila'].append(c)
+                self.log.append({'acao': 'FALHA_TRANSITORIA_REENFILEIRADA', 'necessidade': n['id'], 'tentativa': t})
+            self._inv(n['id'], 'FALHA_TECNICA', fonte=c.get('fonte'), categoria=d.get('categoria_falha') or d.get('motivo'))
+            return 'FALHA'
+        self.cont['rejeicoes'] += 1
+        self._inv(n['id'], 'REJEITADA', fonte=c.get('fonte'), motivo=d.get('motivo'), sha256=(c.get('aquisicao') or {}).get('sha256'))
+        h = (c.get('aquisicao') or {}).get('sha256')
+        if h:
+            s['shas_rejeitados'].add(h)
+        if c.get('revisao_adicional_possivel') is True:
+            # reopen the SAME file only while its reviews still progress (new
+            # windows were actually reviewed in this inspection); no fixed cap
+            vistas = sum(1 for j in c.get('janelas') or [] if 'decisao' in j)
+            if vistas > s['reaberturas'].get(k, -1):
+                s['reaberturas'][k] = vistas
+                s['vistos'].discard(k); s['shas_rejeitados'].discard(h); s['fila'].append(c)
+                self.log.append({'acao': 'REABRIR_JANELAS_PROMISSORAS', 'necessidade': n['id'], 'janelas_revisadas': vistas})
+        return 'REJEITADA'
+
+    def _rota(self, s, rota):
+        n = s['n']
+        self.cont['buscas_rotas'] += 1
+        rede = rota in ('referencias', 'catalogos', 'assunto', 'necessidade')
+        if rede and not self.amb.pode_continuar():
+            s['rotas'] = [r for r in s['rotas'] if r in ('local', 'pool')]
+            return 0
+        antes = len(s['fila'])
+        cands, buscas = [], []
+        try:
+            if rota == 'local':
+                cands = self.amb.local(n) or []
+            elif rota == 'referencias' and self.amb.referencias:
+                cands = self.amb.referencias(n) or []
+            elif rota == 'pool' and self.amb.pool:
+                cands = self.amb.pool(n) or []
+            elif rota == 'catalogos' and self.amb.catalogos:
+                self.amb.catalogos()
+            elif rota == 'assunto' and self.amb.assunto:
+                cands, buscas = self.amb.assunto(n) or ([], [])
+            elif rota == 'necessidade' and self.amb.buscar:
+                cands, buscas = self.amb.buscar(n, somente_video=s['nat'] == 'acao_especifica' or n.get('evidencia_visual') == 'movimento')
+        except (ValueError, RuntimeError, OSError) as e:
+            self.log.append({'acao': 'ROTA_FALHOU', 'necessidade': n['id'], 'rota': rota, 'erro': type(e).__name__})
+        s['buscas'].extend(buscas or [])
+        for c in cands:
+            self._admitir(s, c)
+        novos = len(s['fila']) - antes
+        self.log.append({'acao': 'ROTA', 'necessidade': n['id'], 'rota': rota, 'novos_na_fila': novos, 'buscas': len(buscas or [])})
+        if rede and rota != 'catalogos':
+            if novos == 0:
+                s['buscas_rede_sem_ganho'] += 1
+        if rota == 'necessidade':
+            s['necessidade_sem_ganho'] = 0 if novos else s.get('necessidade_sem_ganho', 0) + 1
+            if buscas and s['necessidade_sem_ganho'] < LOTES_SEM_PROGRESSO:
+                s['rotas'].append('necessidade')
+            else:
+                self.log.append({'acao': 'ROTA_ENCERRADA', 'necessidade': n['id'], 'rota': rota,
+                                 'motivo': 'AGENDA_DE_FONTES_ESGOTADA' if not buscas else 'SEM_PROGRESSO_EM_LOTES_CONSECUTIVOS'})
+        return novos
+
+    def _encaminhar_complemento(self, s, motivo):
+        s['complemento'] = True
+        self.cont['complementos_encaminhados'] += 1
+        self._inv(s['n']['id'], 'COMPLEMENTO_POTENCIAL', motivo=motivo)
+        self.log.append({'acao': 'ENCAMINHAR_COMPLEMENTO_NATIVO', 'necessidade': s['n']['id'], 'motivo': motivo})
+
+    def passo(self, nid):
+        s = self.S[nid]
+        s['acoes'] += 1
+        self.cont['acoes'] += 1
+        s['fila'] = [c for c in s['fila'] if identidade(c) not in s['vistos'] and (c.get('sha_catalogo') not in s['excluir_uso'])]
+        if s['fila']:
+            self._ordenar_fila(s)
+            c = s['fila'].pop(0)
+            if c.get('fonte') != 'biblioteca_v3' and not self.amb.pode_continuar():
+                s['fila'].insert(0, c)
+                self.parada = self.parada or 'PROVEDOR_OU_TEMPO'
+                return 'PARADA'
+            r = self._inspecionar(s, c)
+            if self.persist is not None:
+                self.persist.concluir_inspecao(s['n'], c, c.get('decisao'), urgente=self._custosa(r, c))
+            return r
+        # mechanism: literal searches without gain -> existing native complement chain
+        if s['nat'] == 'mecanismo' and s['buscas_rede_sem_ganho'] >= BUSCAS_SEM_GANHO_COMPLEMENTO and not s['aprovados']:
+            self._encaminhar_complemento(s, 'BUSCAS_REAIS_SEM_GANHO')
+            return 'COMPLEMENTO'
+        if s['rotas']:
+            self._rota(s, s['rotas'].pop(0))
+            return 'ROTA'
+        s['esgotada'] = True
+        if s['nat'] == 'mecanismo' and not s['aprovados']:
+            self._encaminhar_complemento(s, 'LACUNA_APOS_BUSCA')
+            return 'COMPLEMENTO'
+        self._inv(nid, 'LACUNA_SEM_SOLUCAO', aprovados=len(s['aprovados']))
+        return 'ESGOTADA'
+
+    @staticmethod
+    def _custosa(resultado, c):
+        """Flush now what would cost a repeated external operation if lost
+        (fresh download or fresh vision); batch free cache-only reuse."""
+        return resultado == 'APROVADA' or c.get('fonte') != 'biblioteca_v3' or not c.get('revisao_reutilizada')
+
+    def proximo(self):
+        """Next need: real gaps of the global plan, fairness (fewest actions),
+        largest estimated temporal deficit of its chapter, story order."""
+        cand = [i for i in self.lacunas() if not self.S[i]['esgotada']]
+        if not cand:
+            return None
+        return min(cand, key=lambda i: (bool(self.S[i]['aprovados']), self.S[i]['acoes'], -self.deficit_capitulo(self.cap_de.get(i, -1)),
+                                        self.ordem.get(i, 1 << 20)))
+
+    # ───────── main ─────────
+    def executar(self):
+        # Inventory BEFORE acquisition: territory -> ATLAS (no footage search);
+        # local/acervo candidates are the first route of every other need.
+        for n in self.tri:
+            if n.get('necessidade') == 'territorio':
+                self._inv(n['id'], 'COMPLEMENTO_POTENCIAL', modalidade='atlas_map', motivo='HIERARQUIA_NATUREZA')
+        self.avaliar()
+        while True:
+            nid = self.proximo()
+            if nid is None:
+                break
+            r = self.passo(nid)
+            if r == 'PARADA':
+                # finish what is free (restored local originals with stored analyses)
+                for i in self.lacunas():
+                    s = self.S[i]
+                    s['fila'] = [c for c in s['fila'] if c.get('fonte') == 'biblioteca_v3']
+                    while s['fila']:
+                        c = s['fila'].pop(0)
+                        if identidade(c) in s['vistos']:
+                            continue
+                        rr = self._inspecionar(s, c)
+                        if self.persist is not None:
+                            self.persist.concluir_inspecao(s['n'], c, c.get('decisao'), urgente=self._custosa(rr, c))
+                break
+            if r == 'APROVADA':
+                self.avaliar()
+        self.avaliar()
+        if self.persist is not None:
+            self.persist.descarregar()
+        return self.relatorio()
+
+    def relatorio(self):
+        snap = self.snapshot()
+        resumo = {}
+        for x in self.inventario:
+            resumo[x['estado']] = resumo.get(x['estado'], 0) + 1
+        return {'schema': SCHEMA, 'publicar': False, 'direitos_aprovados': False, 'autoridade': 'DIRETOR_E405',
+                'laco_legado_executado': False, 'cobertura': snap['cobertura'],
+                'plano_global': {'escolhidas': sorted(self.chosen), 'lacunas': self.gate.get('lacunas'), 'capacidade_s': self.gate.get('capacidade_s'),
+                                 'erro': self.gate.get('erro_planejador')},
+                'deficit_temporal_estimado_s': {k: self.deficit_capitulo(k) for k in self.est_cap},
+                'parada': self.parada, 'contadores': self.cont, 'inventario': {'itens': self.inventario, 'resumo': resumo},
+                'rendimento': self.rend.resumo(), 'decisoes': self.log,
+                'persistencia': self.persist.resumo() if self.persist is not None else None}
+
+
+# ───────────────────────── persistence DURING acquisition (Tarefa B) ─────────────────────────
+class PersistenciaAquisicao:
+    """Remote, content-addressed persistence of acquired originals and
+    completed reviews while the acquisition runs.
+
+    * every refreshed checkpoint package (original + private analyses +
+      receipts/windows/SHA bindings, the existing E250 export) is uploaded by
+      content: identical bytes are never re-sent, originals > 40 MB travel as
+      SHA-verified segments (ObjetosPersistentes);
+    * a progress journal records ONLY completed review decisions;
+    * uploads are batched: one manifest per flush (approval -> immediate
+      flush; otherwise every ``lote`` completed inspections or ``intervalo_s``);
+    * the package of an inspection is always flushed in the same manifest as,
+      or before, its journal entry (consistent restoration).
+    """
+    DIR = 'aquisicao-persistente'
+    SCHEMA = 'coringa.e405.aquisicao_persistente.v1'
+
+    def __init__(self, transporte, out, *, raiz=None, limites=None, lote=3, intervalo_s=90.0, relogio=time.monotonic):
+        from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes
+        self.out = Path(out)
+        self.raiz = Path(raiz) if raiz else self.out
+        self.obj = ObjetosPersistentes(transporte, raiz=self.raiz, limites=[self.out] if limites is None else limites)
+        self.dir = self.out / self.DIR
+        self.p_prog = self.dir / 'progresso.json'
+        self.progresso = {'schema': self.SCHEMA, 'publicar': False, 'direitos_aprovados': False, 'concluidas': {}}
+        self.lote, self.intervalo_s, self.relogio = lote, intervalo_s, relogio
+        self.pendentes, self.ultimo = 0, relogio()
+        self.cont = {'pacotes': 0, 'inspecoes_registradas': 0, 'descargas': 0, 'objetos_enviados_inicio': len(self.obj.enviados)}
+
+    # called by Checkpoints after a package export (before the local ZIP)
+    def pacote(self, mid, stage):
+        from src.v4.checkpoint_incremental_e405 import escrever_atomico  # noqa: F401 (same atomic contract)
+        dst = self.dir / 'pacotes' / mid
+        tmp = dst.with_name(dst.name + '.novo')
+        shutil.rmtree(tmp, ignore_errors=True)
+        shutil.copytree(stage, tmp, copy_function=_link_ou_copia)
+        shutil.rmtree(dst, ignore_errors=True)
+        os.replace(tmp, dst)
+        for f in sorted(p for p in dst.rglob('*') if p.is_file()):
+            self.obj.put(f, dependencias=False, manifestar=False)
+        self.cont['pacotes'] += 1
+
+    def concluir_inspecao(self, n, c, d, *, urgente=False):
+        if not concluida(d):
+            return False
+        from src.v4.checkpoint_incremental_e405 import escrever_atomico
+        h = (c.get('aquisicao') or {}).get('sha256')
+        k = identidade(c)
+        chave = f"{n['id']}|{k[0]}|{k[1]}|{h}"
+        self.progresso['concluidas'][chave] = {'necessidade_id': n['id'], 'identidade': list(k), 'sha256': h, 'estado': d['estado'],
+                                              'motivo': d.get('motivo'), 'revisao_id': d.get('revisao_id'),
+                                              'janela': c.get('selecao_janela'), 'biblioteca_id': c.get('biblioteca_id'),
+                                              'publicar': False, 'direitos_aprovados': False}
+        escrever_atomico(self.p_prog, self.progresso)
+        self.obj.put(self.p_prog, dependencias=False, manifestar=False)
+        self.pendentes += 1
+        self.cont['inspecoes_registradas'] += 1
+        if urgente or self.pendentes >= self.lote or self.relogio() - self.ultimo >= self.intervalo_s:
+            self.descarregar()
+        return True
+
+    def estado(self, nome, dados):
+        """Auxiliary resumable state (search cache, attempted queries)."""
+        from src.v4.checkpoint_incremental_e405 import escrever_atomico
+        p = self.dir / nome
+        escrever_atomico(p, dados)
+        self.obj.put(p, dependencias=False, manifestar=False)
+
+    antes_descarregar = None  # optional: the executor saves its resumable search state in the same manifest
+
+    def descarregar(self):
+        if self.antes_descarregar is not None and self.pendentes:
+            self.antes_descarregar()
+        if self.obj.confirmar():
+            self.cont['descargas'] += 1
+        self.pendentes, self.ultimo = 0, self.relogio()
+
+    def restaurar(self):
+        """Rebuild the journal, packages and auxiliary state from the vault
+        BEFORE acquisition resumes. Every object is SHA-verified on download."""
+        self.obj.restaurar(self.raiz, preservar_existentes=True)
+        if self.p_prog.is_file():
+            p = json.loads(self.p_prog.read_text(encoding='utf8'))
+            if p.get('schema') != self.SCHEMA or p.get('publicar') is not False:
+                raise ValueError('E405-AQUISICAO-PROGRESSO-INVALIDO')
+            self.progresso = p
+        pacotes = sorted(str(d) for d in (self.dir / 'pacotes').glob('*') if (d / 'index.json').is_file()) if (self.dir / 'pacotes').is_dir() else []
+        aux = {f.name: json.loads(f.read_text(encoding='utf8')) for f in self.dir.glob('estado-*.json')} if self.dir.is_dir() else {}
+        return {'pacotes': pacotes, 'progresso': self.progresso, 'estado': aux}
+
+    def resumo(self):
+        return {**self.cont, 'objetos_enviados': len(self.obj.enviados) - self.cont['objetos_enviados_inicio'],
+                'concluidas_no_diario': len(self.progresso['concluidas'])}
+
+
+def _link_ou_copia(src, dst):
+    try:
+        os.link(src, dst)
+    except OSError:
+        shutil.copy2(src, dst)
+    return dst
+
+
+def transporte_de_ambiente(env=None):
+    """``CORINGA_E405_OBJETOS_AQUISICAO``: ``tag:<release>`` (private vault) or
+    ``dir:<path>`` (local transport with the same contract, tests/offline)."""
+    env = os.environ if env is None else env
+    spec = env.get('CORINGA_E405_OBJETOS_AQUISICAO') or ''
+    from src.v4.checkpoint_incremental_e405 import TransporteCofre, TransporteLocal
+    if spec.startswith('tag:'):
+        return TransporteCofre(spec[4:])
+    if spec.startswith('dir:'):
+        return TransporteLocal(spec[4:])
+    return None

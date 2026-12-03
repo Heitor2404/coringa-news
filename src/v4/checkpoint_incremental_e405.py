@@ -10,6 +10,7 @@ its private analyses changed, and an atomic index plus manifest are kept on
 disk at all times. Nothing here approves rights or publication.
 """
 from __future__ import annotations
+import copy
 import hashlib
 import json
 import os
@@ -35,9 +36,14 @@ def escrever_atomico(path: Path, data) -> None:
 
 
 class Checkpoints:
-    def __init__(self, lib, out: Path):
+    def __init__(self, lib, out: Path, remoto=None):
         self.lib = lib
         self.out = Path(out)
+        # 4ª rodada (Tarefa B): optional remote persistence DURING acquisition
+        # (aquisicao_dirigida_e405.PersistenciaAquisicao). Receives the same
+        # exported package; a remote failure never loses the local checkpoint.
+        self.remoto = remoto
+        self.falhas_remotas = []
         self.dir = self.out / 'checkpoints'
         self.rows: dict[str, dict] = {}
         self._sig: dict[str, str] = {}
@@ -61,6 +67,11 @@ class Checkpoints:
             shutil.rmtree(stage, ignore_errors=True)
             try:
                 PB.exportar(self.lib, [mid], stage, incluir_analises_privadas=True)
+                if self.remoto is not None:
+                    try:
+                        self.remoto.pacote(mid, stage)
+                    except Exception as e:  # recorded; the local checkpoint still follows
+                        self.falhas_remotas.append({'id': mid, 'erro': type(e).__name__ + ':' + str(e)[:160]})
                 tmpzip = shutil.make_archive(str(self.dir / ('.' + mid + '.tmp')), 'zip', root_dir=stage)
                 final = self.dir / (mid + '.zip')
                 os.replace(tmpzip, final)
@@ -256,16 +267,29 @@ class ObjetosPersistentes:
         return {'partes': partes}
 
     # ── public API ──
-    def put(self, path, *, dependencias=True):
+    def put(self, path, *, dependencias=True, manifestar=True):
+        """Persist one file. ``manifestar=False`` batches several puts into ONE
+        manifest written by :meth:`confirmar` (fewer vault operations); the
+        objects are already uploaded, only their manifest entry waits."""
         path = Path(path); h = PB.sha(path); rel = self._rel(path); tam = path.stat().st_size
         atual = self.mapa.get(rel)
         if not (atual and atual['sha256'] == h):
             self.mapa[rel] = {'sha256': h, 'bytes': tam, **self._enviar(path, h, tam)}
-            self._manifesto()
+            self._pendente = True
+            if manifestar:
+                self.confirmar()
         if dependencias and path.suffix == '.json' and self.raiz is not None:
             for dep in self._referencias(path):
-                self.put(dep, dependencias=False)
+                self.put(dep, dependencias=False, manifestar=manifestar)
         return h
+
+    def confirmar(self):
+        """Write one manifest for every entry changed since the last one."""
+        if getattr(self, '_pendente', False):
+            self._manifesto()
+            self._pendente = False
+            return True
+        return False
 
     def _referencias(self, path):
         """Local files inside the root referenced by a JSON artifact."""
@@ -294,14 +318,23 @@ class ObjetosPersistentes:
         import tempfile
         seqs = [m[0] for m in self._listar_manifestos()]
         seq = max(seqs, default=0) + 1
+        # 4ª rodada: a manifest carries only the entries THIS writer changed
+        # (delta). Merging is unchanged (seq order, later wins, union), but a
+        # writer that loaded the map earlier can no longer re-publish a STALE
+        # value of a key another writer updated meanwhile (e.g. the acquisition
+        # journal written by E247 while the stage orchestrator is alive).
+        delta = {k: v for k, v in self.mapa.items() if getattr(self, '_base', {}).get(k) != v}
+        if not delta:
+            return
         corpo = {'schema': 'coringa.objects.manifest.v2', 'publicar': False, 'seq': seq, 'escritor': self.escritor,
-                 'arquivos': dict(sorted(self.mapa.items()))}
+                 'arquivos': dict(sorted(delta.items()))}
         digest = hashlib.sha256(json.dumps(corpo, sort_keys=True).encode()).hexdigest()
         corpo['digest'] = digest
         d = Path(tempfile.mkdtemp()); p = d / f'manifesto-{seq:06d}-{self.escritor}-{digest[:12]}.json'
         p.write_text(json.dumps(corpo, ensure_ascii=False))
         self.t.enviar(p, p.name)
         shutil.rmtree(d, ignore_errors=True)
+        self._base = {**getattr(self, '_base', {}), **delta}
 
     def _listar_manifestos(self):
         out = []
@@ -316,6 +349,12 @@ class ObjetosPersistentes:
         return sorted(out)
 
     def _ler_manifesto(self, nome):
+        cache = self.__dict__.setdefault('_lidos', {})
+        if nome not in cache:
+            cache[nome] = self._ler_manifesto_remoto(nome)
+        return copy.deepcopy(cache[nome])
+
+    def _ler_manifesto_remoto(self, nome):
         import tempfile
         d = Path(tempfile.mkdtemp()); x = d / 'm.json'
         try:
@@ -344,6 +383,7 @@ class ObjetosPersistentes:
                 self.invalidos.append(nome); continue
             mapa.update(a)  # deterministic order (seq, writer): later wins, nothing earlier is lost
         self.mapa = mapa
+        self._base = dict(mapa)
         return mapa
 
     def restaurar(self, destino, *, somente_faltantes=True, preservar_existentes=False):

@@ -473,8 +473,22 @@ class Diretor:
 
     # ── pauta / narrative ──
     def verificar(self, pauta):
-        afs = [CE.verificar_afirmacao({**a, 'id': a['id']}, raiz=pauta.get('raiz_documentos', '.')) for a in pauta['afirmacoes']]
-        return afs
+        """Documentary contract re-checked here (SHA, passage); a research result
+        (verificacao_factual_e405: semantic check, contradiction, unavailable
+        document) can only DOWNGRADE it, never upgrade an unverified claim."""
+        out = []
+        for a in pauta['afirmacoes']:
+            v = CE.verificar_afirmacao({**a, 'id': a['id']}, raiz=a.get('_raiz_evidencia') or pauta.get('raiz_documentos', '.'))
+            pesquisa = a.get('estado_verificacao')
+            if pesquisa and pesquisa != CE.VERIFICADA and v['estado_verificacao'] == CE.VERIFICADA:
+                v['estado_verificacao'] = pesquisa
+            elif pesquisa and (a.get('verificacao_semantica') or {}).get('estado') not in (None, 'SUSTENTA'):
+                v['estado_verificacao'] = pesquisa if pesquisa != CE.VERIFICADA else 'EVIDENCIA_INSUFICIENTE'
+            for k in ('verificacao_semantica', 'verificacao_documental', 'contradicoes', 'validacao_externa'):
+                if k in a:
+                    v[k] = a[k]
+            out.append(v)
+        return out
 
     def sondar(self, pauta):
         """Viability WITHOUT acquisition: verified facts, acervo, metadata promise

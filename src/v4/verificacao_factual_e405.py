@@ -1,0 +1,353 @@
+"""E405 4ª rodada (Tarefa C) — verificação factual operacional.
+
+    afirmação -> fontes documentais -> aquisição/reuso do documento (SHA,
+    origem, recibo) -> localização de trechos (com contexto) -> verificação
+    DOCUMENTAL (contrato existente: documento com SHA conferido contém o
+    trecho; valor/unidade/data/local sustentados) -> verificação SEMÂNTICA
+    separada (o trecho sustenta, contradiz ou não sustenta o que a afirmação
+    diz) -> estado final -> seleção de afirmações e roteiro.
+
+Uma URL não é evidência; um trecho que apenas existe no documento também não.
+Uma afirmação só é ``VERIFICADA_DOCUMENTALMENTE`` quando as duas verificações
+passam. Contradição entre fontes, suporte parcial e indisponibilidade
+documental são estados explícitos. Nada aqui inventa documento, citação, hash
+ou evidência: o documento é obtido da rede (obtentor autorizado) ou de um
+arquivo local declarado como tal (``DOCUMENTO_LOCAL_IDENTIFICADO``), sempre com
+validação externa pendente nesse caso.
+
+Verificação semântica disponível nesta rodada: ``ANCORAS_DETERMINISTICAS`` —
+identidade literal do texto da afirmação no trecho, ou todas as âncoras
+declaradas da afirmação (termos/valores no idioma da fonte) presentes no
+trecho, sem negação nem valor conflitante na mesma unidade. É conservadora:
+não reconhece paráfrase. Um verificador semântico por modelo de linguagem não
+foi implementado; quando faltar âncora o estado é ``NAO_AVALIADA`` e a
+afirmação NÃO é verificada.
+"""
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+import re
+import time
+import unicodedata
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from src.v4 import contratos_editoriais_e405 as CE
+
+SCHEMA = 'coringa.e405.verificacao_factual.v1'
+SCHEMA_DOC = 'coringa.e405.documento_factual.v1'
+METODO_SEMANTICO = 'ANCORAS_DETERMINISTICAS'
+# 'no' is omitted on purpose: in Portuguese it is a contraction (em + o)
+NEGACOES = ('not', 'never', 'nao', 'nunca', 'nenhum', 'nenhuma', 'sem', 'without')
+
+
+def _norm(s):
+    s = unicodedata.normalize('NFKD', str(s or ''))
+    s = ''.join(c for c in s if not unicodedata.combining(c)).casefold()
+    return re.sub(r'\s+', ' ', re.sub(r'[^\w%.,/-]+', ' ', s)).strip()
+
+
+def _sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def texto_de_documento(raw: bytes, tipo: str) -> str:
+    t = raw.decode('utf8', errors='replace')
+    if 'html' in (tipo or '') or re.search(r'<\s*(html|body|p|div)\b', t[:2000], re.I):
+        t = re.sub(r'(?is)<(script|style|nav|footer|header).*?</\1>', ' ', t)
+        t = re.sub(r'(?i)<\s*(br|/p|/div|/li|/h[1-6])\s*/?>', '\n', t)
+        t = html.unescape(re.sub(r'<[^>]+>', ' ', t))
+    return re.sub(r'[ \t]+', ' ', t)
+
+
+# ───────────────────────── document acquisition / reuse ─────────────────────────
+class AcervoDocumental:
+    """Documents acquired once per URL, SHA-bound, reused across claims, pautas
+    and runs (index persisted with the stage). ``obter(url) -> (bytes,
+    content_type, recibo)`` is the authorized network interface; ``locais`` maps a
+    URL to a local file that is IDENTIFIED as a local document (never presented
+    as fetched from the URL)."""
+
+    def __init__(self, raiz, *, obter=None, locais=None, repo=None):
+        self.raiz = Path(raiz)
+        self.dir = self.raiz / 'documentos-factuais'
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.p_idx = self.dir / 'indice.json'
+        self.idx = json.loads(self.p_idx.read_text(encoding='utf8')) if self.p_idx.is_file() else {'schema': SCHEMA_DOC, 'publicar': False, 'documentos': {}}
+        self.obter, self.locais = obter, dict(locais or {})
+        self.repo = Path(repo) if repo else Path(__file__).resolve().parents[2]
+        self.cont = {'obtidos_rede': 0, 'locais': 0, 'reutilizados': 0, 'indisponiveis': 0}
+
+    def _salvar(self):
+        tmp = self.p_idx.with_suffix('.tmp')
+        tmp.write_text(json.dumps(self.idx, ensure_ascii=False, indent=2), encoding='utf8'); tmp.replace(self.p_idx)
+
+    def documento(self, url):
+        e = self.idx['documentos'].get(url)
+        if e and e.get('estado') == 'OBTIDO':
+            p = self.raiz / e['arquivo']
+            if p.is_file() and _sha(p.read_bytes()) == e['sha256'] and (self.raiz / e['texto']).is_file():
+                self.cont['reutilizados'] += 1
+                return e
+        if url in self.locais:
+            src = Path(self.locais[url])
+            src = src if src.is_absolute() else self.repo / src
+            if not src.is_file():
+                return self._indisponivel(url, 'DOCUMENTO_LOCAL_AUSENTE')
+            raw, tipo = src.read_bytes(), ('text/html' if src.suffix in ('.html', '.htm') else 'text/plain')
+            origem, recibo = 'DOCUMENTO_LOCAL_IDENTIFICADO', {'arquivo_local': str(src.relative_to(self.repo)) if src.is_relative_to(self.repo) else src.name,
+                                                               'validacao_externa': 'PENDENTE', 'url_declarada': url}
+            self.cont['locais'] += 1
+        elif self.obter is not None:
+            try:
+                raw, tipo, recibo = self.obter(url)
+            except Exception as ex:  # unavailability is explicit, never "verified"
+                return self._indisponivel(url, 'FALHA_OBTENCAO:' + type(ex).__name__ + ':' + str(ex)[:120])
+            origem = 'REDE'
+            self.cont['obtidos_rede'] += 1
+        else:
+            return self._indisponivel(url, 'SEM_ACESSO_A_REDE_NESTA_EXECUCAO')
+        h = _sha(raw)
+        ext = '.html' if 'html' in tipo else '.txt'
+        arq = self.dir / (h + ext)
+        if not arq.is_file():
+            arq.write_bytes(raw)
+        txt = self.dir / (h + '.texto.txt')
+        txt.write_text(texto_de_documento(raw, tipo), encoding='utf8')
+        e = {'url': url, 'estado': 'OBTIDO', 'sha256': h, 'arquivo': arq.relative_to(self.raiz).as_posix(), 'texto': txt.relative_to(self.raiz).as_posix(),
+             'texto_sha256': _sha(txt.read_bytes()), 'origem': origem, 'tipo': tipo, 'bytes': len(raw), 'recibo': recibo, 'publicar': False}
+        self.idx['documentos'][url] = e
+        self._salvar()
+        return e
+
+    def _indisponivel(self, url, motivo):
+        self.cont['indisponiveis'] += 1
+        e = {'url': url, 'estado': 'INDISPONIVEL', 'motivo': motivo, 'publicar': False}
+        self.idx['documentos'][url] = e  # retried in a later run (not a permanent negative)
+        self._salvar()
+        return e
+
+    def texto(self, e):
+        return (self.raiz / e['texto']).read_text(encoding='utf8')
+
+
+def obtentor_http(*, max_bytes=5_000_000, timeout=20):
+    """Authorized network fetcher (stdlib). Same host only (no cross-host
+    redirect), size bounded, receipt recorded. Not exercised offline."""
+    import urllib.request
+
+    class _SemRedirecionar(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            if urlsplit(newurl).hostname != urlsplit(req.full_url).hostname:
+                raise OSError('REDIRECIONAMENTO_PARA_OUTRO_HOST')
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+    opener = urllib.request.build_opener(_SemRedirecionar)
+
+    def obter(url):
+        if urlsplit(url).scheme != 'https':
+            raise ValueError('URL_NAO_HTTPS')
+        with opener.open(urllib.request.Request(url, headers={'User-Agent': 'coringa-explica-verificacao/1'}), timeout=timeout) as r:
+            raw = r.read(max_bytes + 1)
+            if len(raw) > max_bytes:
+                raise ValueError('DOCUMENTO_GRANDE_DEMAIS')
+            return raw, r.headers.get('Content-Type', 'text/html'), {'status': r.status, 'url_final': r.geturl(), 'obtido_em': int(time.time())}
+    return obter
+
+
+# ───────────────────────── passages ─────────────────────────
+def sentencas(texto):
+    partes = re.split(r'(?<=[.!?])\s+|\n{1,}', texto)
+    return [p.strip() for p in partes if len(p.strip()) >= 12]
+
+
+def _ancoras(a):
+    return [x for x in (a.get('ancoras') or []) if isinstance(x, str) and x.strip()]
+
+
+def localizar_trechos(a, texto, *, k=3):
+    """Candidate passages for one claim, with context. Literal claim text first,
+    then anchor coverage. Location only; support is judged separately."""
+    ss = sentencas(texto)
+    alvo, anc = _norm(a.get('texto')), [_norm(x) for x in _ancoras(a)]
+    unidades = {u for u, _ in _valores(' '.join(_ancoras(a)))}
+    out = []
+    for i, s in enumerate(ss):
+        ns = _norm(s)
+        lit = bool(alvo) and len(alvo) >= 12 and alvo in ns
+        cob = sum(1 for x in anc if x and x in ns)
+        # a passage stating a value in the SAME unit as a claimed value is relevant
+        # even when it states a different number (that is how contradictions surface)
+        mesma_unidade = bool(unidades & {u for u, _ in _valores(s)})
+        if lit or cob or mesma_unidade:
+            ctx = ' '.join(ss[max(0, i - 1):i + 2])
+            out.append({'trecho': s, 'contexto': ctx, 'literal': lit, 'ancoras_no_trecho': cob, 'valor_mesma_unidade': mesma_unidade, 'indice_sentenca': i})
+    out.sort(key=lambda x: (not x['literal'], not x['valor_mesma_unidade'], -x['ancoras_no_trecho'], x['indice_sentenca']))
+    return out[:k]
+
+
+_NUM_UNID = re.compile(r'(\d+(?:[.,]\d+)?)\s*(%|[a-z]{1,12})')
+
+
+_FAIXA = re.compile(r'(\d+(?:[.,]\d+)?)\s*(?:to|a|ate|-|/)\s*(\d+(?:[.,]\d+)?)\s*(%|[a-z]{1,12})')
+
+
+def _valores(s):
+    """(unit, number) pairs; a range '14 to 17 meters' yields both ends."""
+    t = _norm(s)
+    out = {(u, n.replace(',', '.')) for n, u in _NUM_UNID.findall(t)}
+    for a, b, u in _FAIXA.findall(t):
+        out |= {(u, a.replace(',', '.')), (u, b.replace(',', '.'))}
+    return out
+
+
+def avaliar_semantica(a, trecho, contexto=''):
+    """Does the passage SUPPORT what the claim says? Deterministic, conservative."""
+    nt = _norm(trecho)
+    alvo = _norm(a.get('texto'))
+    if alvo and len(alvo) >= 12 and alvo in nt:
+        return {'estado': 'SUSTENTA', 'metodo': 'IDENTIDADE_LITERAL', 'ancoras_presentes': [], 'ancoras_ausentes': [], 'conflitos': []}
+    anc = _ancoras(a)
+    if not anc:
+        return {'estado': 'NAO_AVALIADA', 'metodo': METODO_SEMANTICO, 'motivo': 'AFIRMACAO_SEM_ANCORAS_DECLARADAS', 'ancoras_presentes': [], 'ancoras_ausentes': [], 'conflitos': []}
+    pres, aus, conf = [], [], []
+    for x in anc:
+        nx = _norm(x)
+        if nx and nx in nt:
+            pres.append(x)
+            # negation right before the anchor phrase contradicts it
+            pos = nt.find(nx)
+            antes = nt[:pos].split()[-3:]
+            if any(w in NEGACOES for w in antes):
+                conf.append({'ancora': x, 'motivo': 'NEGACAO_NO_TRECHO'})
+        else:
+            aus.append(x)
+    # a declared value: same unit with a different number in the passage contradicts it
+    for u, n in _valores(' '.join(anc)):
+        outros = {v for uu, v in _valores(trecho) if uu == u}
+        if outros and n not in outros:
+            conf.append({'valor_afirmado': n, 'unidade': u, 'valores_no_trecho': sorted(outros), 'motivo': 'VALOR_DIVERGENTE'})
+    if conf:
+        estado = 'CONTRADIZ'
+    elif not aus:
+        estado = 'SUSTENTA'
+    elif pres:
+        estado = 'PARCIAL'
+    else:
+        estado = 'NAO_SUSTENTA'
+    return {'estado': estado, 'metodo': METODO_SEMANTICO, 'ancoras_presentes': pres, 'ancoras_ausentes': aus, 'conflitos': conf}
+
+
+# ───────────────────────── claims ─────────────────────────
+def verificar(a, acervo: AcervoDocumental):
+    """One claim through documentary acquisition + documentary and semantic checks."""
+    urls = list(dict.fromkeys([u for u in (a.get('fontes_documentais') or []) if isinstance(u, str)] or ([a['fonte']] if a.get('fonte') else [])))
+    docs, apoio, contra, parciais = [], [], [], []
+    for u in urls:
+        e = acervo.documento(u)
+        linha = {'url': u, 'estado': e['estado'], **({'sha256': e['sha256'], 'origem': e['origem'], 'documento': e['texto']} if e['estado'] == 'OBTIDO' else {'motivo': e.get('motivo')})}
+        if e['estado'] == 'OBTIDO':
+            texto = acervo.texto(e)
+            trechos = localizar_trechos(a, texto)
+            linha['trechos'] = []
+            for t in trechos:
+                sem = avaliar_semantica(a, t['trecho'], t['contexto'])
+                linha['trechos'].append({**t, 'semantica': sem})
+                ev = {'documento': e['texto'], 'sha256': e['texto_sha256'], 'trecho': t['trecho'], 'contexto': t['contexto'], 'url': u,
+                      'origem': e['origem'], 'documento_original_sha256': e['sha256']}
+                if sem['estado'] == 'SUSTENTA':
+                    apoio.append(ev)
+                elif sem['estado'] == 'CONTRADIZ':
+                    contra.append({**ev, 'conflitos': sem['conflitos']})
+                elif sem['estado'] == 'PARCIAL':
+                    parciais.append({**ev, 'ancoras_ausentes': sem['ancoras_ausentes']})
+            if not trechos:
+                linha['motivo'] = 'NENHUM_TRECHO_LOCALIZADO'
+        docs.append(linha)
+    obtidos = [d for d in docs if d['estado'] == 'OBTIDO']
+    # documentary check = the EXISTING contract, fed only with supporting passages
+    base = {k: v for k, v in a.items() if k not in ('evidencia_documental', 'contradicoes', 'estado_verificacao', 'verificacao_semantica', 'verificacao_documental')}
+    doc = CE.verificar_afirmacao({**base, 'evidencia_documental': apoio[:1], 'contradicoes': [{'fonte': c['url'], 'trecho': c['trecho'], 'resolvida': False} for c in contra]},
+                                 raiz=acervo.raiz) if apoio or contra else None
+    if contra:
+        estado = 'CONTRADITADA'
+        sem_final = 'CONTRADIZ'
+    elif apoio and doc and doc['estado_verificacao'] == CE.VERIFICADA:
+        estado, sem_final = CE.VERIFICADA, 'SUSTENTA'
+    elif not obtidos:
+        estado, sem_final = 'DOCUMENTO_INDISPONIVEL', 'NAO_AVALIADA'
+    elif parciais:
+        estado, sem_final = 'EVIDENCIA_INSUFICIENTE', 'PARCIAL'
+    elif apoio:
+        estado, sem_final = 'EVIDENCIA_NAO_CONFERE', 'SUSTENTA'   # passage supports but value/date/location contract failed
+    else:
+        estado, sem_final = 'EVIDENCIA_NAO_CONFERE' if any(d.get('trechos') for d in obtidos) else 'EVIDENCIA_INSUFICIENTE', \
+            'NAO_AVALIADA' if not _ancoras(a) else 'NAO_SUSTENTA'
+    return {**base, 'schema': CE.SCHEMA_AFIRMACAO, 'estado_verificacao': estado, 'publicar': False,
+            'evidencia_documental': apoio[:1] if estado == CE.VERIFICADA else [],
+            'contradicoes': [{'fonte': c['url'], 'trecho': c['trecho'], 'conflitos': c['conflitos'], 'resolvida': False} for c in contra],
+            'verificacao_documental': {'estado': (doc or {}).get('estado_verificacao', 'SEM_TRECHO_DE_APOIO'), 'motivos': (doc or {}).get('motivos', []),
+                                       'documentos': docs},
+            'verificacao_semantica': {'estado': sem_final, 'metodo': METODO_SEMANTICO, 'parciais': parciais[:2]},
+            'validacao_externa': 'PENDENTE' if obtidos and all(d.get('origem') == 'DOCUMENTO_LOCAL_IDENTIFICADO' for d in obtidos) else ('REALIZADA' if obtidos else 'IMPOSSIVEL_SEM_DOCUMENTO')}
+
+
+def pesquisar(afirmacoes, acervo: AcervoDocumental):
+    """Research every claim; documents are fetched once and reused."""
+    out = []
+    for a in afirmacoes:
+        if a.get('evidencia_documental') and not a.get('fontes_documentais'):
+            # curated evidence (earlier fixtures): same documentary contract, plus
+            # the separate semantic check over the curated passage
+            # The brief links this claim to this passage (a recorded human
+            # curation = the semantic judgment). The automatic check still runs:
+            # it cannot overrule a curated paraphrase, but a detected
+            # contradiction (negation / divergent value) downgrades the claim.
+            v = CE.verificar_afirmacao(a, raiz=acervo.repo)
+            sem = [avaliar_semantica(a, e.get('trecho', '')) for e in a['evidencia_documental']]
+            contra = [s for s in sem if s['estado'] == 'CONTRADIZ']
+            estado = 'CONTRADITADA' if contra else v['estado_verificacao']
+            out.append({**v, 'estado_verificacao': estado,
+                        'verificacao_documental': {'estado': v['estado_verificacao'], 'motivos': v.get('motivos', []), 'documentos': 'CURADOS'},
+                        'verificacao_semantica': {'estado': 'CONTRADIZ' if contra else ('SUSTENTA' if v['estado_verificacao'] == CE.VERIFICADA else 'NAO_AVALIADA'),
+                                                  'metodo': 'VINCULO_CURADO_DO_TRECHO', 'verificacao_automatica': [s['estado'] for s in sem]}})
+            continue
+        out.append(verificar(a, acervo))
+    return out
+
+
+def resumo(verificadas):
+    est = {}
+    for a in verificadas:
+        est[a['estado_verificacao']] = est.get(a['estado_verificacao'], 0) + 1
+    return {'schema': SCHEMA, 'publicar': False, 'publicacao_permitida': False, 'estados': est,
+            'todas_verificadas': bool(verificadas) and all(CE.sustentavel(a) for a in verificadas),
+            'metodo_semantico': METODO_SEMANTICO, 'afirmacoes': verificadas}
+
+
+# ───────────────────────── script construction in the real route (E254) ─────────────────────────
+def restringir_relatorio(report, verificacao):
+    """The E254 script may only voice VERIFIED facts. Chapters whose facts are not
+    all verified are removed (speech is never rewritten here, so nothing is
+    invented); their needs leave the triage/coverage so the existing bridge and
+    gates replan with what remains. The subject (tema) is preserved; an empty or
+    too short result is blocked by the existing capacity/preflight gates."""
+    est = {a.get('id'): a.get('estado_verificacao') for a in verificacao.get('afirmacoes') or []}
+    case = json.loads(json.dumps(report['case']))
+    need_fatos = {n['id']: n['fatos'] for n in report['triagem']}
+    mantidos, removidos = [], []
+    for k, ch in enumerate(case['chapters']):
+        fatos = sorted({f for i in ch['needs'] for f in need_fatos.get(i, [])})
+        ok = bool(fatos) and all(est.get(f) == CE.VERIFICADA for f in fatos)
+        (mantidos if ok else removidos).append({'indice': k, 'titulo': ch.get('title'), 'fatos': fatos,
+                                                 'estados': {f: est.get(f, 'SEM_VERIFICACAO') for f in fatos}})
+    keep = {m['indice'] for m in mantidos}
+    ids = {i for k, ch in enumerate(case['chapters']) if k in keep for i in ch['needs']}
+    case['chapters'] = [ch for k, ch in enumerate(case['chapters']) if k in keep]
+    rep = {**report, 'case': case, 'triagem': [n for n in report['triagem'] if n['id'] in ids],
+           'cobertura': [r for r in report['cobertura'] if r['necessidade_id'] in ids]}
+    diag = {'schema': SCHEMA, 'publicar': False, 'tema_preservado': case.get('tema'), 'capitulos_mantidos': mantidos, 'capitulos_removidos': removidos,
+            'gancho_preservado': 0 in keep, 'texto_reescrito': False, 'roteiro_vazio': not case['chapters']}
+    return rep, case, diag

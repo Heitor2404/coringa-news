@@ -1,0 +1,188 @@
+{
+  "publish": false,
+  "documentos": {
+    "obtidos_rede": 0,
+    "locais": 3,
+    "reutilizados": 6,
+    "indisponiveis": 1
+  },
+  "nota": "documentos LOCAIS DE TESTE identificados; validação externa pendente",
+  "afirmacoes": [
+    {
+      "id": "g1",
+      "texto": "No estuário, a água doce dos rios se mistura com a água salgada do oceano.",
+      "estado_verificacao": "VERIFICADA_DOCUMENTALMENTE",
+      "verificacao_semantica": {
+        "estado": "SUSTENTA",
+        "metodo": "ANCORAS_DETERMINISTICAS",
+        "parciais": [
+          {
+            "documento": "documentos-factuais/d1db62f8a42e0b10914b29124af593d4049395bada3b76d562a89fa74c51eb34.texto.txt",
+            "sha256": "d1db62f8a42e0b10914b29124af593d4049395bada3b76d562a89fa74c51eb34",
+            "trecho": "Tides move salt water into the estuary and back out again twice a day in many regions.",
+            "contexto": "The mixture of fresh water and salt water is called brackish water. Tides move salt water into the estuary and back out again twice a day in many regions. Salt marshes often form along the protected edges of estuaries.",
+            "url": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est01_whatis.html",
+            "origem": "DOCUMENTO_LOCAL_IDENTIFICADO",
+            "documento_original_sha256": "d1db62f8a42e0b10914b29124af593d4049395bada3b76d562a89fa74c51eb34",
+            "ancoras_ausentes": [
+              "fresh water from rivers",
+              "salt water from the ocean"
+            ]
+          }
+        ]
+      },
+      "validacao_externa": "PENDENTE",
+      "contradicoes": []
+    },
+    {
+      "id": "g2",
+      "texto": "Essa mistura de água doce e salgada é chamada de água salobra.",
+      "estado_verificacao": "VERIFICADA_DOCUMENTALMENTE",
+      "verificacao_semantica": {
+        "estado": "SUSTENTA",
+        "metodo": "ANCORAS_DETERMINISTICAS",
+        "parciais": []
+      },
+      "validacao_externa": "PENDENTE",
+      "contradicoes": []
+    },
+    {
+      "id": "g3",
+      "texto": "Os estuários são os ecossistemas mais antigos da Terra.",
+      "estado_verificacao": "EVIDENCIA_INSUFICIENTE",
+      "verificacao_semantica": {
+        "estado": "NAO_SUSTENTA",
+        "metodo": "ANCORAS_DETERMINISTICAS",
+        "parciais": []
+      },
+      "validacao_externa": "PENDENTE",
+      "contradicoes": []
+    },
+    {
+      "id": "e1",
+      "texto": "Quando a demanda é baixa, a usina bombeia água para o reservatório de cima.",
+      "estado_verificacao": "VERIFICADA_DOCUMENTALMENTE",
+      "verificacao_semantica": {
+        "estado": "SUSTENTA",
+        "metodo": "ANCORAS_DETERMINISTICAS",
+        "parciais": []
+      },
+      "validacao_externa": "PENDENTE",
+      "contradicoes": []
+    },
+    {
+      "id": "e2",
+      "texto": "Quando a demanda sobe, a água desce pelas turbinas e gera eletricidade.",
+      "estado_verificacao": "VERIFICADA_DOCUMENTALMENTE",
+      "verificacao_semantica": {
+        "estado": "SUSTENTA",
+        "metodo": "ANCORAS_DETERMINISTICAS",
+        "parciais": []
+      },
+      "validacao_externa": "PENDENTE",
+      "contradicoes": []
+    },
+    {
+      "id": "e3",
+      "texto": "A usina reversível funciona sem nenhuma turbina.",
+      "estado_verificacao": "EVIDENCIA_INSUFICIENTE",
+      "verificacao_semantica": {
+        "estado": "NAO_SUSTENTA",
+        "metodo": "ANCORAS_DETERMINISTICAS",
+        "parciais": []
+      },
+      "validacao_externa": "PENDENTE",
+      "contradicoes": []
+    },
+    {
+      "id": "b1",
+      "texto": "Algumas jubartes soltam bolhas em círculo para formar uma rede que concentra peixes.",
+      "estado_verificacao": "VERIFICADA_DOCUMENTALMENTE",
+      "verificacao_semantica": {
+        "estado": "SUSTENTA",
+        "metodo": "ANCORAS_DETERMINISTICAS",
+        "parciais": []
+      },
+      "validacao_externa": "PENDENTE",
+      "contradicoes": []
+    },
+    {
+      "id": "b2",
+      "texto": "Uma jubarte adulta chega a 30 metros de comprimento.",
+      "estado_verificacao": "CONTRADITADA",
+      "verificacao_semantica": {
+        "estado": "CONTRADIZ",
+        "metodo": "ANCORAS_DETERMINISTICAS",
+        "parciais": [
+          {
+            "documento": "documentos-factuais/4bb05320ba5178fa530095d98fcd625083b3d565e1211e013f48e295969ebbe1.texto.txt",
+            "sha256": "4bb05320ba5178fa530095d98fcd625083b3d565e1211e013f48e295969ebbe1",
+            "trecho": "Some humpback whales release bubbles in a circle to form a bubble net that concentrates small fish.",
+            "contexto": "DOCUMENTO LOCAL DE TESTE - redacao propria do teste, nao e copia da fonte declarada; validacao externa pendente. Some humpback whales release bubbles in a circle to form a bubble net that concentrates small fish. Humpback whales are baleen whales and filter their food from sea water instead of chewing their prey.",
+            "url": "https://www.fisheries.noaa.gov/species/humpback-whale",
+            "origem": "DOCUMENTO_LOCAL_IDENTIFICADO",
+            "documento_original_sha256": "4bb05320ba5178fa530095d98fcd625083b3d565e1211e013f48e295969ebbe1",
+            "ancoras_ausentes": [
+              "30 meters"
+            ]
+          },
+          {
+            "documento": "documentos-factuais/4bb05320ba5178fa530095d98fcd625083b3d565e1211e013f48e295969ebbe1.texto.txt",
+            "sha256": "4bb05320ba5178fa530095d98fcd625083b3d565e1211e013f48e295969ebbe1",
+            "trecho": "Humpback whales are baleen whales and filter their food from sea water instead of chewing their prey.",
+            "contexto": "Some humpback whales release bubbles in a circle to form a bubble net that concentrates small fish. Humpback whales are baleen whales and filter their food from sea water instead of chewing their prey. Adult humpback whales reach lengths of roughly 14 to 17 meters.",
+            "url": "https://www.fisheries.noaa.gov/species/humpback-whale",
+            "origem": "DOCUMENTO_LOCAL_IDENTIFICADO",
+            "documento_original_sha256": "4bb05320ba5178fa530095d98fcd625083b3d565e1211e013f48e295969ebbe1",
+            "ancoras_ausentes": [
+              "30 meters"
+            ]
+          }
+        ]
+      },
+      "validacao_externa": "PENDENTE",
+      "contradicoes": [
+        {
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
+          "trecho": "Adult humpback whales reach lengths of roughly 14 to 17 meters.",
+          "conflitos": [
+            {
+              "valor_afirmado": "30",
+              "unidade": "meters",
+              "valores_no_trecho": [
+                "14",
+                "17"
+              ],
+              "motivo": "VALOR_DIVERGENTE"
+            }
+          ],
+          "resolvida": false
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "texto": "As jubartes vivem só em rios.",
+      "estado_verificacao": "DOCUMENTO_INDISPONIVEL",
+      "verificacao_semantica": {
+        "estado": "NAO_AVALIADA",
+        "metodo": "ANCORAS_DETERMINISTICAS",
+        "parciais": []
+      },
+      "validacao_externa": "IMPOSSIVEL_SEM_DOCUMENTO",
+      "contradicoes": []
+    },
+    {
+      "id": "b4",
+      "texto": "As jubartes migram entre áreas de alimentação e de reprodução.",
+      "estado_verificacao": "EVIDENCIA_INSUFICIENTE",
+      "verificacao_semantica": {
+        "estado": "NAO_AVALIADA",
+        "metodo": "ANCORAS_DETERMINISTICAS",
+        "parciais": []
+      },
+      "validacao_externa": "PENDENTE",
+      "contradicoes": []
+    }
+  ]
+}

@@ -74,6 +74,20 @@ def main():
     (root/'motion-supplements.json').unlink(missing_ok=True)
     (root/'autocorrecao-documental.json').unlink(missing_ok=True)
     case=report['case']
+    import os
+    # E405 4ª rodada (Tarefa C): the canonical script may only voice VERIFIED
+    # facts. Chapters with unverified facts leave the script (speech never
+    # rewritten); the existing bridge/capacity/preflight gates decide the rest.
+    if os.getenv('CORINGA_E405_CANONICAL')=='1':
+        vf_path=root/'verificacao-factual.json'
+        if not vf_path.is_file():
+            write(root/'integral.json',{'motivo':'E405-VERIFICACAO-FACTUAL-AUSENTE','pronto_para_tts':False,'pronto_para_render_privado':False,'publicar':False});return
+        from src.v4 import verificacao_factual_e405 as VF
+        report,case,factual=VF.restringir_relatorio(report,json.loads(vf_path.read_text()))
+        write(root/'roteiro-factual-e405.json',factual)
+        if factual['roteiro_vazio']:
+            write(root/'integral.json',{'motivo':'E405-SEM-AFIRMACOES-VERIFICADAS','roteiro_factual':factual,'pronto_para_tts':False,'pronto_para_render_privado':False,'publicar':False})
+            print('E254 SEM AFIRMACOES VERIFICADAS',json.dumps(factual['capitulos_removidos'],ensure_ascii=False)[:600],flush=True);return
     evidence=root/'entregas_verificadas.json'
     entregas=json.loads(evidence.read_text()) if evidence.is_file() else {}
     candidates=entregas.get('complementos_revisados')

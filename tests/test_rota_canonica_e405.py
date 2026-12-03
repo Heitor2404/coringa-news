@@ -233,16 +233,19 @@ def test_rota_real_recupera_etapas_e_nao_repete_executor(tmp_path, monkeypatch):
         R._w(raiz / 'revisao.json', {'publish': False, 'triagem': [], 'cobertura': [],
             'fatos': [{'id': 'f1', 'descricao': 'Uma afirmação', 'fonte': 'https://example.org'}]})
     monkeypatch.setattr(R, '_sh', executor)
+    def sem_rede(url):
+        raise OSError('sem rede no teste')
     for etapa in ('cobertura_midia', 'inventario_diretor'):
-        R.executar_real(raiz, etapa, env=env, transporte=t)
+        R.executar_real(raiz, etapa, env=env, transporte=t, obter_documento=sem_rede)
     assert len(chamadas) == 1
     vf = R._r(raiz / 'verificacao-factual.json')
-    assert not vf['todas_verificadas'] and vf['afirmacoes'][0]['estado_verificacao'] == 'FONTE_SEM_EVIDENCIA_DOCUMENTAL'
+    # 4ª rodada: a URL is researched; an unreachable document is an explicit state, never verified
+    assert not vf['todas_verificadas'] and vf['afirmacoes'][0]['estado_verificacao'] == 'DOCUMENTO_INDISPONIVEL'
     shutil.rmtree(raiz)
     raiz.mkdir()
     op.write_text('{}')
     for etapa in ('cobertura_midia', 'inventario_diretor'):
-        o = R.executar_real(raiz, etapa, env=env, transporte=t)
+        o = R.executar_real(raiz, etapa, env=env, transporte=t, obter_documento=sem_rede)
         assert o.execucoes == [(etapa, 'REUTILIZADA')]
     assert len(chamadas) == 1
     assert R._r(raiz / 'verificacao-factual.json') == vf

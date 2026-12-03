@@ -52,6 +52,19 @@ def _main(t):
         if packet.get('publicar') is not False or packet.get('direitos_aprovados') is not False:raise ValueError('E259-CHECKPOINT-PRIVADO')
         pack=os.pathsep.join(([pack] if pack else [])+packet['pacotes']) or None
     if replay and not pack and not somente_acervo:raise ValueError('E259-PACOTE')
+    # E405 4ª rodada (Tarefa B): originals and completed reviews persisted
+    # DURING a previous interrupted acquisition are restored (SHA-verified)
+    # before anything else and enter through the existing package restore.
+    from src.v4 import aquisicao_dirigida_e405 as AQ
+    persist_aq=None;retomada_aq=None
+    if progressive and not replay and '--integral' in sys.argv[4:] and os.getenv('CORINGA_E405_CANONICAL')=='1':
+        transport_aq=AQ.transporte_de_ambiente()
+        if transport_aq is not None:
+            persist_aq=AQ.PersistenciaAquisicao(transport_aq,out,raiz=Path(os.getenv('CORINGA_E405_OBJETOS_RAIZ') or out),limites=[out])
+            retomada_aq=persist_aq.restaurar()
+            if retomada_aq['pacotes']:
+                pack=os.pathsep.join(([pack] if pack else [])+retomada_aq['pacotes'])
+            print('E405 AQUISICAO RETOMADA',caseid,'pacotes',len(retomada_aq['pacotes']),'concluidas',len(retomada_aq['progresso']['concluidas']),flush=True)
     if pack:
         reports_restore=[]
         for directory in pack.split(os.pathsep):
@@ -455,7 +468,7 @@ def _main(t):
     # P16: each completed inspection refreshes its private checkpoint atomically,
     # so an exception or a killed runner never loses already verified work.
     from src.v4.checkpoint_incremental_e405 import Checkpoints
-    checkpoints=Checkpoints(lib,out) if progressive and not replay else None
+    checkpoints=Checkpoints(lib,out,remoto=persist_aq) if progressive and not replay else None
     _inspect_base=inspect
     def inspect(c,n,*,cache_only=False):
         try:
@@ -466,9 +479,103 @@ def _main(t):
         finally:
             if checkpoints is not None and c.get('biblioteca_id') in saved_ids:
                 checkpoints.atualizar(c['biblioteca_id'])
-    asset_first_result=None
+    asset_first_result=None;relatorio_diretor=None
+    # E405 4ª rodada (Tarefa A): in the canonical integral mode the editorial
+    # director is the ONLY controller of acquisition. The asset-first wave
+    # loop and the legacy progressive scheduler stay for historical/benchmark
+    # modes and are never run together with the director on one production.
+    canonico_dirigido=livre and progressive and integral and discovery is not None and os.getenv('CORINGA_E405_CANONICAL')=='1' and not (replay or revisar_acervo or preview_pending)
     try:
-        if livre and progressive and integral and not (replay or revisar_acervo or preview_pending) and case.get('editorial_asset_first'):
+        if canonico_dirigido:
+            from src.v4 import acervo_v4 as A
+            from src.v4.formatos import cobertura_documental as C
+            phase=1;reports=[];attempted_by={};subject_done=set()
+            def restore_search_state(st):
+                for k,v in (st.get('cache') or []):discovery.cache[tuple(k)]=v
+                for nid,keys in (st.get('tentadas') or {}).items():attempted_by.setdefault(nid,set()).update(tuple(k) for k in keys)
+                subject_done.update(st.get('assuntos') or [])
+                # leads are metadata, never evidence; restored so a skipped (already
+                # attempted) query does not lose what it found
+                for c in st.get('pool') or []:discovery.add(c)
+            if retomada_aq and 'estado-descoberta.json' in retomada_aq['estado']:
+                restore_search_state(retomada_aq['estado']['estado-descoberta.json'])
+            def search_state():
+                return {'schema':'coringa.e405.descoberta_retomavel.v1','publicar':False,
+                        'cache':[[list(k),v] for k,v in discovery.cache.items()],
+                        'tentadas':{nid:sorted(list(k) for k in keys) for nid,keys in attempted_by.items()},
+                        'assuntos':sorted(subject_done),'pool':list(discovery.pool.values())}
+            if persist_aq is not None:
+                persist_aq.antes_descarregar=lambda:persist_aq.estado('estado-descoberta.json',search_state())
+            def d_local(n):
+                return RE.candidatos(lib,n,limite=None)
+            def d_local_por_sha(h,lead):
+                d=lib.por_sha(h)
+                if not d or d.get('ia') or d.get('uso_comercial')=='nao':return None
+                p=lib.caminho(h,d['ext'])
+                if not p.is_file():return None
+                return {'fonte':'biblioteca_v3','source_id':d['id'],'tipo':lead.get('tipo') or d['tipo'],'titulo':d['titulo'],'descricao':d['descricao'],
+                        'url':d['url_original'],'pagina':d['url_pagina'],'credito':d['atribuicao'],'licenca':d['licenca'],
+                        'direitos':'QUARENTENA_REVISAO_PRIVADA','sha_catalogo':h,'natureza_preliminar':'NATUREZA_PENDENTE_INSPECAO','publicar':False,
+                        'pista_aquisicao_mesmo_escopo':True,'origem_retomada':list(AQ.identidade(lead))}
+            def d_referencias(n):
+                out_refs=[]
+                for key,provider,resolver in (('referencias_video_commons','commons_video_referencia',A.referencias_video_commons),('referencias_commons','commons_referencia',A.referencias_commons_documentadas)):
+                    if not n.get(key):continue
+                    try:refs=resolver(n);state='OK' if refs else 'SEM_NOVOS_CANDIDATOS'
+                    except (ValueError,RuntimeError,OSError):refs=[];state='FALHA'
+                    discovery.record('video' if key=='referencias_video_commons' else 'foto',provider,' | '.join(n[key]),refs,error=state=='FALHA')
+                    discovery.yield_result(provider,len(refs))
+                    for c in refs:discovery.add(c,n['id'])
+                    reports.append({'id':n['id'],'buscas':[{'fonte':provider,'consulta':' | '.join(n[key]),'estado':state,'novos':len(refs),'retidos':len(refs)}],'candidatos':[],'publicar':False})
+                    out_refs.extend(refs)
+                return out_refs
+            def d_pool(n):
+                return discovery.candidates(n,video_only=n.get('evidencia_visual')=='movimento')
+            def d_catalogos():
+                nonlocal catalog_report
+                if catalog_report is not None:return
+                from src.v4.fontes_catalogos_e405 import discover as discover_catalogs,acquisition_leads
+                queries=list(dict.fromkeys(q for item in tri for q in (item.get('pesquisa') or {}).get('consultas_en',[])))
+                catalog_report=discover_catalogs(queries,t)
+                Q.write(out/'catalogos-especializados-e405.json',catalog_report)
+                for c in acquisition_leads(catalog_report):discovery.add(c)
+            def d_assunto(n):
+                seed=seed_for(discovery,n,tri)
+                if not seed:
+                    seed=next((q for q in (case.get('editorial_asset_first') or {}).get('subject_queries',[]) if q not in subject_done),None)
+                if not seed or seed in subject_done:return [],[]
+                subject_done.add(seed)
+                broad={**n,'pesquisa':{**n['pesquisa'],'consultas_en':[seed],'consultas':[],'consultas_precisas':[]}}
+                r=A.pesquisar_cobertura(broad,biblioteca=None,somente_video=n.get('evidencia_visual')=='movimento',max_buscas=2,max_candidatos=64,
+                    progressivo=True,buscas_vistas=attempted_by.setdefault(n['id'],set()),discovery=discovery)
+                r['origem']='BUSCA_COMPARTILHADA_POR_ASSUNTO';r['seed']=seed;reports.append(r)
+                return r['candidatos'],r['buscas']
+            def d_buscar(n,*,somente_video=False):
+                r=A.pesquisar_cobertura(n,biblioteca=lib,somente_video=somente_video,max_buscas=2,max_candidatos=64,progressivo=True,
+                    buscas_vistas=attempted_by.setdefault(n['id'],set()),discovery=discovery)
+                reports.append(r)
+                return r['candidatos'],r['buscas']
+            def d_inspect(c,n):
+                # The global planner is the selection authority: do not let a
+                # greedy reservation of the inspector pre-empt a later, more
+                # central claim (same contract as the asset-first wrapper).
+                old=(used_pages.copy(),used_sha.copy(),video_reservations.copy())
+                used_pages.clear();used_sha.clear();video_reservations.clear()
+                try:return inspect(c,n)
+                finally:
+                    used_pages.clear();used_pages.update(old[0]);used_sha.clear();used_sha.update(old[1]);video_reservations.clear();video_reservations.update(old[2])
+            amb=AQ.Ambiente(local=d_local,inspecionar=d_inspect,planejar=lambda rev:PF.preparar_cobertura(rev,case,minimo_s=0),
+                pode_continuar=lambda:fresh_ok() and calls<budget,buscar=d_buscar,referencias=d_referencias,pool=d_pool,
+                catalogos=d_catalogos,assunto=d_assunto,local_por_sha=d_local_por_sha,rendimento=discovery.rendimento)
+            director_aq=AQ.DiretorAquisicao(case,tri,amb,persistencia=persist_aq,progresso=(retomada_aq or {}).get('progresso'))
+            relatorio_diretor=director_aq.executar()
+            results=relatorio_diretor['cobertura']
+            for n,row in zip(tri,results):row['encaminhamento']=C.encaminhar(n,row)
+            total_search=discovery.report()['provider_calls']
+            aggregate={'cobertura':results,'total':len(results),'resumo':{k:sum(x['estado']==k for x in results) for k in ('CANDIDATO_PRIVADO_REVISADO','LACUNA_PENDENTE','DELEGAR_ATLAS')},
+                       'consumo':{'visao':calls,'http':t.http,'bytes':t.bytes,'buscas':total_search},'publicar':False,'pronto_para_render':False,'autoridade':'DIRETOR_E405'}
+            Q.write(out/'diretor-aquisicao-e405.json',relatorio_diretor)
+        elif livre and progressive and integral and not (replay or revisar_acervo or preview_pending) and case.get('editorial_asset_first'):
             from src.v4.formatos import asset_first_e405 as AF
             from src.v4 import acervo_v4 as A
             phase=1;reports=[];attempted=set();category_attempted=set()
@@ -898,6 +1005,7 @@ def _main(t):
     from scripts.relatorio_documental_e405 import write_standard
     write_standard(out/'revisao.json',{'case':case,'triagem':tri,'pesquisa':reports,'cobertura':results,
         **({'asset_first':asset_first_result['asset_first']} if asset_first_result is not None else {}),
+        **({'diretor_aquisicao':{k:relatorio_diretor[k] for k in ('autoridade','laco_legado_executado','plano_global','parada','contadores','persistencia','deficit_temporal_estimado_s')}} if relatorio_diretor is not None else {}),
         'restauracao':rest,'rede_aquisicao':t.resumo(),'visao_chamadas_logicas':calls,
         'visao_limite':None if livre and budget==float('inf') else budget,'politica_recursos':'CONTABILIZACAO_SEM_COTA' if livre else 'COTA_LEGADA','provedor_interrompido':provider_stopped,'provedor_falhas':provider_route.resumo(),'telemetria_visao':telemetry,'reusos_analises':cache_hits,'reusos_observacoes_pixels':len(nonlocal_hits) if 'nonlocal_hits' in locals() else 0,'reusos_ids':reuse_ids,'angulos_adiados':deferred_angles,'checkpoints':checkpoint_rows,'modo_adaptativo':adaptive,'modo_progressivo':progressive,'modo_replay_privado':replay,'modo_somente_acervo':somente_acervo,'modo_revisar_acervo':revisar_acervo,'modo_multicenas':multi,'modo_qualidade':qualidade,'replanejamento_editorial':replanejamento,'cobertura_documentario':aggregate,'reuso_bytes_validado':reuses>0,'reusos_bytes':reuses,'publish':False,'pronto_para_render':False})
     for i,(c,ims,verdict) in enumerate(boards):

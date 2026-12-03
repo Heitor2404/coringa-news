@@ -1,0 +1,95 @@
+{
+  "schema": "coringa.brief.v1",
+  "_doc": "Brief INÉDITO da prova integral offline (não é caso registrado nem template). Evidências = originais versionados no repositório, com proveniência nos .json/acervo. Fatos não verificados com rede nesta sessão (R01 pendente).",
+  "tema": "Dois canais que encurtam o planeta",
+  "modo": "tema_solicitado",
+  "publish": false,
+  "capitulos": [
+    {
+      "titulo": "O atalho do Panamá",
+      "afirmacoes": [
+        {
+          "texto": "Todos os dias, grandes navios de carga cruzam o Canal do Panamá, entre o Atlântico e o Pacífico.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_do_Panam%C3%A1",
+          "evidencias": [
+            "timelapse@0.0",
+            "navio@3.0",
+            "ne2_pacifico"
+          ]
+        },
+        {
+          "texto": "Ele corta o istmo do Panamá, a estreita faixa de terra entre as Américas.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_do_Panam%C3%A1",
+          "evidencias": [
+            "ne2_istmo_panama",
+            "s2_panama_canal"
+          ]
+        },
+        {
+          "texto": "Nas eclusas de Miraflores e de Gatún, a água eleva e baixa os navios.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_do_Panam%C3%A1",
+          "evidencias": [
+            "s2_miraflores_eclusas",
+            "s2_gatun_eclusas"
+          ]
+        },
+        {
+          "texto": "Assim, a viagem evita a longa volta pelo sul do continente.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_do_Panam%C3%A1",
+          "evidencias": [
+            "navio@0.0",
+            "timelapse@3.0"
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "Suez",
+      "afirmacoes": [
+        {
+          "texto": "Do outro lado do mundo, muitos navios que partem da Ásia levam contêineres até a Europa passando pelo Canal de Suez.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_de_Suez",
+          "evidencias": [
+            "ne2_mundo",
+            "bmng_asia_continente",
+            "ne2_asia_leste"
+          ]
+        },
+        {
+          "texto": "O Canal de Suez não tem eclusas.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_de_Suez",
+          "evidencias": [
+            "a0-g"
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "O navio que travou o canal",
+      "afirmacoes": [
+        {
+          "texto": "Em março de 2021, o porta-contêineres Ever Given, com quase 400 metros, entrou ali.",
+          "fonte": "https://pt.wikipedia.org/wiki/Obstru%C3%A7%C3%A3o_do_Canal_de_Suez_em_2021",
+          "evidencias": [
+            "a1-g",
+            "a27-g"
+          ]
+        },
+        {
+          "texto": "Satélites mostraram o navio encalhado na diagonal.",
+          "fonte": "https://pt.wikipedia.org/wiki/Obstru%C3%A7%C3%A3o_do_Canal_de_Suez_em_2021",
+          "evidencias": [
+            "a5-g"
+          ]
+        },
+        {
+          "texto": "O canal ficou bloqueado por seis dias.",
+          "fonte": "https://pt.wikipedia.org/wiki/Obstru%C3%A7%C3%A3o_do_Canal_de_Suez_em_2021",
+          "evidencias": [
+            "a23-g"
+          ]
+        }
+      ]
+    }
+  ]
+}

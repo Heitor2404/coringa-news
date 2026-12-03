@@ -1,0 +1,48 @@
+name: E405 - consolidacao offline (branch isolada)
+# P24: offline CI for the isolated consolidation branch. NO provider secrets,
+# NO Gemini, NO Telegram, NO vault writes, NO publication, gate untouched.
+on:
+  push:
+    branches: [claude-consolidacao-estrutural-e405-20261203]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e405-offline-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CAIXA_TETO_USD: '0'
+  USAR_CLAUDE: '0'
+  DO_NOT_TRACK: '1'
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dependencias (versoes do ambiente de validacao local)
+        run: |
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
+          npm ci --ignore-scripts --no-audit --no-fund --prefix motor4
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+      - name: Garantia de isolamento (nenhum segredo de provedor no ambiente)
+        run: |
+          for v in GEMINI_API_KEY GEMINI_API_KEY_2 TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID COFRE_TOKEN CORINGA_ORCAMENTO_TOKEN; do
+            if [[ -n "${!v:-}" ]]; then echo "segredo presente: $v"; exit 1; fi
+          done
+          python -c "import json;h=json.load(open('docs/arquitetura/PORTAO_CONSOLIDACAO_E405.json'));assert h['production_hold'] is True and h['publication_allowed'] is False"
+      - name: Suite Python inteira comparada com as falhas pre-existentes
+        run: |
+          python -m pytest -q -p no:cacheprovider --continue-on-collection-errors --junitxml=pytest.xml || true
+          python -m scripts.ci_comparar_falhas_e405 pytest.xml docs/arquitetura/falhas_preexistentes_753eccc.txt
+      - name: Contrato Python-TypeScript e render Remotion real de 224 quadros
+        run: |
+          python -m pytest -q -p no:cacheprovider tests/test_contrato_temporal_e405.py tests/test_render_224_e405.py
+      - name: Prova integral offline (>= 60 s, render real, fiscal, retomada)
+        run: python -m pytest -q -p no:cacheprovider tests/test_prova_integral_offline_e405.py -m "not lento" || python -m pytest -q -p no:cacheprovider tests/test_prova_integral_offline_e405.py

@@ -593,3 +593,5 @@ escopo. A prova anterior (`tests/test_prova_integral_offline_e405.py`) permanece
   exigia reexecução. Teste corrigido para aceitar as duas situações verificando o SHA. Todos os demais testes novos
   passaram no runner. Push anterior (`c8b4c41`) gerou uma execução E254 com falha de arquivo de workflow (chaves `env`
   duplicadas, aceitas pelo PyYAML e rejeitadas pelo GitHub; nenhum job executou): corrigido em `08ed78e` com teste.
+- **CI remoto 47183067045 (SHA `a0ef699`): SUCCESS** — 0 falhas novas pelo comparador com ids completos, todos os obrigatórios
+  executados e aprovados no runner, render de 224 quadros e prova integral anterior aprovados.

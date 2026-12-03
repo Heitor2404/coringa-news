@@ -250,3 +250,20 @@ Implementação parcial desta sessão: commits 812fd043/ec747e14/264d033d/580560
 - **Render Remotion real** de 224 quadros (7,466667 s) e **prova integral offline renderizada de 60,77 s** (filme `8077d92c…`, 17 cenas, fiscal determinístico PASS, sincronia por afirmação OK, perda total → 8/8 etapas reutilizadas). Visão, voz (áudio sintético sem fala) e Telegram simulados. Não homologado.
 - Pendentes: P01, P03 no planejador, P07, P11 como autoridade, P19 com geometria, P26, R01/R02, autocorreção genérica, E254 chamando o orquestrador, P30 (legenda cruzando afirmações).
 - CI offline remoto da branch criado (sem segredos, linha de base no mesmo runner). Detalhes: [AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md](../AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md) §SEGUNDA RODADA.
+
+## Terceira rodada Claude (03/12/2026) — situação
+
+| Item | Estado | Evidência |
+|---|---|---|
+| P01 asset-first verdadeiro | IMPL, T-INT | `diretor_editorial_e405`, `tests/test_diretor_editorial_e405.py` |
+| P03 inventário como autoridade | IMPL, T-INT | idem; `ingerir_revisao_real` no E254 |
+| P04/P05/P14/P15 eficiência | IMPL, T-INT (simulado) | comparação quantitativa na auditoria §R3.A3 |
+| P11 planejador global | IMPL, T-INT, ART | `planejador_global_e405`, `tests/test_planejador_global_e405.py` |
+| P26/R10 repetição semântica | IMPL, T-INT, ART | `repeticao_semantica_e405` (a5/a11, a6/a27, a0/a10) |
+| R01/R02 contratos | IMPL, T-INT | `contratos_editoriais_e405` |
+| P22 E254 pelo Orquestrador | IMPL, T-INT | `rota_canonica_e405`, workflow E254 |
+| P16 persistência | IMPL, T-INT, ART | `tests/test_persistencia_objetos_e405.py`, retomada da rota |
+| P08 arquivos grandes | IMPL, T-INT | vídeo real 84 MB segmentado e remontado |
+| P12/P13 pós-narração | IMPL, T-INT, ART | prova 60 s; diagnósticos dos casos A/B/C |
+| P24/P25 comparador CI | IMPL, T-INT | `tests/test_ci_comparador_e405.py` |
+| Pendentes | — | laço do E247 no diretor; revisor Gemini como interface; áudio seletivo; E254 real; cofre real; NOAA com rede |

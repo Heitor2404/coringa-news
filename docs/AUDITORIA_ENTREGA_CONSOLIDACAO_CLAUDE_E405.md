@@ -404,3 +404,188 @@ orquestrador; não há ciclo genérico defeito→causa→reexecução seletiva p
 Ordem sugerida: P19 com geometria (caixa de mídia por cena a partir do probe de texto + comparação com o original) e
 amostragem da IA nos momentos críticos; P11 como autoridade com replanejamento; P03 no planejador; E254 chamando o
 `Orquestrador`; P26 com hash perceptual; R01/R02 em contratos offline; P30 com comparação visual antes de alterar a legenda.
+
+---
+
+# TERCEIRA RODADA — INTELIGÊNCIA EDITORIAL E INTEGRAÇÃO OPERACIONAL
+
+Partida: `bd4b39eecec975cccca793f0ff0d7eb8d1ad1fc5`. Mesma branch. `main` (`8d55069…`) e `atlas-direcao-visual-20261118`
+(`753eccc…`) inalteradas; sem merge, sem force push; portão E405, hold, destinatário Telegram e livros intactos. Sessão
+**sem rede para provedores** (proxy recusa `oceanexplorer.noaa.gov`, `commons.wikimedia.org`): nenhuma chamada externa.
+
+Simulado nesta rodada, e somente isto: provedores de busca, visão (respostas por anotação do arquivo), produtores nativos
+(validação técnica real com FFmpeg/PIL), narração (pulsos tonais, **sem voz**), cofre remoto (`TransporteLocal`, mesmo
+contrato) e Telegram. **Não simulados**: diretor, planejador global, repetição semântica, contratos factual/direitos,
+persistência, invalidação seletiva, composição FilmeEditorial, render Remotion, fiscais.
+
+Estados: IMPL · T-ISO · T-INT · ART (artefato real offline) · PROV (provedores reais) · HOMOL. **Nenhum item chegou a PROV
+ou HOMOL.**
+
+## R3.A1 Asset-first verdadeiro (P01) — `2b5123f`
+- Estado inicial: `asset_first_e405` operava dentro de frases/necessidades prontas; escolha de pauta inexistente.
+- Causa raiz: não havia um diretor que construísse a narrativa a partir de fatos verificados e evidências disponíveis.
+- Solução: `src/v4/diretor_editorial_e405.py` — modo **pauta automática** (`sondar` sem aquisição: fatos verificados,
+  acervo, promessa de metadados deduplicada, capacidade nativa; chave lexicográfica: todas as centrais sustentáveis →
+  nº de centrais → viabilidade ≥ mínimo → qualidade; **volume bruto não entra**) e **tema solicitado** (assunto e título
+  preservados; afirmação não essencial sem suporte sai; essencial sem suporte vira lacuna precisa, nunca troca de assunto).
+  `_narrativa` monta capítulos/afirmações só com o que é sustentado.
+- Integração: etapa `direcao` da rota canônica (`src/v4/rota_canonica_e405.py`).
+- Testes: `tests/test_diretor_editorial_e405.py` (pauta com MAIS volume bruto perde para evidência melhor; tema mantido
+  com afirmação só-URL removida). Evidência: caso A — Caracas 14 resultados brutos, 1/2 centrais sustentáveis; Panamá 13
+  brutos, 5/5 → Panamá escolhida.
+- Estado: IMPL, T-INT. Limitação: a sondagem não estima duração editorial além de 3 candidatos únicos por necessidade.
+
+## R3.A2 Inventário como autoridade de planejamento (P03) — `2b5123f`, `7d3f4bd`
+- Causa raiz: inventário era relatório posterior (`operacao_e405.inventario`).
+- Solução: inventário operacional no diretor com os 9 estados; hierarquia **por natureza genérica** da necessidade
+  (`localizacao`, `mecanismo`, `acao_especifica`, `registro`, `dado`, `contexto`), não por assunto; potencial nunca creditado,
+  mas decide a próxima ação (ATLAS primeiro para território; complemento explicativo após 2 buscas reais sem ganho; ação
+  específica exige vídeo real, nunca complemento, foto rejeitada sem aquisição).
+- Testes: território resolvido por ATLAS sem nenhuma inspeção de filmagem; mecanismo Suez recebe diagrama existente após
+  vídeos do Panamá serem rejeitados (`NAO_MOSTRA_O_REFERENTE`); jubartes: genérico `ACAO_SOLICITADA_NAO_OBSERVADA`, animação
+  `REPRESENTACAO_NAO_E_REGISTRO`, só a janela 3,0 s aprovada, nativos nunca acionados.
+- Estado: IMPL, T-INT. No E254 real, `inventario_diretor` aplica a mesma `POLITICA` à saída do executor E247 (ver B1).
+
+## R3.A3 Eficiência real da aquisição (P04/P05/P14/P15) — `2b5123f`, `d9794af`
+- Solução: ciclo por lacunas (acervo → nativo pela hierarquia → provedores ordenados por `Rendimento` [especialista,
+  utilidade, bônus de exploração; sem histórico ≠ reprovação; baixo rendimento só pula consulta nova com ≥ 3 consultas, 0
+  aprovados e 0 adquiríveis] → promessa por metadados → aquisição só do promissor → janelas → decisão → parada quando a
+  cobertura é comprovada). Cache de consultas persistido entre etapas; memória de observações (`memoria_observacoes_e405`)
+  reutilizada; **equivalência perceptual antes da visão** (cópia redimensionada não é reinspecionada). Classes de falha:
+  as 9 pedidas; falha temporária com uma retentativa; limite do provedor esgota só aquela fonte.
+- NOAA: `src/v4/provedores_reais_e405.py` envolve `galerias_oficiais_e356` (página → recibo individual → variante direta)
+  e mapeia falhas. Sem rede: contrato offline (`tests/test_provedor_noaa_contrato_e405.py`), status
+  `CONTRATO_OFFLINE_VALIDADO_REDE_NAO_VALIDADA`. **NOAA não declarada funcional.**
+- Comparação quantitativa (mesmo diretor, `otimizar=False` × `True`; provedores simulados — **não é ganho externo real**):
+
+| Caso | Consultas | Aquisições | Chamadas de visão |
+|---|---|---|---|
+| A geografia | 30 → 20 | 6 → 2 | 8 → 2 |
+| B engenharia | 4 → 4 | 6 → 5 | 6 → 5 |
+| C biologia | 10 → 7 | 12 → 8 | 14 → 10 |
+| C com memória persistida (2ª execução) | — | — | 10 → **0** |
+
+- Estado: IMPL, T-INT. PROV pendente (rede).
+
+## R3.A4 Planejamento global como autoridade (P11) — `79b09c3`
+- Causa raiz: o planejamento só reordenava candidatos; a seleção final continuava gulosa.
+- Solução: `src/v4/planejador_global_e405.py` (branch-and-bound com objetivo lexicográfico: centrais → cobertura com
+  dependências → viabilidade temporal → qualidade → diversidade → segundos brutos → preferência; orçamento por capítulo
+  medido) e `resolver()` (planeja → valida só as escolhas, com cache → remove a opção reprovada → **recalcula globalmente**;
+  `retorno_guloso: False`; diagnóstico por necessidade). `ponte_cobertura_filme.preparar_cobertura` usa o resolver como
+  autoridade; todas as verificações de bytes, janelas, proveniência, direitos e pertinência (`_tentar`) preservadas;
+  necessidades opcionais não bloqueiam (`lacunas_opcionais`). Revalidação das revisões do diretor recomputa o vínculo
+  necessidade|SHA|janela a partir dos bytes.
+- Testes: `tests/test_planejador_global_e405.py` (os 8 obrigatórios + dependência + ponte); suítes antigas da ponte
+  (85 testes) inalteradas e aprovadas.
+- Estado: IMPL, T-INT, ART (prova de 60 s).
+
+## R3.A5 Repetição semântica (P26/R10) — `79b09c3`
+- Solução: `src/v4/repeticao_semantica_e405.py` — dHash, ORB + homografia (recortes), 3 amostras por janela de vídeo,
+  referentes e ações revisados (ganho informativo). Integrado como **conflito** do planejador e como economia de visão no
+  diretor.
+- Evidência real: detecta `a5/a11` (mesmo arquivo Commons) e `a6/a27` (recorte), excluídos À MÃO na 2ª rodada, além de
+  `a0/a10` (mesmo diagrama com legendas em árabe) e `a22` (outro recorte de `a5`); **0 falsos positivos** nos demais pares
+  de 18 imagens reais (153 pares).
+- Estado: IMPL, T-INT, ART.
+
+## R3.A6 Verificação factual e direitos (R01/R02) — `2b5123f`
+- Solução: `src/v4/contratos_editoriais_e405.py` — afirmação só é `VERIFICADA_DOCUMENTALMENTE` com documento local de SHA
+  conferido contendo o trecho literal, valor/unidade/data/local sustentados, sem contradição aberta; URL sozinha =
+  `FONTE_SEM_EVIDENCIA_DOCUMENTAL`. Direitos: licença nunca inferida; licença declarada = uso privado pendente;
+  publicação só com registro explícito vinculado ao SHA; `portao_producao` consome os estados e o hold.
+- Integração: etapa `pesquisa_factual` e o diretor (afirmação não verificada não sustenta narrativa).
+- Limitação: as pautas reais registradas (E254) só têm URLs; no perfil real o estado é registrado, e a produção
+  permanece fechada pelo hold — a pesquisa precisa anexar documentos antes de qualquer liberação.
+- Estado: IMPL, T-INT (documentos-fixture locais). Nenhuma verificação externa feita.
+
+## R3.B1 Orquestrador no E254 (P22) — `7d3f4bd`
+- Solução: `src/v4/rota_canonica_e405.py` + `scripts/rota_canonica_e405.py`. Perfil offline executa a rota inteira
+  (brief → pesquisa factual → diretor → seleção global com o diretor no laço → roteiro → narração → planejamento temporal
+  → composição → fiscais → arquivamento). **E254**: os passos de cobertura, inventário/decisão do diretor, entregas
+  nativas, roteiro/voz e render/fiscais agora rodam como etapas do `Orquestrador` (`real <raiz> <etapa>`); o render foi
+  extraído **verbatim** para `scripts/render_integral_e254.sh`. Autorização: `operacao_e405.autorizacao_efetiva` usa o
+  portão privado existente + hold; o chamador só restringe.
+- Limitação honesta: no perfil real, aquisição e revisão de visão ainda são executadas pelo `qa_revisao_documental_e247`
+  como **interface** real (rede, Gemini, livros); o laço interno de aquisição do E247 ainda não foi migrado para o diretor.
+  Compartilhados de fato: planejador global/repetição semântica (via ponte), hierarquia do diretor, contratos, tempo,
+  composição, fiscais e persistência.
+- Testes: `tests/test_rota_canonica_e405.py` (workflow usa a rota; mesma lógica nas duas rotas; brief inédito sem código;
+  externa bloqueada; chamador não amplia; produção e publicação bloqueadas; retomada; invalidação seletiva).
+- Estado: IMPL, T-INT, ART (offline). Execução real do E254 não feita (branch não autorizada pelo portão; sem rede).
+
+## R3.B2 Persistência incremental efetiva (P16) — `3bed766`
+- Causa raiz: chave por nome de arquivo, manifesto novo perdia referências, seq concorrente sobrescrevia, objeto remoto
+  confiado sem conferência, JSON persistido sem os arquivos referenciados.
+- Solução: `ObjetosPersistentes` com caminhos relativos, dependências de JSON, manifestos `manifesto-<seq>-<escritor>-
+  <digest>` mesclados (parciais/corrompidos ignorados e reportados), objeto remoto conferido e reenviado com outro nome se
+  corrompido, restauração só do que falta; estado do diretor persistido após cada etapa.
+- Testes: `tests/test_persistencia_objetos_e405.py` (8) e a retomada da rota: perda total após aquisição/revisão/
+  complemento/narração → restauração → 6 etapas reutilizadas → plano adulterado → **reexecutado com os originais
+  recuperados** (preflight relê e confere cada SHA). Prova de 60 s: perda total após o render → tudo reutilizado →
+  composição invalidada → **re-render real** a partir dos originais recuperados.
+- Estado: IMPL, T-INT, ART (transporte local). Cofre real: `TransporteCofre` ligado no passo de cobertura do E254, não
+  executado.
+
+## R3.B3 Arquivos grandes (P08) — `3bed766`
+- Vídeo real de 84 MB (1920×1080, sem reduzir qualidade) → segmentos ≤ 40 MB → manifesto → perda → remontagem → SHA
+  conferido → `ffprobe` (1920 px) → segmento adulterado detectado. Reabrir não reenvia. Estado: IMPL, T-INT (transporte
+  local com o contrato real).
+
+## R3.B4 Recuperação pós-narração (P12/P13) — `7d3f4bd`
+- Solução (etapa `planejamento_temporal`): (1) cortes semanticamente admissíveis (tomadas extras de uma afirmação cujo
+  mínimo revisado excede a fala); (2) alternativas já revisadas via seleção global; (3) replanejamento global com o
+  orçamento medido de cada capítulo; (4–5) o diretor adquire/produz **só** o que falta por afirmação (nunca repropõe a mesma
+  janela); (6) reorganização de afirmações não essenciais; sem esticar, congelar ou repetir. Voz e legendas inalteradas.
+- Resultado: prova de 60 s SINCRONIZADO; casos A/B/C terminam com diagnóstico preciso por afirmação
+  (`diagnostico-temporal.json`) quando o catálogo não tem mídia suficiente para a fala — não mascaram.
+- Pendente: regenerar áudio seletivamente (passo 7) não implementado.
+
+## R3.B5 Precisão do CI (P24/P25) — `7d3f4bd`, `6da0932`
+- Solução: ids completos com parametrização, falha × erro × erro de coleta × ignorado, suíte vazia/incompleta reprova,
+  testes ausentes reportados, lista de **obrigatórios** (`docs/arquitetura/testes_obrigatorios_e405.txt`) que precisam ter
+  executado e passado. Workflow offline atualizado (timeout 120 min). Testes: `tests/test_ci_comparador_e405.py`.
+
+## R3.C Três casos contrastantes (mesmo motor) — `docs/arquitetura/evidencias_e405_r3/casos_contrastantes.json`
+Gerado por `python -m scripts.casos_contrastantes_e405`. Decisões até a seleção global concluídas nos três; o tempo
+termina em diagnóstico por falta de mídia no catálogo (comportamento correto).
+
+| | A geografia (pauta automática) | B engenharia (tema obrigatório) | C biologia (tema obrigatório) |
+|---|---|---|---|
+| Pauta | Panamá (Caracas descartada: 1/2 centrais) | Suez, tema preservado | Jubartes, tema preservado |
+| Modalidades | ATLAS para 4 necessidades territoriais sem buscar filmagem; vídeo real para navios | diagrama existente após 2 buscas reais sem ganho; foto real | só vídeo real; janela 3,0 s |
+| Rejeições | referência sem arquivo | vídeos de outro canal (`NAO_MOSTRA_O_REFERENTE`), metadados irrelevantes | genérico, animação, foto, cópia perceptual |
+| Conflitos | `p2n2` janela/mesmo fato → alternativa adquirida, resolvido na 3ª rodada do laço | `s2n1` repete o diagrama de `s1n1` (inclusive a versão árabe) → afirmação não essencial reorganizada | — |
+| Afirmações | p4 (opcional) reorganizada | s4 só-URL removida; s2 reorganizada | j2 sem registro real removida |
+| Resultado | diagnóstico: p2 fala 3,76 s × mínimo de 2 vídeos 6,0 s (1 vídeo 3,0 s não cobre) | diagnóstico: s1/s3 faltam 6,4/5,4 s | diagnóstico: j1 faltam 4,5 s |
+
+## R3.D Prova integral offline ≥ 60 s pela rota compartilhada com o E254
+`tests/test_prova_rota_canonica_60s_e405.py`, fixture `benchmarks/e405/casos_contrastantes/prova_60s_canais.json`
+(catálogo com duplicatas a5/a11/a22 e a6/a27, diagrama em árabe, foto NASA sem licença declarada, foto a6 com 486 px).
+O diretor decidiu; o planejador rejeitou a6 (`QUALIDADE_INSUFICIENTE`) e duas janelas do mesmo fato, e o laço com o
+diretor resolveu na rodada seguinte. Filme: 60,77 s (probe 60,779 s), 17 cenas, 540×960, áudio **sintético sem fala**,
+fiscal determinístico PASS, sincronia por afirmação SINCRONIZADO; bytes do MP4 não idênticos entre renders (Remotion),
+props idênticas. Folha de contato inspecionada: identidade Taiwan presente em todas as amostras; nenhuma das duplicatas
+aparece; defeitos conhecidos (P30 legenda atravessando afirmações, faixa preta em mídia horizontal) inalterados — fora do
+escopo. A prova anterior (`tests/test_prova_integral_offline_e405.py`) permanece como regressão. Não é homologação.
+
+## R3.E Situação por estado
+- **Implementado e testado em integração**: A1–A6, B1–B5.
+- **Validado com artefato real offline**: A4, A5, B2 (render), B3 (vídeo real 84 MB), prova de 60 s pela rota.
+- **Validado com provedores reais**: nenhum. **Homologado**: nenhum.
+- **Pendente**: migração do laço interno do E247 para o diretor; revisor Gemini como interface do diretor; regeneração
+  seletiva de áudio; execução real do E254 pela rota; cofre real; NOAA com rede; documentos de evidência para as pautas reais.
+- **Bloqueado**: rede externa nesta sessão; portão restringe execução real à branch de referência.
+
+## R3.F Testes e regressões
+- Ambiente desta sessão: Python 3.13.18, Node 22.23.5, FFmpeg 6.1.1, Chrome local, `npm ci --ignore-scripts --prefix motor4`.
+- Suíte inteira na HEAD (`6da0932` + docs): **2.764 aprovados, 32 reprovados, 38 erros de coleta, 62 ignorados** (19 min).
+- Mesmos 56 arquivos com problema reexecutados no SHA de partida `bd4b39e`, no **mesmo ambiente**: 70 falhas/erros
+  idênticos (comparação com ids completos): **0 novas, 0 corrigidas**. Os 38 erros de coleta são dependências ausentes
+  neste ambiente (ex.: `cadquery`) e as 32 falhas são as pré-existentes/ambientais já catalogadas.
+- Os 82 testes obrigatórios (`docs/arquitetura/testes_obrigatorios_e405.txt`) **executaram e passaram** — incluindo o render
+  real de 224 quadros, a prova integral anterior (regressão) e a nova prova de 60 s pela rota canônica.
+- Regressões específicas preservadas: contrato temporal 224 quadros, índice append-only, Telegram com posse exclusiva,
+  reservas órfãs, segmentação P08, narração resiliente, checkpoints, quarentena, fiscais, ATLAS, identidade Taiwan
+  (nenhum TSX, tipografia, legenda ou paleta alterados), portões de autorização (`test_portao_validacao_privada_e405`).
+- CI remoto: ver feedback final (execução disparada pelo push desta rodada).

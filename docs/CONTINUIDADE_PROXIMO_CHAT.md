@@ -2452,3 +2452,12 @@ Run 46966130296 multitema sucesso; 46966129664 transversal falhou com 437 passed
 - **Render Remotion real** de 224 quadros (7,466667 s) e **prova integral offline renderizada de 60,77 s** (filme `8077d92c…`, 17 cenas, fiscal determinístico PASS, sincronia por afirmação OK, perda total → 8/8 etapas reutilizadas). Visão, voz (áudio sintético sem fala) e Telegram simulados. Não homologado.
 - Pendentes: P01, P03 no planejador, P07, P11 como autoridade, P19 com geometria, P26, R01/R02, autocorreção genérica, E254 chamando o orquestrador, P30 (legenda cruzando afirmações).
 - CI offline remoto da branch criado (sem segredos, linha de base no mesmo runner). Detalhes: [AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md](AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md) §SEGUNDA RODADA.
+
+### §721 — Terceira rodada Claude E405: inteligência editorial e integração operacional (03/12/2026, mesma branch)
+
+- Partida `bd4b39e`. `main`/`atlas-direcao-visual-20261118` inalteradas; sem merge; portão/hold/livros/destino intactos; sem rede para provedores.
+- Novos módulos (todos na rota canônica): `diretor_editorial_e405` (pauta automática por qualidade de evidência, tema preservado, inventário operacional que decide a próxima ação, aquisição por lacunas com rendimento/cache/memória/equivalência perceptual), `planejador_global_e405` (autoridade de seleção com recálculo global), `repeticao_semantica_e405` (dHash+ORB+janelas+ganho informativo), `contratos_editoriais_e405` (URL não é evidência; direitos nunca inferidos), `rota_canonica_e405` (perfis offline/real só trocam interfaces), `provedores_reais_e405` (NOAA, contrato offline).
+- E254 executa cobertura, inventário do diretor, entregas nativas, roteiro/voz e render/fiscais como etapas do Orquestrador; autorização pelos contratos (`autorizacao_efetiva`), nunca por booleano. Limitação: aquisição/visão reais ainda via executor E247 (interface).
+- Persistência por conteúdo robusta (caminhos relativos, dependências de JSON, manifestos mescláveis, objeto remoto conferido, >40 MB segmentado). Comparador de CI com ids completos e testes obrigatórios.
+- Prova de 60,77 s pela rota canônica com decisões do diretor (áudio sintético sem voz). Três casos contrastantes em `docs/arquitetura/evidencias_e405_r3/`. Nada validado com provedores reais; nada homologado.
+- Detalhes: [AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md](../AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md) §TERCEIRA RODADA.

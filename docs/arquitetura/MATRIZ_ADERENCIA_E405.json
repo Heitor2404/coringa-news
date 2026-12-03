@@ -954,5 +954,70 @@
       "visao": "SIMULADA",
       "telegram": "SIMULADO"
     }
+  },
+  "consolidacao_claude_20261203_rodada3": {
+    "partida": "bd4b39eecec975cccca793f0ff0d7eb8d1ad1fc5",
+    "provedores_reais": false,
+    "homologado": false,
+    "itens": {
+      "P01": {
+        "estado": "IMPL_T_INT",
+        "modulo": "src/v4/diretor_editorial_e405.py",
+        "teste": "tests/test_diretor_editorial_e405.py"
+      },
+      "P03": {
+        "estado": "IMPL_T_INT",
+        "modulo": "src/v4/diretor_editorial_e405.py",
+        "teste": "tests/test_diretor_editorial_e405.py"
+      },
+      "P04_P05_P14_P15": {
+        "estado": "IMPL_T_INT_SIMULADO",
+        "modulo": "src/v4/diretor_editorial_e405.py",
+        "teste": "tests/test_diretor_editorial_e405.py",
+        "noaa": "CONTRATO_OFFLINE_VALIDADO_REDE_NAO_VALIDADA"
+      },
+      "P11": {
+        "estado": "IMPL_T_INT_ART",
+        "modulo": "src/v4/planejador_global_e405.py",
+        "teste": "tests/test_planejador_global_e405.py"
+      },
+      "P26_R10": {
+        "estado": "IMPL_T_INT_ART",
+        "modulo": "src/v4/repeticao_semantica_e405.py",
+        "teste": "tests/test_planejador_global_e405.py"
+      },
+      "R01_R02": {
+        "estado": "IMPL_T_INT",
+        "modulo": "src/v4/contratos_editoriais_e405.py",
+        "teste": "tests/test_diretor_editorial_e405.py"
+      },
+      "P22": {
+        "estado": "IMPL_T_INT",
+        "modulo": "src/v4/rota_canonica_e405.py",
+        "teste": "tests/test_rota_canonica_e405.py",
+        "limitacao": "aquisição/visão reais ainda pelo executor E247"
+      },
+      "P16": {
+        "estado": "IMPL_T_INT_ART",
+        "modulo": "src/v4/checkpoint_incremental_e405.py",
+        "teste": "tests/test_persistencia_objetos_e405.py"
+      },
+      "P08": {
+        "estado": "IMPL_T_INT",
+        "teste": "tests/test_persistencia_objetos_e405.py"
+      },
+      "P12_P13": {
+        "estado": "IMPL_T_INT_ART",
+        "modulo": "src/v4/rota_canonica_e405.py",
+        "teste": "tests/test_prova_rota_canonica_60s_e405.py",
+        "pendente": "regeneração seletiva de áudio"
+      },
+      "P24_P25": {
+        "estado": "IMPL_T_INT",
+        "modulo": "scripts/ci_comparar_falhas_e405.py",
+        "teste": "tests/test_ci_comparador_e405.py"
+      }
+    },
+    "evidencias": "docs/arquitetura/evidencias_e405_r3/casos_contrastantes.json"
   }
 }

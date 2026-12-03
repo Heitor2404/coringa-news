@@ -295,3 +295,8 @@ Implementação parcial desta sessão: commits 812fd043/ec747e14/264d033d/580560
 - Testes INT/ART novos (18) e provas 60 s/60 s/224 preservadas; nova prova ≥ 60 s renderizada passando pela recuperação. Nada com provedores reais; nada homologado. Detalhes: [AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md](AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md) §QUARTA RODADA.
 
 | 4ª rodada (§724) | IMPL, INT/ART | diretor comanda E247; persistência durante aquisição; verificação factual; recuperação pós-narração. Pendentes: PROV/OPER (rede, Gemini, cofre real), documentos reais das pautas, voz real segmentada |
+
+
+## §725 — 03/12/2026 — Importação e correções da quarta rodada
+
+Importação integral dos oito commits Claude em f39c416; árvore idêntica a 48cd32c, 29 arquivos, CI 47226926236 iniciado. Correções: impedir ampliação de escopo factual (algumas/todas, exclusividade), preservar qualificadores, negações e ordem das palavras em variantes; diretor reabre necessidade coberta quando seu capítulo ainda carece de duração, sem confundir complementos nativos pendentes com capacidade real; planejador prioriza preencher déficit estimado mantendo cobertura central. Testes de regressão acrescentados para escopo e variantes. Não é verificação semântica plena. Ainda pendentes: documentos/âncoras reais, recuperação textual na voz real E254, adaptação narrativa asset-first e homologação com provedores reais. Macrobloco 1 aberto. CI das novas correções a confirmar. Branch isolada e portões preservados.

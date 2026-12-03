@@ -7,6 +7,7 @@ from collections import defaultdict
 from copy import deepcopy
 VERSION='coringa.asset_first.v1'
 MAX_RETENTATIVAS_TRANSITORIAS=2
+SPARSE_METADATA_TOKENS=2
 from src.v4 import provedores_e405 as PV
 
 def _falha_transitoria(d):
@@ -33,6 +34,27 @@ def units(case):
 
 def page(c):
     return str(c.get('pagina') or c.get('url') or '')
+
+# P02: a sentence depends on the previous one only when it cannot stand alone
+# (anaphora, demonstrative, connective). Independent sentences remain usable
+# when an earlier one lacks evidence. Explicit owner/brief dependencies win.
+_DEPENDENTE=re.compile(r"^(?:ela|ele|elas|eles|isso|isto|esse|essa|esses|essas|este|esta|estes|estas|aquele|aquela|aqueles|aquelas|"
+    r"seu|sua|seus|suas|l[áa]|ali|assim|ent[ãa]o|depois|tamb[ée]m|mas|por[ée]m|contudo|entretanto|portanto|por isso|com isso|"
+    r"desse|dessa|desses|dessas|deste|desta|nesse|nessa|nesses|nessas|neste|nesta|nele|nela|neles|nelas|da[íi]|dali|"
+    r"o mesmo|a mesma|os mesmos|as mesmas|tal|tais|ainda|al[ée]m disso|em seguida|nesse momento|naquele)\b",re.I)
+
+def dependencias(case,u=None):
+    u=u or units(case);explicit=(case.get('editorial_asset_first') or {}).get('unit_dependencies') or {}
+    if not isinstance(explicit,dict) or any(k not in u or not isinstance(v,list) or not set(v)<=set(u) or k in v for k,v in explicit.items()):
+        raise ValueError('E405-AF-DEPENDENCIAS')
+    order=list(u);out={}
+    for k,v in u.items():
+        if k in explicit:
+            if any(order.index(d)>order.index(k) for d in explicit[k]):raise ValueError('E405-AF-DEPENDENCIAS')
+            out[k]=list(explicit[k]);continue
+        fact,i=k.rsplit(':',1);prev=f'{fact}:{int(i)-1}'
+        out[k]=[prev] if prev in u and _DEPENDENTE.match(v['text'].strip().lstrip('"“«(')) else []
+    return out
 
 def inventory(candidates):
     out={}
@@ -136,6 +158,25 @@ def metadata_match(case,tri,c):
             v=set(termos_consulta(term))
             if len(v)>=2 and len(v&words)>=2 and len(v&words)/len(v)>=.67:return True
     return False
+
+_GENERICOS={'video','videos','clip','clips','file','files','footage','image','img','photo','foto','vid','mov','mp4','webm','jpg','jpeg','png','untitled','sem','titulo','dsc','gopro','camera','raw','take','part','parte','sample'}
+
+def _informative_tokens(c):
+    words,_=metadata_tokens(c)
+    return {w for w in words if w not in _GENERICOS and not re.fullmatch(r'[0-9_]+|[a-z]{0,3}[0-9]{2,}[a-z0-9]*',w)}
+
+def metadata_decision(case,tri,c):
+    """P14: text match is a priority, not an absolute veto.
+    MATCH     -> observed first
+    CATEGORY  -> discovered through a declared/specialized category: observed
+    SPARSE    -> description too poor to judge: observed after the others
+    MISMATCH  -> rich metadata clearly about something else: not observed
+    """
+    if metadata_match(case,tri,c):return 'MATCH'
+    origin=str(c.get('consulta_origem') or '')
+    if origin.startswith('incategory:') or c.get('catalogo_especializado') is True:return 'CATEGORY'
+    if len(_informative_tokens(c))<SPARSE_METADATA_TOKENS:return 'SPARSE'
+    return 'MISMATCH'
 
 def registered_items(case,tri,pool,choices):
     out=[]
@@ -291,28 +332,36 @@ def _choose_one(report,case,prepare,*,minimum=60):
     audit.update(verified_capacity_s=round(sum(x['cap'] for x in chosen.values()),3),missing_core_units=sorted(missing),reviewed_units=[k for k in u if valid.get(k)])
     if missing:
         audit['reason']='CENTRAL_PROMISE_NOT_DEMONSTRATED';return blocked(r,c,chosen,gate)
-    chapters=[];covered=[];cap=0;words=0
+    chapters=[];covered=[];cap=0;words=0;skipped=[];deps=dependencias(case,u)
     for f in case['fatos']:
         selected=[];spoken=[];used=[];frames=0
         for k,v in u.items():
             if v['fact']!=f['id']:continue
+            # P02: semantic dependencies instead of mandatory prefixes. A sentence
+            # with an anaphora/connective needs its antecedent; an independent
+            # sentence is usable even if an earlier one has no evidence.
+            missing_dep=[d for d in deps[k] if d not in covered and d not in used]
+            if missing_dep:
+                skipped.append({'unit':k,'reason':'DEPENDENCIA_SEMANTICA_AUSENTE','depends_on':missing_dep});continue
             ids=valid.get(k,[])
-            # Only use contiguous source-sentence prefixes: no orphan
-            # pronouns or causality depending on an omitted prior sentence.
-            if not ids:break
-            opt=combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},len(v['text'].split()),opening=not chapters and not selected)
-            if opt is None:break
+            if not ids:
+                skipped.append({'unit':k,'reason':'SEM_EVIDENCIA_REVISADA'});continue
+            opening=not chapters and not selected
+            opt=combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},len(v['text'].split()),opening=opening)
+            if opt is None:
+                skipped.append({'unit':k,'reason':'SEM_GANCHO_FILMADO' if opening else 'CAPACIDADE_TEMPORAL_INCOMPATIVEL'});continue
             s=opt[3]
-            if not chapters and not selected:
+            if opening:
                 first=next((i for i in s if chosen[i]['kind']=='video' and tri[i]['evidencia_visual']=='movimento'),None)
-                if first is None:break
+                if first is None:
+                    skipped.append({'unit':k,'reason':'SEM_GANCHO_FILMADO'});continue
                 s=[first]+[i for i in s if i!=first]
             selected+=s;spoken.append(v['text']);used.append(k);frames+=opt[0]
         if not selected:continue
         title=next((ch['title'] for ch in case['chapters'] if any(n['id'] in ch['needs'] and f['id'] in n['fatos'] for n in case['necessidades'])),f['id'])
         chapters.append({'title':title,'speech':' '.join(spoken),'source':f['fonte'],'needs':selected})
         covered+=used;cap+=frames/30;words+=sum(len(s.split()) for s in spoken)
-    audit.update(selected_units=covered,feasible_capacity_s=round(cap,3),speech_words=words,missing_core_units=sorted(core-set(covered)))
+    audit.update(selected_units=covered,skipped_units=skipped,feasible_capacity_s=round(cap,3),speech_words=words,missing_core_units=sorted(core-set(covered)))
     if not chapters or not core<=set(covered) or cap<minimum or words/1.85<minimum:
         audit['reason']='INSUFFICIENT_MATCHED_FACTS_OR_TEMPORAL_CAPACITY';return blocked(r,c,chosen,gate)
     rr,cc=subset(report,case,chapters);final,g=prepare(rr,cc)
@@ -406,11 +455,15 @@ def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,r
         available={i:c for i,c in inventory(candidates).items() if i not in seen}
         offered_assets.update(available)
         # Videos first: sparse metadata cannot prevent a real review attempt.
+        rank={}
         if observe is not None:
-            metadata_rejected.update(i for i,c in available.items() if not metadata_match(case,tri,c))
+            decisions={i:metadata_decision(case,tri,c) for i,c in available.items()}
+            metadata_rejected.update(i for i,d in decisions.items() if d=='MISMATCH')
             seen.update(i for i in available if i in metadata_rejected)
             available={i:c for i,c in available.items() if i not in metadata_rejected}
-        keys=sorted(available,key=lambda i:available[i]['tipo']!='video')
+            rank={i:('MATCH','CATEGORY','SPARSE').index(decisions[i]) for i in available}
+            events.append({'wave':label+'_METADATA_PRIORITY','match':sum(d=='MATCH' for d in decisions.values()),'category':sum(d=='CATEGORY' for d in decisions.values()),'sparse':sum(d=='SPARSE' for d in decisions.values()),'mismatch':len([d for d in decisions.values() if d=='MISMATCH']),'publish':False})
+        keys=sorted(available,key=lambda i:(available[i]['tipo']!='video',rank.get(i,0)))
         for off in range(0,len(keys),24):
             if not can_continue():return
             part={i:available[i] for i in keys[off:off+24]}

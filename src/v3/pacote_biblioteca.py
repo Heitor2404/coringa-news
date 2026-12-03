@@ -6,14 +6,52 @@ import hashlib,json,re,shutil
 from pathlib import Path
 from src.v3.biblioteca import restaurar_catalogo
 
-MAX_TOTAL=40_000_000
+# P08: 40 MB was an arbitrary whole-package ceiling; a 45.4 MB reviewed video
+# could never be checkpointed. Originals above PARTE_MAX are stored as flat,
+# individually hashed segments and reassembled with full-file verification.
+# Packages written before P08 (single files <= 40 MB) keep the same layout.
+PARTE_MAX=40_000_000
+MAX_TOTAL=400_000_000
 MAX_FILES=8
+MAX_PARTES=-(-MAX_TOTAL//PARTE_MAX)
+PARTE_RE=r'[0-9a-f]{64}\.(?:jpg|jpeg|png|webp|mp4|webm|mov)(?:\.parte-[0-9]{3})?'
 EXTS={'.jpg','.jpeg','.png','.webp','.mp4','.webm','.mov'}
 def sha(p):
     h=hashlib.sha256()
     with Path(p).open('rb') as f:
         for b in iter(lambda:f.read(1024*1024),b''):h.update(b)
     return h.hexdigest()
+
+def _segmentar(p,dest,name):
+    partes=[]
+    with Path(p).open('rb') as f:
+        for i in range(MAX_PARTES+1):
+            b=f.read(PARTE_MAX)
+            if not b:break
+            if i>=MAX_PARTES:raise ValueError('E250-LIMITE')
+            nome=f'{name}.parte-{i:03d}'
+            with (dest/nome).open('xb') as out:out.write(b)
+            partes.append({'arquivo':nome,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()})
+    return partes
+
+def _verificar_partes(root,e):
+    partes=e['partes'];h=e['sha256']
+    if not isinstance(partes,list) or not 2<=len(partes)<=MAX_PARTES:raise ValueError('E250-PARTES')
+    total=0;whole=hashlib.sha256()
+    for i,x in enumerate(partes):
+        nome=f"{e['arquivo']}.parte-{i:03d}"
+        if not isinstance(x,dict) or x.get('arquivo')!=nome or not isinstance(x.get('bytes'),int) or not 0<x['bytes']<=PARTE_MAX:raise ValueError('E250-PARTES')
+        q=root/nome
+        if not q.is_file() or q.is_symlink() or q.stat().st_size!=x['bytes']:raise ValueError('E250-BYTES')
+        data=q.read_bytes()
+        if hashlib.sha256(data).hexdigest()!=x.get('sha256'):raise ValueError('E250-BYTES')
+        whole.update(data);total+=len(data)
+    if total!=e['bytes'] or whole.hexdigest()!=h:raise ValueError('E250-BYTES')
+
+def _remontar(root,e,tmp):
+    with Path(tmp).open('wb') as out:
+        for x in e['partes']:
+            with (root/x['arquivo']).open('rb') as f:shutil.copyfileobj(f,out)
 
 def exportar(bib,ids,destino,*,incluir_analises_privadas=False):
     dest=Path(destino);dest.mkdir(parents=True,exist_ok=False)
@@ -26,15 +64,17 @@ def exportar(bib,ids,destino,*,incluir_analises_privadas=False):
         if not p.is_file() or sha(p)!=d['sha256']:raise ValueError('E250-SHA')
         total+=p.stat().st_size
         if total>MAX_TOTAL:raise ValueError('E250-LIMITE')
-        name=d['sha256']+d['ext']
-        shutil.copyfile(p,dest/name)
+        name=d['sha256']+d['ext'];size=p.stat().st_size
+        entry={'id':d['id'],'sha256':d['sha256'],'arquivo':name,'bytes':size}
+        if size>PARTE_MAX:entry['partes']=_segmentar(p,dest,name)
+        else:shutil.copyfile(p,dest/name)
         # Pending rights are deliberately excluded from normal commercial search.
         d={**d,'uso_comercial':'indefinido','verificacao':'nao_verificada',
            'regioes':{},'temas':[],'usos':[],'analises':{}}
         if incluir_analises_privadas:
             stored={r['tipo']:json.loads(r['conteudo']) for r in bib.con.execute('SELECT tipo,conteudo FROM analises WHERE sha256=?',(d['sha256'],)) if r['tipo'].startswith('documental:')}
             analises[d['sha256']]={k:v for k,v in stored.items() if isinstance(v,dict) and v.get('publicar') is False and v.get('direitos_aprovados') is False}
-        rows.append((d,{'id':d['id'],'sha256':d['sha256'],'arquivo':name,'bytes':p.stat().st_size}))
+        rows.append((d,entry))
     m=dest/'manifesto.jsonl'
     m.write_text('\n'.join(json.dumps(x,ensure_ascii=False,sort_keys=True) for x in
         [{'_manifesto':'biblioteca-coringa','versao_esquema':bib.versao()}]+[d for d,e in rows])+'\n',encoding='utf8')
@@ -60,8 +100,11 @@ def restaurar(pacote,*,db,armazem,restaurar_analises_privadas=False):
         h=e['sha256'];d=byid.get(e['id']);name=e['arquivo']
         if not isinstance(h,str) or not re.fullmatch('[0-9a-f]{64}',h) or not d or d.get('sha256')!=h or e['id']!='cm-'+h[:12] or d['ext'] not in EXTS or name!=h+d['ext'] or name in seen or d.get('uso_comercial')!='indefinido' or d.get('verificacao')!='nao_verificada' or any(d.get(k) for k in ('regioes','usos','analises','temas')):
             raise ValueError('E250-VINCULO')
-        seen.add(name);p=root/name
-        if not p.is_file() or p.is_symlink() or p.stat().st_size!=e['bytes'] or sha(p)!=h:raise ValueError('E250-BYTES')
+        seen.add(name)
+        if 'partes' in e:_verificar_partes(root,e)
+        else:
+            p=root/name
+            if not p.is_file() or p.is_symlink() or p.stat().st_size!=e['bytes'] or sha(p)!=h:raise ValueError('E250-BYTES')
         total+=e['bytes']
         if total>MAX_TOTAL:raise ValueError('E250-LIMITE')
     side_data={}
@@ -86,7 +129,8 @@ def restaurar(pacote,*,db,armazem,restaurar_analises_privadas=False):
             if p.is_file() and not p.is_symlink() and p.stat().st_size==e['bytes'] and sha(p)==e['sha256']:
                 continue
             tmp=p.with_suffix(p.suffix+'.parcial')
-            shutil.copyfile(root/e['arquivo'],tmp)
+            if 'partes' in e:_remontar(root,e,tmp)
+            else:shutil.copyfile(root/e['arquivo'],tmp)
             if sha(tmp)!=e['sha256']:tmp.unlink(missing_ok=True);raise ValueError('E250-COPIA')
             tmp.replace(p)
         for h,records in side_data.items():
@@ -107,12 +151,12 @@ def extrair_checkpoint(zip_path,destino,*,expected_sha256):
     if dest.exists():raise ValueError('E259-ZIP-DESTINO')
     with zipfile.ZipFile(zip_path) as z:
         infos=z.infolist();names=[x.filename for x in infos]
-        if len(infos)>MAX_FILES+3 or len(set(names))!=len(names) or not {'index.json','manifesto.jsonl'}<=set(names):
+        if len(infos)>MAX_FILES*MAX_PARTES+3 or len(set(names))!=len(names) or not {'index.json','manifesto.jsonl'}<=set(names):
             raise ValueError('E259-ZIP-INDICE')
         for x in infos:
-            if x.is_dir() or not (x.filename in ('index.json','manifesto.jsonl','analises-privadas.json') or re.fullmatch(r'[0-9a-f]{64}\.(?:jpg|jpeg|png|webp|mp4|webm|mov)',x.filename)):
+            if x.is_dir() or not (x.filename in ('index.json','manifesto.jsonl','analises-privadas.json') or re.fullmatch(PARTE_RE,x.filename)):
                 raise ValueError('E259-ZIP-NOME')
-            if x.file_size>MAX_TOTAL or x.flag_bits&1 or ((x.external_attr>>16)&0o170000)==0o120000:
+            if x.file_size>PARTE_MAX or x.flag_bits&1 or ((x.external_attr>>16)&0o170000)==0o120000:
                 raise ValueError('E259-ZIP-ARQUIVO')
         if sum(x.file_size for x in infos)>MAX_TOTAL+10_000_000:
             raise ValueError('E259-ZIP-LIMITE')

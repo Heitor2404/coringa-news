@@ -199,6 +199,145 @@ def revalidar_reserva(n,c):
     except (KeyError,TypeError,ValueError,OSError,StopIteration,AttributeError):return False
 
 
+def _tentar(i,n,c,state,*,progressao):
+    """Every final bridge gate for one reviewed candidate (P11 refactor).
+    Returns (entry, reservation) or (None, issues). Reads, never mutates, the
+    shared reservation state; the caller commits a selected reservation.
+    """
+    pages,hashes,video_ranges,video_pages=state['pages'],state['hashes'],state['video_ranges'],state['video_pages']
+    a=c.get('aquisicao') or {};d=c['decisao']
+    p=Path(c.get('local_source') or '.')
+    direct=n.get('exigir_evidencia_direta') is True
+    if d.get('necessidade_id')!=i or not d.get('revisao_id') or not direct or d.get('publicar') is not False or d.get('direitos_aprovados') is not False or not p.is_file() or p.parts[:1]!=('stage_documental',) or sha(p)!=a.get('sha256'):
+        return None,[{'id':i,'motivo':'REVISAO_OU_BYTES_SEM_VINCULO'}]
+    if d.get('representacao_documentada') is True:
+        from . import revisao_documental as R
+        if not R.permite_representacao(n) or c.get('tipo')!='foto' or R.decidir(n,c,c.get('revisao') or {},tipo='foto').get('representacao_documentada') is not True or R.decidir(n,c,c.get('revisao') or {},tipo='foto').get('estado')!='PERTINENTE_PRIVADO':
+            return None,[{'id':i,'motivo':'REPRESENTACAO_SEM_REVISAO_VINCULADA'}]
+    rights=licenca_documental(c,a)
+    if rights is None:
+        return None,[{'id':i,'motivo':'PROCEDENCIA_PENDENTE_COMPATIBILIDADE_FILME'}]
+    reused=c['pagina'] in pages or a['sha256'] in hashes
+    if reused and (c.get('tipo')!='video' or video_pages.get(c['pagina'])!=a['sha256'] or a['sha256'] not in video_ranges):
+        return None,[{'id':i,'motivo':'REPETICAO'}]
+    kind='photo' if c['tipo']=='foto' else 'video' if c['tipo']=='video' else None
+    if not kind or min(a['width'],a['height'])<(600 if kind=='photo' else F.MIN_VIDEO_COMPOSITION_PX):
+        return None,[{'id':i,'motivo':'QUALIDADE_INSUFICIENTE'}]
+    if kind=='photo' and n.get('evidencia_visual')=='movimento':
+        return None,[{'id':i,'motivo':'FOTO_NAO_PROVA_MOVIMENTO'}]
+    window=c.get('selecao_janela') or {}
+    if kind=='video':
+        from . import especificidade_movimento_e331 as M
+        fb=M.feedback(n,a['sha256'],d['revisao_id'],window.get('source_in_seconds'))
+        if fb:
+            return None,[{'id':i,'motivo':'REVISAR_ACAO_ESPECIFICA','feedback':fb}]
+        # Recheck explicitly declared correspondence when a historical
+        # selection was assembled before this contract existed.
+        q=next((x['pacote'].get('revisao_assistida',{}) for x in c.get('janelas',[])
+            if x.get('pacote',{}).get('revisao_id')==d['revisao_id']),{})
+        sp=M.avaliar(q.get('resposta_observada') or q.get('resposta') or {})
+        if n.get('evidencia_visual')=='movimento' and sp['estado'] in ('FORMATO_INVALIDO','REVISAR_ACAO_ESPECIFICA'):
+            return None,[{'id':i,'motivo':'REVISAR_ACAO_ESPECIFICA'}]
+    cap=3.8 if kind=='photo' else min(3.8,float(window.get('duracao_s') or 0))
+    framing=None
+    if kind=='video' and window.get('revisao_id')==d.get('revisao_id') and window.get('video_framing'):
+        trial={'type':'video','start':0,'end':cap,'source_in_seconds':window.get('source_in_seconds'),'video_zoom':1,'video_framing':window['video_framing']}
+        try:
+            if window['video_framing'].get('modo')=='fonte_integral':
+                F.proteger_fonte_integral(trial,{'expected_sha256':a['sha256']},(a['width'],a['height']))
+            else:
+                F.resolver_relacao_video(trial,{'expected_sha256':a['sha256']},(a['width'],a['height']),adaptativo=True)
+            framing=window['video_framing']
+        except (ValueError,TypeError,KeyError):pass
+    progression=None
+    pgr=progressao.get(i) or {}
+    if kind=='video' and pgr.get('necessidade_id')==i and pgr.get('revisao_id')==d.get('revisao_id'):
+        # External observation packet may extend capacity only within the
+        # actually reviewed original window, with the existing temporal gate.
+        proposed=float(window.get('duracao_s') or 0)
+        ini=window.get('source_in_seconds')
+        if proposed>3.8 and ini is not None:
+            trial={'type':'video','start':0,'end':proposed,'source_in_seconds':ini,'progressao_visual':pgr.get('progressao_visual')}
+            if not T.validar_janela_origem(trial,a['duration_s']) and not T.validar_progressao_video(trial,proposed,{'expected_sha256':a['sha256']}):
+                # Fixed long clip preserves its observed event timing.
+                cap=math.floor(proposed*30+1e-6)/30
+                if not T.validar_progressao_video(trial,cap,{'expected_sha256':a['sha256']}):
+                    progression=pgr['progressao_visual']
+                else:cap=min(3.8,proposed)
+    if kind=='video' and progression is None:
+        seq=T.progressao_amostrada(n,c,inicio=window.get('source_in_seconds'))
+        if seq:
+            trial={'type':'video','evidence':'representative','start':0,'end':seq['duracao_s'],'source_in_seconds':seq['inicio_s'],'progressao_visual':seq}
+            if not T.validar_janela_origem(trial,a['duration_s']) and not T.validar_progressao_video(trial,seq['duracao_s'],{'expected_sha256':a['sha256']}):
+                cap=seq['duracao_s'];progression=seq;framing=None
+                window={**window,'source_in_seconds':seq['inicio_s'],'duracao_s':cap}
+    if kind=='video':
+        cap=math.floor(cap*30+1e-6)/30
+        minimum=cap if progression else duracao_minima_revisada(c,window,cap,framing)
+    else:minimum=1.4
+    if minimum is None or cap<1.4 or (kind=='video' and p.suffix.lower() not in ('.mp4','.webm')):
+        return None,[{'id':i,'motivo':'JANELA_INSUFICIENTE'}]
+    if kind=='video':
+        ini=window.get('source_in_seconds')
+        if not isinstance(ini,(int,float)) or not math.isfinite(ini) or ini<0 or ini+cap>a['duration_s']+.001:
+            return None,[{'id':i,'motivo':'JANELA_FORA_ORIGEM'}]
+        if n.get('evidencia_visual')=='movimento':
+            from . import amostragem_documental as AD
+            temporal=c.get('exploracao_temporal') or {}
+            if not AD.janela_acao_admissivel(temporal,ini,cap):
+                return None,[{'id':i,'motivo':'JANELA_ACAO_COM_CORTE','continuidade':AD.continuidade_janela(temporal.get('varredura_local'),ini,cap)}]
+        ranges=video_ranges.get(a['sha256'],[])
+        action=action_receipt(n,c,window)
+        if any(max(ini,b)<min(ini+cap,e)-.001 or (set(n['fatos'])&set(facts) and not distinct_action_receipts(action,previous)) for b,e,facts,previous in ranges):
+            return None,[{'id':i,'motivo':'JANELA_REPETIDA_OU_MESMO_FATO_SEM_ACAO_DISTINTA'}]
+        reserva={'kind':kind,'page':c['pagina'],'sha':a['sha256'],'range':(ini,ini+cap,n['fatos'],action)}
+    else:reserva={'kind':kind,'page':c['pagina'],'sha':a['sha256'],'range':None}
+    return {'need':n,'candidate':c,'kind':kind,'cap':cap,'min':minimum,'window':window,'progressao':progression,'framing':framing,'rights':rights},reserva
+
+
+def _reservar(state,reserva):
+    state['pages'].add(reserva['page']);state['hashes'].add(reserva['sha'])
+    if reserva['range'] is not None:
+        state['video_ranges'].setdefault(reserva['sha'],[]).append(reserva['range'])
+        state['video_pages'][reserva['page']]=reserva['sha']
+
+
+def _conflitam(x,y):
+    """Same exclusivity rules as the final gate (REPETICAO / JANELA_REPETIDA)."""
+    if x['kind']!='video' or y['kind']!='video':
+        return x['sha']==y['sha'] or x['page']==y['page']
+    if x['page']==y['page'] and x['sha']!=y['sha']:return True
+    if x['sha']!=y['sha']:return False
+    (b1,e1,f1,a1),(b2,e2,f2,a2)=x['range'],y['range']
+    return max(b1,b2)<min(e1,e2)-.001 or bool(set(f1)&set(f2) and not distinct_action_receipts(a1,a2))
+
+
+def planejar_global(ordem,elegiveis,*,max_nos=20000):
+    """P11: choose one candidate per need maximizing (covered needs, capacity,
+    preference) under exclusivity conflicts. elegiveis[i] is a preference-ordered
+    list of (candidate_index, reservation, cap). Exact branch-and-bound within a
+    node budget, greedy order as fallback. Pure ordering advice: the final gate
+    still validates every candidate against the real reservations.
+    """
+    ids=[i for i in ordem if elegiveis.get(i)]
+    best={'score':(-1,0.0,0),'pick':{}};nodes=[0]
+    def dfs(k,pick,used,count,cap,pref):
+        nodes[0]+=1
+        if nodes[0]>max_nos:return
+        score=(count,round(cap,6),-pref)
+        if score>best['score']:best.update(score=score,pick=dict(pick))
+        if k==len(ids) or count+(len(ids)-k)<best['score'][0]:return
+        i=ids[k]
+        for rank,(ci,res,cc) in enumerate(elegiveis[i]):
+            if any(_conflitam(res,u) for u in used):continue
+            pick[i]=ci;used.append(res)
+            dfs(k+1,pick,used,count+1,cap+cc,pref+rank)
+            used.pop();del pick[i]
+        dfs(k+1,pick,used,count,cap,pref)
+    dfs(0,{},[],0,0.0,0)
+    return best['pick'],{'nos':nodes[0],'exato':nodes[0]<=max_nos,'necessidades_planejadas':len(ids),'cobertas_no_plano':best['score'][0]}
+
+
 def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60):
     if report.get('publish') is not False:raise ValueError('E254-PRIVADO')
     tri={n['id']:n for n in report['triagem']}
@@ -211,6 +350,31 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
     if complementos_revisados is not None and not isinstance(complementos_revisados,list):raise ValueError('E403-CANDIDATOS')
     ids=[i for ch in case['chapters'] for i in ch['needs']]
     if len(ids)!=len(set(ids)) or set(ids)!=set(tri):raise ValueError('E254-NECESSIDADES')
+    state={'pages':pages,'hashes':hashes,'video_ranges':video_ranges,'video_pages':video_pages}
+    # P11: global pre-planning over reviewed candidates (no reservation committed).
+    ordered={};eligible={}
+    for i in ids:
+        n=tri[i];r=rows.get(i) or {};selected=r.get('selecionado')
+        if r.get('estado')!='CANDIDATO_PRIVADO_REVISADO' or not selected:continue
+        if r.get('estado')=='LACUNA_PENDENTE' and (i in animacoes or complementos_revisados is not None):continue
+        pool=[c for round_ in r['rodadas'] for c in round_['pesquisa']['candidatos'] if (c.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO']
+        primary=[c for c in pool if [c.get('fonte'),c.get('source_id') or c.get('url')]==list(selected)]
+        if not primary:continue
+        # Preserve the selected candidate first. Other already reviewed records
+        # are tried only if the selected record fails a final bridge gate.
+        cands=list(reversed(primary))+[c for c in reversed(pool) if c not in primary];ordered[i]=cands
+    # Only a real competition between needs justifies planning. The (costly)
+    # reservation revalidation stays in the final gate, after the planned
+    # candidate is actually tried, exactly as before.
+    if sum(len(v)>0 for v in ordered.values())>1:
+        for i,cands in ordered.items():
+            options=[]
+            for ci,c in enumerate(cands):
+                try:entry,extra=_tentar(i,tri[i],c,{'pages':set(),'hashes':set(),'video_ranges':{},'video_pages':{}},progressao=progressao)
+                except (KeyError,TypeError,ValueError,OSError,StopIteration,AttributeError):continue
+                if entry is not None:options.append((ci,extra,entry['cap']))
+            if options:eligible[i]=options
+    global_pick,global_audit=planejar_global(ids,eligible) if len(eligible)>1 else ({},{'necessidades_planejadas':len(eligible),'exato':True,'nos':0})
     for i in ids:
         n=tri[i];r=rows.get(i) or {}
         if r.get('estado')=='DELEGAR_ATLAS' and n.get('necessidade')=='territorio':
@@ -259,119 +423,38 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
         selected=r.get('selecionado')
         if r.get('estado')!='CANDIDATO_PRIVADO_REVISADO' or not selected:
             issues.append({'id':i,'motivo':r.get('estado','SEM_COBERTURA')});continue
-        pool=[c for round_ in r['rodadas'] for c in round_['pesquisa']['candidatos']
-              if (c.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO']
-        primary=[c for c in pool if [c.get('fonte'),c.get('source_id') or c.get('url')]==list(selected)]
-        if not primary:issues.append({'id':i,'motivo':'SEM_CANDIDATO_VINCULADO'});continue
-        # Preserve the selected candidate first. Other already reviewed records
-        # are tried only if the selected record fails a final bridge gate.
-        candidates=list(reversed(primary))+[c for c in reversed(pool) if c not in primary]
+        candidates=ordered.get(i)
+        if candidates is None:issues.append({'id':i,'motivo':'SEM_CANDIDATO_VINCULADO'});continue
+        first=candidates[0]
+        if i in global_pick:
+            # P11: the globally planned candidate is tried first; all others keep
+            # their original order and remain fallbacks under the real gate.
+            g=candidates[global_pick[i]];candidates=[g]+[c for c in candidates if c is not g]
         local_issues=[];last_failure=[];attempts=[]
         for idx,c in enumerate(candidates):
             if idx:
                 if local_issues:last_failure=local_issues
                 local_issues=[]
-                if not revalidar_reserva(n,c):
-                    local_issues=[{'id':i,'motivo':'RESERVA_SEM_REVISAO_REVALIDADA'}]
-                    attempts.append({'source_id':c.get('source_id'),'sha256':(c.get('aquisicao') or {}).get('sha256'),'status':'REJECTED','reasons':local_issues})
-                    continue
+            # Records other than the originally selected one always need a
+            # revalidated reservation, whichever order the planner chose.
+            if c is not first and not revalidar_reserva(n,c):
+                local_issues=[{'id':i,'motivo':'RESERVA_SEM_REVISAO_REVALIDADA'}]
+                attempts.append({'source_id':c.get('source_id'),'sha256':(c.get('aquisicao') or {}).get('sha256'),'status':'REJECTED','reasons':local_issues})
+                continue
             attempts.append({'source_id':c.get('source_id'),'sha256':(c.get('aquisicao') or {}).get('sha256'),'status':'REJECTED','reasons':local_issues})
-            a=c.get('aquisicao') or {};d=c['decisao']
-            p=Path(c.get('local_source') or '.')
-            direct=n.get('exigir_evidencia_direta') is True
-            if d.get('necessidade_id')!=i or not d.get('revisao_id') or not direct or d.get('publicar') is not False or d.get('direitos_aprovados') is not False or not p.is_file() or p.parts[:1]!=('stage_documental',) or sha(p)!=a.get('sha256'):
-                local_issues.append({'id':i,'motivo':'REVISAO_OU_BYTES_SEM_VINCULO'});continue
-            if d.get('representacao_documentada') is True:
-                from . import revisao_documental as R
-                if not R.permite_representacao(n) or c.get('tipo')!='foto' or R.decidir(n,c,c.get('revisao') or {},tipo='foto').get('representacao_documentada') is not True or R.decidir(n,c,c.get('revisao') or {},tipo='foto').get('estado')!='PERTINENTE_PRIVADO':
-                    local_issues.append({'id':i,'motivo':'REPRESENTACAO_SEM_REVISAO_VINCULADA'});continue
-            rights=licenca_documental(c,a)
-            if rights is None:
-                local_issues.append({'id':i,'motivo':'PROCEDENCIA_PENDENTE_COMPATIBILIDADE_FILME'});continue
-            reused=c['pagina'] in pages or a['sha256'] in hashes
-            if reused and (c.get('tipo')!='video' or video_pages.get(c['pagina'])!=a['sha256'] or a['sha256'] not in video_ranges):
-                local_issues.append({'id':i,'motivo':'REPETICAO'});continue
-            kind='photo' if c['tipo']=='foto' else 'video' if c['tipo']=='video' else None
-            if not kind or min(a['width'],a['height'])<(600 if kind=='photo' else F.MIN_VIDEO_COMPOSITION_PX):
-                local_issues.append({'id':i,'motivo':'QUALIDADE_INSUFICIENTE'});continue
-            if kind=='photo' and n.get('evidencia_visual')=='movimento':
-                local_issues.append({'id':i,'motivo':'FOTO_NAO_PROVA_MOVIMENTO'});continue
-            window=c.get('selecao_janela') or {}
-            if kind=='video':
-                from . import especificidade_movimento_e331 as M
-                fb=M.feedback(n,a['sha256'],d['revisao_id'],window.get('source_in_seconds'))
-                if fb:
-                    local_issues.append({'id':i,'motivo':'REVISAR_ACAO_ESPECIFICA','feedback':fb});continue
-                # Recheck explicitly declared correspondence when a historical
-                # selection was assembled before this contract existed.
-                q=next((x['pacote'].get('revisao_assistida',{}) for x in c.get('janelas',[])
-                    if x.get('pacote',{}).get('revisao_id')==d['revisao_id']),{})
-                sp=M.avaliar(q.get('resposta_observada') or q.get('resposta') or {})
-                if n.get('evidencia_visual')=='movimento' and sp['estado'] in ('FORMATO_INVALIDO','REVISAR_ACAO_ESPECIFICA'):
-                    local_issues.append({'id':i,'motivo':'REVISAR_ACAO_ESPECIFICA'});continue
-            cap=3.8 if kind=='photo' else min(3.8,float(window.get('duracao_s') or 0))
-            framing=None
-            if kind=='video' and window.get('revisao_id')==d.get('revisao_id') and window.get('video_framing'):
-                trial={'type':'video','start':0,'end':cap,'source_in_seconds':window.get('source_in_seconds'),'video_zoom':1,'video_framing':window['video_framing']}
-                try:
-                    if window['video_framing'].get('modo')=='fonte_integral':
-                        F.proteger_fonte_integral(trial,{'expected_sha256':a['sha256']},(a['width'],a['height']))
-                    else:
-                        F.resolver_relacao_video(trial,{'expected_sha256':a['sha256']},(a['width'],a['height']),adaptativo=True)
-                    framing=window['video_framing']
-                except (ValueError,TypeError,KeyError):pass
-            progression=None
-            pgr=progressao.get(i) or {}
-            if kind=='video' and pgr.get('necessidade_id')==i and pgr.get('revisao_id')==d.get('revisao_id'):
-                # External observation packet may extend capacity only within the
-                # actually reviewed original window, with the existing temporal gate.
-                proposed=float(window.get('duracao_s') or 0)
-                ini=window.get('source_in_seconds')
-                if proposed>3.8 and ini is not None:
-                    trial={'type':'video','start':0,'end':proposed,'source_in_seconds':ini,'progressao_visual':pgr.get('progressao_visual')}
-                    if not T.validar_janela_origem(trial,a['duration_s']) and not T.validar_progressao_video(trial,proposed,{'expected_sha256':a['sha256']}):
-                        # Fixed long clip preserves its observed event timing.
-                        cap=math.floor(proposed*30+1e-6)/30
-                        if not T.validar_progressao_video(trial,cap,{'expected_sha256':a['sha256']}):
-                            progression=pgr['progressao_visual']
-                        else:cap=min(3.8,proposed)
-            if kind=='video' and progression is None:
-                seq=T.progressao_amostrada(n,c,inicio=window.get('source_in_seconds'))
-                if seq:
-                    trial={'type':'video','evidence':'representative','start':0,'end':seq['duracao_s'],'source_in_seconds':seq['inicio_s'],'progressao_visual':seq}
-                    if not T.validar_janela_origem(trial,a['duration_s']) and not T.validar_progressao_video(trial,seq['duracao_s'],{'expected_sha256':a['sha256']}):
-                        cap=seq['duracao_s'];progression=seq;framing=None
-                        window={**window,'source_in_seconds':seq['inicio_s'],'duracao_s':cap}
-            if kind=='video':
-                cap=math.floor(cap*30+1e-6)/30
-                minimum=cap if progression else duracao_minima_revisada(c,window,cap,framing)
-            else:minimum=1.4
-            if minimum is None or cap<1.4 or (kind=='video' and p.suffix.lower() not in ('.mp4','.webm')):
-                local_issues.append({'id':i,'motivo':'JANELA_INSUFICIENTE'});continue
-            if kind=='video':
-                ini=window.get('source_in_seconds')
-                if not isinstance(ini,(int,float)) or not math.isfinite(ini) or ini<0 or ini+cap>a['duration_s']+.001:
-                    local_issues.append({'id':i,'motivo':'JANELA_FORA_ORIGEM'});continue
-                if n.get('evidencia_visual')=='movimento':
-                    from . import amostragem_documental as AD
-                    temporal=c.get('exploracao_temporal') or {}
-                    if not AD.janela_acao_admissivel(temporal,ini,cap):
-                        local_issues.append({'id':i,'motivo':'JANELA_ACAO_COM_CORTE','continuidade':AD.continuidade_janela(temporal.get('varredura_local'),ini,cap)});continue
-                ranges=video_ranges.setdefault(a['sha256'],[])
-                action=action_receipt(n,c,window)
-                if any(max(ini,b)<min(ini+cap,e)-.001 or (set(n['fatos'])&set(facts) and not distinct_action_receipts(action,previous)) for b,e,facts,previous in ranges):
-                    local_issues.append({'id':i,'motivo':'JANELA_REPETIDA_OU_MESMO_FATO_SEM_ACAO_DISTINTA'});continue
-                ranges.append((ini,ini+cap,n['fatos'],action));video_pages[c['pagina']]=a['sha256']
-            pages.add(c['pagina']);hashes.add(a['sha256'])
-            chosen[i]={'need':n,'candidate':c,'kind':kind,'cap':cap,'min':minimum,'window':window,'progressao':progression,'framing':framing,'rights':rights}
+            entry,extra=_tentar(i,n,c,state,progressao=progressao)
+            if entry is None:
+                local_issues.extend(extra);continue
+            _reservar(state,extra)
+            chosen[i]=entry
             attempts[-1]['status']='SELECTED'
             break
-        tentativas_registro.append({'id':i,'attempts':attempts,'fallback_used':i in chosen and len(attempts)>1,'publish':False})
+        tentativas_registro.append({'id':i,'attempts':attempts,'fallback_used':i in chosen and len(attempts)>1,'global_plan':i in global_pick,'publish':False})
         if i not in chosen:issues.extend(local_issues or last_failure or [{'id':i,'motivo':'SEM_CANDIDATO_VINCULADO'}])
     capacity=sum(x['cap'] for x in chosen.values())
     if capacity<minimo_s:issues.append({'id':'filme','motivo':'CAPACIDADE_MENOR_MINIMO','segundos':capacity,'minimo_s':minimo_s})
     from . import especificidade_movimento_e331 as M
-    return chosen,{'diagnostico_direcao':diagnostico_direcao(case,tri,rows,chosen,issues,minimo_s=minimo_s),'decisoes_complemento':decisoes_complemento,'tentativas_registro':tentativas_registro,'replanejamento_por_fato':M.fila([tri[i] for i in ids],issues),'pronto_para_tts':not issues,'total':len(ids),'cobertos':len(chosen),
+    return chosen,{'diagnostico_direcao':diagnostico_direcao(case,tri,rows,chosen,issues,minimo_s=minimo_s),'decisoes_complemento':decisoes_complemento,'tentativas_registro':tentativas_registro,'planejamento_global':global_audit,'replanejamento_por_fato':M.fila([tri[i] for i in ids],issues),'pronto_para_tts':not issues,'total':len(ids),'cobertos':len(chosen),
                   'capacidade_s':round(capacity,3),'lacunas':issues,'publicar':False}
 
 def credito_em_tela(credito):

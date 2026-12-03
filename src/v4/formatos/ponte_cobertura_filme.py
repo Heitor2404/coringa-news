@@ -180,6 +180,15 @@ def revalidar_reserva(n,c):
     if not rid or d.get('necessidade_id')!=n['id']:return False
     src=Path(c.get('local_source') or '.')
     if not src.is_file() or src.parts[:1]!=('stage_documental',) or sha(src)!=a.get('sha256'):return False
+    if d.get('origem')=='DIRETOR_E405':
+        # E405 director review: binding need|sha|window recomputed from the bytes.
+        import hashlib
+        w=c.get('selecao_janela');jan=None
+        if c.get('tipo')=='video':
+            if not w:return False
+            jan=(w['source_in_seconds'],round(w['source_in_seconds']+w['duracao_s'],3))
+            if jan[1]>float(a.get('duration_s') or 0)+.001:return False
+        return rid=='rev-'+hashlib.sha256(f"{n['id']}|{a['sha256']}|{jan}".encode()).hexdigest()[:16]
     try:
         if c.get('tipo')=='foto':
             q=c['revisao']

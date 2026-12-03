@@ -231,6 +231,32 @@ class OperacaoBloqueada(RuntimeError):
 AUTORIZACAO_OFFLINE = {'operacoes_externas': False, 'producao': False, 'publicacao': False}
 
 
+def autorizacao_efetiva(env=None) -> dict:
+    """Effective authorization from the EXISTING contracts, never from flags:
+    external operations only when the private-validation gate authorizes this
+    exact run (portao_validacao_privada_e405.current: branch, event, launch
+    proof, books); production only when the consolidation hold is released and
+    globally certified; publication only when, additionally, explicitly allowed."""
+    import os
+    e = dict(os.environ if env is None else env)
+    root = Path(__file__).resolve().parents[2]
+    hold = _json(root / 'docs/arquitetura/PORTAO_CONSOLIDACAO_E405.json') or {}
+    motivos = []
+    try:
+        from scripts.portao_validacao_privada_e405 import current
+        current(e)
+        externa = True
+    except Exception as exc:  # noqa: BLE001 - any contract failure keeps it closed
+        externa = False; motivos.append(str(exc)[:120] or type(exc).__name__)
+    producao = hold.get('production_hold') is False and hold.get('global_certification') is True
+    if not producao:
+        motivos.append('E405-HOLD-DE-PRODUCAO')
+    publicacao = producao and hold.get('publication_allowed') is True
+    if not publicacao:
+        motivos.append('E405-PUBLICACAO-NAO-AUTORIZADA')
+    return {'operacoes_externas': externa, 'producao': producao, 'publicacao': publicacao, 'motivos': motivos}
+
+
 def validar_brief(brief: dict) -> dict:
     """Structurally valid UNREGISTERED brief (no code change per subject).
     Each claim: text, https source, and its evidence references."""
@@ -261,9 +287,13 @@ class Orquestrador:
     External operations, production and publication are separate authorizations.
     """
 
-    def __init__(self, root, *, autorizacao=None, persistir=None):
+    def __init__(self, root, *, autorizacao=None, persistir=None, env=None):
         self.root = Path(root); self.root.mkdir(parents=True, exist_ok=True)
-        self.aut = {**AUTORIZACAO_OFFLINE, **(autorizacao or {})}
+        # 3ª rodada: the caller can only RESTRICT; what is allowed comes from the
+        # existing security contracts (hold + private validation gate).
+        self.contrato = autorizacao_efetiva(env)
+        pedido = {**AUTORIZACAO_OFFLINE, **(autorizacao or {})}
+        self.aut = {k: bool(pedido[k]) and bool(self.contrato[k]) for k in AUTORIZACAO_OFFLINE}
         self.estado_p = self.root / 'orquestracao.json'
         self.registro = _json(self.estado_p) or {'schema': 'coringa.orchestration.v1', 'publish': False, 'etapas': {}}
         self.persistir = persistir  # callable(path) -> remote persistence of outputs (P16)

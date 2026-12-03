@@ -1,0 +1,821 @@
+{
+  "caso": "prova_60s_rota_canonica",
+  "modo": "tema_solicitado",
+  "minimo_s": 60,
+  "_doc": "Prova integral offline >= 60 s PELA ROTA CANÔNICA (3ª rodada). Mesmo tema da 2ª rodada, mas sem lista de evidências por afirmação: o diretor recebe um catálogo (incluindo duplicatas a5/a11/a22 e a6/a27, diagrama em árabe, foto NASA sem licença declarada) e decide. Visão/narração simuladas (interfaces externas indisponíveis).",
+  "pautas": [
+    {
+      "id": "canais",
+      "tema": "Dois canais que encurtam o planeta",
+      "afirmacoes": [
+        {
+          "id": "c0",
+          "texto": "Todos os dias, grandes navios de carga cruzam o Canal do Panamá, entre o Atlântico e o Pacífico.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_do_Panam%C3%A1",
+          "capitulo": "O atalho do Panamá",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/canais.txt",
+              "sha256": "b829a27c86a7fa690196443bf21d3950da300492de84ae278187d4c881cb76b1",
+              "trecho": "Todos os dias, grandes navios de carga cruzam o Canal do Panamá, entre o Atlântico e o Pacífico."
+            }
+          ]
+        },
+        {
+          "id": "c1",
+          "texto": "Ele corta o istmo do Panamá, a estreita faixa de terra entre as Américas.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_do_Panam%C3%A1",
+          "capitulo": "O atalho do Panamá",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/canais.txt",
+              "sha256": "b829a27c86a7fa690196443bf21d3950da300492de84ae278187d4c881cb76b1",
+              "trecho": "O canal corta o istmo do Panamá, a estreita faixa de terra entre as Américas."
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "texto": "Nas eclusas de Miraflores e de Gatún, a água eleva e baixa os navios.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_do_Panam%C3%A1",
+          "capitulo": "O atalho do Panamá",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/canais.txt",
+              "sha256": "b829a27c86a7fa690196443bf21d3950da300492de84ae278187d4c881cb76b1",
+              "trecho": "Nas eclusas de Miraflores e de Gatún, a água eleva e baixa os navios."
+            }
+          ]
+        },
+        {
+          "id": "c3",
+          "texto": "Assim, a viagem evita a longa volta pelo sul do continente.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_do_Panam%C3%A1",
+          "capitulo": "O atalho do Panamá",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/canais.txt",
+              "sha256": "b829a27c86a7fa690196443bf21d3950da300492de84ae278187d4c881cb76b1",
+              "trecho": "Assim, a viagem evita a longa volta pelo sul do continente."
+            }
+          ]
+        },
+        {
+          "id": "c4",
+          "texto": "Do outro lado do mundo, muitos navios que partem da Ásia levam contêineres até a Europa passando pelo Canal de Suez.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_de_Suez",
+          "capitulo": "Suez",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/canais.txt",
+              "sha256": "b829a27c86a7fa690196443bf21d3950da300492de84ae278187d4c881cb76b1",
+              "trecho": "Muitos navios que partem da Ásia levam contêineres até a Europa passando pelo Canal de Suez."
+            }
+          ]
+        },
+        {
+          "id": "c5",
+          "texto": "O Canal de Suez não tem eclusas.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_de_Suez",
+          "capitulo": "Suez",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/canais.txt",
+              "sha256": "b829a27c86a7fa690196443bf21d3950da300492de84ae278187d4c881cb76b1",
+              "trecho": "O Canal de Suez não tem eclusas."
+            }
+          ]
+        },
+        {
+          "id": "c6",
+          "texto": "Em março de 2021, o porta-contêineres Ever Given, com quase 400 metros, entrou ali.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_de_Suez",
+          "capitulo": "O navio que travou o canal",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/canais.txt",
+              "sha256": "b829a27c86a7fa690196443bf21d3950da300492de84ae278187d4c881cb76b1",
+              "trecho": "Em março de 2021, o porta-contêineres Ever Given, com quase 400 metros, entrou no canal."
+            }
+          ]
+        },
+        {
+          "id": "c7",
+          "texto": "Satélites mostraram o navio encalhado na diagonal.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_de_Suez",
+          "capitulo": "O navio que travou o canal",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/canais.txt",
+              "sha256": "b829a27c86a7fa690196443bf21d3950da300492de84ae278187d4c881cb76b1",
+              "trecho": "Satélites mostraram o navio encalhado na diagonal."
+            }
+          ]
+        },
+        {
+          "id": "c8",
+          "texto": "O canal ficou bloqueado por seis dias.",
+          "fonte": "https://pt.wikipedia.org/wiki/Canal_de_Suez",
+          "capitulo": "O navio que travou o canal",
+          "central": true,
+          "essencial": true,
+          "evidencia_documental": [
+            {
+              "documento": "benchmarks/e405/casos_contrastantes/documentos/canais.txt",
+              "sha256": "b829a27c86a7fa690196443bf21d3950da300492de84ae278187d4c881cb76b1",
+              "trecho": "O canal ficou bloqueado por seis dias."
+            }
+          ]
+        }
+      ],
+      "necessidades": [
+        {
+          "id": "c0n0",
+          "afirmacao": "c0",
+          "natureza": "registro",
+          "mostrar": "navios de carga cruzando o canal do Panamá",
+          "termos": [
+            "navios",
+            "canal",
+            "panama"
+          ],
+          "consultas": [
+            "navios canal panama"
+          ]
+        },
+        {
+          "id": "c0n1",
+          "afirmacao": "c0",
+          "natureza": "registro",
+          "mostrar": "navio cruzando o canal do Panamá",
+          "termos": [
+            "navio",
+            "canal",
+            "panama"
+          ],
+          "consultas": [
+            "navio canal panama"
+          ]
+        },
+        {
+          "id": "c0n2",
+          "afirmacao": "c0",
+          "natureza": "localizacao",
+          "mostrar": "oceano Pacífico",
+          "termos": [
+            "oceano",
+            "pacifico"
+          ],
+          "consultas": [
+            "oceano pacifico"
+          ]
+        },
+        {
+          "id": "c1n0",
+          "afirmacao": "c1",
+          "natureza": "localizacao",
+          "mostrar": "istmo do Panamá",
+          "termos": [
+            "istmo",
+            "panama"
+          ],
+          "consultas": [
+            "istmo panama"
+          ]
+        },
+        {
+          "id": "c1n1",
+          "afirmacao": "c1",
+          "natureza": "localizacao",
+          "mostrar": "canal do Panamá visto de órbita",
+          "termos": [
+            "canal",
+            "panama",
+            "orbita"
+          ],
+          "consultas": [
+            "canal panama orbita"
+          ]
+        },
+        {
+          "id": "c2n0",
+          "afirmacao": "c2",
+          "natureza": "localizacao",
+          "mostrar": "eclusas de Miraflores",
+          "termos": [
+            "eclusas",
+            "miraflores"
+          ],
+          "consultas": [
+            "eclusas miraflores"
+          ]
+        },
+        {
+          "id": "c2n1",
+          "afirmacao": "c2",
+          "natureza": "localizacao",
+          "mostrar": "eclusas de Gatún",
+          "termos": [
+            "eclusas",
+            "gatun"
+          ],
+          "consultas": [
+            "eclusas gatun"
+          ]
+        },
+        {
+          "id": "c3n0",
+          "afirmacao": "c3",
+          "natureza": "registro",
+          "mostrar": "navio em viagem pelo canal",
+          "termos": [
+            "navio",
+            "canal",
+            "viagem"
+          ],
+          "consultas": [
+            "navio canal viagem"
+          ]
+        },
+        {
+          "id": "c3n1",
+          "afirmacao": "c3",
+          "natureza": "registro",
+          "mostrar": "navios em viagem pelo canal",
+          "termos": [
+            "navios",
+            "canal",
+            "viagem"
+          ],
+          "consultas": [
+            "navios canal viagem"
+          ]
+        },
+        {
+          "id": "c4n0",
+          "afirmacao": "c4",
+          "natureza": "localizacao",
+          "mostrar": "mundo da Ásia à Europa",
+          "termos": [
+            "asia",
+            "europa",
+            "mundo"
+          ],
+          "consultas": [
+            "asia europa mundo"
+          ]
+        },
+        {
+          "id": "c4n1",
+          "afirmacao": "c4",
+          "natureza": "localizacao",
+          "mostrar": "continente asiático visto de órbita",
+          "termos": [
+            "asia",
+            "continente",
+            "orbita"
+          ],
+          "consultas": [
+            "asia continente orbita"
+          ]
+        },
+        {
+          "id": "c4n2",
+          "afirmacao": "c4",
+          "natureza": "localizacao",
+          "mostrar": "leste da Ásia em relevo",
+          "termos": [
+            "asia",
+            "leste",
+            "relevo"
+          ],
+          "consultas": [
+            "asia leste relevo"
+          ]
+        },
+        {
+          "id": "c5n0",
+          "afirmacao": "c5",
+          "natureza": "mecanismo",
+          "mostrar": "seção do canal de Suez ao nível do mar sem eclusas",
+          "termos": [
+            "suez",
+            "secao",
+            "nivel"
+          ],
+          "consultas": [
+            "suez secao nivel"
+          ]
+        },
+        {
+          "id": "c6n0",
+          "afirmacao": "c6",
+          "natureza": "registro",
+          "mostrar": "navio Ever Given",
+          "termos": [
+            "ever",
+            "given",
+            "navio"
+          ],
+          "consultas": [
+            "ever given navio"
+          ]
+        },
+        {
+          "id": "c6n1",
+          "afirmacao": "c6",
+          "natureza": "registro",
+          "mostrar": "popa do navio Ever Given",
+          "termos": [
+            "ever",
+            "given",
+            "popa"
+          ],
+          "consultas": [
+            "ever given popa"
+          ]
+        },
+        {
+          "id": "c7n0",
+          "afirmacao": "c7",
+          "natureza": "registro",
+          "mostrar": "Ever Given encalhado visto por satélite",
+          "termos": [
+            "ever",
+            "given",
+            "satelite",
+            "encalhado"
+          ],
+          "consultas": [
+            "ever given satelite encalhado"
+          ]
+        },
+        {
+          "id": "c8n0",
+          "afirmacao": "c8",
+          "natureza": "registro",
+          "mostrar": "navio Ever Given no mar",
+          "termos": [
+            "ever",
+            "given",
+            "mar"
+          ],
+          "consultas": [
+            "ever given mar"
+          ]
+        }
+      ]
+    }
+  ],
+  "provedores": [
+    {
+      "nome": "commons_busca",
+      "modalidades": [
+        "foto",
+        "video"
+      ],
+      "itens": [
+        {
+          "id": "timelapse",
+          "titulo": "Panama Canal Timelapse Caribbean to Pacific",
+          "descricao": "navios canal panama travessia volta",
+          "tipo": "video",
+          "licenca": "CC BY 3.0",
+          "autor": "Morrison Mast",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Panama_Canal_Timelapse-_Caribbean_to_Pacific.webm",
+          "arquivo": "tests/midia/video_horizontal_timelapse.mp4",
+          "janelas_inicio": [
+            0.0,
+            3.0
+          ],
+          "verdade": {
+            "referentes": [
+              "navios",
+              "canal",
+              "panama",
+              "carga",
+              "viagem"
+            ],
+            "acoes": {
+              "0.0": [
+                "navios entram na eclusa"
+              ],
+              "3.0": [
+                "navios seguem pelo canal"
+              ]
+            },
+            "qualidade": 0.8
+          }
+        },
+        {
+          "id": "navio",
+          "titulo": "Continuing Promise transits the Panama Canal",
+          "descricao": "navio canal panama travessia volta",
+          "tipo": "video",
+          "licenca": "Public domain",
+          "autor": "U.S. Navy",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Continuing_Promise_transits_the_Panama_Canal-ZLIWzvfdisQ-248%2B251.webm",
+          "arquivo": "tests/midia/video_horizontal_navio.mp4",
+          "janelas_inicio": [
+            0.0,
+            3.0
+          ],
+          "verdade": {
+            "referentes": [
+              "navios",
+              "navio",
+              "canal",
+              "panama",
+              "carga",
+              "viagem"
+            ],
+            "acoes": {
+              "0.0": [
+                "navio avança no canal"
+              ],
+              "3.0": [
+                "navio passa pela margem"
+              ]
+            },
+            "qualidade": 0.7
+          }
+        },
+        {
+          "id": "a1-g",
+          "titulo": "IMO 9811000 EVER GIVEN (09)",
+          "descricao": "ever given navio conteineres porto Uma foto lateral do navio porta-contêineres Ever Given ancorado no porto.",
+          "tipo": "foto",
+          "licenca": "CC BY-SA 3.0",
+          "atribuicao": "\"IMO 9811000 EVER GIVEN (09)\" — S.J. de Waard (CC BY-SA 3.0), via Wikimedia Commons",
+          "pagina": "https://commons.wikimedia.org/wiki/File:IMO_9811000_EVER_GIVEN_(09).JPG",
+          "arquivo": "tests/piloto_ever_given/img/a1-g.jpg",
+          "verdade": {
+            "referentes": [
+              "ever",
+              "given",
+              "navio",
+              "conteineres",
+              "porto"
+            ],
+            "qualidade": 0.75
+          }
+        },
+        {
+          "id": "a3-g",
+          "titulo": "Suez Canal Crisis",
+          "descricao": "suez satelite navios aguardando bloqueado canal Uma foto de satélite do sul do Canal de Suez mostrando navios aguardando no mar.",
+          "tipo": "foto",
+          "licenca": null,
+          "atribuicao": "Suez Canal Crisis — NASA (JPL)",
+          "pagina": "https://images-assets.nasa.gov/image/PIA24553/PIA24553~medium.jpg",
+          "arquivo": "tests/piloto_ever_given/img/a3-g.jpg",
+          "verdade": {
+            "referentes": [
+              "suez",
+              "satelite",
+              "navios",
+              "aguardando",
+              "bloqueado",
+              "canal"
+            ],
+            "qualidade": 0.75
+          }
+        },
+        {
+          "id": "a5-g",
+          "titulo": "Container Ship 'Ever Given' stuck in the Suez Canal, Egypt - March 24th, 2021 cropped",
+          "descricao": "ever given satelite encalhado diagonal suez canal Uma imagem de satélite do navio Ever Given encalhado no Canal de Suez.",
+          "tipo": "foto",
+          "licenca": "CC BY 2.0",
+          "atribuicao": "Container Ship 'Ever Given' stuck in the Suez Canal, Egypt - March 24th, 2021 cropped — Contains modified Copernicus Sentinel data [2021], processed by Pierre Markuse (CC BY 2.0), via Openverse",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Container_Ship_'Ever_Given'_stuck_in_the_Suez_Canal,_Egypt_-_March_24th,_2021_cropped.jpg",
+          "arquivo": "tests/piloto_ever_given/img/a5-g.jpg",
+          "verdade": {
+            "referentes": [
+              "ever",
+              "given",
+              "satelite",
+              "encalhado",
+              "diagonal",
+              "suez",
+              "canal"
+            ],
+            "qualidade": 0.75
+          }
+        },
+        {
+          "id": "a6-g",
+          "titulo": "EVER GIVEN (49643352087) (cropped)",
+          "descricao": "ever given navio popa Uma foto aproximada da popa do navio porta-contêineres Ever Given com o nome visível.",
+          "tipo": "foto",
+          "licenca": "CC BY-SA 2.0",
+          "atribuicao": "\"EVER GIVEN (49643352087) (cropped)\" — kees torn (CC BY-SA 2.0), via Wikimedia Commons",
+          "pagina": "https://commons.wikimedia.org/wiki/File:EVER_GIVEN_(49643352087)_(cropped).jpg",
+          "arquivo": "tests/piloto_ever_given/img/a6-g.jpg",
+          "verdade": {
+            "referentes": [
+              "ever",
+              "given",
+              "navio",
+              "popa"
+            ],
+            "qualidade": 0.75
+          }
+        },
+        {
+          "id": "a11-g",
+          "titulo": "Container Ship 'Ever Given' stuck in the Suez Canal, Egypt - March 24th, 2021 cropped",
+          "descricao": "ever given satelite encalhado diagonal suez canal Uma imagem de satélite aproximada do navio Ever Given encalhado no Canal de Suez.",
+          "tipo": "foto",
+          "licenca": "CC BY 2.0",
+          "atribuicao": "\"Container Ship 'Ever Given' stuck in the Suez Cana\" — Contains modified Copernicus Sentinel data [2021], processed (CC BY 2.0), via Wikimedia Commons",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Container_Ship_'Ever_Given'_stuck_in_the_Suez_Canal,_Egypt_-_March_24th,_2021_cropped.jpg",
+          "arquivo": "tests/piloto_ever_given/img/a11-g.jpg",
+          "verdade": {
+            "referentes": [
+              "ever",
+              "given",
+              "satelite",
+              "encalhado",
+              "diagonal",
+              "suez",
+              "canal"
+            ],
+            "qualidade": 0.75
+          }
+        },
+        {
+          "id": "a22-g",
+          "titulo": "Container Ship 'Ever Given' stuck in the Suez Canal, Egypt - March 24th, 2021 (51070311183)",
+          "descricao": "ever given satelite encalhado diagonal suez canal O navio porta-contêineres Ever Given encalhado no Canal de Suez em 24 de março de 2021, em uma imagem de satélite.",
+          "tipo": "foto",
+          "licenca": "CC BY 2.0",
+          "atribuicao": "Container Ship 'Ever Given' stuck in the Suez Canal, Egypt - March 24th, 2021 (51070311183) — Contains modified Copernicus Sentinel data [2021], processed by Pierre Markuse (CC BY 2.0), via Openverse",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Container_Ship_'Ever_Given'_stuck_in_the_Suez_Canal,_Egypt_-_March_24th,_2021_(51070311183).jpg",
+          "arquivo": "tests/piloto_ever_given/img/a22-g.jpg",
+          "verdade": {
+            "referentes": [
+              "ever",
+              "given",
+              "satelite",
+              "encalhado",
+              "diagonal",
+              "suez",
+              "canal"
+            ],
+            "qualidade": 0.75
+          }
+        },
+        {
+          "id": "a23-g",
+          "titulo": "Ever Given container ship",
+          "descricao": "ever given navio mar bloqueado O navio porta-contêineres Ever Given navegando em mar aberto, em uma fotografia de 2011.",
+          "tipo": "foto",
+          "licenca": "CC BY-SA 2.0",
+          "atribuicao": "\"Ever Given container ship\" — Robert Schwemmer for NOAA's National Ocean Service (CC BY-SA 2.0), via Wikimedia Commons",
+          "pagina": "https://commons.wikimedia.org/wiki/File:Ever_Given_container_ship.jpg",
+          "arquivo": "tests/piloto_ever_given/img/a23-g.jpg",
+          "verdade": {
+            "referentes": [
+              "ever",
+              "given",
+              "navio",
+              "mar",
+              "bloqueado"
+            ],
+            "qualidade": 0.75
+          }
+        },
+        {
+          "id": "a27-g",
+          "titulo": "EVER GIVEN (49643352087)",
+          "descricao": "ever given navio popa porto A popa do navio porta-contêineres Ever Given no porto de Amezonehaven, em 9 de março de 2020, em uma fotografia.",
+          "tipo": "foto",
+          "licenca": "CC BY-SA 2.0",
+          "atribuicao": "\"EVER GIVEN (49643352087)\" — kees torn (CC BY-SA 2.0), via Wikimedia Commons",
+          "pagina": "https://commons.wikimedia.org/wiki/File:EVER_GIVEN_(49643352087).jpg",
+          "arquivo": "tests/piloto_ever_given/img/a27-g.jpg",
+          "verdade": {
+            "referentes": [
+              "ever",
+              "given",
+              "navio",
+              "popa",
+              "porto"
+            ],
+            "qualidade": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "nome": "busca_vazia",
+      "modalidades": [
+        "foto",
+        "video"
+      ],
+      "itens": []
+    }
+  ],
+  "nativos": [
+    {
+      "id": "ne2_pacifico",
+      "modalidade": "atlas_map",
+      "tipo": "foto",
+      "arquivo": "motor4/formatos/dados/raster/ne2_pacifico.jpg",
+      "licenca": "Natural Earth PD",
+      "autor": "Natural Earth",
+      "atribuicao": null,
+      "pagina": "https://github.com/Heitor2404/coringa-news/blob/atlas-direcao-visual-20261118/motor4/formatos/dados/raster/ne2_pacifico.jpg",
+      "referentes": [
+        "oceano",
+        "pacifico",
+        "atlantico",
+        "panama"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.85
+    },
+    {
+      "id": "ne2_istmo",
+      "modalidade": "atlas_map",
+      "tipo": "foto",
+      "arquivo": "motor4/formatos/dados/raster/ne2_istmo_panama.jpg",
+      "licenca": "Natural Earth PD",
+      "autor": "Natural Earth",
+      "atribuicao": null,
+      "pagina": "https://github.com/Heitor2404/coringa-news/blob/atlas-direcao-visual-20261118/motor4/formatos/dados/raster/ne2_istmo_panama.jpg",
+      "referentes": [
+        "istmo",
+        "panama",
+        "americas",
+        "faixa",
+        "terra"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.85
+    },
+    {
+      "id": "s2_canal",
+      "modalidade": "atlas_map",
+      "tipo": "foto",
+      "arquivo": "motor4/formatos/dados/raster/s2_panama_canal.webp",
+      "licenca": "CC BY 4.0",
+      "autor": "EOX IT Services GmbH",
+      "atribuicao": "Sentinel-2 cloudless 2016 · EOX IT Services GmbH",
+      "pagina": "https://github.com/Heitor2404/coringa-news/blob/atlas-direcao-visual-20261118/motor4/formatos/dados/raster/s2_panama_canal.webp",
+      "referentes": [
+        "canal",
+        "panama",
+        "orbita",
+        "istmo",
+        "americas"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.85
+    },
+    {
+      "id": "s2_miraflores",
+      "modalidade": "atlas_map",
+      "tipo": "foto",
+      "arquivo": "motor4/formatos/dados/raster/s2_miraflores_eclusas.webp",
+      "licenca": "CC BY 4.0",
+      "autor": "EOX IT Services GmbH",
+      "atribuicao": "Sentinel-2 cloudless 2016 · EOX IT Services GmbH",
+      "pagina": "https://github.com/Heitor2404/coringa-news/blob/atlas-direcao-visual-20261118/motor4/formatos/dados/raster/s2_miraflores_eclusas.webp",
+      "referentes": [
+        "eclusas",
+        "miraflores",
+        "orbita"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.85
+    },
+    {
+      "id": "s2_gatun",
+      "modalidade": "atlas_map",
+      "tipo": "foto",
+      "arquivo": "motor4/formatos/dados/raster/s2_gatun_eclusas.webp",
+      "licenca": "CC BY 4.0",
+      "autor": "EOX IT Services GmbH",
+      "atribuicao": "Sentinel-2 cloudless 2016 · EOX IT Services GmbH",
+      "pagina": "https://github.com/Heitor2404/coringa-news/blob/atlas-direcao-visual-20261118/motor4/formatos/dados/raster/s2_gatun_eclusas.webp",
+      "referentes": [
+        "eclusas",
+        "gatun",
+        "orbita"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.85
+    },
+    {
+      "id": "ne2_mundo",
+      "modalidade": "atlas_map",
+      "tipo": "foto",
+      "arquivo": "motor4/formatos/dados/raster/ne2_mundo.jpg",
+      "licenca": "Natural Earth PD",
+      "autor": "Natural Earth",
+      "atribuicao": null,
+      "pagina": "https://github.com/Heitor2404/coringa-news/blob/atlas-direcao-visual-20261118/motor4/formatos/dados/raster/ne2_mundo.jpg",
+      "referentes": [
+        "mundo",
+        "asia",
+        "europa",
+        "rota",
+        "oceano"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.85
+    },
+    {
+      "id": "bmng_asia",
+      "modalidade": "atlas_map",
+      "tipo": "foto",
+      "arquivo": "motor4/formatos/dados/raster/bmng_asia_continente.jpg",
+      "licenca": "NASA PD",
+      "autor": "NASA Blue Marble",
+      "atribuicao": null,
+      "pagina": "https://github.com/Heitor2404/coringa-news/blob/atlas-direcao-visual-20261118/motor4/formatos/dados/raster/bmng_asia_continente.jpg",
+      "referentes": [
+        "asia",
+        "continente",
+        "orbita",
+        "conteineres"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.85
+    },
+    {
+      "id": "ne2_asia_leste",
+      "modalidade": "atlas_map",
+      "tipo": "foto",
+      "arquivo": "motor4/formatos/dados/raster/ne2_asia_leste.jpg",
+      "licenca": "Natural Earth PD",
+      "autor": "Natural Earth",
+      "atribuicao": null,
+      "pagina": "https://github.com/Heitor2404/coringa-news/blob/atlas-direcao-visual-20261118/motor4/formatos/dados/raster/ne2_asia_leste.jpg",
+      "referentes": [
+        "asia",
+        "leste",
+        "portos",
+        "relevo"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.85
+    },
+    {
+      "id": "secao_pt",
+      "modalidade": "animacao_existente",
+      "tipo": "foto",
+      "arquivo": "tests/piloto_ever_given/img/a0-g.jpg",
+      "licenca": "Public domain",
+      "autor": "Suez Canal Authority, Engineering Department",
+      "atribuicao": "\"SUEZCANAL SECTION\" — Suez Canal Authority, Engineering Department (Public domain), via Wikimedia Commons",
+      "pagina": "https://commons.wikimedia.org/wiki/File:SUEZCANAL_SECTION.jpg",
+      "referentes": [
+        "suez",
+        "secao",
+        "eclusas",
+        "nivel",
+        "canal"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.85
+    },
+    {
+      "id": "secao_ar",
+      "modalidade": "animacao_existente",
+      "tipo": "foto",
+      "arquivo": "tests/piloto_ever_given/img/a10-g.jpg",
+      "licenca": "Public domain",
+      "autor": "Suez Canal Authority, Engineering Department",
+      "atribuicao": "\"SUEZCANAL SECTION-ar\" — Original: Unspecified Derivative: باسم (Public domain), via Wikimedia Commons",
+      "pagina": "https://commons.wikimedia.org/wiki/File:SUEZCANAL_SECTION-ar.jpg",
+      "referentes": [
+        "suez",
+        "secao",
+        "eclusas",
+        "nivel",
+        "canal"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.85
+    }
+  ]
+}

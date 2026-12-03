@@ -100,9 +100,13 @@ class Rendimento:
         return json.loads(json.dumps(self.d))
 
 
+def serializar_cache(cache):
+    return {f'{p}|{q}': ({'falha': v.categoria} if isinstance(v, FalhaProvedor) else v) for (p, q), v in cache.items()}
+
+
 # ───────────────────────── director ─────────────────────────
 class Diretor:
-    def __init__(self, raiz, *, provedores, revisor, nativos=None, acervo=None, memoria=None, rendimento=None, minimo_s=60.0, modelos=('visao-v1',), otimizar=True):
+    def __init__(self, raiz, *, provedores, revisor, nativos=None, acervo=None, memoria=None, rendimento=None, minimo_s=60.0, modelos=('visao-v1',), otimizar=True, cache_busca=None):
         self.otimizar = otimizar  # False = baseline without cache/memory/equivalence/early stop (comparisons only)
         self.raiz = Path(raiz)
         self.stage = self.raiz / 'originais'
@@ -113,6 +117,9 @@ class Diretor:
         self.rend = rendimento or Rendimento()
         self.minimo_s, self.modelos = minimo_s, tuple(modelos)
         self.cache_busca = {}          # (provider, normalized query) -> refs | FalhaProvedor
+        for k, v in (cache_busca or {}).items():  # persisted between stages / runs
+            prov, _, q = k.partition('|')
+            self.cache_busca[(prov, q)] = FalhaProvedor(v['falha']) if isinstance(v, dict) and 'falha' in v else v
         self.inventario = []           # operational states
         self.log = []                  # every decision with its reason
         self.cont = {'consultas': 0, 'consultas_evitadas_cache': 0, 'consultas_evitadas_cobertura': 0, 'consultas_evitadas_rendimento': 0,
@@ -225,9 +232,15 @@ class Diretor:
             return False, 'QUALIDADE_INSUFICIENTE'
         return True, None
 
+    @staticmethod
+    def chave_uso(c):
+        """Unit of use of an original: the file for photos, the window for videos."""
+        w = c.get('selecao_janela')
+        return f"{c['aquisicao']['sha256']}@{w['source_in_seconds']}" if c.get('tipo') == 'video' and w else c['aquisicao']['sha256']
+
     def _segundos(self, need):
         ex = need.get('_excluir_sha') or set()
-        return sum(e['cap'] for e in need['_evidencias'] if e['candidato']['aquisicao']['sha256'] not in ex)
+        return sum(e['cap'] for e in need['_evidencias'] if self.chave_uso(e['candidato']) not in ex and e['candidato']['aquisicao']['sha256'] not in ex)
 
     def _coberta(self, need):
         return self._segundos(need) + 1e-6 >= need.get('segundos', JANELA_S)
@@ -267,7 +280,7 @@ class Diretor:
         """Probe, observe the relevant windows, decide. Returns approved seconds."""
         from PIL import Image
         sha = _sha(arquivo)
-        if sha in self.vistos_sha.get(need['id'], set()):
+        if sha in self.vistos_sha.get(need['id'], set()) or sha in (need.get('_excluir_sha') or ()):
             return 0.0
         self.vistos_sha.setdefault(need['id'], set()).add(sha)
         try:
@@ -288,6 +301,8 @@ class Diretor:
         ganho = 0.0
         from src.v4 import repeticao_semantica_e405 as RS
         for jan in janelas:
+            if jan and f'{sha}@{jan[0]}' in (need.get('_excluir_sha') or ()):
+                continue
             # P26 in acquisition: a window visually equivalent to one already
             # inspected for this need reuses that observation (no new vision call).
             sig = RS.assinatura({'tipo': ref['tipo'], 'local_source': str(arquivo), 'aquisicao': {'sha256': sha}},
@@ -352,6 +367,9 @@ class Diretor:
                    'atribuicao': r.get('atribuicao'), 'janelas_inicio': [0.0], 'nativo': True, 'modalidade': c['modalidade']}
             obs = {'mostra_referente': True, 'referentes': r.get('referentes') or [], 'acoes_observadas': [], 'qualidade': r.get('qualidade', .8)}
             sha = _sha(arq)
+            if sha in (need.get('_excluir_sha') or ()):
+                self._inv(need, 'REJEITADA', modalidade=c['modalidade'], ref=c['id'], motivo='ORIGINAL_JA_EM_USO')
+                continue
             if r['tipo'] == 'foto':
                 from PIL import Image
                 with Image.open(arq) as im:

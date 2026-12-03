@@ -91,7 +91,7 @@
         },
         {
           "id": "p2",
-          "texto": "Navios de carga cruzam o canal todos os dias.",
+          "texto": "Navios de carga cruzam o canal diariamente.",
           "fonte": "https://pt.wikipedia.org/wiki/Canal_do_Panam%C3%A1",
           "capitulo": "O atalho",
           "central": true,
@@ -495,7 +495,7 @@
       "arquivo": "motor4/formatos/dados/raster/ne2_istmo_panama.jpg",
       "licenca": "Natural Earth PD",
       "autor": "Natural Earth",
-      "pagina": "https://www.naturalearthdata.com/downloads/10m-raster-data/10m-natural-earth-2/",
+      "pagina": "https://github.com/Heitor2404/coringa-news/blob/atlas-direcao-visual-20261118/motor4/formatos/dados/raster/ne2_istmo_panama.jpg",
       "referentes": [
         "istmo",
         "panama",
@@ -504,7 +504,8 @@
         "terra"
       ],
       "cap_s": 3.8,
-      "qualidade": 0.9
+      "qualidade": 0.9,
+      "proveniencia_dados": "https://www.naturalearthdata.com/downloads/10m-raster-data/10m-natural-earth-2/"
     },
     {
       "id": "atlas-canal",
@@ -514,7 +515,7 @@
       "licenca": "CC BY 4.0",
       "autor": "EOX IT Services GmbH",
       "atribuicao": "Sentinel-2 cloudless 2016 · EOX IT Services GmbH",
-      "pagina": "https://s2maps.eu",
+      "pagina": "https://github.com/Heitor2404/coringa-news/blob/atlas-direcao-visual-20261118/motor4/formatos/dados/raster/s2_panama_canal.webp",
       "referentes": [
         "canal",
         "panama",
@@ -523,7 +524,8 @@
         "pacifico"
       ],
       "cap_s": 3.8,
-      "qualidade": 0.85
+      "qualidade": 0.85,
+      "proveniencia_dados": "https://s2maps.eu"
     },
     {
       "id": "atlas-miraflores",
@@ -533,14 +535,15 @@
       "licenca": "CC BY 4.0",
       "autor": "EOX IT Services GmbH",
       "atribuicao": "Sentinel-2 cloudless 2016 · EOX IT Services GmbH",
-      "pagina": "https://s2maps.eu",
+      "pagina": "https://github.com/Heitor2404/coringa-news/blob/atlas-direcao-visual-20261118/motor4/formatos/dados/raster/s2_miraflores_eclusas.webp",
       "referentes": [
         "eclusas",
         "miraflores",
         "panama"
       ],
       "cap_s": 3.8,
-      "qualidade": 0.85
+      "qualidade": 0.85,
+      "proveniencia_dados": "https://s2maps.eu"
     },
     {
       "id": "atlas-gatun",
@@ -550,14 +553,35 @@
       "licenca": "CC BY 4.0",
       "autor": "EOX IT Services GmbH",
       "atribuicao": "Sentinel-2 cloudless 2016 · EOX IT Services GmbH",
-      "pagina": "https://s2maps.eu",
+      "pagina": "https://github.com/Heitor2404/coringa-news/blob/atlas-direcao-visual-20261118/motor4/formatos/dados/raster/s2_gatun_eclusas.webp",
       "referentes": [
         "eclusas",
         "gatun",
         "panama"
       ],
       "cap_s": 3.8,
-      "qualidade": 0.85
+      "qualidade": 0.85,
+      "proveniencia_dados": "https://s2maps.eu"
+    },
+    {
+      "id": "atlas-americas",
+      "modalidade": "atlas_map",
+      "tipo": "foto",
+      "arquivo": "motor4/formatos/dados/raster/ne2_mundo.jpg",
+      "licenca": "Natural Earth PD",
+      "autor": "Natural Earth",
+      "pagina": "https://github.com/Heitor2404/coringa-news/blob/atlas-direcao-visual-20261118/motor4/formatos/dados/raster/ne2_mundo.jpg",
+      "proveniencia_dados": "https://www.naturalearthdata.com/downloads/10m-raster-data/10m-natural-earth-2/",
+      "referentes": [
+        "america",
+        "istmo",
+        "continente",
+        "oceano",
+        "atlantico",
+        "pacifico"
+      ],
+      "cap_s": 3.8,
+      "qualidade": 0.75
     }
   ]
 }

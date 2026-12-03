@@ -1,0 +1,561 @@
+"""Canonical route E405 (P22, 3ª rodada): ONE implementation of the editorial
+logic, executed by the Orquestrador, for both profiles.
+
+    brief -> pesquisa factual -> inventário/acervo/aquisição/revisão/complementos
+    (diretor) -> seleção global (planejador) -> roteiro -> narração ->
+    planejamento temporal (+ recuperação pós-narração) -> composição existente
+    -> fiscalizações existentes -> arquivamento -> entrega autorizada
+
+A profile supplies INTERFACES only (providers, vision, natives, narrator,
+storage, delivery); every decision is taken by the same code below. External
+operations, production and publication are authorized by the existing
+security contracts (operacao_e405.autorizacao_efetiva), never by a caller's
+boolean.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import shutil
+import subprocess
+import wave
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+FPS = 30
+
+
+def _w(p, x):
+    Path(p).write_text(json.dumps(x, ensure_ascii=False, indent=2, default=str), encoding='utf8')
+
+
+def _r(p):
+    return json.loads(Path(p).read_text(encoding='utf8'))
+
+
+def _sha(p):
+    with open(p, 'rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+# ───────────────────────── profiles (interfaces only) ─────────────────────────
+class PerfilOffline:
+    """External interfaces unavailable offline: providers/vision/natives from a
+    case catalog (interfaces_offline_e405), SYNTHETIC narration (tonal pulses,
+    not a voice), no delivery. Never used to inject a media selection."""
+    nome = 'offline'
+    externo = False
+
+    def __init__(self, caso_path, *, taxa_fala=1.86, renderizar=True):
+        self.caso_path, self.taxa, self.renderizar = Path(caso_path), taxa_fala, renderizar
+
+    def interfaces(self, raiz):
+        from src.v4 import interfaces_offline_e405 as IO
+        caso, itf = IO.carregar_caso(self.caso_path)
+        mem = raiz / 'estado-diretor' / 'memoria-observacoes.json'
+        itf['memoria'] = _r(mem) if mem.is_file() else {}
+        return caso, itf
+
+    def originais_versionados(self):
+        c = _r(self.caso_path)
+        fs = [it['arquivo'] for p in c['provedores'] for it in p['itens'] if it.get('arquivo')] + [n['arquivo'] for n in c.get('nativos', [])]
+        return {_sha(REPO / f): f for f in fs if (REPO / f).is_file() and not f.startswith('stage_documental/')}
+
+    def narrar(self, roteiro, raiz):
+        import numpy as np
+        sr, words, t = 48000, [], 0.0
+        slot = 1 / self.taxa
+        for ch in roteiro['capitulos']:
+            for w in ch['fala'].split():
+                words.append({'w': w, 's': round(t, 3), 'e': round(t + .82 * slot, 3), 'hl': any(c.isdigit() for c in w)}); t += slot
+        total = math.ceil(t * FPS) / FPS
+        sig = np.zeros(int(total * sr), dtype=np.float32)
+        for k, w in enumerate(words):
+            a, e = int(w['s'] * sr), int(w['e'] * sr); n = e - a; tt = np.arange(n) / sr
+            sig[a:e] += .22 * np.sin(np.pi * np.arange(n) / n) ** 2 * np.sin(2 * np.pi * (150 + 25 * (k % 4)) * tt)
+        with wave.open(str(raiz / 'narracao48k.wav'), 'wb') as f:
+            f.setnchannels(1); f.setsampwidth(2); f.setframerate(sr); f.writeframes((np.clip(sig, -1, 1) * 32767).astype('<i2').tobytes())
+        return {'origem': 'AUDIO_SINTETICO_OFFLINE_SEM_VOZ', 'audio_sha256': _sha(raiz / 'narracao48k.wav'), 'duration_s': total, 'words': words, 'publish': False}
+
+
+# ───────────────────────── stages (shared editorial logic) ─────────────────────────
+def etapa_brief(raiz, perfil):
+    caso, _ = perfil.interfaces(raiz)
+    _w(raiz / 'brief.json', {'publish': False, 'caso': caso['caso'], 'modo': caso['modo'], 'minimo_s': caso['minimo_s'], 'pautas': caso['pautas']})
+
+
+def etapa_pesquisa_factual(raiz, perfil):
+    from src.v4 import contratos_editoriais_e405 as CE
+    b = _r(raiz / 'brief.json')
+    out = {p['id']: [CE.verificar_afirmacao(a, raiz=p.get('raiz_documentos', REPO)) for a in p['afirmacoes']] for p in b['pautas']}
+    _w(raiz / 'afirmacoes.json', {'publish': False, 'pautas': out,
+                                  'resumo': {k: {a['id']: a['estado_verificacao'] for a in v} for k, v in out.items()}})
+
+
+def _diretor(raiz, perfil, b):
+    from src.v4 import diretor_editorial_e405 as D
+    _, itf = perfil.interfaces(raiz)
+    rend = raiz / 'estado-diretor' / 'rendimento-fontes.json'
+    itf['rendimento'] = D.Rendimento(_r(rend)) if rend.is_file() else None
+    cache = raiz / 'estado-diretor' / 'cache-buscas.json'
+    itf['cache_busca'] = _r(cache) if cache.is_file() else None
+    return D, itf
+
+
+def _salvar_estado_diretor(raiz, d):
+    """Director memory shared by every stage (observations, yield, query cache).
+    It is STATE, not a stage output: stages never invalidate each other through it."""
+    from src.v4 import diretor_editorial_e405 as D
+    e = raiz / 'estado-diretor'; e.mkdir(exist_ok=True)
+    mem = e / 'memoria-observacoes.json'
+    _w(mem, {**(_r(mem) if mem.is_file() else {}), **d.memoria})
+    _w(e / 'rendimento-fontes.json', d.rend.resumo())
+    _w(e / 'cache-buscas.json', D.serializar_cache(d.cache_busca))
+
+
+def _meta(raiz):
+    m = _r(raiz / 'necessidades-diretor.json')
+    amp = raiz / 'estado-diretor' / 'necessidades-ampliadas.json'
+    return {**m, **(_r(amp) if amp.is_file() else {})}
+
+
+def etapa_direcao(raiz, perfil):
+    """Inventory, acervo, gap-driven acquisition, review and native complements (director)."""
+    b = _r(raiz / 'brief.json')
+    D, itf = _diretor(raiz, perfil, b)
+    r, d = D.dirigir(raiz, b['pautas'], modo=b['modo'], minimo_s=b['minimo_s'], **itf)
+    _salvar_estado_diretor(raiz, d)
+    _w(raiz / 'inventario-visual.json', r['inventario'])
+    _w(raiz / 'revisao.json', r['revisao'])
+    _w(raiz / 'case.json', r['case'])
+    _w(raiz / 'direcao.json', {k: v for k, v in r.items() if k not in ('revisao', 'case', 'inventario')})
+    _w(raiz / 'necessidades-diretor.json', {n['id']: {k: v for k, v in n.items() if not k.startswith('_')} for p in b['pautas'] for n in p['necessidades']})
+    if not r['viavel']:
+        raise RuntimeError('E405-ROTA-PAUTA-INVIAVEL ' + json.dumps(r['lacunas_essenciais'], ensure_ascii=False)[:300])
+
+
+def _reorganizar(case, chosen, essenciais):
+    """Drop uncovered optional needs; drop claims left without any visual if the
+    claim is not essential (authorized reorganization). Subject preserved."""
+    removidas = []
+    for ch in case['chapters']:
+        claims = []
+        for c in ch['claims']:
+            c['needs'] = [i for i in c['needs'] if i in chosen]
+            if c['needs']:
+                claims.append(c)
+            elif c['unit'] in essenciais:
+                raise RuntimeError('E405-ROTA-AFIRMACAO-ESSENCIAL-SEM-VISUAL ' + c['unit'])
+            else:
+                removidas.append(c['unit'])
+        ch['claims'] = claims
+        ch['needs'] = [i for c in claims for i in c['needs']]
+        ch['speech'] = ' '.join(c['text'] for c in claims)
+    case['chapters'] = [ch for ch in case['chapters'] if ch['claims']]
+    return case, removidas
+
+
+def selecionar(raiz, perfil, rev, case, *, orcamento_capitulos=None, max_rodadas=3):
+    """Global selection with the director in the loop: needs the planner could
+    not cover (conflict / repetition / revalidation / time) trigger acquisition or
+    production of ONLY the missing alternatives, then a new global plan."""
+    from src.v4.formatos import ponte_cobertura_filme as P
+    b = _r(raiz / 'brief.json')
+    D, itf = _diretor(raiz, perfil, b)
+    d = D.Diretor(raiz, minimo_s=b['minimo_s'], **itf)
+    needs_meta = _meta(raiz)
+    rodadas = []
+    for k in range(max_rodadas):
+        chosen, gate = P.preparar_cobertura(rev, case, minimo_s=0, orcamento_capitulos=orcamento_capitulos)
+        faltas = [x for x in gate['lacunas'] if x.get('id') in needs_meta] + [x for x in gate.get('lacunas_opcionais', []) if x.get('id') in needs_meta]
+        rodadas.append({'rodada': k, 'cobertas': sorted(chosen), 'lacunas': gate['lacunas'], 'opcionais': gate.get('lacunas_opcionais'),
+                        'planejamento': {kk: gate['planejamento_global'].get(kk) for kk in ('pontuacao', 'iteracoes', 'opcoes_removidas', 'diagnostico')}})
+        centrais = [x for x in gate['lacunas'] if x.get('id') in needs_meta]
+        if not centrais:
+            break
+        novos = 0
+        usados = {D.Diretor.chave_uso(c['candidate']) for c in chosen.values() if c.get('candidate')}
+        for x in centrais:
+            n = {**needs_meta[x['id']], 'fatos': [needs_meta[x['id']]['afirmacao']]}
+            row = next(r for r in rev['cobertura'] if r['necessidade_id'] == x['id'])
+            n['_evidencias'] = [{'cap': 0, 'candidato': c} for c in row['rodadas'][0]['pesquisa']['candidatos']]
+            excl = usados | {D.Diretor.chave_uso(c) for c in row['rodadas'][0]['pesquisa']['candidatos']}
+            ext = d.alternativas(n, excl)
+            ja = {(c['aquisicao']['sha256'], json.dumps(c.get('selecao_janela'), sort_keys=True)) for c in row['rodadas'][0]['pesquisa']['candidatos']}
+            for e in ext:
+                k2 = (e['candidato']['aquisicao']['sha256'], json.dumps(e['candidato'].get('selecao_janela'), sort_keys=True))
+                if k2 not in ja:
+                    row['rodadas'][0]['pesquisa']['candidatos'].append(e['candidato']); ja.add(k2); novos += 1
+        if not novos:
+            break
+    _salvar_estado_diretor(raiz, d)
+    essenciais = {a['id'] for p in b['pautas'] for a in p['afirmacoes'] if a.get('essencial')}
+    case, removidas = _reorganizar(case, chosen, essenciais)
+    return chosen, gate, case, rodadas, removidas, d, rev
+
+
+def _filtrar(rev, case):
+    ids = {i for ch in case['chapters'] for i in ch['needs']}
+    return {**rev, 'triagem': [n for n in rev['triagem'] if n['id'] in ids], 'cobertura': [r for r in rev['cobertura'] if r['necessidade_id'] in ids]}
+
+
+def etapa_selecao(raiz, perfil):
+    chosen, gate, case, rodadas, removidas, d, rev = selecionar(raiz, perfil, _r(raiz / 'revisao.json'), _r(raiz / 'case.json'))
+    _w(raiz / 'case-final.json', case)
+    _w(raiz / 'revisao-final.json', _filtrar(rev, case))
+    _w(raiz / 'cobertura.json', {'publish': False, 'escolhidos': {i: {'kind': c['kind'], 'cap': c['cap'], 'sha256': (c.get('candidate') or {}).get('aquisicao', {}).get('sha256'),
+                                                                     'fonte': (c.get('candidate') or {}).get('fonte'), 'source_id': (c.get('candidate') or {}).get('source_id')}
+                                                                 for i, c in chosen.items()},
+                                 'capacidade_s': gate['capacidade_s'], 'lacunas': gate['lacunas'], 'rodadas': rodadas, 'afirmacoes_reorganizadas': removidas,
+                                 'chamadas_diretor_alternativas': d.cont, 'pronto': not gate['lacunas']})
+    if gate['lacunas']:
+        raise RuntimeError('E405-ROTA-SELECAO ' + json.dumps(gate['lacunas'], ensure_ascii=False)[:300])
+
+
+def etapa_roteiro(raiz, perfil):
+    case = _r(raiz / 'case-final.json')
+    _w(raiz / 'roteiro.json', {'publish': False, 'tema': case['tema'], 'capitulos': [{'titulo': ch['title'], 'fala': ch['speech'], 'afirmacoes': [c['unit'] for c in ch['claims']]} for ch in case['chapters']]})
+
+
+def etapa_narracao(raiz, perfil):
+    _w(raiz / 'narracao.json', perfil.narrar(_r(raiz / 'roteiro.json'), raiz))
+
+
+def _fronteiras(case, nar):
+    words, ends, i = nar['words'], [], 0
+    for ch in case['chapters']:
+        i += len(ch['speech'].split())
+        ends.append(round(words[i - 1]['e'] * FPS) if i < len(words) else math.ceil(nar['duration_s'] * FPS))
+    ends[-1] = round(nar['duration_s'] * FPS)
+    return ends
+
+
+def _duracoes(case, nar):
+    words, i, seq, starts = nar['words'], 0, [(ch, c) for ch in case['chapters'] for c in ch['claims']], []
+    for ch, c in seq:
+        starts.append(float(words[i]['s']) if i < len(words) else nar['duration_s']); i += len(c['text'].split())
+    starts.append(nar['duration_s'])
+    return {c['unit']: starts[k + 1] - starts[k] for k, (ch, c) in enumerate(seq)}
+
+
+def _cortes_admissiveis(case, chosen, nar):
+    """B4 step 1: a claim whose chosen shots have a MINIMUM longer than its
+    measured speech drops its last extra shots (the claim stays covered by at
+    least one reviewed shot). Never trims a shot below its reviewed minimum."""
+    dur, cortes = _duracoes(case, nar), []
+    for ch in case['chapters']:
+        for c in ch['claims']:
+            while len(c['needs']) > 1 and sum(chosen[n]['min'] for n in c['needs'] if n in chosen) > dur[c['unit']] + 0.5:
+                cortes.append({'afirmacao': c['unit'], 'necessidade_cortada': c['needs'].pop()})
+        ch['needs'] = [i for c in ch['claims'] for i in c['needs']]
+    return cortes
+
+
+def _deficits(case, chosen, nar):
+    """Measured spoken duration of each claim vs. the visual capacity of its chosen needs."""
+    words, i, out = nar['words'], 0, {}
+    seq = [(ch, c) for ch in case['chapters'] for c in ch['claims']]
+    starts = []
+    for ch, c in seq:
+        starts.append(float(words[i]['s']) if i < len(words) else nar['duration_s']); i += len(c['text'].split())
+    starts.append(nar['duration_s'])
+    for k, (ch, c) in enumerate(seq):
+        cap = sum(chosen[n]['cap'] for n in c['needs'] if n in chosen)
+        falta = (starts[k + 1] - starts[k]) - cap
+        if falta > 1 / FPS:
+            out[c['unit']] = round(falta, 3)
+    return out
+
+
+def _ampliar(raiz, perfil, case, rev, chosen, deficit, tentados):
+    """New needs (same claim, same nature) answered by the director, excluding
+    every original already in use. Returns the ids of the needs added."""
+    b = _r(raiz / 'brief.json')
+    D, itf = _diretor(raiz, perfil, b)
+    d = D.Diretor(raiz, minimo_s=b['minimo_s'], **itf)
+    meta = _meta(raiz)
+    usados = {D.Diretor.chave_uso(c['candidate']) for c in chosen.values() if c.get('candidate')}
+    novos = []
+    for ch in case['chapters']:
+        for cl in ch['claims']:
+            restante = deficit.get(cl['unit'], 0)
+            if restante <= 0:
+                continue
+            base = meta[cl['needs'][0].split('+')[0]]
+            nid = f"{base['id']}+{sum(1 for i in cl['needs'] if i.startswith(base['id']))}"
+            n = {**base, 'id': nid, 'fatos': [cl['unit']], '_evidencias': [], 'opcional': False}
+            ev = [e for e in d.alternativas(n, usados) if (cl['unit'], D.Diretor.chave_uso(e['candidato'])) not in tentados]
+            if not ev:
+                continue
+            tentados.update((cl['unit'], D.Diretor.chave_uso(e['candidato'])) for e in ev)
+            cands = [e['candidato'] for e in ev]
+            for c in cands:
+                c['decisao']['necessidade_id'] = nid
+                w = c.get('selecao_janela'); jan = (w['source_in_seconds'], round(w['source_in_seconds'] + w['duracao_s'], 3)) if w else None
+                c['decisao']['revisao_id'] = 'rev-' + hashlib.sha256(f"{nid}|{c['aquisicao']['sha256']}|{jan}".encode()).hexdigest()[:16]
+            usados |= {D.Diretor.chave_uso(c) for c in cands}
+            tri0 = next(t for t in rev['triagem'] if t['id'] == cl['needs'][0])
+            rev['triagem'].append({**tri0, 'id': nid})
+            rev['cobertura'].append({'necessidade_id': nid, 'estado': 'CANDIDATO_PRIVADO_REVISADO', 'selecionado': [cands[0]['fonte'], cands[0]['source_id']],
+                                     'rodadas': [{'pesquisa': {'candidatos': cands}}]})
+            cl['needs'].append(nid); ch['needs'] = [i for c2 in ch['claims'] for i in c2['needs']]
+            meta[nid] = {k: v for k, v in n.items() if not k.startswith('_')}
+            novos.append({'id': nid, 'candidatos': [[c['source_id'], (c.get('selecao_janela') or {}).get('source_in_seconds')] for c in cands]}); restante -= sum(e['cap'] for e in ev[:1])
+    _w(raiz / 'estado-diretor' / 'necessidades-ampliadas.json', {k: v for k, v in meta.items() if '+' in k})
+    _salvar_estado_diretor(raiz, d)
+    return novos
+
+
+def etapa_planejamento_temporal(raiz, perfil):
+    """B4: measured speech vs visual capacity. On mismatch: admissible cuts,
+    reviewed alternatives, global replan with the measured chapter budgets,
+    missing resources via the director. Never stretch, freeze or repeat."""
+    from src.v4.formatos import ponte_cobertura_filme as P, filme_editorial as F, replanejamento_temporal_e405 as RT
+    case = _r(raiz / 'case-final.json'); nar = _r(raiz / 'narracao.json')
+    rev = _r(raiz / 'revisao-final.json')
+    chosen, gate = P.preparar_cobertura(rev, case, minimo_s=0)
+    ends = _fronteiras(case, nar)
+    adjusted, temporal = RT.fronteiras_capitulos(case, chosen, ends)
+    recuperacao = []
+    if adjusted is None:
+        # global replan with the measured budget of every chapter (seconds of speech)
+        starts = [0] + ends[:-1]
+        orc = {k: (e - s) / FPS for k, (s, e) in enumerate(zip(starts, ends))}
+        chosen2, gate2, case2, rodadas, removidas, _, rev2 = selecionar(raiz, perfil, json.loads(json.dumps(rev)), json.loads(json.dumps(case)), orcamento_capitulos=orc)
+        recuperacao.append({'acao': 'REPLANEJAMENTO_GLOBAL_COM_ORCAMENTO_MEDIDO', 'orcamento_s': orc, 'rodadas': rodadas})
+        if not gate2['lacunas'] and [c['needs'] for c in case2['chapters']] == [c['needs'] for c in case['chapters']]:
+            adjusted, temporal = RT.fronteiras_capitulos(case2, chosen2, ends)
+            chosen, rev = chosen2, _filtrar(rev2, case2)
+    k, tentados = 0, set()  # (claim, original/window) already offered: never re-proposed in a loop
+    sync = None
+    if adjusted is not None:
+        subs, sync = RT.subdivisoes_por_afirmacao(case, chosen, ends, nar['words'], imagem_ends=adjusted)
+    while (adjusted is None or sync['status'] != 'SINCRONIZADO') and k < 4:
+        cortes = _cortes_admissiveis(case, chosen, nar)
+        if cortes:
+            recuperacao.append({'acao': 'CORTES_SEMANTICAMENTE_ADMISSIVEIS', 'cortes': cortes})
+            rev = _filtrar(rev, case)
+            adjusted, temporal = RT.fronteiras_capitulos(case, chosen, ends)
+            if adjusted is not None:
+                subs, sync = RT.subdivisoes_por_afirmacao(case, chosen, ends, nar['words'], imagem_ends=adjusted)
+                if sync['status'] == 'SINCRONIZADO':
+                    break
+        # capacity deficit: acquire/produce ONLY the missing evidence for the
+        # claims whose measured speech exceeds their visual capacity.
+        k += 1
+        falta = _deficits(case, chosen, nar)
+        if not falta:
+            break
+        novos = _ampliar(raiz, perfil, case, rev, chosen, falta, tentados)
+        recuperacao.append({'acao': 'AMPLIAR_EVIDENCIA_DAS_AFIRMACOES', 'deficit_s': falta, 'novas_necessidades': novos})
+        if not novos:
+            break
+        chosen, gate = P.preparar_cobertura(rev, case, minimo_s=0)
+        case, removidas = _reorganizar(case, chosen, {a['id'] for p in _r(raiz / 'brief.json')['pautas'] for a in p['afirmacoes'] if a.get('essencial')})
+        rev = _filtrar(rev, case)
+        adjusted, temporal = RT.fronteiras_capitulos(case, chosen, ends)
+        if adjusted is not None:
+            subs, sync = RT.subdivisoes_por_afirmacao(case, chosen, ends, nar['words'], imagem_ends=adjusted)
+    temporal['recuperacao'] = recuperacao
+    _w(raiz / 'replanejamento-temporal.json', temporal)
+    if adjusted is None:
+        raise RuntimeError('E405-ROTA-TEMPO ' + json.dumps({'capitulos': temporal.get('capitulos'), 'deficit_por_afirmacao_s': _deficits(case, chosen, nar)}, ensure_ascii=False)[:600])
+    subs, sync = RT.subdivisoes_por_afirmacao(case, chosen, ends, nar['words'], imagem_ends=adjusted)
+    _w(raiz / 'sincronia-afirmacoes.json', sync)
+    _w(raiz / 'revisao-plano.json', rev); _w(raiz / 'case-plano.json', case)
+    if sync['status'] != 'SINCRONIZADO':
+        dur = _duracoes(case, nar)
+        diag = {c['unit']: {'fala_s': round(dur[c['unit']], 3), 'min_s': round(sum(chosen[n]['min'] for n in c['needs'] if n in chosen), 3),
+                            'cap_s': round(sum(chosen[n]['cap'] for n in c['needs'] if n in chosen), 3)} for ch in case['chapters'] for c in ch['claims']}
+        _w(raiz / 'diagnostico-temporal.json', {'publish': False, 'por_afirmacao': diag, 'sincronia': sync, 'recuperacao': recuperacao})
+        raise RuntimeError('E405-ROTA-SINCRONIA ' + json.dumps({k: v for k, v in diag.items() if not v['min_s'] - 0.5 <= v['fala_s'] <= v['cap_s'] + 0.5}, ensure_ascii=False))
+    plan = P.plano(case, chosen, adjusted, subdivisoes=subs)
+    # Same bytes (SHA-verified) as a versioned original: the composition reads the
+    # versioned file, which the private-proof preflight explicitly allows.
+    orig = perfil.originais_versionados() if hasattr(perfil, 'originais_versionados') else {}
+    for m in plan['media'].values():
+        o = orig.get(m.get('expected_sha256'))
+        if o and _sha(REPO / o) == m['expected_sha256']:
+            m['local_source'] = o
+    check = F.avaliar(plan)
+    _w(raiz / 'preflight.json', check)
+    if not check['pronto']:
+        raise RuntimeError('E405-ROTA-PREFLIGHT ' + json.dumps(check['bloqueios'], ensure_ascii=False)[:300])
+    _w(raiz / 'plano.json', plan)
+
+
+def etapa_composicao(raiz, perfil):
+    """Existing composition (FilmeEditorial + Taiwan identity) and Remotion render."""
+    import os
+    from src.v4.formatos import filme_editorial as F, diretor_visual_e202 as DV, legenda_sync as LS
+    public = REPO / 'motor4/remotion/public'
+    plan = _r(raiz / 'plano.json')
+    result = F.preparar(plan, raiz / 'documental', public)
+    props = _r(result['props']); props['private_review_only'] = True; props['documentary_text_probe'] = True
+    shutil.copyfile(raiz / 'documental/identidade-documental.json', raiz / 'identidade-documental.json')
+    nar = _r(raiz / 'narracao.json'); words = nar['words']; groups = []
+    for g in LS.grupos(words, maximo=3):
+        ws = words[g['i0']:g['i0'] + g['n']]; a = max(0, g['ini']); b = min(nar['duration_s'], g['fim'])
+        if groups:
+            a = max(a, groups[-1]['end'])
+        if b > a:
+            groups.append({'start': a, 'end': b, 'words': [{'w': w['w'], 'hl': w['hl']} for w in ws]})
+    asset = 'e202/' + nar['audio_sha256'] + '.wav'
+    (public / 'e202').mkdir(exist_ok=True); shutil.copyfile(raiz / 'narracao48k.wav', public / asset)
+    props = DV.anexar_audio_documental(props, asset, groups, public, 'FRASES_MEDIDAS_LAB')
+    _w(raiz / 'props.json', props)
+    (raiz / 'filme.mp4').unlink(missing_ok=True)
+    env = {**os.environ}
+    env.setdefault('REMOTION_CHROME', next((c for c in ('/usr/bin/google-chrome', '/usr/bin/chromium') if Path(c).exists()), ''))
+    subprocess.run(['node', 'scripts/qa_clean_compositor_e4022.mjs', str(raiz.resolve()), 'filme.mp4', '0.5'], cwd=REPO / 'motor4', check=True, timeout=3000, env=env)
+
+
+def etapa_fiscalizacao(raiz, perfil):
+    import sys
+    from src.v4.formatos.aderencia_motor_e405 import fiscalizar_cenas
+    props = _r(raiz / 'props.json')
+    q = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', str(raiz / 'filme.mp4')]))
+    v = next(s for s in q['streams'] if s['codec_type'] == 'video')
+    qa = {'duration': props['duracao'], 'shots': len(props['shots']), 'video_sha256': _sha(raiz / 'filme.mp4'), 'props_sha256': _sha(raiz / 'props.json'),
+          'width': v['width'], 'height': v['height'], 'probe_duration': float(q['format']['duration']),
+          'has_audio': any(s['codec_type'] == 'audio' for s in q['streams']), 'publish': False, 'visual_approval': 'PENDING', 'voice_approval': 'PENDING'}
+    probes = [_r(raiz / n) if (raiz / n).is_file() else [] for n in ('text-probe.json', 'detail-probe.json', 'chart-probe.json', 'chart-context-probe.json')]
+    ader = fiscalizar_cenas(props, _r(raiz / 'identidade-documental.json'), *probes)
+    _w(raiz / 'aderencia-cenas.json', ader)
+    qa.update(adherence_status=ader['status'], adherence_sha256=_sha(raiz / 'aderencia-cenas.json'))
+    _w(raiz / 'qa.json', qa)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(raiz / 'filme.mp4'), '-vf', 'fps=1/3,scale=216:384,tile=7x3', '-frames:v', '1', str(raiz / 'contato.jpg')], check=True)
+    subprocess.run([sys.executable, '-m', 'scripts.qa_deterministico_e405', str(raiz)], cwd=REPO, capture_output=True, text=True)
+    if not (raiz / 'qa-deterministico.json').is_file():
+        raise RuntimeError('E405-ROTA-FISCAL-SEM-RELATORIO')
+
+
+def etapa_arquivamento(raiz, perfil, persist):
+    """Manifest of the run: every artifact SHA; objects persisted by content."""
+    arquivos = sorted(p for p in raiz.rglob('*') if p.is_file() and not p.name.endswith(('.tmp', '.restaurando')) and p.name != 'arquivamento.json')
+    man = {'publish': False, 'arquivos': {p.relative_to(raiz).as_posix(): _sha(p) for p in arquivos}}
+    if persist is not None:
+        for p in arquivos:
+            persist.put(p, dependencias=False)
+        man['objetos_persistidos'] = len(persist.mapa)
+    _w(raiz / 'arquivamento.json', man)
+
+
+# ───────────────────────── execution through the Orquestrador ─────────────────────────
+ORDEM = ('brief', 'pesquisa_factual', 'direcao', 'selecao_global', 'roteiro', 'narracao', 'planejamento_temporal', 'composicao', 'fiscalizacao', 'arquivamento', 'entrega')
+
+
+def executar(raiz, perfil, *, cofre=None, ate=None, env=None, transporte=None):
+    """Run (or resume) the canonical route. Returns the Orquestrador."""
+    from src.v4.operacao_e405 import Orquestrador
+    from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes, TransporteLocal
+    raiz = Path(raiz)
+    persist = None
+    if cofre or transporte:
+        persist = ObjetosPersistentes(transporte or TransporteLocal(cofre), raiz=raiz)
+        if not (raiz / 'orquestracao.json').exists():
+            persist.restaurar(raiz)  # total loss -> rebuild every byte from persisted objects
+    o = Orquestrador(raiz, persistir=persist.put if persist else None, env=env)
+    caso_sha = _sha(perfil.caso_path) if getattr(perfil, 'caso_path', None) else None
+    plano = [
+        ('brief', lambda: etapa_brief(raiz, perfil), dict(parametros={'perfil': perfil.nome, 'caso': caso_sha}, saidas=('brief.json',))),
+        ('pesquisa_factual', lambda: etapa_pesquisa_factual(raiz, perfil), dict(insumos=('brief.json',), saidas=('afirmacoes.json',))),
+        ('direcao', lambda: etapa_direcao(raiz, perfil), dict(insumos=('brief.json', 'afirmacoes.json'), externa=perfil.externo,
+                                                         saidas=('revisao.json', 'case.json', 'inventario-visual.json', 'direcao.json', 'necessidades-diretor.json'))),
+        ('selecao_global', lambda: etapa_selecao(raiz, perfil), dict(insumos=('revisao.json', 'case.json'), saidas=('case-final.json', 'cobertura.json', 'revisao-final.json'), contrato='planejador_global_e405.v2')),
+        ('roteiro', lambda: etapa_roteiro(raiz, perfil), dict(insumos=('case-final.json',), saidas=('roteiro.json',))),
+        ('narracao', lambda: etapa_narracao(raiz, perfil), dict(insumos=('roteiro.json',), externa=perfil.externo, saidas=('narracao48k.wav', 'narracao.json'))),
+        ('planejamento_temporal', lambda: etapa_planejamento_temporal(raiz, perfil), dict(insumos=('case-final.json', 'narracao.json', 'revisao-final.json'),
+                                                                                         saidas=('plano.json', 'replanejamento-temporal.json', 'sincronia-afirmacoes.json', 'preflight.json', 'case-plano.json', 'revisao-plano.json'))),
+    ]
+    if getattr(perfil, 'renderizar', True):
+        plano += [
+            ('composicao', lambda: etapa_composicao(raiz, perfil), dict(insumos=('plano.json', 'narracao48k.wav'), saidas=('props.json', 'filme.mp4', 'identidade-documental.json'), contrato='filme_editorial')),
+            ('fiscalizacao', lambda: etapa_fiscalizacao(raiz, perfil), dict(insumos=('filme.mp4', 'props.json'), saidas=('qa.json', 'qa-deterministico.json', 'aderencia-cenas.json', 'contato.jpg'))),
+        ]
+    for nome, fn, kw in plano:
+        o.etapa(nome, fn, **kw)
+        if persist is not None and (raiz / 'estado-diretor').is_dir():
+            for f in sorted((raiz / 'estado-diretor').glob('*.json')):
+                persist.put(f, dependencias=False)
+        if ate == nome:
+            return o
+    o.etapa('arquivamento', lambda: etapa_arquivamento(raiz, perfil, persist), insumos=tuple(s for _, _, kw in plano for s in kw.get('saidas', ())), saidas=('arquivamento.json',))
+    return o
+
+
+# ───────────────────────── real profile (workflow E254) ─────────────────────────
+NATUREZA_E247 = {'territorio': 'localizacao', 'lacuna_explicativa': 'mecanismo'}
+
+
+def ingerir_revisao_real(raiz):
+    """Real acquisition/review interface output (E247 executor) -> director
+    inventory and native-complement decision, with the SAME rules (hierarchy by
+    nature, potential never credited, specific actions never complemented)."""
+    from src.v4 import diretor_editorial_e405 as D
+    from src.v4.operacao_e405 import inventario
+    rev = _r(raiz / 'revisao.json')
+    inv = inventario(raiz)
+    decisao = []
+    rows = {r['necessidade_id']: r for r in rev.get('cobertura') or []}
+    for n in rev.get('triagem') or []:
+        nat = 'acao_especifica' if n.get('evidencia_visual') == 'movimento' else NATUREZA_E247.get(n.get('necessidade'), 'registro')
+        estado = (rows.get(n['id']) or {}).get('estado')
+        pol = D.POLITICA[nat]
+        if estado in ('CANDIDATO_PRIVADO_REVISADO',):
+            acao = 'USAR_EVIDENCIA_REVISADA'
+        elif estado == 'DELEGAR_ATLAS' or (pol['complementos'] and not pol['real_obrigatorio']):
+            acao = 'PRODUZIR_COMPLEMENTO_NATIVO'
+        else:
+            acao = 'LACUNA_SEM_COMPLEMENTO_ADMISSIVEL'
+        decisao.append({'id': n['id'], 'natureza': nat, 'estado_revisao': estado, 'proxima_acao': acao})
+    _w(raiz / 'inventario-visual.json', inv)
+    _w(raiz / 'decisao-diretor.json', {'publish': False, 'necessidades': decisao,
+                                        'complementos_necessarios': [d['id'] for d in decisao if d['proxima_acao'] == 'PRODUZIR_COMPLEMENTO_NATIVO']})
+
+
+def _sh(cmd, env):
+    import os
+    subprocess.run(cmd, cwd=REPO, check=True, env={**os.environ, **(env or {})}, shell=isinstance(cmd, str))
+
+
+ETAPAS_REAIS = ('cobertura_midia', 'inventario_diretor', 'entregas_nativas', 'roteiro_e_voz', 'render_fiscal')
+
+
+def executar_real(raiz, etapa, *, env=None, transporte=None):
+    """One E254 step through the Orquestrador (authorization from the contracts,
+    selective invalidation, content-addressed persistence of every output)."""
+    import os
+    from src.v4.operacao_e405 import Orquestrador
+    from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes
+    raiz = Path(raiz)
+    e = dict(os.environ if env is None else env)
+    persist = ObjetosPersistentes(transporte, raiz=raiz) if transporte else None
+    o = Orquestrador(raiz, persistir=persist.put if persist else None, env=e)
+    spec, caso = e.get('E405_SPEC', ''), e.get('E405_CASE', '')
+    if etapa == 'cobertura_midia':
+        o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.qa_revisao_documental_e247', spec, str(raiz), caso, '--progressiva', '--multicenas', '--integral'], e),
+                insumos=('operacao.json',), parametros={'spec': spec, 'caso': caso}, saidas=('revisao.json',), externa=True)
+    elif etapa == 'inventario_diretor':
+        o.etapa(etapa, lambda: ingerir_revisao_real(raiz), insumos=('revisao.json',), saidas=('inventario-visual.json', 'decisao-diretor.json'))
+    elif etapa == 'entregas_nativas':
+        dec = _r(raiz / 'decisao-diretor.json')
+        if not dec['complementos_necessarios']:
+            _w(raiz / 'entregas_verificadas.json', {'publish': False, 'atlas': {}, 'animacoes': {}, 'complementos_revisados': [], 'motivo': 'DIRETOR_SEM_COMPLEMENTO_NECESSARIO'})
+            o.etapa(etapa, lambda: None, insumos=('decisao-diretor.json',), saidas=('entregas_verificadas.json',))
+        else:
+            o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.entregas_integral_e405', str(raiz), '--autonomo'], e),
+                    insumos=('revisao.json', 'decisao-diretor.json'), saidas=('entregas_verificadas.json',), externa=True)
+    elif etapa == 'roteiro_e_voz':
+        o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.qa_documentario_integral_e254', str(raiz)], e),
+                insumos=('revisao.json', 'entregas_verificadas.json'), saidas=('integral.json',), externa=True)
+    elif etapa == 'render_fiscal':
+        integral = _r(raiz / 'integral.json')
+        if integral.get('pronto_para_render_privado') is not True:
+            return o
+        o.etapa(etapa, lambda: _sh(['bash', 'scripts/render_integral_e254.sh'], e), insumos=('integral.json', 'props.json'),
+                saidas=('filme.mp4', 'qa.json', 'qa-deterministico.json', 'qa-pixels-finais.json'), externa=True, contrato='filme_editorial')
+    else:
+        raise ValueError('E405-ETAPA-REAL-DESCONHECIDA ' + etapa)
+    return o

@@ -76,6 +76,13 @@ def exact_release(tag,run,pause,view=None,*,pages=12):
 # Previous immutable deltas/bases of the index may exist remotely; normal
 # documentary archives keep the strict "no unexpected asset" contract.
 APPEND_ONLY={'review-indice-acervo':re.compile(r'indice-(?:delta|base)-[0-9]+-[0-9]+\.json')}
+# P16: content-addressed run objects (obj-<sha256>) and versioned manifests.
+APPEND_ONLY_PREFIXO=('review-objetos-',re.compile(r'obj-[0-9a-f]{64}|manifesto-[0-9]{6}\.json'))
+
+def append_only(tag):
+    if tag in APPEND_ONLY:return APPEND_ONLY[tag]
+    if tag.startswith(APPEND_ONLY_PREFIXO[0]):return APPEND_ONLY_PREFIXO[1]
+    return None
 
 def missing_files(rel,expected,*,append_only=None):
     if rel.get('draft') is not True:raise ValueError('COFRE_RELEASE_NAO_PRIVADA')
@@ -105,7 +112,7 @@ def archive(tag,paths,*,run=invoke,pause=time.sleep):
         with p.open('rb') as f:h=hashlib.file_digest(f,'sha256').hexdigest()
         expected[p.name]=(p,p.stat().st_size,h)
     if not expected:raise ValueError('COFRE_SEM_ARQUIVOS')
-    append=APPEND_ONLY.get(tag)
+    append=append_only(tag)
     if append is not None and any(not append.fullmatch(n) for n in expected):raise ValueError('COFRE_APPEND_SO_INDICE')
     view=run(['release','view',tag,'--repo',REPO,'--json','isDraft,tagName,apiUrl'])
     if success(view):

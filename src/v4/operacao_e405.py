@@ -221,3 +221,90 @@ def main(argv=None):
 
 if __name__ == '__main__':
     main()
+
+
+# ───────────────────────── P22 (2ª rodada): orquestrador executável ─────────────────────────
+class OperacaoBloqueada(RuntimeError):
+    pass
+
+
+AUTORIZACAO_OFFLINE = {'operacoes_externas': False, 'producao': False, 'publicacao': False}
+
+
+def validar_brief(brief: dict) -> dict:
+    """Structurally valid UNREGISTERED brief (no code change per subject).
+    Each claim: text, https source, and its evidence references."""
+    if not isinstance(brief, dict) or brief.get('publish') is not False or not isinstance(brief.get('tema'), str) or not brief['tema'].strip():
+        raise ValueError('E405-BRIEF-ESCOPO')
+    if brief.get('modo') not in ('tema_solicitado', 'pauta_automatica'):
+        raise ValueError('E405-BRIEF-MODO')
+    caps = brief.get('capitulos')
+    if not isinstance(caps, list) or not caps:
+        raise ValueError('E405-BRIEF-CAPITULOS')
+    for ch in caps:
+        if not isinstance(ch.get('titulo'), str) or not isinstance(ch.get('afirmacoes'), list) or not ch['afirmacoes']:
+            raise ValueError('E405-BRIEF-CAPITULO')
+        for a in ch['afirmacoes']:
+            if not isinstance(a.get('texto'), str) or not str(a.get('fonte', '')).startswith('https://') or not a.get('evidencias'):
+                raise ValueError('E405-BRIEF-AFIRMACAO')
+    return brief
+
+
+class Orquestrador:
+    """Runs the canonical stages with verifiable bindings.
+
+    Each stage declares the artifacts/params it depends on. Its record stores the
+    stage contract version, the SHA of every input and of every output. On
+    resume a stage is skipped only if its inputs still hash the same AND its
+    outputs still exist with the recorded SHA; otherwise it reruns, and every
+    stage depending on a changed artifact reruns too (selective invalidation).
+    External operations, production and publication are separate authorizations.
+    """
+
+    def __init__(self, root, *, autorizacao=None, persistir=None):
+        self.root = Path(root); self.root.mkdir(parents=True, exist_ok=True)
+        self.aut = {**AUTORIZACAO_OFFLINE, **(autorizacao or {})}
+        self.estado_p = self.root / 'orquestracao.json'
+        self.registro = _json(self.estado_p) or {'schema': 'coringa.orchestration.v1', 'publish': False, 'etapas': {}}
+        self.persistir = persistir  # callable(path) -> remote persistence of outputs (P16)
+        self.execucoes = []
+
+    def _sha_insumo(self, nome):
+        p = self.root / nome
+        return _sha(p) if p.is_file() else None
+
+    def _salvar(self):
+        tmp = self.estado_p.with_suffix('.tmp')
+        tmp.write_text(json.dumps(self.registro, ensure_ascii=False, indent=2), encoding='utf8'); tmp.replace(self.estado_p)
+
+    def etapa(self, nome, fn, *, insumos=(), parametros=None, saidas=(), contrato='v1', externa=False, producao=False, publicacao=False):
+        if publicacao and not self.aut['publicacao']:
+            raise OperacaoBloqueada('E405-PUBLICACAO-BLOQUEADA')
+        if producao and not self.aut['producao']:
+            raise OperacaoBloqueada('E405-PRODUCAO-NAO-AUTORIZADA')
+        if externa and not self.aut['operacoes_externas']:
+            raise OperacaoBloqueada('E405-OPERACAO-EXTERNA-NAO-AUTORIZADA ' + nome)
+        chave = {'contrato': contrato, 'insumos': {i: self._sha_insumo(i) for i in insumos},
+                 'parametros': hashlib.sha256(json.dumps(parametros, sort_keys=True, default=str).encode()).hexdigest()}
+        if any(v is None for v in chave['insumos'].values()):
+            raise OperacaoBloqueada('E405-INSUMO-AUSENTE ' + nome)
+        old = self.registro['etapas'].get(nome)
+        if old and old.get('chave') == chave and all(self._sha_insumo(s) == h for s, h in (old.get('saidas') or {}).items()):
+            self.execucoes.append((nome, 'REUTILIZADA'))
+            return old
+        fn()
+        saidas_sha = {}
+        for s in saidas:
+            h = self._sha_insumo(s)
+            if h is None:
+                raise OperacaoBloqueada('E405-SAIDA-AUSENTE ' + nome + ':' + s)
+            saidas_sha[s] = h
+            if self.persistir:
+                self.persistir(self.root / s)
+        rec = {'chave': chave, 'saidas': saidas_sha, 'status': 'CONCLUIDA'}
+        self.registro['etapas'][nome] = rec
+        self._salvar()
+        if self.persistir:
+            self.persistir(self.estado_p)  # state travels with the objects (P16)
+        self.execucoes.append((nome, 'EXECUTADA'))
+        return rec

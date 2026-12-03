@@ -1,0 +1,816 @@
+{
+  "schema": "coringa.audit.rules.e405.v1",
+  "baseline": "fd16610066cb4a82030835086a2dd83e8e8ae90e",
+  "publish": false,
+  "audit_complete": false,
+  "rule_count": 36,
+  "scope": "36 regras agrupadas do histórico e manual; inventário ampliado, sem alegação de exaustividade. Memória histórica e capacidades inventariadas separadamente.",
+  "rules": [
+    {
+      "id": "VIS-01",
+      "rule": "Identidade Taiwan em todas rotas",
+      "history": [
+        460,
+        464,
+        586,
+        633
+      ],
+      "implementation": [
+        "src/v4/formatos/filme_editorial.py",
+        "motor4/remotion/src/formatos/FilmeEditorial.tsx",
+        "src/v4/formatos/aderencia_motor_e405.py"
+      ],
+      "tests": [
+        "tests/test_aderencia_motor_e405.py",
+        "tests/test_filme_editorial.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Obrigatória no bridge E254; lanes especiais e demais entradas ainda pendentes.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "VIS-02",
+      "rule": "Crédito editorial na descrição; atribuição obrigatória preservada",
+      "history": [
+        464,
+        505,
+        633
+      ],
+      "implementation": [
+        "src/v4/formatos/filme_editorial.py",
+        "src/v4/formatos/aderencia_motor_e405.py"
+      ],
+      "tests": [
+        "tests/test_aderencia_motor_e405.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Licença declarada não equivale a liberação comercial; campos de atribuição por fonte ainda exigem revisão.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "VIS-03",
+      "rule": "Vertical máxima sem reduzir para legenda; ROI factual preservada",
+      "history": [
+        356,
+        464,
+        632,
+        633,
+        658
+      ],
+      "implementation": [
+        "motor4/remotion/src/formatos/FilmeEditorial.tsx",
+        "src/v4/formatos/imersao_documental_e328.py",
+        "src/v4/formatos/aderencia_motor_e405.py",
+        "src/v4/formatos/paineis_documentais_e405.py",
+        "motor4/remotion/src/formatos/taiwanProtectedLayout.ts"
+      ],
+      "tests": [
+        "tests/test_aderencia_motor_e405.py",
+        "tests/test_imersao_e328.py",
+        "tests/test_paineis_documentais_e405.py",
+        "motor4/remotion/tests/taiwan-max-integral-e405.test.mjs",
+        "tests/test_motion_postvoice_e3889.py"
+      ],
+      "status": "PROVA_LIMITADA",
+      "gap": "Kīlauea 2018 46768875981 entregue mas ocupação reprovada. §658 seleção do viewport observado compartilhada no compositor; prova real e comparação de alternativas pendentes. Sem crop cego.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "VIS-04",
+      "rule": "Tipografia, destaque amarelo, card, preto puro",
+      "history": [
+        460,
+        464
+      ],
+      "implementation": [
+        "motor4/remotion/src/formatos/FilmeEditorial.tsx"
+      ],
+      "tests": [
+        "tests/test_aderencia_motor_e405.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Probe mede fonte/fit, não certifica cor, marca, fundo ou hierarquia em todas as rotas.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "VIS-05",
+      "rule": "UI segura Reels/Shorts/TikTok sem falsa certificação",
+      "history": [
+        460,
+        464
+      ],
+      "implementation": [
+        "src/v4/formatos/qa_area_segura.py",
+        "motor4/remotion/src/formatos/safe-zones-vertical.json"
+      ],
+      "tests": [
+        "tests/test_aderencia_motor_e405.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Geometria em CI não substitui testes nos apps.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "DIR-01",
+      "rule": "Prova pertinente por fato; ação no início; proibir documentário exclusivamente fotográfico sem quota de modalidade",
+      "history": [
+        577,
+        586,
+        655,
+        658
+      ],
+      "implementation": [
+        "src/v4/formatos/direcao_short_e306.py",
+        "src/v4/formatos/gate_filme_completo.py",
+        "scripts/qa_documentario_integral_e254.py",
+        "src/v4/formatos/aderencia_motor_e405.py",
+        "scripts/documentario_telegram.py"
+      ],
+      "tests": [
+        "tests/test_direcao_short_e306.py",
+        "tests/test_gate_multitema_cobertura.py",
+        "tests/test_documentario_telegram.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Veto slideshow validado 46764027705/721/808; Kīlauea não slideshow, mas direção editorial insuficiente. Sem quota; novas provas focais e multitema necessárias.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "DIR-02",
+      "rule": "Ação filmada com janela, sem confundir movimento de câmera",
+      "history": [
+        597,
+        613
+      ],
+      "implementation": [
+        "src/v4/formatos/amostragem_documental.py",
+        "src/v4/formatos/especificidade_movimento_e331.py",
+        "src/v4/formatos/ponte_cobertura_filme.py"
+      ],
+      "tests": [
+        "tests/test_e403_temporal_selection.py",
+        "tests/test_video_acao_real.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "46739925958: testes passaram, cache exato NASA ausente; prova real bloqueada sem repetir HTTP403. Não confundir bloqueio externo com falha de seleção.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "DIR-03",
+      "rule": "Não repetir mídia/fato nem estender janela sem prova",
+      "history": [
+        597
+      ],
+      "implementation": [
+        "src/v4/formatos/ponte_cobertura_filme.py",
+        "src/v4/formatos/tempo_natural.py"
+      ],
+      "tests": [
+        "tests/test_documentario_integral_e254.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Verificar sequência final inédita e todos replays.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "DIR-04",
+      "rule": "Direção multitemática; sem template por máquina ou episódio",
+      "history": [
+        537,
+        577,
+        586
+      ],
+      "implementation": [
+        "src/v4/formatos/diretor_visual_e202.py",
+        "src/v4/formatos/complemento_integral_e314.py"
+      ],
+      "tests": [
+        "tests/test_documentario_integral_e254.py",
+        "tests/test_scientific_routing_e4014.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Capacidades candidatas não cobrem família arbitrária; três filmes integrais pendentes.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "MAP-01",
+      "rule": "ATLAS autenticado e câmera/relevo/rotas coerentes",
+      "history": [
+        505,
+        507,
+        613
+      ],
+      "implementation": [
+        "src/v4/formatos/ponte_mapa_atlas.py",
+        "motor4/remotion/src/formatos/Palco.tsx",
+        "src/v4/formatos/aderencia_motor_e405.py"
+      ],
+      "tests": [
+        "tests/test_ponte_mapa_atlas_filme.py",
+        "tests/test_cartografia_global_e396g.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "ATLAS canônico exige prova, flag editorial Taiwan, legenda medida e vínculo SHA; novos lanes ainda exigem revisão de pixels/atribuição/geografia/UI.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "MAP-02",
+      "rule": "Créditos cartográficos discretos, canto inferior direito quando exigidos",
+      "history": [
+        505
+      ],
+      "implementation": [
+        "motor4/remotion/src/formatos/Palco.tsx",
+        "src/v4/formatos/cartografia_global_e396g.py"
+      ],
+      "tests": [
+        "tests/test_cartografia_global_e396g.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Prova focal nativa E405 46727835928 renderizada, fiscal/entrega/portão aprovados; posição e legibilidade em pixels/UI ainda exigem inspeção, clipes antigos não alterados.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "MAP-03",
+      "rule": "Evolução 3D, territórios, fluxos, infraestrutura",
+      "history": [
+        507
+      ],
+      "implementation": [
+        "src/v4/formatos/cartografia_global_e396g.py"
+      ],
+      "tests": [
+        "tests/test_cartografia_global_e396g.py"
+      ],
+      "status": "BACKLOG",
+      "gap": "Decisão futura, não requisito já homologado; conservar capacidades existentes.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "ANIM-01",
+      "rule": "Mídia real prioritária; complementar com animação quando lacuna comprovada",
+      "history": [
+        537,
+        586
+      ],
+      "implementation": [
+        "src/v4/formatos/politica_animacao.py",
+        "src/v4/formatos/complemento_integral_e314.py",
+        "src/v4/formatos/ponte_cobertura_filme.py",
+        "motor4/remotion/src/formatos/FilmeEditorial.tsx"
+      ],
+      "tests": [
+        "tests/test_politica_animacao.py",
+        "tests/test_documentario_integral_e254.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "E314/E254 e handoff canônico exigem ação exata registrada e lacuna revisada (717d2dbb); DNA, ondas, turbina e camadas são escopos limitados, sem descoberta arbitrária. CI transversal e multitema SUCCESS; pixels e autonomia pendentes.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "ANIM-02",
+      "rule": "Rejeitar modelos legados reprovados e clipes sem prova",
+      "history": [
+        564,
+        586
+      ],
+      "implementation": [
+        "src/v4/formatos/politica_animacao.py",
+        "motor4/remotion/src/formatos/animation-policy.json",
+        "src/v4/formatos/complemento_integral_e314.py",
+        "src/v4/formatos/ponte_cobertura_filme.py",
+        "motor4/remotion/src/formatos/FilmeEditorial.tsx"
+      ],
+      "tests": [
+        "tests/test_politica_animacao.py",
+        "tests/test_clean_policy_e4022.py",
+        "tests/test_documentario_integral_e254.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Escopo registrado obrigatório em seleção manual/automática, handoff Taiwan e renderer canônico (717d2dbb); laboratórios históricos isolados, CI transversal e multitema SUCCESS; demais entradas e pixels pendentes.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "ANIM-03",
+      "rule": "Animações científicas com escala nativa e sem miniaturização",
+      "history": [
+        563,
+        564
+      ],
+      "implementation": [
+        "src/v4/formatos/clean_animation_e402.py",
+        "motor4/remotion/src/formatos/FilmeEditorial.tsx"
+      ],
+      "tests": [
+        "tests/test_clean_animation_e402.py",
+        "tests/test_clean_policy_e4022.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Escala aprovada em DNA/ondas, não todas famílias; não alterar câmera sem prova.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "ANIM-04",
+      "rule": "3D estabilidade temporal, iluminação, sem cintilação",
+      "history": [
+        533
+      ],
+      "implementation": [
+        "motor4/remotion/src/formatos/SpatialDirectorE397C.ts",
+        "scripts/test_passaporte_espacial_e398.py"
+      ],
+      "tests": [
+        "scripts/test_passaporte_espacial_e398.py",
+        "tests/test_ponte_espacial_e397h.py"
+      ],
+      "status": "PROVA_LIMITADA",
+      "gap": "46470113570 e aprovação humana ship/wind/excavator; não garantia universal.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "ANIM-05",
+      "rule": "Explicar durante a ação com âncoras/destaques, não slides separados",
+      "history": [
+        537
+      ],
+      "implementation": [
+        "src/v4/formatos/anotacoes_espaciais_e40051.py",
+        "src/v4/formatos/relacoes_explicativas_e40052.py",
+        "motor4/remotion/src/formatos/SpatialAnnotationsE40051.ts",
+        "motor4/remotion/src/formatos/SpatialRelationsE40053.ts",
+        "src/v4/formatos/revelacao_documental_e327.py",
+        "src/v4/formatos/aderencia_motor_e405.py",
+        "motor4/remotion/src/formatos/FilmeEditorial.tsx",
+        "src/v4/formatos/politica_animacao.py",
+        "motor4/remotion/src/formatos/animation-policy.json",
+        "src/v4/formatos/filme_editorial.py"
+      ],
+      "tests": [
+        "scripts/test_anotacoes_espaciais_e40051.py",
+        "scripts/test_relacoes_explicativas_e40052.py",
+        "tests/test_aderencia_motor_e405.py",
+        "tests/test_revelacao_documental_e327.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "E327/E322 prova focal e turbina 3D com evidência arquivada; fases de DNA/ondas/camadas vinculadas ao manifesto e fiscal a partir de projeções completas. Voz atual e nova renderização integrada pendentes; não homologar por histórico.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "MOT-01",
+      "rule": "Dados quantitativos revisados e sincronizados com fala",
+      "history": [
+        464,
+        478,
+        479,
+        658
+      ],
+      "implementation": [
+        "src/v4/formatos/motion_intake_e3888.py",
+        "src/v4/formatos/motion_postvoice_e3889.py",
+        "motor4/remotion/src/formatos/MotionEditorial.tsx",
+        "src/v4/formatos/aderencia_motor_e405.py",
+        "motor4/scripts/qa_clean_compositor_e4022.mjs",
+        "motor4/remotion/src/formatos/taiwanProtectedLayout.ts",
+        "motor4/remotion/src/formatos/FilmeEditorial.tsx",
+        "motor4/remotion/src/formatos/chartPresentationE405.ts"
+      ],
+      "tests": [
+        "tests/test_motion_intake_e3888.py",
+        "tests/test_motion_postvoice_e3889.py",
+        "motor4/remotion/tests/taiwan-max-integral-e405.test.mjs",
+        "tests/test_aderencia_motor_e405.py",
+        "motor4/remotion/tests/chart-presentation-e405.test.mjs"
+      ],
+      "status": "PROVA_LIMITADA",
+      "gap": "Kīlauea 2018 confirma motion independente e transição; owner solicita integração. §658 helper contextualFactSlot geométrico, não ligado ao render; manifesto, sincronização e probes integrados pendentes.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "AUD-01",
+      "rule": "Narração Gemini preset, sem fallback, mínimo 60s em short integral",
+      "history": [
+        540,
+        586
+      ],
+      "implementation": [
+        "src/v4/formatos/filme_editorial.py",
+        "scripts/qa_documentario_integral_e254.py"
+      ],
+      "tests": [
+        "tests/test_filme_editorial.py",
+        "tests/test_documentario_integral_e254.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "TTS bloqueado sem cobertura; revisão auditiva humana necessária.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "AUD-02",
+      "rule": "Sincronia medida das palavras, ritmo e sem retimar ação",
+      "history": [
+        586,
+        597
+      ],
+      "implementation": [
+        "src/v4/formatos/legenda_sync.py",
+        "src/v4/formatos/tempo_natural.py",
+        "scripts/qa_documentario_integral_e254.py"
+      ],
+      "tests": [
+        "tests/test_documentario_integral_e254.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Gate existe; não há novo master narrado validado E405.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "ACQ-01",
+      "rule": "Priorizar vertical quando igualmente pertinente, resolução e direitos",
+      "history": [
+        356,
+        612
+      ],
+      "implementation": [
+        "src/v4/formatos/imersao_documental_e328.py",
+        "scripts/qa_revisao_documental_e247.py"
+      ],
+      "tests": [
+        "tests/test_imersao_e328.py",
+        "tests/test_politica_aquisicao_adaptativa.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Integral ativa desempate; não assumir em todas rotas.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "ACQ-02",
+      "rule": "Streaming adaptativo, limites e limpeza transacional",
+      "history": [
+        612
+      ],
+      "implementation": [
+        "src/v4/politica_aquisicao.py",
+        "src/v4/aquisicao_documental.py"
+      ],
+      "tests": [
+        "tests/test_politica_aquisicao_adaptativa.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Testes offline e aquisições limitadas; adaptadores antigos ainda inventariar.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "ACQ-03",
+      "rule": "Reserva persistente, consumo cumulativo e histórico",
+      "history": [
+        612,
+        631
+      ],
+      "implementation": [
+        "src/v4/reserva_aquisicao.py",
+        "src/v4/historico_aquisicao.py",
+        "scripts/reserva_cofre_e404.py",
+        "scripts/orcamento_documental_e405.py",
+        "scripts/qa_revisao_documental_e247.py"
+      ],
+      "tests": [
+        "tests/test_reserva_aquisicao_e404.py",
+        "tests/test_historico_aquisicao_e404.py",
+        "tests/test_orcamento_documental_e405.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Reserva obrigatória no E247 integral online, escopo existente, sem reset; contabiliza transporte de mídia, não metadados externos; integração real ainda pendente.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "ACQ-04",
+      "rule": "Cache, SHA, direitos e não reutilizar prova fora de escopo",
+      "history": [
+        597,
+        612
+      ],
+      "implementation": [
+        "src/v4/formatos/ponte_cobertura_filme.py",
+        "src/v4/formatos/filme_editorial.py",
+        "src/v3/biblioteca.py",
+        "src/v4/formatos/stage_bytes_e405.py",
+        "scripts/evidencias_estaticas_e321.py"
+      ],
+      "tests": [
+        "tests/test_e403_archive_receipts.py",
+        "tests/test_documentario_integral_e254.py",
+        "tests/test_orcamento_documental_e405.py",
+        "tests/test_evidencias_estaticas_e321.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Recuperação E321 por tag exata ou catálogo paginado até 3000 releases; restauração real da fotografia histórica e staging confirmados no run 46727835928. Demais rotas e teste com arquivos grandes pendentes.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "QA-01",
+      "rule": "Regra por cena, ausência de evidência não é PASS",
+      "history": [
+        633,
+        634
+      ],
+      "implementation": [
+        "src/v4/formatos/aderencia_motor_e405.py",
+        "scripts/qa_documentario_integral_e254.py"
+      ],
+      "tests": [
+        "tests/test_aderencia_motor_e405.py",
+        "tests/test_motion_postvoice_e3889.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Fiscal por cena inclui clipes limpos, ATLAS, destaque estático e gráfico alternativo com evidência vinculada; física, continuidade, pixels, ROI e demais rotas especiais pendentes.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "QA-02",
+      "rule": "Autocorreção com regressão negativa e sem bypass",
+      "history": [
+        401,
+        577,
+        634
+      ],
+      "implementation": [
+        "src/v4/formatos/autocorrecao.py",
+        "src/v4/formatos/fiscal_progressao.py",
+        "src/v4/formatos/gate_filme_completo.py"
+      ],
+      "tests": [
+        "tests/test_atlas_autocorrecao.py",
+        "tests/test_fiscal_progressao.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Autocorreção local existe; não provar autonomia global.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "DEL-01",
+      "rule": "Telegram privado, recibo, hash e recuperação sem duplicar",
+      "history": [
+        401,
+        633
+      ],
+      "implementation": [
+        "scripts/documentario_telegram.py",
+        "src/v3/previa_telegram.py",
+        ".github/workflows/qa-documentario-integral-e254.yml"
+      ],
+      "tests": [
+        "tests/test_documentario_telegram.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "E254 exige recibo de vídeo, não animation, intenção local atômica antes do envio e bloqueia reenvio ambíguo; falta persistência remota antes da API e reconciliação de falha entre entrega e recibo.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "DEL-02",
+      "rule": "Sem publicar/main, sem ampliar gasto; distinguir revisão de aprovação",
+      "history": [
+        401,
+        634
+      ],
+      "implementation": [
+        "src/v4/formatos/aderencia_motor_e405.py",
+        "src/v4/formatos/politica_animacao.py",
+        "scripts/documentario_telegram.py"
+      ],
+      "tests": [
+        "tests/test_aderencia_motor_e405.py",
+        "tests/test_politica_animacao.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Contrato privado; workflow histórico e outras entradas ainda não certificadas.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "FACT-01",
+      "rule": "Identidade do referente, época, fonte e natureza real versus sintética; nunca trocar contexto por prova",
+      "history": [
+        370,
+        390,
+        444,
+        447
+      ],
+      "implementation": [
+        "src/v4/formatos/cobertura_documental.py",
+        "src/v4/formatos/ponte_cobertura_filme.py"
+      ],
+      "tests": [
+        "tests/test_cobertura_documental_e253.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Revalidar em fatos de episódios inéditos; não basta hash.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "DIR-05",
+      "rule": "Comparação e revelação com relação factual, preservar contexto e consequência",
+      "history": [
+        379,
+        381,
+        382,
+        389,
+        398
+      ],
+      "implementation": [
+        "src/v4/formatos/comparacao_documental_e311.py",
+        "src/v4/formatos/fonte_relacionada_e317.py",
+        "src/v4/formatos/revelacao_documental_e327.py"
+      ],
+      "tests": [
+        "tests/test_comparacao_e311.py",
+        "tests/test_fonte_relacionada_e317.py",
+        "tests/test_revelacao_documental_e327.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Provar montagem integrada e sem falsa causalidade.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "ACQ-05",
+      "rule": "Varredura temporal limitada, fila justa, negativas por fato, reuso sem duplicação de visão",
+      "history": [
+        310,
+        317,
+        405,
+        407,
+        430
+      ],
+      "implementation": [
+        "src/v4/formatos/amostragem_documental.py",
+        "src/v4/formatos/recuperacao_cache_e333.py",
+        "scripts/recuperar_checkpoints_documentais.py"
+      ],
+      "tests": [
+        "tests/test_varredura_limites_e284.py",
+        "tests/test_recuperacao_cache_e333.py",
+        "tests/test_checkpoint_e259.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "46760585834 SUCCESS, 2 pacotes recuperados e os 9 IDs exatos reaproveitados no replay e fluxo normal; igualdade Work confirmada. Limite 1200 monitorado; índice incremental futuro. Não é homologação editorial.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "ACQ-06",
+      "rule": "Fontes culturais, científicas, públicas e stock com pertinência antes do download",
+      "history": [
+        420,
+        423,
+        429,
+        433,
+        439,
+        444,
+        446
+      ],
+      "implementation": [
+        "src/v4/fontes_publicas_e354.py",
+        "src/v4/fontes_cientificas.py",
+        "src/v4/fontes_culturais_e366.py",
+        "src/v4/pretriagem_documental.py"
+      ],
+      "tests": [
+        "tests/test_fontes_publicas_e354.py",
+        "tests/test_fontes_cientificas_e252.py",
+        "tests/test_fontes_culturais_e366.py",
+        "tests/test_pretriagem_e269.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Disponibilidade, direitos e pertinência atuais variam por fonte; não ativar adaptadores obsoletos.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "COST-01",
+      "rule": "Orçamento de visão separado, persistente e cumulativo; reserva antes de chamada, sem reset",
+      "history": [
+        475,
+        612,
+        631,
+        636
+      ],
+      "implementation": [
+        "src/v4/orcamento_visao.py",
+        "scripts/qa_documentario_integral_e254.py",
+        "scripts/operacao_integral_e405.py",
+        "scripts/qa_revisao_documental_e247.py"
+      ],
+      "tests": [
+        "tests/test_orcamento_visao_e284.py",
+        "tests/test_orcamento_documental_e405.py",
+        "tests/test_operacao_integral_e405.py",
+        "tests/test_tts_autorizada_e289.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "E254 exige livros de visão/TTS existentes, cap de operação antes de reservar prévias, namespaces separados; não ampliar saldo. Prova integrada remota ainda pendente.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "AUD-03",
+      "rule": "Master final, normalização de loudness, pico verdadeiro após AAC, decodificação e conferência de voz",
+      "history": [
+        346,
+        348,
+        418,
+        658
+      ],
+      "implementation": [
+        "scripts/qa_documentario_integral_e254.py",
+        "scripts/documentario_telegram.py",
+        "scripts/audio_integral_e405.py",
+        "src/v4/som.py",
+        "src/fiscal.py"
+      ],
+      "tests": [
+        "tests/test_documentario_telegram.py",
+        "tests/test_operacao_integral_e405.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "46768875981 master e MP4 final -14,7 LUFS/-4,9 dBTP, envio confirmado sem recompressão. Audição e prova de voz inédita ainda pendentes.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "QA-03",
+      "rule": "Memória de engenharia, regressão dos erros históricos e estados de prova explícitos",
+      "history": [
+        334,
+        336,
+        401,
+        475,
+        634
+      ],
+      "implementation": [
+        "src/v3/memoria.py",
+        "scripts/estado_prova.sh",
+        "scripts/resumo_provas.py",
+        "scripts/auditoria_aderencia_e405.py"
+      ],
+      "tests": [
+        "tests/test_v3_memoria.py",
+        "tests/test_contrato_validacao_e284.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Inventário histórico não prova execução de cada teste nem vigência em rota nova; separar legado e canônico.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    },
+    {
+      "id": "OPS-01",
+      "rule": "Entrada parametrizada por tema e artefato/release rastreável, sem rota de laboratório como produção",
+      "history": [
+        577,
+        586,
+        634,
+        639
+      ],
+      "implementation": [
+        ".github/workflows/qa-documentario-integral-e254.yml",
+        "docs/arquitetura/PLANO_MULTIMOTORES.md",
+        "scripts/operacao_integral_e405.py"
+      ],
+      "tests": [
+        "tests/test_documentario_integral_e254.py",
+        "tests/test_operacao_integral_e405.py"
+      ],
+      "status": "PARCIAL",
+      "gap": "Seletor de quatro pautas registradas, título e SHA de spec, workflow E254 parametrizado, hold mantido. Não é direção inédita nem release congelado.",
+      "canonical_execution_proven": false,
+      "global_approval": false
+    }
+  ]
+}

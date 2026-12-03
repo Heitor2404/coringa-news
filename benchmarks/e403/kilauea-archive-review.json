@@ -1,0 +1,38 @@
+{
+  "publish": false,
+  "scope": "Alternative opening intervals for the SAME factual obligation; never count as multiple independent shots. Review only.",
+  "assets": [
+    {
+      "id": "usgs-kilauea-fountain",
+      "folder": "e403-media-usgs-kilauea-fountain-46577642881-1",
+      "filename": "original.mp4",
+      "sha256": "1f24e2de4fdc9475b961188a412bba764c0bbeadff0345f3107a22bcf501a6cc",
+      "windows": [
+        {
+          "id": "lava-opening-a",
+          "start": 0.3,
+          "duration": 3.6,
+          "fact_id": "fonte",
+          "need": "Fonte real de lava de janeiro de 2025, com movimento observável",
+          "need_id": "abertura"
+        },
+        {
+          "id": "lava-opening-b",
+          "start": 4.5,
+          "duration": 3.6,
+          "fact_id": "fonte",
+          "need": "Fonte real de lava de janeiro de 2025, com movimento observável",
+          "need_id": "abertura"
+        },
+        {
+          "id": "lava-opening-long",
+          "start": 0.3,
+          "duration": 8,
+          "fact_id": "fonte",
+          "need": "Fonte real de lava de janeiro de 2025, com movimento observável",
+          "need_id": "abertura"
+        }
+      ]
+    }
+  ]
+}

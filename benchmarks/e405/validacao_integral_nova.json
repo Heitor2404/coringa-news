@@ -1,0 +1,1572 @@
+{
+  "publish": false,
+  "scope": "PRIVATE_FRESH_VALIDATION_PLANNING_ONLY",
+  "min_duration_s": 60,
+  "cases": [
+    {
+      "id": "estuario",
+      "niche": "geografia",
+      "tema": "O que acontece quando um rio encontra o mar?",
+      "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "editorial_fact_first": true,
+      "planning_status": "DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE",
+      "fatos": [
+        {
+          "id": "f1",
+          "tipo": "fato_documental",
+          "descricao": "Onde o rio chega ao litoral, água doce e água salgada podem formar um estuário. Não é apenas uma linha separando o rio do oceano: existe uma região inteira de transição.",
+          "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "id": "f2",
+          "tipo": "fato_documental",
+          "descricao": "A água do mar contém sais dissolvidos. Em muitos estuários, a água mais salgada pode avançar por baixo da água menos salgada, dependendo das condições locais.",
+          "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "id": "f3",
+          "tipo": "fato_documental",
+          "descricao": "As marés alteram a circulação. Na enchente, a água pode avançar para dentro do estuário; na vazante, parte dela retorna em direção ao mar.",
+          "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "id": "f4",
+          "tipo": "fato_documental",
+          "descricao": "O formato da costa, a profundidade, o vento, o volume do rio e as marés influenciam a mistura. Por isso, dois estuários podem ter estruturas de salinidade muito diferentes.",
+          "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "id": "f5",
+          "tipo": "fato_documental",
+          "descricao": "As condições da água mudam com o tempo e ao longo do estuário. Para saber quanto sal existe em cada ponto, cientistas precisam medir, não apenas observar a cor da água.",
+          "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "id": "f6",
+          "tipo": "fato_documental",
+          "descricao": "A mistura muda com o lugar e as condições do momento. Um estuário é uma região de circulação e transição, não uma fronteira imóvel entre dois tipos de água.",
+          "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        }
+      ],
+      "necessidades": [
+        {
+          "id": "n1_1",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Foz de rio",
+          "mostrar": "Encontro real das águas em uma foz",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "river mouth aerial",
+            "estuary river ocean confluence"
+          ],
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n1_2",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Estuário",
+          "mostrar": "Localizar um estuário costeiro identificado por fonte oficial",
+          "necessidade": "territorio",
+          "evidencia_visual": "contexto",
+          "papel_visual": "localizacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "Chesapeake Bay satellite",
+            "Chesapeake coastal estuary map"
+          ],
+          "objetivo_geografico": "localizacao",
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n1_3",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Canais do estuário",
+          "mostrar": "Mostrar canais conectados ao mar",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "tidal creek aerial",
+            "estuary channel coastline"
+          ],
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n2_1",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Rio de água doce",
+          "mostrar": "Mostrar o rio a montante sem inferir salinidade pelos pixels",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "contexto",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "freshwater river current",
+            "river rapids upstream"
+          ],
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n2_2",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Camadas de água",
+          "mostrar": "Demonstrar camadas de densidade em experimento ou modelo identificado",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "saltwater freshwater experiment",
+            "density stratification tank demonstration"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n2_3",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Medição de salinidade",
+          "mostrar": "Mostrar instrumento ou amostragem real de salinidade",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "salinity probe estuary",
+            "conductivity water sampling instrument"
+          ],
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n3_1",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Maré enchente",
+          "mostrar": "Mostrar avanço observado da maré sobre referência fixa",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "rising tide timelapse",
+            "flood tide tidal creek"
+          ],
+          "dominio_busca": "costeiro",
+          "referencias_video_commons": [
+            "File:Awaroa Inlet - timelapse.webm",
+            "File:Salt Marsh Tidal Creek Timelapse.webm"
+          ]
+        },
+        {
+          "id": "n3_2",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Maré vazante",
+          "mostrar": "Mostrar retirada da água em referência fixa",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "falling tide timelapse",
+            "ebb tide mudflat"
+          ],
+          "dominio_busca": "costeiro",
+          "referencias_video_commons": [
+            "File:Salt Marsh Tidal Creek Timelapse.webm"
+          ]
+        },
+        {
+          "id": "n3_3",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Fluxo de maré",
+          "mostrar": "Representar sentidos opostos de circulação sem inventar vetores locais",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "tidal circulation diagram",
+            "flood ebb currents schematic"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n4_1",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Forma costeira",
+          "mostrar": "Localizar outro estuário verificado com formato contrastante",
+          "necessidade": "territorio",
+          "evidencia_visual": "contexto",
+          "papel_visual": "localizacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "San Francisco Bay satellite",
+            "San Francisco estuary coastline map"
+          ],
+          "objetivo_geografico": "localizacao",
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n4_2",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Canal largo ou estreito",
+          "mostrar": "Mostrar geometria real de canal sem inferir fluxo",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "estuary channel aerial",
+            "tidal inlet coastal channel"
+          ],
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n4_3",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Padrões de mistura",
+          "mostrar": "Comparar esquemas científicos de mistura parcial e estratificada",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "comparacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "partially mixed estuary diagram",
+            "salt wedge stratified estuary schematic"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n5_1",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Coleta de água",
+          "mostrar": "Mostrar coleta real de amostra estuarina",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "estuary water sampling",
+            "scientist collecting coastal water samples"
+          ],
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n5_2",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Instrumento de medição",
+          "mostrar": "Mostrar sensor de salinidade identificado",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "conductivity salinity sensor",
+            "CTD oceanographic probe"
+          ],
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n5_3",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Distribuição da salinidade",
+          "mostrar": "Mostrar perfil de salinidade publicado, sem inventar valores",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "estuary salinity profile",
+            "salinity transect scientific figure"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n6_1",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Circulação estuarina",
+          "mostrar": "Mostrar água em movimento em outro canal pertinente",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "tidal current estuary",
+            "tidal channel flowing water"
+          ],
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n6_2",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Paisagem costeira",
+          "mostrar": "Mostrar área de transição entre rio e mar em novo plano",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "river delta coast aerial",
+            "estuary shoreline river sea"
+          ],
+          "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n6_3",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Conexão rio-mar",
+          "mostrar": "Retomar a conexão geográfica com informação espacial adicional",
+          "necessidade": "territorio",
+          "evidencia_visual": "contexto",
+          "papel_visual": "localizacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "Columbia River mouth map",
+            "Astoria estuary Pacific coastline"
+          ],
+          "objetivo_geografico": "localizacao",
+          "dominio_busca": "costeiro"
+        }
+      ],
+      "chapters": [
+        {
+          "title": "O encontro",
+          "speech": "Onde o rio chega ao litoral, água doce e água salgada podem formar um estuário. Não é apenas uma linha separando o rio do oceano: existe uma região inteira de transição.",
+          "needs": [
+            "n1_1",
+            "n1_2",
+            "n1_3"
+          ],
+          "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "title": "A água salgada",
+          "speech": "A água do mar contém sais dissolvidos. Em muitos estuários, a água mais salgada pode avançar por baixo da água menos salgada, dependendo das condições locais.",
+          "needs": [
+            "n2_1",
+            "n2_2",
+            "n2_3"
+          ],
+          "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "title": "As marés",
+          "speech": "As marés alteram a circulação. Na enchente, a água pode avançar para dentro do estuário; na vazante, parte dela retorna em direção ao mar.",
+          "needs": [
+            "n3_1",
+            "n3_2",
+            "n3_3"
+          ],
+          "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "title": "Nem todos são iguais",
+          "speech": "O formato da costa, a profundidade, o vento, o volume do rio e as marés influenciam a mistura. Por isso, dois estuários podem ter estruturas de salinidade muito diferentes.",
+          "needs": [
+            "n4_1",
+            "n4_2",
+            "n4_3"
+          ],
+          "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "title": "A salinidade varia",
+          "speech": "As condições da água mudam com o tempo e ao longo do estuário. Para saber quanto sal existe em cada ponto, cientistas precisam medir, não apenas observar a cor da água.",
+          "needs": [
+            "n5_1",
+            "n5_2",
+            "n5_3"
+          ],
+          "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "title": "Uma região dinâmica",
+          "speech": "A mistura muda com o lugar e as condições do momento. Um estuário é uma região de circulação e transição, não uma fronteira imóvel entre dois tipos de água.",
+          "needs": [
+            "n6_1",
+            "n6_2",
+            "n6_3"
+          ],
+          "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        }
+      ],
+      "atlas_reviews": [
+        {
+          "case_id": "estuario",
+          "need_id": "n1_2",
+          "id": "chesapeake_e405",
+          "fatos": [
+            "f1"
+          ],
+          "mostrar": "Localizar um estuário costeiro identificado por fonte oficial",
+          "title": "Baía de Chesapeake",
+          "fonte_localizacao": "https://tidesandcurrents.noaa.gov/benchmarks/8638863.html",
+          "fonte_regiao": "https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ngdc.mgg.dem%3Achesapeake_bay_M130_2017",
+          "scope": "Referência de localização da baía; marcador na estação Chesapeake Bay Bridge Tunnel, não limite ou vetor de salinidade.",
+          "objective": "localizacao",
+          "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+          "publish": false,
+          "require_clean_editorial": true,
+          "delta": 1.2,
+          "fonte_continua": true,
+          "duration_s": 5.5,
+          "atlas": {
+            "roi": [
+              -77.4300462963,
+              36.7199537037,
+              -75.6099537037,
+              39.6200462963
+            ],
+            "lonlat": [
+              -76.11294,
+              36.96631
+            ],
+            "label": "Chesapeake"
+          }
+        },
+        {
+          "case_id": "estuario",
+          "need_id": "n4_1",
+          "id": "san_francisco_e405",
+          "fatos": [
+            "f4"
+          ],
+          "mostrar": "Localizar outro estuário verificado com formato contrastante",
+          "title": "Baía de São Francisco",
+          "fonte_localizacao": "https://tidesandcurrents.noaa.gov/benchmarks.html?id=9414873",
+          "fonte_regiao": "https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ngdc.mgg.dem%3Asan_francisco_bay_P090_2018",
+          "scope": "Referência de localização da baía; marcador na estação Point San Quentin. Comparação de forma costeira, não inferência de mistura pelos pixels.",
+          "objective": "localizacao",
+          "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+          "publish": false,
+          "require_clean_editorial": true,
+          "delta": 1.2,
+          "fonte_continua": true,
+          "duration_s": 5.5,
+          "atlas": {
+            "roi": [
+              -122.640555574,
+              37.4224074191,
+              -121.850092633,
+              38.2383333222
+            ],
+            "lonlat": [
+              -122.473,
+              37.945
+            ],
+            "label": "São Francisco"
+          }
+        },
+        {
+          "case_id": "estuario",
+          "need_id": "n6_3",
+          "id": "columbia_e405",
+          "fatos": [
+            "f6"
+          ],
+          "mostrar": "Retomar a conexão geográfica com informação espacial adicional",
+          "title": "Estuário do Columbia",
+          "fonte_localizacao": "https://tidesandcurrents.noaa.gov/benchmarks/9439040.html",
+          "fonte_regiao": "https://gnome.orr.noaa.gov/doc/location_files/columbia_river_estuary_tech.html",
+          "scope": "Enquadramento editorial da região costeira e trecho inferior do Columbia; marcador em Astoria/Tongue Point. A caixa é viewport, não fronteira oficial nem fluxo medido.",
+          "objective": "localizacao",
+          "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+          "publish": false,
+          "require_clean_editorial": true,
+          "delta": 1.2,
+          "fonte_continua": true,
+          "duration_s": 5.5,
+          "atlas": {
+            "roi": [
+              -124.2,
+              45.95,
+              -123.45,
+              46.4
+            ],
+            "lonlat": [
+              -123.76669,
+              46.20736
+            ],
+            "label": "Rio Columbia"
+          }
+        }
+      ],
+      "editorial_asset_first": {
+        "schema": "coringa.asset_first.v1",
+        "core_units": [
+          "f1:1",
+          "f2:2",
+          "f3:2"
+        ],
+        "motion_units": [
+          "f2:2",
+          "f3:2"
+        ],
+        "subject_queries": [
+          "estuary river mouth coastal tidal water",
+          "estuarine circulation saltwater freshwater"
+        ],
+        "complement_units": {
+          "n1_2": "f1:1",
+          "n2_2": "f2:2",
+          "n4_1": "f4:1",
+          "n4_3": "f4:2",
+          "n6_3": "f6:2",
+          "n3_3": "f3:2"
+        },
+        "review_units": {
+          "n1_1": "f1:1",
+          "n1_3": "f1:2",
+          "n2_1": "f2:1",
+          "n3_1": "f3:2",
+          "n3_2": "f3:2",
+          "n4_2": "f4:1",
+          "n5_1": "f5:2",
+          "n5_2": "f5:2",
+          "n6_1": "f6:1",
+          "n6_2": "f6:2"
+        }
+      }
+    },
+    {
+      "id": "hidro_reversivel",
+      "niche": "engenharia",
+      "tema": "Como uma usina pode armazenar eletricidade usando água?",
+      "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "editorial_fact_first": true,
+      "planning_status": "DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE",
+      "fatos": [
+        {
+          "id": "f1",
+          "tipo": "fato_documental",
+          "descricao": "Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia. A água pode descer para gerar eletricidade ou subir novamente durante a recarga.",
+          "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "id": "f2",
+          "tipo": "fato_documental",
+          "descricao": "Durante a geração, a água desce do reservatório superior por uma passagem hidráulica. Esse fluxo aciona uma turbina ligada ao gerador.",
+          "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "id": "f3",
+          "tipo": "fato_documental",
+          "descricao": "A turbina transforma parte da energia da água em movimento de rotação. O gerador converte energia mecânica em elétrica, que pode ser encaminhada à rede.",
+          "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "id": "f4",
+          "tipo": "fato_documental",
+          "descricao": "Quando há eletricidade disponível para recarregar o sistema, uma bomba usa energia para elevar a água do reservatório inferior de volta ao superior.",
+          "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "id": "f5",
+          "tipo": "fato_documental",
+          "descricao": "A água elevada pode voltar a descer posteriormente. O armazenamento é na forma de energia potencial gravitacional, e não na forma de eletricidade dentro da água.",
+          "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "id": "f6",
+          "tipo": "fato_documental",
+          "descricao": "O sistema alterna entre geração e bombeamento de acordo com a operação da instalação. A energia usada para bombear não é criada pela água; ela é armazenada para uso posterior.",
+          "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        }
+      ],
+      "necessidades": [
+        {
+          "id": "n1_1",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Usina reversível",
+          "mostrar": "Mostrar água em movimento em instalação identificada como reversível, sem inferir o modo de operação pelos pixels",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "pumped storage water flow",
+            "pumped hydro reservoir discharge"
+          ],
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n1_2",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Reservatórios",
+          "mostrar": "Mostrar diferença de elevação de instalação identificada",
+          "necessidade": "territorio",
+          "evidencia_visual": "contexto",
+          "papel_visual": "localizacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped storage elevation map",
+            "upper lower reservoir topographic profile"
+          ],
+          "objetivo_geografico": "relevo",
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n1_3",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Barragem superior",
+          "mostrar": "Mostrar reservatório superior da instalação identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped storage upper reservoir",
+            "hydroelectric upper storage basin"
+          ],
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n2_1",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Entrada de água",
+          "mostrar": "Mostrar tomada de água identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "hydropower intake",
+            "hydroelectric water intake gate"
+          ],
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n2_2",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Caminho da água",
+          "mostrar": "Demonstrar percurso hidráulico descendente em modelo identificado",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "pumped hydro generation animation",
+            "pumped storage turbine water path diagram"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n2_3",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Turbina",
+          "mostrar": "Mostrar rotor de turbina hidráulica identificado",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "hydraulic turbine runner",
+            "Francis turbine rotor"
+          ],
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n3_1",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Turbina em funcionamento",
+          "mostrar": "Mostrar ação real ou demonstração identificada da turbina",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "hydraulic turbine operation",
+            "water turbine laboratory demonstration"
+          ],
+          "dominio_busca": "energia",
+          "referencias_video_commons": [
+            "File:From Turbine to Line Shaft.webm",
+            "File:Micro-hydro turbine jet Langtang Valley.webm"
+          ]
+        },
+        {
+          "id": "n3_2",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Gerador",
+          "mostrar": "Demonstrar conversão mecânica e elétrica sem inventar interior específico",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "generator rotating magnet demonstration",
+            "electromagnetic induction rotating coil experiment"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n3_3",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Rede elétrica",
+          "mostrar": "Mostrar equipamentos de conexão elétrica",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "contexto",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "hydroelectric substation",
+            "power plant switchyard"
+          ],
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n4_1",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Reservatório inferior",
+          "mostrar": "Mostrar reservatório inferior identificado",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped storage lower reservoir",
+            "pumped hydro tailwater basin"
+          ],
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n4_2",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Bomba hidráulica",
+          "mostrar": "Demonstrar a água sendo elevada em um modelo fundamentado",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "pumped hydro pumping animation",
+            "reversible hydropower water lift demonstration"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n4_3",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Conjunto reversível",
+          "mostrar": "Mostrar conjunto bomba-turbina identificado",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "reversible pump turbine",
+            "pump turbine cutaway"
+          ],
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n5_1",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Níveis dos reservatórios",
+          "mostrar": "Mostrar relação espacial real dos níveis",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped storage reservoirs aerial",
+            "upper lower hydro reservoirs overview"
+          ],
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n5_2",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Energia armazenada",
+          "mostrar": "Comparar estado elevado e estado inferior em diagrama conceitual",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "comparacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped hydro energy storage diagram",
+            "gravitational potential energy water schematic"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n5_3",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Controle da passagem",
+          "mostrar": "Mostrar comporta ou válvula hidráulica identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "hydropower penstock valve",
+            "hydraulic turbine inlet gate"
+          ],
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n6_1",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Ciclo reversível",
+          "mostrar": "Mostrar alternância de geração e recarga sem sugerir energia infinita",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "pumped storage generation pumping cycle",
+            "pumped hydro charge discharge animation"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação interna ou causal; verificar registro, referência científica ou demonstração adequada antes de autorizar complemento.",
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n6_2",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Casa de máquinas",
+          "mostrar": "Mostrar casa de máquinas de instalação reversível identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped storage powerhouse interior",
+            "reversible hydro turbine machine hall"
+          ],
+          "dominio_busca": "energia"
+        },
+        {
+          "id": "n6_3",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Sistema completo",
+          "mostrar": "Mostrar nova perspectiva de instalação identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "contexto",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "pumped storage station aerial",
+            "pumped hydro facility panorama"
+          ],
+          "dominio_busca": "energia"
+        }
+      ],
+      "chapters": [
+        {
+          "title": "A bateria de água",
+          "speech": "Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia. A água pode descer para gerar eletricidade ou subir novamente durante a recarga.",
+          "needs": [
+            "n1_1",
+            "n1_2",
+            "n1_3"
+          ],
+          "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "title": "A geração",
+          "speech": "Durante a geração, a água desce do reservatório superior por uma passagem hidráulica. Esse fluxo aciona uma turbina ligada ao gerador.",
+          "needs": [
+            "n2_1",
+            "n2_2",
+            "n2_3"
+          ],
+          "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "title": "Da rotação à rede",
+          "speech": "A turbina transforma parte da energia da água em movimento de rotação. O gerador converte energia mecânica em elétrica, que pode ser encaminhada à rede.",
+          "needs": [
+            "n3_1",
+            "n3_2",
+            "n3_3"
+          ],
+          "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "title": "A recarga",
+          "speech": "Quando há eletricidade disponível para recarregar o sistema, uma bomba usa energia para elevar a água do reservatório inferior de volta ao superior.",
+          "needs": [
+            "n4_1",
+            "n4_2",
+            "n4_3"
+          ],
+          "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "title": "O armazenamento",
+          "speech": "A água elevada pode voltar a descer posteriormente. O armazenamento é na forma de energia potencial gravitacional, e não na forma de eletricidade dentro da água.",
+          "needs": [
+            "n5_1",
+            "n5_2",
+            "n5_3"
+          ],
+          "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "title": "O ciclo",
+          "speech": "O sistema alterna entre geração e bombeamento de acordo com a operação da instalação. A energia usada para bombear não é criada pela água; ela é armazenada para uso posterior.",
+          "needs": [
+            "n6_1",
+            "n6_2",
+            "n6_3"
+          ],
+          "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        }
+      ],
+      "atlas_reviews": [
+        {
+          "case_id": "hidro_reversivel",
+          "need_id": "n1_2",
+          "id": "bath_relief_e405",
+          "fatos": [
+            "f1"
+          ],
+          "mostrar": "Mostrar diferença de elevação de instalação identificada",
+          "title": "Bath County · níveis máximos",
+          "fonte_localizacao": "https://www.dcr.virginia.gov/dam-safety-and-floodplains/document/cfpf/cfpf-round5-applications/capacity-building/2748-app.pdf#page=466",
+          "fonte_regiao": "https://www.govinfo.gov/content/pkg/FR-2026-01-21/html/2026-01077.htm",
+          "scope": "Relevo de referência com níveis máximos normais publicados no mesmo datum NGVD29, associados aos reservatórios por referência das barragens. Não é perfil medido, nível instantâneo, altura da barragem ou traçado hidráulico.",
+          "objective": "relevo",
+          "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+          "publish": false,
+          "require_clean_editorial": true,
+          "delta": 1.2,
+          "duration_s": 5.5,
+          "atlas": {
+            "roi": [
+              -79.86,
+              38.18,
+              -79.77,
+              38.26
+            ],
+            "lonlat": [
+              -79.815,
+              38.22
+            ],
+            "label": "Bath County"
+          },
+          "elevation_review": {
+            "publish": false,
+            "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+            "dataset": "terrain_tiles_us",
+            "source_levels": "https://www.govinfo.gov/content/pkg/FR-2026-01-21/html/2026-01077.htm",
+            "source_positions": "https://www.dcr.virginia.gov/dam-safety-and-floodplains/document/cfpf/cfpf-round5-applications/capacity-building/2748-app.pdf#page=466",
+            "datum": "NGVD29",
+            "quantity": "normal_max_water_surface_elevation",
+            "position_kind": "reference_at_dam_not_elevation_sample",
+            "unit": "ft",
+            "points": [
+              {
+                "label": "Superior",
+                "value": 3321,
+                "lonlat": [
+                  -79.823,
+                  38.2266
+                ]
+              },
+              {
+                "label": "Inferior",
+                "value": 2118,
+                "lonlat": [
+                  -79.8065,
+                  38.1973
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "editorial_asset_first": {
+        "schema": "coringa.asset_first.v1",
+        "core_units": [
+          "f1:1",
+          "f2:1",
+          "f4:1"
+        ],
+        "motion_units": [
+          "f2:1",
+          "f4:1"
+        ],
+        "subject_queries": [
+          "pumped storage hydroelectric power station",
+          "pumped storage hydropower reservoir turbine"
+        ],
+        "complement_units": {
+          "n1_2": "f1:1",
+          "n2_2": "f2:1",
+          "n3_2": "f3:2",
+          "n4_2": "f4:1",
+          "n5_2": "f5:2",
+          "n6_1": "f6:1"
+        },
+        "review_units": {
+          "n1_1": "f1:1",
+          "n1_3": "f1:1",
+          "n2_1": "f2:1",
+          "n2_3": "f2:2",
+          "n3_1": "f3:1",
+          "n3_3": "f3:2",
+          "n4_1": "f4:1",
+          "n4_3": "f4:1",
+          "n5_1": "f5:2",
+          "n5_3": "f5:1",
+          "n6_2": "f6:1",
+          "n6_3": "f6:1"
+        }
+      }
+    },
+    {
+      "id": "jubartes",
+      "niche": "biologia_animal",
+      "tema": "Como as baleias-jubarte caçam usando bolhas?",
+      "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "editorial_fact_first": true,
+      "planning_status": "DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE",
+      "fatos": [
+        {
+          "id": "f1",
+          "tipo": "fato_documental",
+          "descricao": "Uma baleia-jubarte pode saltar para fora da água e bater suas nadadeiras na superfície. Mas alguns dos comportamentos mais surpreendentes dessa espécie acontecem durante a busca por alimento.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        },
+        {
+          "id": "f2",
+          "tipo": "fato_documental",
+          "descricao": "Nas águas de alimentação, as jubartes procuram pequenos peixes e krill. Elas se alimentam filtrando a água do mar, em vez de mastigar suas presas como muitos outros mamíferos.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        },
+        {
+          "id": "f3",
+          "tipo": "fato_documental",
+          "descricao": "Algumas jubartes usam bolhas para concentrar os peixes. Em grupos que adotam essa técnica, as cortinas de ar ajudam a reunir as presas antes do ataque.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        },
+        {
+          "id": "f4",
+          "tipo": "fato_documental",
+          "descricao": "Depois que os peixes se concentram, as baleias podem avançar para cima através da rede. A boca se abre e elas engolem grandes volumes de água junto com o alimento.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        },
+        {
+          "id": "f5",
+          "tipo": "fato_documental",
+          "descricao": "As jubartes migram entre regiões de alimentação e reprodução. Algumas populações percorrem milhares de quilômetros. No Pacífico Norte, certas baleias viajam entre o Alasca e o Havaí.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        },
+        {
+          "id": "f6",
+          "tipo": "fato_documental",
+          "descricao": "Em águas mais quentes, nascem filhotes. Eles ficam próximos das mães durante seus primeiros meses. Assim, o ciclo de alimentação, migração e reprodução continua.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        }
+      ],
+      "necessidades": [
+        {
+          "id": "n1_1",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Jubarte saltando",
+          "mostrar": "Mostrar salto real de jubarte",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale breaching",
+            "Megaptera novaeangliae jump surface"
+          ],
+          "referencias_video_commons": [
+            "File:WhalesKGS.webm"
+          ]
+        },
+        {
+          "id": "n1_2",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Nadadeiras",
+          "mostrar": "Mostrar batida real de nadadeira na superfície",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale pectoral fin slap",
+            "humpback whale flipper slapping"
+          ]
+        },
+        {
+          "id": "n1_3",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Mergulho",
+          "mostrar": "Mostrar jubarte mergulhando e desaparecendo sob a água",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale diving underwater",
+            "Megaptera novaeangliae dive fluke"
+          ]
+        },
+        {
+          "id": "n2_1",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Cardume",
+          "mostrar": "Mostrar deslocamento de cardume de pequenos peixes, identificado como presa potencial",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "herring school underwater",
+            "small schooling fish shoal"
+          ]
+        },
+        {
+          "id": "n2_2",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Krill",
+          "mostrar": "Mostrar krill vivo nadando",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "krill swimming underwater",
+            "euphausiid swarm swimming"
+          ]
+        },
+        {
+          "id": "n2_3",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Alimentação",
+          "mostrar": "Mostrar jubarte emergindo com a boca aberta durante alimentação",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale lunge feeding",
+            "Megaptera novaeangliae surface feeding open mouth"
+          ]
+        },
+        {
+          "id": "n3_1",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Bolhas",
+          "mostrar": "Mostrar bolhas liberadas por jubarte durante alimentação identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale bubble release feeding",
+            "humpback whale underwater bubble net"
+          ],
+          "referencias_video_commons": [
+            "File:So nutzen Wale Luftblasen.webm"
+          ]
+        },
+        {
+          "id": "n3_2",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Rede",
+          "mostrar": "Mostrar a rede circular de bolhas na superfície durante alimentação",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale bubble net aerial",
+            "bubble net feeding humpbacks overhead"
+          ],
+          "referencias_video_commons": [
+            "File:Bubble net feeding.webm"
+          ]
+        },
+        {
+          "id": "n3_3",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Grupo",
+          "mostrar": "Mostrar jubartes em alimentação coordenada",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "group coordinated humpback whale feeding",
+            "humpback whales cooperative bubble net feeding"
+          ]
+        },
+        {
+          "id": "n4_1",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Subida",
+          "mostrar": "Mostrar subida de jubartes em rede de bolhas",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whales rising through bubble net",
+            "bubble net feeding upward lunge"
+          ]
+        },
+        {
+          "id": "n4_2",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Captura",
+          "mostrar": "Mostrar boca aberta de jubarte no ataque",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale engulfing prey surface",
+            "humpback whale open mouth feeding close"
+          ]
+        },
+        {
+          "id": "n4_3",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Fechamento",
+          "mostrar": "Mostrar encerramento do avanço alimentar na superfície",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "consequencia",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale closing mouth lunge feed",
+            "humpback surface feeding dive after lunge"
+          ]
+        },
+        {
+          "id": "n5_1",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Natação",
+          "mostrar": "Mostrar jubarte nadando em mar aberto",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale swimming ocean",
+            "humpback whale underwater travel"
+          ]
+        },
+        {
+          "id": "n5_2",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Águas frias",
+          "mostrar": "Mostrar jubarte em águas de alimentação do Alasca",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale Alaska feeding grounds",
+            "Alaska humpback whales ocean feeding"
+          ]
+        },
+        {
+          "id": "n5_3",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Águas tropicais",
+          "mostrar": "Mostrar jubarte em águas do Havaí",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale Hawaii winter",
+            "Hawaiian humpback whale swimming"
+          ]
+        },
+        {
+          "id": "n6_1",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Mãe e filhote",
+          "mostrar": "Mostrar mãe jubarte acompanhando filhote",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale mother calf swimming",
+            "humpback whale cow calf underwater"
+          ]
+        },
+        {
+          "id": "n6_2",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Contato",
+          "mostrar": "Mostrar contato observado entre mãe jubarte e filhote",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback mother calf flipper touching",
+            "humpback calf nuzzling mother"
+          ]
+        },
+        {
+          "id": "n6_3",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Desfecho",
+          "mostrar": "Mostrar mãe e filhote nadando juntos em plano aberto",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback mother calf aerial swimming",
+            "humpback whale pair calf ocean wide"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "title": "O salto",
+          "speech": "Uma baleia-jubarte pode saltar para fora da água e bater suas nadadeiras na superfície. Mas alguns dos comportamentos mais surpreendentes dessa espécie acontecem durante a busca por alimento.",
+          "needs": [
+            "n1_1",
+            "n1_2",
+            "n1_3"
+          ],
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        },
+        {
+          "title": "Em busca de comida",
+          "speech": "Nas águas de alimentação, as jubartes procuram pequenos peixes e krill. Elas se alimentam filtrando a água do mar, em vez de mastigar suas presas como muitos outros mamíferos.",
+          "needs": [
+            "n2_1",
+            "n2_2",
+            "n2_3"
+          ],
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        },
+        {
+          "title": "A armadilha de bolhas",
+          "speech": "Algumas jubartes usam bolhas para concentrar os peixes. Em grupos que adotam essa técnica, as cortinas de ar ajudam a reunir as presas antes do ataque.",
+          "needs": [
+            "n3_1",
+            "n3_2",
+            "n3_3"
+          ],
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        },
+        {
+          "title": "O ataque",
+          "speech": "Depois que os peixes se concentram, as baleias podem avançar para cima através da rede. A boca se abre e elas engolem grandes volumes de água junto com o alimento.",
+          "needs": [
+            "n4_1",
+            "n4_2",
+            "n4_3"
+          ],
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        },
+        {
+          "title": "Uma viagem enorme",
+          "speech": "As jubartes migram entre regiões de alimentação e reprodução. Algumas populações percorrem milhares de quilômetros. No Pacífico Norte, certas baleias viajam entre o Alasca e o Havaí.",
+          "needs": [
+            "n5_1",
+            "n5_2",
+            "n5_3"
+          ],
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        },
+        {
+          "title": "A próxima geração",
+          "speech": "Em águas mais quentes, nascem filhotes. Eles ficam próximos das mães durante seus primeiros meses. Assim, o ciclo de alimentação, migração e reprodução continua.",
+          "needs": [
+            "n6_1",
+            "n6_2",
+            "n6_3"
+          ],
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        }
+      ],
+      "editorial_asset_first": {
+        "schema": "coringa.asset_first.v1",
+        "core_units": [
+          "f3:1",
+          "f3:2",
+          "f4:1"
+        ],
+        "motion_units": [
+          "f3:1",
+          "f3:2",
+          "f4:1",
+          "f4:2"
+        ],
+        "subject_queries": [
+          "humpback whale",
+          "Megaptera novaeangliae",
+          "humpback whale bubble net feeding"
+        ],
+        "complement_units": {},
+        "authorized_angles": [
+          {
+            "title": "Como vivem as baleias-jubarte?",
+            "core_units": [
+              "f1:1",
+              "f5:1",
+              "f6:1"
+            ],
+            "allowed_units": [
+              "f1:1",
+              "f1:2",
+              "f2:1",
+              "f2:2",
+              "f5:1",
+              "f5:2",
+              "f5:3",
+              "f6:1",
+              "f6:2"
+            ]
+          }
+        ],
+        "commons_video_categories": [
+          "Videos of Megaptera novaeangliae"
+        ],
+        "review_units": {
+          "n1_1": "f1:1",
+          "n1_2": "f1:1",
+          "n1_3": "f1:2",
+          "n2_1": "f2:1",
+          "n2_2": "f2:1",
+          "n2_3": "f2:2",
+          "n3_1": "f3:1",
+          "n3_2": "f3:2",
+          "n3_3": "f3:2",
+          "n4_1": "f4:1",
+          "n4_2": "f4:2",
+          "n4_3": "f4:2",
+          "n5_1": "f5:1",
+          "n5_2": "f5:3",
+          "n5_3": "f5:3",
+          "n6_1": "f6:2",
+          "n6_2": "f6:2",
+          "n6_3": "f6:2"
+        }
+      }
+    }
+  ]
+}

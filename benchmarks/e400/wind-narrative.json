@@ -1,0 +1,150 @@
+{
+  "schema": "coringa.spatial.narrative.proof.v1",
+  "publish": false,
+  "facts": [
+    {
+      "id": "f1",
+      "texto": "Uma turbina eólica horizontal geralmente possui três pás ligadas ao rotor.",
+      "fonte": "https://www.energy.gov/cmei/systems/how-do-wind-turbines-work"
+    },
+    {
+      "id": "f2",
+      "texto": "A força aerodinâmica do vento nas pás faz o rotor girar.",
+      "fonte": "https://www.energy.gov/cmei/systems/how-do-wind-turbines-work"
+    }
+  ],
+  "request": {
+    "actors": {
+      "rotor": "wind_rotor"
+    },
+    "durations": [
+      2.5,
+      3.5,
+      4
+    ],
+    "scene": {
+      "beats": [
+        {
+          "fatos": [
+            "f1"
+          ],
+          "fala": "As três pás fazem parte do rotor.",
+          "etapa": "Três pás formam o rotor.",
+          "camera": {
+            "foco": "rotor",
+            "enquadramento": "geral",
+            "motivo": "Localizar o rotor no conjunto."
+          },
+          "acoes": [
+            {
+              "verbo": "destacar",
+              "alvo": "rotor",
+              "inicio": 0,
+              "fim": 1
+            }
+          ]
+        },
+        {
+          "fatos": [
+            "f2"
+          ],
+          "fala": "A força do vento nas pás faz o rotor girar.",
+          "etapa": "O vento faz o rotor girar.",
+          "camera": {
+            "foco": "rotor",
+            "enquadramento": "detalhe",
+            "motivo": "Mostrar a rotação das pás."
+          },
+          "acoes": [
+            {
+              "verbo": "girar",
+              "alvo": "rotor",
+              "inicio": 0,
+              "fim": 1,
+              "de": 0,
+              "para": 1.4
+            },
+            {
+              "verbo": "destacar",
+              "alvo": "rotor",
+              "inicio": 0,
+              "fim": 1
+            }
+          ]
+        },
+        {
+          "fatos": [
+            "f2"
+          ],
+          "fala": "As pás giram juntas ao redor do mesmo eixo.",
+          "etapa": "As pás giram juntas.",
+          "camera": {
+            "foco": "rotor",
+            "enquadramento": "geral",
+            "motivo": "Relacionar rotação ao conjunto da turbina."
+          },
+          "acoes": [
+            {
+              "verbo": "girar",
+              "alvo": "rotor",
+              "inicio": 0,
+              "fim": 1,
+              "de": 1.4,
+              "para": 3
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "registry": {
+    "wind_rotor": {
+      "asset_sha256": "e8c204e92a0ce737fe8abca491befbd42bc454ea58f6adad13f69e7c017ef357",
+      "verified": true,
+      "evidence": "E397N run 46470113570; supplier GLB part roster and inspected rotor hierarchy; illustrative rotation previously rendered; runtime axis equivalence required",
+      "part": "rotor",
+      "fact_ids": [
+        "f1",
+        "f2"
+      ],
+      "visual_capabilities": [
+        "destacar"
+      ],
+      "motion_capabilities": {
+        "girar": {
+          "verified": true,
+          "evidence": "E397N illustrative rotor rotation, not physical rate",
+          "space": "parent_local",
+          "unit": "radian",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "min": 0,
+          "max": 6.283185307179586,
+          "max_rate": 0.44
+        }
+      },
+      "axis_evidence": {
+        "part": "rotor",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "speed": 0.44,
+        "children": [
+          "blade_1",
+          "blade_2",
+          "blade_3"
+        ]
+      },
+      "view": [
+        0.35,
+        0.18
+      ],
+      "padding": 1.6
+    }
+  }
+}

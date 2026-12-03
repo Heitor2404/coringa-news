@@ -1,0 +1,39 @@
+import copy,json
+from pathlib import Path
+import pytest
+from scripts.portao_validacao_privada_e405 import authorize
+def hold():return json.loads(Path('docs/arquitetura/PORTAO_CONSOLIDACAO_E405.json').read_text())
+def args(case='estuario'):
+    b='e405-validacao-'+case.replace('_','-')
+    return dict(mode='private_validation',case=case,ref='refs/heads/atlas-direcao-visual-20261118',event='workflow_dispatch',vision=b,tts='tts-'+b,acquisition=b)
+@pytest.mark.parametrize('case',['estuario','hidro_reversivel','jubartes'])
+def test_private_only(case):
+    h=hold();q=authorize(h,**args(case))
+    assert not q['publish'] and not q['production_release'] and not q['paid_api_allowed']
+    assert h['production_hold'] and not h['global_certification']
+@pytest.mark.parametrize('patch',[{'mode':'production'},{'case':'ondas'},{'case':'respiracao'},{'ref':'refs/heads/main'},{'event':'push'},{'vision':'E284-visao-8'},{'tts':'tts-e289-havai'},{'acquisition':'qa-e404-46688891488-1'}])
+def test_refuse_other_scope(patch):
+    with pytest.raises(ValueError):authorize(hold(),**{**args(),**patch})
+@pytest.mark.parametrize('key,value',[('authorized',False),('publish',True),('paid_api_allowed',True),('existing_budget_books_required',False),('production_release',True)])
+def test_refuse_changed_exception(key,value):
+    h=hold();h['private_validation'][key]=value
+    with pytest.raises(ValueError):authorize(h,**args())
+
+def test_one_shot_request():
+    from scripts.portao_validacao_privada_e405 import validate_launch,REQUEST,REQUEST_ID,REQUEST_CASES
+    d={'schema':'coringa.validation.private.launch.v1','id':REQUEST_ID,'cases':list(REQUEST_CASES),'mode':'private_validation','publish':False,'production_release':False}
+    ref=args()['ref']
+    kw=dict(ref=ref,attempt='1',event={'ref':ref,'before':'a','after':'b','forced':False,'created':False,'deleted':False},before='a',after='b',parent='a',changed='A\t'+REQUEST)
+    assert validate_launch(d,**kw)==REQUEST_ID
+    assert authorize(hold(),**{**args(REQUEST_CASES[0]),'event':'push','launch':REQUEST_ID})['launch_request']==REQUEST_ID
+    for patch in ({'attempt':'2'},{'changed':'M\t'+REQUEST},{'changed':'A\t'+REQUEST+'\nM\tmain.py'},{'parent':'z'}):
+        with pytest.raises(ValueError):validate_launch(d,**{**kw,**patch})
+    with pytest.raises(ValueError):validate_launch({**d,'publish':True},**kw)
+    with pytest.raises(ValueError):authorize(hold(),**{**args(),'event':'push','launch':'arbitrary'})
+    with pytest.raises(ValueError):authorize(hold(),**{**args(),'event':'push','launch':REQUEST_ID,'mode':'production'})
+
+
+def test_push_pilot_cannot_launch_other_cases():
+    from scripts.portao_validacao_privada_e405 import REQUEST_ID
+    with pytest.raises(ValueError,match='PILOTO-ESCOPO'):
+        authorize(hold(),**{**args('respiracao'),'event':'push','launch':REQUEST_ID})

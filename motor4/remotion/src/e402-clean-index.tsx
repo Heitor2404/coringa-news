@@ -1,0 +1,2 @@
+import React from 'react';import {Composition,registerRoot} from 'remotion';import {ScientificExact,type Plan} from './formatos/ScientificExactE4013';
+registerRoot(()=> <Composition id="CleanScienceE402" component={ScientificExact} width={720} height={1280} fps={30} durationInFrames={240} defaultProps={{plan:{} as Plan,probe:false,clean:true}} calculateMetadata={({props})=>{const p=props.plan;if(props.clean!==true||!['dna','waves'].includes(p.kind)||p.duration!==240||!p.source.startsWith('https://'))throw Error('CLEAN_CONTRACT');return {durationInFrames:p.duration};}}/>);

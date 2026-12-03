@@ -1,0 +1,132 @@
+{
+  "schema": "coringa.consolidation.hold.v1",
+  "production_hold": true,
+  "publication_allowed": false,
+  "scope": "atlas-direcao-visual-20261118",
+  "canonical_route": ".github/workflows/qa-documentario-integral-e254.yml",
+  "historical_episode_workflows": [
+    ".github/workflows/pauta-afeganistao-20261130.yml",
+    ".github/workflows/pauta-afeganistao-aviso-581.yml",
+    ".github/workflows/pauta-afeganistao-canonico.yml",
+    ".github/workflows/pauta-afeganistao-complemento.yml",
+    ".github/workflows/pauta-afeganistao-corte-real.yml",
+    ".github/workflows/pauta-afeganistao-curadoria-real.yml",
+    ".github/workflows/pauta-afeganistao-download-publico.yml",
+    ".github/workflows/pauta-afeganistao-filme-completo.yml",
+    ".github/workflows/pauta-afeganistao-montagem.yml",
+    ".github/workflows/pauta-afeganistao-resgate.yml"
+  ],
+  "reason": "Production/publication hold preserved. Owner-authorized private validation uses accounting only, not artificial cumulative resource quotas. Existing reconciled books remain mandatory; paid API not authorized.",
+  "known_legacy_route": ".github/workflows/gerar-videos.yml",
+  "release_conditions": [
+    "Complete rule matrix with real integrated evidence",
+    "Verified audiovisual quality across modalities",
+    "Rights and voice review",
+    "Explicit owner authorization before production release"
+  ],
+  "global_certification": false,
+  "private_validation": {
+    "schema": "coringa.validation.private.exception.v1",
+    "authorized": true,
+    "authorization_record": "2026-12-02 owner: faça isso, in response to the explicit three-documentary private validation exception",
+    "branch": "atlas-direcao-visual-20261118",
+    "spec": "benchmarks/e405/validacao_integral_nova.json",
+    "cases": {
+      "estuario": {
+        "vision": "e405-validacao-estuario",
+        "tts": "tts-e405-validacao-estuario",
+        "acquisition": "e405-validacao-estuario"
+      },
+      "hidro_reversivel": {
+        "vision": "e405-validacao-hidro-reversivel",
+        "tts": "tts-e405-validacao-hidro-reversivel",
+        "acquisition": "e405-validacao-hidro-reversivel"
+      },
+      "jubartes": {
+        "vision": "e405-validacao-jubartes",
+        "tts": "tts-e405-validacao-jubartes",
+        "acquisition": "e405-validacao-jubartes"
+      }
+    },
+    "manual_dispatch_only": true,
+    "production_release": false,
+    "publish": false,
+    "paid_api_allowed": false,
+    "existing_budget_books_required": true,
+    "single_launch_request": {
+      "id": "e405-retomada-estuario-20261202",
+      "path": "docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json",
+      "initial_attempt_only": true
+    },
+    "politica_recursos": "CONTABILIZACAO_SEM_COTA",
+    "resource_policy_authorization": "2026-12-02 owner: retire essas cotas de uma vez por todas e vamos focar no problema de eficiência",
+    "previous_launch_request": {
+      "id": "e405-validacao-20261202-piloto-animal",
+      "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_PILOTO_ANIMAL.json",
+      "initial_attempt_only": true
+    },
+    "continuation_authorization": "2026-12-02 owner: congelar anatomia humana; substituir pelo reino animal, corrigir enquadramento, direção e dinamismo no motor; faça isso agora. Private validation only, zero paid APIs, accounting only.",
+    "historical_launch_requests": [
+      {
+        "id": "e405-validacao-20261202-retomada",
+        "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_RETOMADA.json",
+        "initial_attempt_only": true
+      },
+      {
+        "id": "e405-validacao-20261202-animal",
+        "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_ANIMAL.json",
+        "initial_attempt_only": true
+      },
+      {
+        "id": "e405-validacao-20261202-eficiencia",
+        "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_EFICIENCIA.json",
+        "initial_attempt_only": true
+      },
+      {
+        "id": "e405-validacao-20261202-asset-first-animal",
+        "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_ASSET_FIRST_ANIMAL.json",
+        "initial_attempt_only": true
+      },
+      {
+        "id": "e405-validacao-20261202-viabilidade-animal",
+        "path": "docs/arquitetura/execucoes/E405_VALIDACAO_20261202_VIABILIDADE_ANIMAL.json",
+        "initial_attempt_only": true
+      },
+      {
+        "id": "e405-aquisicao-isolada-20261202",
+        "path": "docs/arquitetura/execucoes/E405_AQUISICAO_ISOLADA_20261202.json",
+        "initial_attempt_only": true
+      },
+      {
+        "id": "e405-aquisicao-multinicho-20261202",
+        "path": "docs/arquitetura/execucoes/E405_AQUISICAO_MULTINICHO_20261202.json",
+        "initial_attempt_only": true
+      },
+      {
+        "id": "e405-aquisicao-pixels-20261202",
+        "path": "docs/arquitetura/execucoes/E405_AQUISICAO_PIXELS_20261202.json",
+        "initial_attempt_only": true
+      },
+      {
+        "id": "e405-aquisicao-janelas-20261202",
+        "path": "docs/arquitetura/execucoes/E405_AQUISICAO_JANELAS_20261202.json",
+        "initial_attempt_only": true
+      },
+      {
+        "id": "e405-integracao-autonoma-20261202",
+        "path": "docs/arquitetura/execucoes/E405_INTEGRACAO_AUTONOMA_20261202.json",
+        "initial_attempt_only": true
+      }
+    ],
+    "efficiency_validation_record": "2026-12-02: owner requested completion of the corrective block; same three previously authorized private cases, existing books, no paid API, no production or publication.",
+    "pilot_validation_record": "2026-12-02 owner requested next corrective step; single hardest already authorized case (jubartes), same books and free API only. Other cases preserved, no production release.",
+    "asset_first_validation_record": "2026-12-02 owner: faça o que tiver que fazer só resolve. Verify generic evidence-first route on same hardest authorized whale brief; preserve title promise, free existing books, private only, final decoded frame QA.",
+    "viability_validation_record": "2026-12-02 owner: cara so resolve os problemas. Existing private whale validation scope only; test core unseen windows and authorized same-subject editorial alternative; existing books, no paid API, no publication.",
+    "acquisition_only_record": "2026-12-02 owner: Vamos fazee isso, following explicit isolated media acquisition proposal. No voice, render or publication; existing books, private evidence only.",
+    "multinicho_acquisition_record": "2026-12-02 owner: Corrija agora isso. Acquisition-only validation of three previously authorized niches, existing books, no paid API, no publication or film.",
+    "pixel_observation_record": "2026-12-02 owner: Prossiga. Correct proven false relevance and factual matching across three private cases; no paid API, voice, render or publication.",
+    "window_observation_record": "2026-12-02 owner: Prossiga. Validate temporal handoff in existing isolated cases; native proofs remain separate pending, no paid API, voice, render or publication.",
+    "integrated_native_record": "2026-12-02 owner: resolve all blockers and proceed. Authorized private end-to-end validation of the same three registered cases; run-local clean native candidates only after pixel QA; no raw lab delivery, no production/main/paid API.",
+    "resume_record": "2026-12-02 owner: correct actual failed estuary job. Resume exact source run 47012025120; no repeat origin acquisition for estuary, no other simultaneous case relaunch, private validation only."
+  }
+}

@@ -1,0 +1,58 @@
+name: E403 - fontes cartograficas oficiais e alternativas
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-cartographic-intake-e403.yml','scripts/qa_cartographic_intake_e403.py','benchmarks/e403/cartographic-sources.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [nps-summit, usgs-summit, usgs-thermal]
+    env:
+      MAP_CASE: ${{ matrix.case }}
+      CAIXA_MAX_CHAMADAS: '0'
+      CAIXA_TETO_USD: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Testar e adquirir fonte oficial
+        run: |
+          python -m pip install -q -r requirements.txt beautifulsoup4 pillow pytest numpy
+          python -m pytest -q tests/test_cartographic_intake_e403.py
+          python -m scripts.qa_cartographic_intake_e403
+      - name: Preservar original privado
+        if: ${{ success() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          originals=(qa_cartographic_e403/original.*)
+          [[ ${#originals[@]} == 1 ]]
+          bash scripts/arquivar_cofre_review.sh "review-e403-carto-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${originals[@]}" qa_cartographic_e403/acquisition.json
+      - name: Espelhar recibo independentemente
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_cartographic_e403/*.json qa_cartographic_e403/*.jpg)
+          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "e403-carto-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+  alert:
+    needs: source
+    if: ${{ always() && (needs.source.result == 'failure' || needs.source.result == 'cancelled') }}
+    permissions:
+      actions: read
+      contents: none
+    uses: ./.github/workflows/notificar-falha-documental.yml
+    with:
+      result: ${{ needs.source.result }}
+      job_name: E403-cartographic-source
+    secrets: inherit

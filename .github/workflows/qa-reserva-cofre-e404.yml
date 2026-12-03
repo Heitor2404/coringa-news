@@ -1,0 +1,41 @@
+name: E404 - reserva persistente no cofre e transporte controlado
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-reserva-cofre-e404.yml','scripts/reserva_cofre_e404.py','scripts/qa_reserva_cofre_e404.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  persistent:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Contratos e prova persistente isolada
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          python -m pip install -q -r requirements.txt pillow pytest
+          python -m py_compile scripts/reserva_cofre_e404.py scripts/qa_reserva_cofre_e404.py
+          python -m pytest -q tests/test_reserva_aquisicao_e404.py
+          python -m scripts.qa_reserva_cofre_e404
+      - name: Preservar comprovante privado
+        if: ${{ always() && hashFiles('qa_e404_persistent/reservation.json') != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.espelhar_revisao_cofre "e404-persistent-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" qa_e404_persistent/reservation.json
+  alert:
+    needs: persistent
+    if: ${{ always() && (needs.persistent.result == 'failure' || needs.persistent.result == 'cancelled') }}
+    permissions:
+      actions: read
+      contents: none
+    uses: ./.github/workflows/notificar-falha-documental.yml
+    with:
+      result: ${{ needs.persistent.result }}
+      job_name: E404-persistent-reservation
+    secrets: inherit

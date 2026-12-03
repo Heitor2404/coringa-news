@@ -59,6 +59,12 @@ jobs:
           sparse-checkout: data
       - id: hoje
         run: |
+          # E405: branch experimental is under audit; never run legacy main.py here.
+          if [ "${{ github.ref }}" = "refs/heads/atlas-direcao-visual-20261118" ]; then
+            echo "pular=1" >> "$GITHUB_OUTPUT"
+            echo 'E405 - rota diária antiga bloqueada na branch experimental'
+            exit 0
+          fi
           # PAUSA (12/11, pedido do Heitor: rodar no manual enquanto melhoramos): disparo automático (agendamento do GitHub e
           # cron-job.org) só roda com a variável AGENDA_ATIVA=1 em Settings → Secrets and variables → Actions → Variables.
           # O botão "Run workflow" continua funcionando sempre.
@@ -72,7 +78,7 @@ jobs:
 
   gerar:
     needs: checar
-    if: needs.checar.outputs.pular != '1'
+    if: needs.checar.outputs.pular != '1' && github.ref != 'refs/heads/atlas-direcao-visual-20261118'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:

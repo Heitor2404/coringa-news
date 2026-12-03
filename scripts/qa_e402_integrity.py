@@ -1,0 +1,23 @@
+import json,subprocess,hashlib
+from pathlib import Path
+from PIL import Image,ImageDraw,ImageChops,ImageStat
+from io import BytesIO
+ROOT=Path('qa_e402')
+def frame(path,t):
+    raw=subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',str(path),'-frames:v','1','-vf','scale=360:640','-f','image2pipe','-vcodec','png','-'])
+    return Image.open(BytesIO(raw)).convert('RGB')
+def main():
+    p=json.loads((ROOT/'bridge.json').read_text());src=Path(p['clip']['animation_local_source']);f=ROOT/'portrait.mp4'
+    v=next(s for s in json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(f)]))['streams'] if s['codec_type']=='video')
+    assert (v['width'],v['height'],int(v['nb_frames']),v['r_frame_rate'])==(720,1280,240,'30/1')
+    subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(f),'-f','null','-'],check=True)
+    sheet=Image.new('RGB',(810,1506),'#111');draw=ImageDraw.Draw(sheet);stats=[]
+    for i,t in enumerate([.3,1.1,2,2.8,3.6,4.5,5.3,6.3,7.6]):
+        a,b=frame(src,t),frame(f,t)
+        diff=sum(ImageStat.Stat(ImageChops.difference(a,b)).mean)/3;stats.append(diff)
+        b.thumbnail((270,480));x=i%3*270;y=i//3*502;sheet.paste(b,(x,y));draw.text((x+4,y+480),str(t)+'s',fill='white')
+    sheet.save(ROOT/'portrait-contact.jpg',quality=90)
+    ok=max(stats)<8
+    (ROOT/'qa.json').write_text(json.dumps({'publish':False,'technical_gate':ok,'errors':[] if ok else ['PIXEL_DRIFT'],'frames':240,'source_sha256':p['source_sha256'],'sha256':hashlib.sha256(f.read_bytes()).hexdigest(),'mean_rgb_diff_samples':stats,'visual_approval':'PENDING','limitations':'Single clip replay, nine aligned RGB samples; no integrated narration or new visual claims.'},indent=2))
+    assert ok,stats
+if __name__=='__main__':main()

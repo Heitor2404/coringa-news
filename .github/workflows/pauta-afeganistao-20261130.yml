@@ -1,0 +1,78 @@
+name: PAUTA Afeganistao - midia vertical e voz
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pauta-afeganistao-20261130
+  cancel-in-progress: false
+jobs:
+  audit_hold:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo 'E405 - Pauta histórica suspensa; migrar pelo contrato canônico depois da consolidação.'
+          exit 1
+  media:
+    if: ${{ false }} # E405 historical route retained, intentionally disabled
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [medico, estudo, farah, zabul, clinica]
+    env:
+      MEDIA_CASE: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q requests beautifulsoup4 pillow
+      - run: python -m scripts.pauta_afeganistao_intake
+      - name: Preservar original privado
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_afeganistao/source.*)
+          bash scripts/arquivar_cofre_review.sh "review-afeganistao-${MEDIA_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+      - name: Relatorios e quadros para curadoria
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_afeganistao/*.json qa_afeganistao/*.jpg)
+          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "afeganistao-${MEDIA_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+  voice:
+    if: ${{ false }} # E405 historical route retained, intentionally disabled
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      CAIXA_TETO_USD: '0'
+      CAIXA_MAX_CHAMADAS: '2'
+      CORINGA_TTS_AUTORIZACAO: tts-pauta-afeganistao-20261130
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q -r requirements.txt
+      - name: Voz Gemini na cota gratuita com alinhamento local
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.pauta_afeganistao_voz
+      - name: Preservar audio mesmo se alinhamento falhar
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_afeganistao_voice/*.wav qa_afeganistao_voice/*.json)
+          if (( ${#files[@]} )); then bash scripts/arquivar_cofre_review.sh "review-afeganistao-voice-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+          reports=(qa_afeganistao_voice/*.json)
+          if (( ${#reports[@]} )); then python -m scripts.espelhar_revisao_cofre "afeganistao-voice-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${reports[@]}"; fi

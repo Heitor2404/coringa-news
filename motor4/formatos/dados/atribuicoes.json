@@ -21,7 +21,7 @@
    "uso_comercial": true,
    "url_origem": "https://cloudless.eox.at",
    "termos": "https://cloudless.eox.at/documentation/faq",
-   "atribuicao_exigida": "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)",
+   "atribuicao_exigida": "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017)",
    "arquivos": [
     "raster/s2_panama_canal.json",
     "raster/s2_miraflores_eclusas.json",
@@ -77,6 +77,17 @@
    "termos": "https://earthdata.nasa.gov/learn/use-data/data-use-policy",
    "atribuicao_exigida": "Imagem: NASA Blue Marble",
    "obrigatoria": false
+  },
+  "terrain_tiles_us": {
+   "nome": "Terrain Tiles — relevo dos EUA continentais",
+   "licenca": "Dados abertos USGS 3DEP, GMTED2010 e SRTM; atribuição ao serviço Mapzen",
+   "uso_comercial": true,
+   "url_origem": "https://registry.opendata.aws/terrain-tiles/",
+   "termos": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+   "atribuicao_exigida": "Relevo: Mapzen · USGS",
+   "arquivos": [],
+   "aparece": "raster de relevo visível",
+   "obrigatoria": true
   }
  },
  "proibidos": {

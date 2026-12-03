@@ -1,0 +1,52 @@
+name: E402.4 - triagem de filmagem real
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-noaa-e4024.yml','scripts/qa_e4024_noaa.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acquisition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CAIXA_MAX_CHAMADAS: '0'
+      CAIXA_TETO_USD: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Dependencias
+        run: python -m pip install -q -r requirements.txt pillow
+      - name: Adquirir uma fonte oficial e decodificar
+        run: python -m scripts.qa_e4024_noaa
+      - name: Preservar original em cofre privado
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: bash scripts/arquivar_cofre_review.sh "review-e4024-noaa-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" qa_e4024/noaa-original.mp4
+      - name: Entregar folha de triagem privada
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          from src.v3 import previa_telegram as T
+          f=Path('qa_e4024/contact.jpg')
+          chat,_=T.chat_autorizado()
+          r=T._api('sendDocument',{'chat_id':chat,'caption':'E402.4 · NOAA Ocean Exploration · mar agitado 2021 · triagem privada, NÃO demonstra interferência · NÃO PUBLICAR'},('document',f))
+          assert isinstance(r,dict) and r.get('message_id')
+          (f.parent/'delivery.json').write_text(json.dumps({'publish':False,'complete':True,'message_id':r['message_id'],'sha256':hashlib.sha256(f.read_bytes()).hexdigest()}))
+          PY
+      - name: Preservar relatorios e evidencia privada
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_e4024/*.json qa_e4024/*.jpg)
+          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "e4024-noaa-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi

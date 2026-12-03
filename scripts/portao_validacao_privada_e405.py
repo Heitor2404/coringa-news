@@ -1,0 +1,70 @@
+"""Separate owner-authorized private validation, never production certification."""
+import json,os,subprocess,sys
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+BRANCH='atlas-direcao-visual-20261118'
+SPEC='benchmarks/e405/validacao_integral_nova.json'
+CASES=('estuario','hidro_reversivel','jubartes')
+FROZEN_CASES=('respiracao',)
+REQUEST='docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json'
+REQUEST_ID='e405-retomada-estuario-20261202'
+REQUEST_CASES=('estuario',)
+def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
+    if ref!='refs/heads/'+BRANCH or (event!='workflow_dispatch' and not (event=='push' and mode=='private_validation' and launch==REQUEST_ID)):raise ValueError('E405-VALIDACAO-REF-EVENTO')
+    if mode=='production':
+        if hold.get('production_hold') is not False or hold.get('global_certification') is not True:raise ValueError('E405-PRODUCAO-BLOQUEADA')
+        if case in (*CASES,*FROZEN_CASES):raise ValueError('E405-PAUTA-VALIDACAO-EXCLUSIVA')
+        return {'mode':mode,'publish':False}
+    if mode!='private_validation':raise ValueError('E405-VALIDACAO-MODO')
+    if hold.get('schema')!='coringa.consolidation.hold.v1' or hold.get('production_hold') is not True or hold.get('publication_allowed') is not False or hold.get('global_certification') is not False:raise ValueError('E405-VALIDACAO-HOLD')
+    v=hold.get('private_validation') or {}
+    if (v.get('schema')!='coringa.validation.private.exception.v1' or v.get('authorized') is not True or not v.get('authorization_record') or v.get('branch')!=BRANCH or v.get('spec')!=SPEC or v.get('manual_dispatch_only') is not True or v.get('production_release') is not False or v.get('publish') is not False or v.get('paid_api_allowed') is not False or v.get('existing_budget_books_required') is not True):raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
+    if event=='push' and case not in REQUEST_CASES:raise ValueError('E405-VALIDACAO-PILOTO-ESCOPO')
+    if event=='push' and v.get('single_launch_request')!={'id':REQUEST_ID,'path':REQUEST,'initial_attempt_only':True}:raise ValueError('E405-VALIDACAO-PEDIDO')
+    books=v.get('cases') or {}
+    if set(books)!=set(CASES) or case not in CASES:raise ValueError('E405-VALIDACAO-PAUTA')
+    for k in CASES:
+        base='e405-validacao-'+k.replace('_','-')
+        if books[k]!={'vision':base,'tts':'tts-'+base,'acquisition':base}:raise ValueError('E405-VALIDACAO-LIVROS-CONTRATO')
+    if books[case]!={'vision':vision,'tts':tts,'acquisition':acquisition}:raise ValueError('E405-VALIDACAO-LIVROS-ESCOPO')
+    return {'mode':mode,'case':case,'spec':SPEC,'publish':False,'production_release':False,'paid_api_allowed':False,'books':books[case],'launch_request':launch,'politica_recursos':v.get('politica_recursos','COTA_LEGADA')}
+def validate_launch(document,*,ref,attempt,event,before,after,parent,changed):
+    if ref!='refs/heads/'+BRANCH or attempt!='1' or event.get('forced') or event.get('created') or event.get('deleted') or event.get('ref')!=ref or event.get('before')!=before or event.get('after')!=after or before!=parent or changed!='A\t'+REQUEST:
+        raise ValueError('E405-VALIDACAO-PUSH-NAO-UNITARIO')
+    expected={'schema':'coringa.validation.private.launch.v1','id':REQUEST_ID,'cases':list(REQUEST_CASES),'mode':'private_validation','publish':False,'production_release':False}
+    if document!=expected:raise ValueError('E405-VALIDACAO-PEDIDO-DIVERGENTE')
+    return REQUEST_ID
+
+def launch_proof(e):
+    if e.get('GITHUB_EVENT_NAME')!='push':return None
+    if e.get('GITHUB_WORKFLOW')!='E254 - documentario integral privado':raise ValueError('E405-AQUISICAO-WORKFLOW')
+    def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
+    event=json.loads(Path(e['GITHUB_EVENT_PATH']).read_text())
+    after=git('rev-parse','HEAD');parent=git('rev-parse','HEAD^')
+    if after!=e.get('GITHUB_SHA'):raise ValueError('E405-VALIDACAO-CHECKOUT')
+    return validate_launch(json.loads((ROOT/REQUEST).read_text()),ref=e.get('GITHUB_REF'),attempt=e.get('GITHUB_RUN_ATTEMPT'),event=event,before=event.get('before'),after=after,parent=parent,changed=git('diff','--name-status',parent,after))
+
+def current(env=None):
+    e=os.environ if env is None else env
+    hold=json.loads((ROOT/'docs/arquitetura/PORTAO_CONSOLIDACAO_E405.json').read_text())
+    return authorize(hold,mode=e.get('E405_OPERATION_MODE'),case=e.get('E405_CASE_REQUEST'),ref=e.get('GITHUB_REF'),event=e.get('GITHUB_EVENT_NAME'),vision=e.get('CORINGA_AUTORIZACAO_VISAO'),tts=e.get('CORINGA_TTS_AUTORIZACAO'),acquisition=e.get('CORINGA_ACQUISITION_SCOPE'),launch=launch_proof(e))
+
+def matrix(env=None):
+    e=dict(os.environ if env is None else env)
+    if e.get('GITHUB_EVENT_NAME')=='push':
+        launch_proof(e)
+        rows=[]
+        for case in REQUEST_CASES:
+            base='e405-validacao-'+case.replace('_','-')
+            rows.append({'case_id':case,'operation_mode':'private_validation','vision_authorization':base,'tts_authorization':'tts-'+base,'acquisition_scope':base})
+    else:
+        rows=[{'case_id':e.get('E405_CASE_REQUEST'),'operation_mode':e.get('E405_OPERATION_MODE'),'vision_authorization':e.get('CORINGA_AUTORIZACAO_VISAO'),'tts_authorization':e.get('CORINGA_TTS_AUTORIZACAO'),'acquisition_scope':e.get('CORINGA_ACQUISITION_SCOPE')}]
+    for r in rows:
+        current({**e,'E405_CASE_REQUEST':r['case_id'],'E405_OPERATION_MODE':r['operation_mode'],'CORINGA_AUTORIZACAO_VISAO':r['vision_authorization'],'CORINGA_TTS_AUTORIZACAO':r['tts_authorization'],'CORINGA_ACQUISITION_SCOPE':r['acquisition_scope']})
+    return {'include':rows}
+
+if __name__=='__main__':
+    if sys.argv[1:]==['matrix']:
+        with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf8') as f:f.write('matrix='+json.dumps(matrix(),separators=(',',':'))+'\n')
+    elif not sys.argv[1:]:print(json.dumps(current(),ensure_ascii=False))
+    else:raise ValueError('E405-VALIDACAO-COMANDO')

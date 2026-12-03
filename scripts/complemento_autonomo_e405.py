@@ -1,0 +1,144 @@
+"""Generic run-local clean explanatory assets, never theme templates.
+
+Only explicitly registered explanatory obligations may enter this lane.
+A separate accounted pixel reviewer must pass the decoded candidate. The
+existing E314, E213, Taiwan and final-film checks still run. The run-local
+registry is archived and never committed or used as production approval.
+"""
+import hashlib,json,math,os,re,subprocess
+from pathlib import Path
+from src.v4.formatos import asset_first_e405 as AF,diretor_visual_e202 as D,politica_animacao as PA,complemento_integral_e314 as E
+from src.v4.formatos.ciclo_e202 import sondar
+from scripts.qa_pixels_finais_e405 import accounted_ask,extract,sha
+from scripts.prova_complemento_novo_e405 import compile_proposal
+
+POLICY=PA.ROOT/'motor4/remotion/src/formatos/animation-policy.json'
+RULES=('fact','action','labels','composition','quality','conceptual')
+def write(path,x):
+    Path(path).write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+
+def obligations(report,packets):
+    if report.get('publish') is not False:raise ValueError('E405-NATIVE-PRIVATE')
+    case=report['case'];policy=case.get('editorial_asset_first') or {};u=AF.units(case) if policy else {}
+    rows={x['necessidade_id']:x for x in report['cobertura']}
+    core=set(policy.get('core_units',[]))
+    out=[]
+    for n in report['triagem']:
+        k=policy.get('complement_units',{}).get(n['id'])
+        if n['id'] in packets or n['necessidade']!='lacuna_explicativa' or rows[n['id']]['estado']!='LACUNA_PENDENTE' or k not in u:continue
+        if n['fatos']!=[u[k]['fact']] or not n.get('lacuna'):raise ValueError('E405-NATIVE-SCOPE')
+        out.append((n,u[k],k in core))
+    return sorted(out,key=lambda x:not x[2])
+
+def request(n,unit):
+    return """Diretor visual: crie uma única cena declarativa conceitual, não uma reconstrução de uma instalação ou local.
+Use só a frase e fonte verificadas abaixo. Se o fato não pode ser demonstrado sem inventar, devolva {"scene":null,"reason":"..."}.
+A cena precisa mostrar a relação e a ação real do modelo, com elementos reconhecíveis, legíveis, ocupando a área útil.
+Não faça slide, setas isoladas, ícones decorativos, nem invente valores, geometria industrial, anatomia, escala ou dados.
+Crie 1 ou 2 beats; cada beat contém uma ação. Use rótulos curtos e contraste, sem títulos ou legendas no desenho.
+Use o vocabulário E202 e estrutura da cena do contrato. A fonte deve sustentar a demonstração.
+Retorne exclusivamente um objeto JSON com as chaves scene e reason. reason deve justificar em pelo menos 30 caracteres a relação conceitual. scene tem a estrutura abaixo, não um episódio ou lista de cenas. Use exatamente o id da necessidade e os ids dos fatos fornecidos.
+{"scene":{"id":"ID DA NECESSIDADE","verbo":"DEMONSTRAR","acontecimento":"ação a mostrar","modalidade":"cena_declarativa","justificativa_modalidade":"limite do esquema","atores":[{"id":"a","rotulo":"rótulo curto","papel":"origem","forma":{"tipo":"primitiva","nome":"recipiente","cor":"#3985AF"},"fatos":["ID DO FATO"]}],"relacoes":[],"beats":[{"fala":"frase baseada no fato","etapa":"etapa","fatos":["ID DO FATO"],"acoes":[{"verbo":"fluxo","de":"a","para":"b","item":{"rotulo":"Água","cor":"#55BAEA"},"quantidade":6,"inicio":0.1,"fim":0.9}],"camera":{"foco":"b","enquadramento":"geral","motivo":"mostrar a relação"}}]},"reason":"justificativa concreta"}
+O exemplo de campos não é uma cena pronta: declare todos os atores usados e ajuste forma, ações e relações ao fato.
+""" + D.VOCABULARIO + '\nNECESSIDADE: '+json.dumps({'id':n['id'],'mostrar':n['mostrar'],'fatos':n['fatos'],'fact':unit['text'],'source':unit['source']},ensure_ascii=False)
+
+def proposal(n,unit,answer):
+    # Normalize the one-scene E202 envelope accepted by the existing compiler.
+    # Never discard a second scene, assign missing facts, or invent a reason.
+    if isinstance(answer,list) and len(answer)==1 and isinstance(answer[0],dict):answer=answer[0]
+    if isinstance(answer,dict) and isinstance(answer.get('cenas'),list) and len(answer['cenas'])==1 and isinstance(answer['cenas'][0],dict):
+        scene=answer['cenas'][0];answer={'scene':scene,'reason':scene.get('justificativa_modalidade')}
+    if isinstance(answer,dict) and answer.get('modalidade')=='cena_declarativa':
+        answer={'scene':answer,'reason':answer.get('justificativa_modalidade')}
+    if not isinstance(answer,dict) or set(answer)!={'scene','reason'}:raise ValueError('E405-NATIVE-PROPOSAL-ENVELOPE '+str(list(answer)[:12] if isinstance(answer,dict) else type(answer).__name__))
+    if answer['scene'] is None:raise ValueError('E405-NATIVE-DECLINED '+str(answer['reason'])[:200])
+    if not isinstance(answer['scene'],dict) or not isinstance(answer['reason'],str) or len(answer['reason'].strip())<30:raise ValueError('E405-NATIVE-PROPOSAL-CONTENT')
+    scene=answer['scene'];beats=scene.get('beats')
+    if scene.get('id')!=n['id'] or scene.get('modalidade')!='cena_declarativa' or not isinstance(beats,list) or not 1<=len(beats)<=2:raise ValueError('E405-NATIVE-SCENE')
+    if any(not isinstance(x,dict) or not x.get('acoes') or x.get('fatos')!=n['fatos'] for x in beats):raise ValueError('E405-NATIVE-FACTS')
+    # Plan for natural narration; exact durations remain under the E254 gate.
+    frames=min(240,max(90,round(len(unit['text'].split())/2.55*30)))
+    duration=[(frames//len(beats)+(i<frames%len(beats)))/30 for i in range(len(beats))]
+    return {'case_id':None,'need_id':n['id'],'acao':n['mostrar'],'fatos':n['fatos'],'fonte':unit['source'],'scope':answer['reason'],'origin':'PROPOSTA_ASSISTIDA_NAO_REVISADA','publish':False,'durations':duration,'scene':scene},frames
+
+def review_pixels(n,unit,video,frames,ask):
+    times=[(frames-1)/30*f for f in (.03,.16,.30,.46,.62,.78,.96)]
+    images=[extract(video,t) for t in times]
+    prompt="""Você é um fiscal independente do candidato visual. Veja os sete quadros reais em ordem.
+REPROVE se o desenho for rudimentar, tiver aparência de slide, áreas vazias evitáveis, texto pequeno/cortado, sobreposição, elementos fora do palco, ou se a ação/mecanismo não for claro. Não aceite só porque há movimento.
+Exija fidelidade à frase fornecida; não invente escalas, fluxos, geometria, valores, contexto ou funcionamento específico. Exija rótulo de esquema conceitual, sem marca/título/legenda editorial incorporados. Não trate como filmagem.
+Verifique se o fato é uma relação conceitual que filmagem externa não demonstra diretamente, não um comportamento animal ou evento real que faltou encontrar.
+JSON exato {"fact":"PASS|FAIL","action":"PASS|FAIL","labels":"PASS|FAIL","composition":"PASS|FAIL","quality":"PASS|FAIL","conceptual":"PASS|FAIL","observation":"descrição concreta da ação, elementos e falhas observadas"}.
+""" + json.dumps({'need':n['mostrar'],'fact':unit['text'],'source':unit['source']},ensure_ascii=False)
+    a=ask(prompt,images)
+    if not isinstance(a,dict) or set(a)!=set(RULES)|{'observation'} or any(a[k] not in ('PASS','FAIL') for k in RULES) or not isinstance(a['observation'],str) or len(a['observation'].strip())<40:raise ValueError('E405-NATIVE-REVIEW-FORMAT')
+    return {'publish':False,'sha256':sha(video),'need_id':n['id'],'fact':unit['text'],'source':unit['source'],'samples':[{'time':t,'sha256':hashlib.sha256(im).hexdigest()} for t,im in zip(times,images)],'rules':{k:a[k] for k in RULES},'observation':a['observation'],'status':'PASS' if all(a[k]=='PASS' for k in RULES) else 'FAIL'}
+
+def technical(video,frames):
+    import numpy as np
+    q=sondar(video)
+    if (q['largura'],q['altura'],q['quadros'],q['fps'],q['audio'])!=(1080,1920,frames,'30/1',False):raise ValueError('E405-NATIVE-FORMAT')
+    # Decode every frame at reduced size. Reserved lanes must be black and
+    # the central stage must contain substantial changing content.
+    raw=subprocess.check_output(['ffmpeg','-v','error','-xerror','-i',str(video),'-vf','scale=270:480,format=rgb24','-f','rawvideo','-'],timeout=90)
+    a=np.frombuffer(raw,np.uint8).reshape(-1,480,270,3)
+    if len(a)!=frames or max(int(a[:,:110].max()),int(a[:,340:].max()))>12:raise ValueError('E405-NATIVE-LANES')
+    stage=a[:,114:336].astype(np.int16)
+    if min(float((x.max(axis=2)>38).mean()) for x in stage)<.035 or float((np.abs(stage[1:]-stage[:-1]).max(axis=3)>15).any(axis=0).mean())<.01:raise ValueError('E405-NATIVE-EMPTY-OR-STATIC')
+    return q
+
+def render(props,frames,unit,dest):
+    graph=props['shots'][0]['scene_graph'];pj=dest/'clean-props.json';video=dest/'portrait.mp4'
+    write(pj,{'graph':graph,'frames':frames,'source':unit['source']})
+    subprocess.run(['npx','--no-install','remotion','render','remotion/src/e405-clean-graph-index.tsx','CleanSceneGraphE405',str(video.resolve()),'--props='+str(pj.resolve()),'--codec=h264','--crf=20','--concurrency=2','--public-dir=remotion/public','--log=error'],cwd='motor4',check=True,timeout=360)
+    return video
+
+def register(n,unit,video,frames,review,q,run):
+    if review.get('status')!='PASS' or review.get('publish') is not False or review.get('sha256')!=sha(video) or review.get('need_id')!=n['id'] or review.get('fact')!=unit['text'] or review.get('source')!=unit['source'] or set(review.get('rules',{}))!=set(RULES) or any(v!='PASS' for v in review['rules'].values()) or q.get('sha256')!=review['sha256']:raise ValueError('E405-NATIVE-NOT-VERIFIED')
+    digest=review['sha256'];key='native_e405_'+digest[:24]
+    entry={'status':'CANDIDATO','reference_sha256':digest,'reference_run':int(run),'frames':frames,'fps':30,'dimensions':[1080,1920],'clean_layout':'E402_EXPANDED_TAIWAN_PRIVATE','source':unit['source'],'credit':'Esquema conceitual próprio · '+unit['source'],'allowed_actions':[n['mostrar']],'routing_actions':[n['mostrar']]}
+    packet={'publicar':False,'direitos_aprovados':False,'origem':'INSPECAO_ASSISTIDA_PRIVADA','necessidade_id':n['id'],'fatos':n['fatos'],'acao':n['mostrar'],'lacuna':n['lacuna'],'midia_adequada':False,'revisao_id':hashlib.sha256(json.dumps(review,sort_keys=True,ensure_ascii=False).encode()).hexdigest(),'justificativa':review['observation'],'motivo_lacuna':'IMPOSSIVEL_FILMAR','renderer':key,'sha256':digest,'referencia':unit['source'],'local_source':str(video)}
+    return key,entry,packet
+
+def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
+    # Strictly private, canonical workflow, no publication or paid services.
+    if os.getenv('CORINGA_E405_CANONICAL')!='1' or os.getenv('CORINGA_SEM_COTA_DOCUMENTAL')!='1' or os.getenv('CAIXA_TETO_USD')!='0':raise ValueError('E405-NATIVE-AUTHORIZATION')
+    run=os.environ['GITHUB_RUN_ID'];case=report['case'];base=json.loads(POLICY.read_text());entries={};results={};audit=[]
+    for n,unit,central in obligations(report,packets):
+        dest=root/'complementos-autonomos'/n['id'];dest.mkdir(parents=True,exist_ok=True)
+        failure=None;answer=None
+        for attempt in (1,2):
+            try:
+                prompt=request(n,unit)
+                if failure:prompt+='\nCorrija a falha concreta da tentativa anterior, sem alterar o fato: '+failure[:1500]+'\nProposta anterior: '+json.dumps(answer,ensure_ascii=False)[:12000]
+                answer=ask(prompt,[])
+                write(dest/f'proposta-resposta-{attempt}.json',{'publish':False,'need':n['id'],'response':answer})
+                p,frames=proposal(n,unit,answer);p['case_id']=case['id']
+                props,alerts=compile_proposal(case,n,p)
+                if alerts:raise ValueError('GEOMETRIA '+json.dumps(alerts,ensure_ascii=False)[:1000])
+                video=renderer(props,frames,unit,dest);q=technical(video,frames)
+                review=review_pixels(n,unit,video,frames,ask);write(dest/'pixel-review.json',review)
+                if review['status']!='PASS':raise ValueError('PIXELS '+review['observation'][:1000])
+                key,entry,packet=register(n,unit,video,frames,review,q,run)
+                # Register only the exact verified candidate in this runner.
+                PA.POLICY['external_candidates'][key]=entry
+                row=next(r for r in report['cobertura'] if r['necessidade_id']==n['id'])
+                try:E.entrega(n,row,packet,canonical=True)
+                except Exception:
+                    PA.POLICY['external_candidates'].pop(key,None);raise
+                entries[key]=entry;results[n['id']]=packet
+                write(dest/'proof.json',{'publish':False,'coverage_credit':'CANONICAL_BRIDGE_REQUIRED','entry':entry,'packet':packet,'technical':q,'visual_review':review})
+                audit.append({'id':n['id'],'status':'CANDIDATO_PRIVADO_VERIFICADO','attempt':attempt,'sha256':entry['reference_sha256']})
+                break
+            except Exception as exc:
+                failure=type(exc).__name__+': '+str(exc)[:1200]
+                audit.append({'id':n['id'],'status':'BLOCKED','attempt':attempt,'reason':failure})
+                (dest/'portrait.mp4').unlink(missing_ok=True)
+                if any(x in failure.lower() for x in ('429','resource_exhausted','quota','cota','faturamento','e405-pixel-resource','orcamento-reserva-nao-liquidada')):break
+        if n['id'] not in results:write(dest/'blocked.json',{'publish':False,'coverage_credit':False,'reason':failure})
+    # Local-only policy consumed by the unchanged Python and TS checks.
+    # No registered repository change or global approval.
+    if entries:
+        base['external_candidates'].update(entries);write(POLICY,base)
+    write(root/'registro-nativo-execucao.json',{'publish':False,'run':run,'case_id':case['id'],'entries':entries,'audit':audit,'production_release':False})
+    return results,audit

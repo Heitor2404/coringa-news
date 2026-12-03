@@ -1,0 +1,373 @@
+{
+  "schema": "coringa.animation-policy.v1",
+  "editorial": "MEDIA_FIRST",
+  "legacy_mode": "LEGADO_REJEITADO_SOMENTE_QA",
+  "renderers": {
+    "mechanism:lock_filling": {
+      "status": "REPROVADO",
+      "reason": "V5 19/11 e E207 reprovadas"
+    },
+    "mechanism:lock_causal": {
+      "status": "REPROVADO",
+      "reason": "família de apresentação legada"
+    },
+    "mechanism:lock_cycle": {
+      "status": "REPROVADO",
+      "reason": "família de apresentação legada"
+    },
+    "mechanism:lock_cycle_standalone": {
+      "status": "REPROVADO",
+      "reason": "§108"
+    },
+    "mechanism:lock_explainer": {
+      "status": "REPROVADO",
+      "reason": "§108"
+    },
+    "mechanism:optical_projection": {
+      "status": "REPROVADO",
+      "reason": "§108"
+    },
+    "scene_graph:coringa.scene_graph.private.v1": {
+      "status": "LABORATORIO",
+      "reason": "prova E201, não homologada"
+    },
+    "scene_graph:coringa.scene_graph.private.v2": {
+      "status": "CANDIDATO",
+      "reason": "E202–E204, qualidade pendente"
+    },
+    "cad_preview": {
+      "status": "CANDIDATO",
+      "reason": "CAD privado, homologação pendente"
+    },
+    "animation_clip:coringa.animation.clip.private.v1": {
+      "status": "CANDIDATO",
+      "reason": "ponte privada de artefatos registrados, sem homologação estética"
+    }
+  },
+  "external_candidates": {
+    "render_eclusa_hidraulica_2d.py": {
+      "status": "CANDIDATO",
+      "reference_run": 45110717183,
+      "reference_sha256": "f15498d7b6b86834ccd0e186bf4796314a193ade0b46700c886406a67858e322",
+      "frames": 302,
+      "fps": 24,
+      "dimensions": [
+        540,
+        960
+      ],
+      "credit": "Ilustração própria · referência ACP",
+      "source": "https://pancanal.com/en/design-of-the-locks/"
+    },
+    "render_compressor_conjunto_2d.py": {
+      "status": "CANDIDATO",
+      "reference_run": 45122774333,
+      "reference_sha256": "2ab986d07f4c6e9008c172f7f4582b4002ed23a14e1d2c99ae9e347eb3b97e4c",
+      "frames": 192,
+      "fps": 24,
+      "dimensions": [
+        540,
+        960
+      ],
+      "credit": "Ilustração própria · modelo didático P–V",
+      "source": "Modelo didático do laboratório F10; não reprodução de máquina industrial"
+    },
+    "scientific_dna_e4013": {
+      "status": "CANDIDATO",
+      "reference_run": 46499331005,
+      "reference_sha256": "add56a9d83cf179b83950207375ec915dde141d1ace09fd5b59ad479347cbc4b",
+      "frames": 240,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "credit": "PDB 1BNA · representação simplificada · revisão privada",
+      "source": "https://www.rcsb.org/structure/1BNA",
+      "scope": "DNA dodecamer structural illustration only; baked subtitles; no global measured narration until clean export"
+    },
+    "clean_science_dna_e402": {
+      "status": "CANDIDATO",
+      "reference_run": 46502855759,
+      "reference_sha256": "cd415cbcb357613380e66dabb3c3231ee7bfd878331346288ff3f17b82fe5fcc",
+      "frames": 240,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "clean_layout": "E402_CLEAN_TAIWAN_PRIVATE",
+      "credit": "PDB 1BNA · estrutura simplificada",
+      "source": "https://www.rcsb.org/structure/1BNA"
+    },
+    "clean_science_waves_e402": {
+      "status": "CANDIDATO",
+      "reference_run": 46502855759,
+      "reference_sha256": "d05bef6f771f7652429f84282f03f0a573516994aa40ab5cfb22fdb1c15ac329",
+      "frames": 240,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "clean_layout": "E402_CLEAN_TAIWAN_PRIVATE",
+      "credit": "Modelo matemático · unidades ilustrativas",
+      "source": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves"
+    },
+    "expanded_science_dna_e402": {
+      "status": "CANDIDATO",
+      "reference_run": 46511913316,
+      "reference_sha256": "6f9130f8014630c04bce2751a221d4c4cf17155e7da0911b2b7f01df2627cb45",
+      "frames": 240,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "clean_layout": "E402_EXPANDED_TAIWAN_PRIVATE",
+      "credit": "PDB 1BNA · estrutura simplificada",
+      "source": "https://www.rcsb.org/structure/1BNA",
+      "review_folder": "e402repair-dna-46511913316-1"
+    },
+    "expanded_science_waves_e402": {
+      "status": "CANDIDATO",
+      "reference_run": 46511107298,
+      "reference_sha256": "8d5171d05ee88a1a109d16265aabb5d63a8127b4889d6602adc4c64de29003ff",
+      "frames": 240,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "clean_layout": "E402_EXPANDED_TAIWAN_PRIVATE",
+      "credit": "Modelo matemático · unidades ilustrativas",
+      "source": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves",
+      "review_folder": "e402expanded-waves-46511107298-1"
+    },
+    "reference_science_dna_e402": {
+      "status": "CANDIDATO",
+      "reference_run": 46516239102,
+      "reference_sha256": "6521da9b44c83c3196b4b8e411927d3fd4903391ef9c66fd7b2699bb4a282dab",
+      "frames": 240,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "clean_layout": "E402_REFERENCE_NATIVE_PRIVATE",
+      "credit": "PDB 1BNA · estrutura simplificada",
+      "source": "https://www.rcsb.org/structure/1BNA",
+      "review_folder": "e402reference-dna-46516239102-1",
+      "routing_actions": [
+        "Visualizar duas fitas e pares de bases"
+      ],
+      "phase_evidence": {
+        "schema": "coringa.animation.phases.archive.v1",
+        "publish": false,
+        "scope": "STRUCTURAL_FOCUS",
+        "clip_sha256": "6521da9b44c83c3196b4b8e411927d3fd4903391ef9c66fd7b2699bb4a282dab",
+        "review_folder": "e402reference-dna-46516239102-1",
+        "reference_run": 46516239102,
+        "frames": 240,
+        "fps": 30,
+        "actions": [
+          "Visualizar duas fitas e pares de bases"
+        ],
+        "report_blobs": {
+          "projection.json": "d09ffdd6f62573c8bef500fa411f7d91fd62ca7d",
+          "qa.json": "a3671b10883381a69a148357c96c12ba7e88de02",
+          "reference-proof.json": "ee5ea615d49c33bf59cffe144b4d667ed0c29262"
+        },
+        "phases": [
+          {
+            "id": "overview",
+            "start_frame": 0,
+            "end_frame_exclusive": 144,
+            "label": "Duas fitas e pares de bases"
+          },
+          {
+            "id": "focus",
+            "start_frame": 144,
+            "end_frame_exclusive": 240,
+            "label": "Destaque do par A–T"
+          }
+        ],
+        "voice_alignment": "PENDING",
+        "visual_approval": "PENDING"
+      }
+    },
+    "reference_science_waves_e402": {
+      "status": "CANDIDATO",
+      "reference_run": 46516239102,
+      "reference_sha256": "1a74aa79d83a1f247d57798a66c1326411349fd6fdcc1e8fd0e41dd61e1e05bf",
+      "frames": 240,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "clean_layout": "E402_REFERENCE_NATIVE_PRIVATE",
+      "credit": "Modelo matemático · unidades ilustrativas",
+      "source": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves",
+      "review_folder": "e402reference-waves-46516239102-1",
+      "routing_actions": [
+        "Demonstrar a superposição de pulsos",
+        "Demonstrar a soma de dois pulsos em modelo linear"
+      ],
+      "phase_evidence": {
+        "schema": "coringa.animation.phases.archive.v1",
+        "publish": false,
+        "scope": "ANALYTIC_SUPERPOSITION",
+        "clip_sha256": "1a74aa79d83a1f247d57798a66c1326411349fd6fdcc1e8fd0e41dd61e1e05bf",
+        "review_folder": "e402reference-waves-46516239102-1",
+        "reference_run": 46516239102,
+        "frames": 240,
+        "fps": 30,
+        "actions": [
+          "Demonstrar a superposição de pulsos",
+          "Demonstrar a soma de dois pulsos em modelo linear"
+        ],
+        "report_blobs": {
+          "projection.json": "0093c0652c0ac385a5f7a5464aec44f3b4851750",
+          "qa.json": "727cb42f7681f67967844f36d5fe9cf97a111948",
+          "reference-proof.json": "e24dcdbf8146557a7cf59ced01d3790d9e2f84af"
+        },
+        "phases": [
+          {
+            "id": "same_sign",
+            "start_frame": 0,
+            "end_frame_exclusive": 120,
+            "label": "Pulsos de mesmo sinal"
+          },
+          {
+            "id": "opposite_sign",
+            "start_frame": 120,
+            "end_frame_exclusive": 240,
+            "label": "Pulsos de sinais opostos"
+          }
+        ],
+        "voice_alignment": "PENDING",
+        "visual_approval": "PENDING"
+      }
+    },
+    "clean_spatial_wind_e403": {
+      "status": "CANDIDATO",
+      "reference_run": 46563723421,
+      "reference_sha256": "3b00e847d9ffeeb82caa8f15b9eb42cf31db4a18f58d1e9691856fcdb5bb9ec7",
+      "frames": 240,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "clean_layout": "E402_REFERENCE_NATIVE_PRIVATE",
+      "credit": "Modelo Tevy · CC0 declarado · ilustração 3D; referência DOE",
+      "source": "https://www.energy.gov/cmei/systems/how-do-wind-turbines-work",
+      "review_folder": "e403-spatial-clean-46563723421-1",
+      "allowed_actions": [
+        "Localizar o rotor, mostrar sua rotação e identificar a carcaça da nacele"
+      ],
+      "model_sha256": "e8c204e92a0ce737fe8abca491befbd42bc454ea58f6adad13f69e7c017ef357",
+      "explanatory_evidence": {
+        "schema": "coringa.animation.explanation.archive.v1",
+        "scope": "BAKED_SPATIAL_ANNOTATIONS",
+        "publish": false,
+        "clip_sha256": "3b00e847d9ffeeb82caa8f15b9eb42cf31db4a18f58d1e9691856fcdb5bb9ec7",
+        "model_sha256": "e8c204e92a0ce737fe8abca491befbd42bc454ea58f6adad13f69e7c017ef357",
+        "review_folder": "e403-spatial-clean-46563723421-1",
+        "report_blobs": {
+          "annotation-qa.json": "7e252087fcd47ade69f3ac4b4d00729b832b8abf",
+          "clean-proof.json": "b0c068a91cb9beb440b3164e43255e573c084952",
+          "pixel-comparison.json": "f0794d30ca60fda2c2bf08c95a339cdde5152aac"
+        },
+        "annotations": [
+          {
+            "id": "rotation",
+            "planned_frames": 78,
+            "visible_frames": 78,
+            "max_anchor_step_px": 2.540207671188947e-12
+          },
+          {
+            "id": "nacelle",
+            "planned_frames": 78,
+            "visible_frames": 78,
+            "max_anchor_step_px": 0.8526635259500904
+          }
+        ],
+        "annotation_bbox_max_y": 644,
+        "reference_pixel_samples": 9,
+        "reference_pixel_max_mean_rgb": 1.0072954911433172,
+        "voice_alignment": "PENDING",
+        "visual_approval": "PENDING"
+      }
+    },
+    "clean_shield_layers_e403": {
+      "status": "CANDIDATO",
+      "reference_run": 46632474511,
+      "reference_sha256": "57d74b096ebe05048b6a6822d620c8f58239d28ba718de4739e1f0c4f7c805f3",
+      "frames": 300,
+      "fps": 30,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "clean_layout": "E402_EXPANDED_TAIWAN_PRIVATE",
+      "credit": "Esquema explicativo autoral, sem escala · referência USGS",
+      "source": "https://www.usgs.gov/volcanoes/kilauea/science/geology-and-history-kilauea",
+      "review_folder": "e403-diagram-shield-layers-46632474511-1",
+      "allowed_actions": [
+        "Explicar como sucessivos fluxos solidificados acumulam material, sem reconstruir perfil específico não medido"
+      ],
+      "phase_evidence": {
+        "schema": "coringa.animation.phases.archive.v1",
+        "publish": false,
+        "scope": "SCHEMATIC_SEQUENCE",
+        "clip_sha256": "57d74b096ebe05048b6a6822d620c8f58239d28ba718de4739e1f0c4f7c805f3",
+        "review_folder": "e403-diagram-shield-layers-46632474511-1",
+        "reference_run": 46632474511,
+        "frames": 300,
+        "fps": 30,
+        "actions": [
+          "Explicar como sucessivos fluxos solidificados acumulam material, sem reconstruir perfil específico não medido"
+        ],
+        "report_blobs": {
+          "projection.json": "94191e317e3c20a44c99508d98a19733fb2c9497",
+          "qa.json": "d4b685d09872bed10047f750654b413b10922ce2",
+          "clean-proof.json": "d696723c5d55445c95a9238daf2cf1d6027ec2ab"
+        },
+        "phases": [
+          {
+            "id": "spread",
+            "start_frame": 0,
+            "end_frame_exclusive": 80,
+            "label": "Lava se espalha"
+          },
+          {
+            "id": "solid",
+            "start_frame": 80,
+            "end_frame_exclusive": 150,
+            "label": "Camada solidificada"
+          },
+          {
+            "id": "newflow",
+            "start_frame": 150,
+            "end_frame_exclusive": 225,
+            "label": "Novo fluxo de lava"
+          },
+          {
+            "id": "growth",
+            "start_frame": 225,
+            "end_frame_exclusive": 300,
+            "label": "Camadas acumuladas"
+          }
+        ],
+        "voice_alignment": "PENDING",
+        "visual_approval": "PENDING"
+      }
+    }
+  },
+  "rules": [
+    "Registros reais primeiro; animação complementa funcionamento ou ação não demonstrada por mídia adequada, após busca ou impossibilidade justificada.",
+    "Ausência de asset não autoriza desenho ruim. Replanejar com mídia real/contexto identificado ou declarar lacuna.",
+    "Candidato não equivale a aprovado. Sem publicação automática."
+  ]
+}

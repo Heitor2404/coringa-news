@@ -1,0 +1,32 @@
+{
+  "publish": false,
+  "cases": [
+    {
+      "id": "nps-summit",
+      "provider": "nps",
+      "page": "https://www.nps.gov/havo/recovery.htm",
+      "asset": "https://www.nps.gov/havo/images/HAVO_S2_FinalParkReview-1.jpg?autorotate=false&maxwidth=1300",
+      "credit": "NPS Map",
+      "license_reference": "https://home.nps.gov/aboutus/disclaimer.htm",
+      "scope": "Mapa pós-colapso de 2018; localização relativa de Halemaʻumaʻu na caldeira, não reconstrução de abril de 2025; preservar legenda e não usar avisos de acesso como atuais.",
+      "need": "caldeira"
+    },
+    {
+      "id": "usgs-summit",
+      "provider": "usgs",
+      "page": "https://www.usgs.gov/media/images/april-9-2025-kilauea-summit-eruption-reference-map",
+      "asset": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/images/image-731.png",
+      "credit": "USGS Hawaiian Volcano Observatory",
+      "scope": "Mapa publicado em 09/04/2025 com dados principalmente de 02/04 e estatísticas até episódio 16; apenas localização e contexto estático, preservar datas e escala.",
+      "need": "caldeira"
+    },
+    {
+      "id": "usgs-thermal",
+      "provider": "usgs",
+      "page": "https://www.usgs.gov/media/images/april-1-and-2-2025-thermal-maps-episode-16-summit-activity-kilauea",
+      "credit": "USGS Hawaiian Volcano Observatory",
+      "scope": "Comparação de mapas térmicos em 01/04 e 02/04/2025; não é filmagem nem prova de trajetória contínua.",
+      "need": "comparacao_termica"
+    }
+  ]
+}

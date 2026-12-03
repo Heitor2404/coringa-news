@@ -1,0 +1,215 @@
+{
+  "publish": false,
+  "case_id": "kilauea",
+  "need_id": "abertura",
+  "asset_folder": "e403-media-usgs-kilauea-fountain-46577642881-1",
+  "review_folder": "e403-archive-review-46578432997-1",
+  "packet_name": "lava-opening-a-packet.json",
+  "sha256": "1f24e2de4fdc9475b961188a412bba764c0bbeadff0345f3107a22bcf501a6cc",
+  "review_id": "55c46117feb1931a05438c424cf77809a55c01e3fb521e215ab35d629dd3be54",
+  "source_in_seconds": 0.3,
+  "duration_s": 3.6,
+  "review_origin": "ASSISTED_CONTACT_SHEET_INSPECTION",
+  "response": {
+    "veredito": "pertinente",
+    "inspecao": "Folha de contato P0.732, P2.100, P3.396 e nove amostras adicionais examinadas. Fonte incandescente à direita muda de contorno e altura diante do solo escuro estável; pluma cinza à esquerda. Data e localização vêm da página USGS, não dos pixels. Sem prova de reprodução contínua.",
+    "natureza_visual": "registro_compativel",
+    "mudanca_observada": true,
+    "indices_mudanca": [
+      0,
+      2
+    ],
+    "descricao_mudanca": "A fonte incandescente inicialmente larga e baixa passa a apresentar um jato mais alto e estreito, em relação à borda escura fixa.",
+    "correspondencia_acao": {
+      "estado": "direta",
+      "referente": "Fonte de lava incandescente à direita do quadro.",
+      "mudanca": "Contorno e altura do jato variam entre os quadros observados.",
+      "referencia_estavel": "Borda escura da abertura e terreno no primeiro plano permanecem na mesma posição aparente."
+    },
+    "evidencia_direta": {
+      "classe": "direta",
+      "detalhe": "Jato de lava incandescente claramente visível à direita, com mudanças no seu contorno.",
+      "escala": "xy_0_1000",
+      "bbox": {
+        "esquerda": 510,
+        "topo": 380,
+        "direita": 850,
+        "base": 760
+      }
+    },
+    "pontos": [
+      {
+        "indice": 0,
+        "observacao": "Fonte larga e baixa, pluma cinza à esquerda.",
+        "elementos": []
+      },
+      {
+        "indice": 1,
+        "observacao": "Jato se eleva na parte central da área incandescente.",
+        "elementos": []
+      },
+      {
+        "indice": 2,
+        "observacao": "Jato alto e estreito sobre a abertura escura.",
+        "elementos": []
+      }
+    ]
+  },
+  "framing": "SOURCE_INTEGRAL_ONLY",
+  "continuous_playback_reviewed": false,
+  "visual_approval": "PENDING",
+  "photos": [
+    {
+      "need_id": "aereo",
+      "asset_folder": "e403-media-usgs-kilauea-caldera-46580340693-1",
+      "sha256": "a68ce98a15cb0fbc1b7c4048789cc730828021ff6dfe48d78c04985772384a02",
+      "contact_blob": "735203ae9522736de01cd8ceb2475679968951b7",
+      "response": {
+        "veredito": "pertinente",
+        "natureza_visual": "registro_compativel",
+        "inspecao": "Vista aérea oblíqua: bordas elevadas à esquerda e à direita cercam o piso escuro; fraturas no primeiro plano e plumas ao fundo. Identificação e data vêm da legenda oficial, não da aparência.",
+        "evidencia_direta": {
+          "classe": "direta",
+          "detalhe": "Paredes da cratera e piso interno coberto por superfícies de lava escura são discerníveis.",
+          "escala": "xy_0_1000",
+          "bbox": {
+            "esquerda": 40,
+            "topo": 115,
+            "direita": 960,
+            "base": 560
+          }
+        }
+      },
+      "mostrar": "Vista aérea real do interior de Halemaʻumaʻu com bordas discerníveis",
+      "fatos": [
+        "local"
+      ],
+      "publish": false,
+      "review_origin": "ASSISTED_CONTACT_PHOTO_INSPECTION",
+      "visual_approval": "PENDING"
+    },
+    {
+      "need_id": "deposito",
+      "asset_folder": "e403-media-usgs-kilauea-tephra-46580340693-1",
+      "sha256": "64ec864b5a2f1d1d87c85884200fb2abe5ab2dce1e7e7d8445d282a5e5dbe4f4",
+      "contact_blob": "a6751fe76e745dfaef8abce154a640625d133c3a",
+      "response": {
+        "veredito": "pertinente",
+        "natureza_visual": "registro_compativel",
+        "inspecao": "Vista aérea oblíqua com dois respiradouros fumegantes à direita e estrada no canto inferior esquerdo, cujo trajeto desaparece sob depósito escuro. A legenda USGS identifica tefra e estrada soterrada em 2 de abril; a foto não demonstra queda ou velocidade de partículas.",
+        "evidencia_direta": {
+          "classe": "direta",
+          "detalhe": "Depósito escuro cobrindo trecho da estrada e região ao redor dos respiradouros, identificado pela legenda USGS.",
+          "escala": "xy_0_1000",
+          "bbox": {
+            "esquerda": 20,
+            "topo": 110,
+            "direita": 880,
+            "base": 950
+          }
+        }
+      },
+      "mostrar": "Mostrar tefra depositada perto dos respiradouros, com data identificada",
+      "fatos": [
+        "fluxo"
+      ],
+      "publish": false,
+      "review_origin": "ASSISTED_CONTACT_PHOTO_INSPECTION",
+      "visual_approval": "PENDING"
+    },
+    {
+      "need_id": "retorno",
+      "asset_folder": "e403-media-usgs-kilauea-solidified-46582458102-1",
+      "sha256": "ce7c94cb20887102a68e35739615a3790e00e312d12f345ec2c1cbd521074583",
+      "contact_blob": "b18f2b3a2240cd4aa6b75309521ab776f84ab526",
+      "response": {
+        "veredito": "pertinente",
+        "natureza_visual": "registro_compativel",
+        "inspecao": "Dois pesquisadores com roupas laranja sobre piso de rocha escura, rugosa e fraturada, um inclinado para coletar material. Paredes da cratera e plumas ao fundo. Data e identificação da lava solidificada vêm da fonte oficial; fotografia não mostra o processo de resfriamento.",
+        "evidencia_direta": {
+          "classe": "direta",
+          "detalhe": "Superfície de lava solidificada escura e irregular, discernível no primeiro plano e ao redor dos pesquisadores.",
+          "escala": "xy_0_1000",
+          "bbox": {
+            "esquerda": 20,
+            "topo": 460,
+            "direita": 980,
+            "base": 985
+          }
+        }
+      },
+      "mostrar": "Mostrar superfície de lava solidificada em registro identificado de Kīlauea",
+      "fatos": [
+        "acumulo"
+      ],
+      "publish": false,
+      "review_origin": "ASSISTED_CONTACT_PHOTO_INSPECTION",
+      "visual_approval": "PENDING"
+    }
+  ],
+  "videos": [
+    {
+      "publish": false,
+      "need_id": "gas",
+      "asset_folder": "e403-media-usgs-kilauea-fountain-46577642881-1",
+      "review_folder": "e403-archive-review-46585192554-1",
+      "packet_name": "gas-b-packet.json",
+      "sha256": "1f24e2de4fdc9475b961188a412bba764c0bbeadff0345f3107a22bcf501a6cc",
+      "review_id": "dbc97614a179889267d3aa966c8db75983eedc0bb673f69c5cf1535d34f0b65d",
+      "source_in_seconds": 21,
+      "duration_s": 3.6,
+      "previous_fact_id": "fonte",
+      "fact_id": "gas_sul",
+      "scope_split_source": "https://www.usgs.gov/media/videos/january-22-2025-kilauea-episode-5-lava-fountain-high-resolution-video",
+      "review_origin": "ASSISTED_CONTACT_SHEET_INSPECTION",
+      "response": {
+        "veredito": "pertinente",
+        "inspecao": "Examinei as três amostras P21.432, P22.800, P24.096 e nove quadros adicionais. A pluma cinza à esquerda muda de forma e sobe junto à abertura escura, distinta da fonte incandescente à direita. Identificação do sul e data vêm da página USGS; não dos pixels. Sem reprodução contínua.",
+        "natureza_visual": "registro_compativel",
+        "mudanca_observada": true,
+        "indices_mudanca": [
+          0,
+          2
+        ],
+        "descricao_mudanca": "A pluma cinza modifica seu contorno e a distribuição dos volumes acima da abertura escura à esquerda, em relação à borda fixa.",
+        "correspondencia_acao": {
+          "estado": "direta",
+          "referente": "Pluma de gases junto ao respiradouro à esquerda da fonte incandescente.",
+          "mudanca": "Mudança de contorno da pluma acima da abertura entre as amostras.",
+          "referencia_estavel": "Borda escura do respiradouro e chão em primeiro plano."
+        },
+        "evidencia_direta": {
+          "classe": "direta",
+          "detalhe": "Pluma cinza densa emergindo da abertura à esquerda, separada do jato incandescente à direita.",
+          "escala": "xy_0_1000",
+          "bbox": {
+            "esquerda": 170,
+            "topo": 140,
+            "direita": 530,
+            "base": 810
+          }
+        },
+        "pontos": [
+          {
+            "indice": 0,
+            "observacao": "Pluma cinza com volume arredondado junto à abertura esquerda.",
+            "elementos": []
+          },
+          {
+            "indice": 1,
+            "observacao": "Pluma irregular se eleva acima da borda escura.",
+            "elementos": []
+          },
+          {
+            "indice": 2,
+            "observacao": "Contorno da pluma muda, permanecendo separado da fonte incandescente.",
+            "elementos": []
+          }
+        ]
+      },
+      "framing": "SOURCE_INTEGRAL_ONLY",
+      "continuous_playback_reviewed": false,
+      "visual_approval": "PENDING"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+name: E397E - descoberta 3D multitematica sem download
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-asset3d-discovery.yml','scripts/asset3d_discovery.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discovery:
+    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: python -m pip install -q requests pillow
+      - name: Consultar dois catalogos e testar cinco consultas
+        run: python -m scripts.asset3d_discovery
+      - name: Preservar relatorio privado
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          if [[ -f qa_asset3d_discovery/discovery.json ]]; then python scripts/espelhar_revisao_cofre.py "asset3d-discovery-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" qa_asset3d_discovery/discovery.json; fi

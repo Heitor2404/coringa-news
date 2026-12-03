@@ -1,0 +1,19 @@
+{
+  "publish": false,
+  "episode": "kilauea",
+  "coverage_folder": "e403-carto-combined-46690919205-1",
+  "receipt_folders": [
+    "e403-media-usgs-kilauea-fountain-46576848375-1",
+    "e403-media-usgs-kilauea-fountain-46577642881-1",
+    "e403-media-usgs-kilauea-caldera-46580340693-1",
+    "e403-media-usgs-kilauea-tephra-46580340693-1",
+    "e403-media-usgs-kilauea-solidified-46582458102-1",
+    "e403-media-usgs-kilauea-flow-46582458102-1",
+    "e403-media-usgs-kilauea-flow-46582956294-1",
+    "e403-media-usgs-kilauea-timelapse-46630684296-1",
+    "e403-media-usgs-kilauea-thermal-pair-46630684296-1",
+    "e403-carto-nps-summit-46689274134-1",
+    "e403-carto-usgs-summit-46689274134-1",
+    "e403-carto-usgs-thermal-46689274134-1"
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "publish": false,
+  "cases": {
+    "heart": {
+      "kind": "anatomy",
+      "title": "Câmaras cardíacas",
+      "asset": "heart-female",
+      "duration": 240,
+      "source": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+      "shots": [
+        {
+          "start": 0,
+          "end": 75,
+          "parts": [],
+          "focus": "",
+          "label": "",
+          "caption": "O coração possui quatro câmaras.",
+          "keyword": "quatro"
+        },
+        {
+          "start": 75,
+          "end": 150,
+          "parts": [
+            "VH_F_left_cardiac_atrium",
+            "VH_F_left_ventricle"
+          ],
+          "focus": "VH_F_left_cardiac_atrium",
+          "label": "ÁTRIO ESQUERDO",
+          "caption": "O átrio esquerdo recebe o sangue dos pulmões.",
+          "keyword": "sangue"
+        },
+        {
+          "start": 150,
+          "end": 240,
+          "parts": [
+            "VH_F_left_cardiac_atrium",
+            "VH_F_left_ventricle",
+            "VH_F_mitral_valve"
+          ],
+          "focus": "VH_F_mitral_valve",
+          "label": "VÁLVULA MITRAL",
+          "caption": "A válvula mitral separa o átrio do ventrículo.",
+          "keyword": "mitral"
+        }
+      ]
+    },
+    "cell": {
+      "kind": "organic",
+      "title": "Defesa celular",
+      "duration": 240,
+      "assets": [
+        "neutrophil",
+        "bacterium"
+      ],
+      "source": "https://pubmed.ncbi.nlm.nih.gov/29350282/",
+      "actors": [
+        {
+          "id": "cell",
+          "asset": "neutrophil",
+          "width": 245,
+          "height": 223,
+          "keys": [
+            {
+              "frame": 0,
+              "x": 170,
+              "y": 755,
+              "scale": 0.92,
+              "rotation": -8
+            },
+            {
+              "frame": 65,
+              "x": 200,
+              "y": 720,
+              "scale": 1,
+              "rotation": -4
+            },
+            {
+              "frame": 160,
+              "x": 359,
+              "y": 608,
+              "scale": 1.12,
+              "rotation": 5
+            },
+            {
+              "frame": 239,
+              "x": 425,
+              "y": 570,
+              "scale": 1.12,
+              "rotation": 5
+            }
+          ]
+        },
+        {
+          "id": "target",
+          "asset": "bacterium",
+          "width": 100,
+          "height": 78,
+          "keys": [
+            {
+              "frame": 0,
+              "x": 534,
+              "y": 500,
+              "scale": 1,
+              "rotation": 8
+            },
+            {
+              "frame": 239,
+              "x": 534,
+              "y": 500,
+              "scale": 1,
+              "rotation": 8
+            }
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "start": 0,
+          "end": 65,
+          "text": "Os neutrófilos fazem parte da nossa defesa.",
+          "keyword": "neutrófilos"
+        },
+        {
+          "start": 65,
+          "end": 160,
+          "text": "Eles detectam sinais químicos no tecido.",
+          "keyword": "químicos"
+        },
+        {
+          "start": 160,
+          "end": 240,
+          "text": "E migram na direção desses sinais.",
+          "keyword": "migram"
+        }
+      ]
+    }
+  }
+}

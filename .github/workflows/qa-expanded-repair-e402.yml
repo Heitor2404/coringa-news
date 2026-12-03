@@ -1,0 +1,44 @@
+name: E402.2b - reparo de faixas sem rerender
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-expanded-repair-e402.yml','scripts/qa_e402_expanded_repair.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dna:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      MAP_CASE: dna
+      CAIXA_MAX_CHAMADAS: '0'
+      CAIXA_TETO_USD: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Dependencias
+        run: python -m pip install -q -r requirements.txt pillow numpy
+      - name: Recuperar e reparar somente faixas externas
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.qa_e402_expanded_repair
+      - name: Entregar prova corrigida
+        if: success()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m scripts.qa_e402_expanded --deliver
+      - name: Preservar diagnostico privado
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          root=qa_clean_e402
+          if [[ -f "$root/portrait.mp4" ]]; then bash scripts/arquivar_cofre_review.sh "review-e402repair-dna-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/portrait.mp4"; fi
+          files=("$root"/*.json "$root"/*.jpg)
+          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "e402repair-dna-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi

@@ -1,0 +1,75 @@
+name: E403 - adquirir timelapse e comparacao termica de fontes oficiais
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-e403-wind-coverage.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [usgs_kilauea_timelapse, usgs_kilauea_thermal_pair]
+    env:
+      MEDIA_CASE: ${{ matrix.source }}
+      CAIXA_MAX_CHAMADAS: '0'
+      CAIXA_TETO_USD: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Adquirir arquivo publico com limite e sem repeticao
+        run: |
+          pip install -q -r requirements.txt beautifulsoup4 pillow numpy pytest
+          python -m py_compile scripts/qa_e403_wind_coverage.py scripts/qa_pesquisa_documental_e246.py
+          python -m pytest -q tests/test_e403_wind_intake.py tests/test_espelho_cofre_e254.py
+          ident=$(python -c 'import os; from scripts.qa_e403_wind_coverage import review_id; print(review_id(os.environ["MEDIA_CASE"],os.environ["GITHUB_RUN_ID"],os.environ["GITHUB_RUN_ATTEMPT"]))')
+          echo "REVIEW_ID=$ident" >> "$GITHUB_ENV"
+          python -m scripts.qa_e403_wind_coverage
+      - name: Confirmar estado do recibo
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path('qa_e403_wind/acquisition.json')
+          r=json.loads(p.read_text())
+          if r['review']=='SOURCE_EXCLUDED':
+              assert r['network']['http']==0 and not Path('qa_e403_wind/original.mp4').exists()
+              print('FONTE EXCLUIDA COM RECIBO: '+r['source_exclusion']['reason'])
+          else:
+              assert r.get('decode') is True and not r['errors']
+          PY
+      - name: Preservar original privado se validado
+        if: ${{ success() && hashFiles('qa_e403_wind/original.*') != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          originals=(qa_e403_wind/original.*)
+          [[ ${#originals[@]} == 1 ]]
+          bash scripts/arquivar_cofre_review.sh "review-${REVIEW_ID}" "${originals[@]}"
+      - name: Espelhar recibo e amostras
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_e403_wind/*.json qa_e403_wind/*.jpg)
+          if (( ${#files[@]} )); then python -m scripts.espelhar_revisao_cofre "${REVIEW_ID}" "${files[@]}"; fi
+  alert:
+    needs: media
+    if: ${{ always() && (needs.media.result == 'failure' || needs.media.result == 'cancelled') }}
+    permissions:
+      actions: read
+      contents: none
+    uses: ./.github/workflows/notificar-falha-documental.yml
+    with:
+      result: ${{ needs.media.result }}
+      job_name: E403-media-coverage
+    secrets: inherit

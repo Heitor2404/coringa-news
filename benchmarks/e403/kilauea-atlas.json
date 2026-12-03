@@ -1,0 +1,41 @@
+{
+  "publish": false,
+  "case_id": "kilauea",
+  "cases": [
+    {
+      "id": "kilauea_ilha_e403",
+      "need_id": "ilha",
+      "fatos": [
+        "escudo",
+        "local"
+      ],
+      "mostrar": "Localizar Kīlauea na ilha do Havaí",
+      "title": "Kīlauea, Havaí",
+      "fonte_localizacao": "https://www.usgs.gov/volcanoes/kilauea",
+      "delta": 1.6,
+      "fonte_continua": true,
+      "duration_s": 5.5,
+      "atlas": {
+        "roi": [
+          -156.3,
+          18.8,
+          -154.4,
+          20.4
+        ],
+        "label": "Kīlauea",
+        "lonlat": [
+          -155.287,
+          19.421
+        ]
+      },
+      "scope": "Localização estática do vulcão na ilha, não geometria do respiradouro de 2025 ou reconstrução da caldeira.",
+      "require_clean_editorial": true,
+      "restore": {
+        "folder": "e403-atlas-kilauea-ilha-e403-46630684298-1",
+        "video_sha256": "492c7396170e7e42ce9a41f9f1c1bb50839ba15f3512e2f4c069c1d934924933",
+        "proof_sha256": "dc603d58fd81d532d90068f99b4f3e2a1a47874ea4ee24f45f29c645e0595832",
+        "planning_sha256": "2085a14b537fb25db2207e487bd91be5738009ac4cb0c1e3838843650d4cb3c4"
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "coringa.validation.private.launch.v1",
+  "id": "e405-retomada-estuario-20261202",
+  "cases": [
+    "estuario"
+  ],
+  "mode": "private_validation",
+  "publish": false,
+  "production_release": false
+}

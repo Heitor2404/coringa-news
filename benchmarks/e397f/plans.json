@@ -1,0 +1,126 @@
+{
+  "schema": "coringa.spatial.plan.v1",
+  "publish": false,
+  "plans": [
+    {
+      "id": "ship",
+      "title": "Navio porta-contêineres",
+      "environment": "studio",
+      "asset": {
+        "id": "ship",
+        "slug": "container-ship",
+        "version": 1,
+        "sha256": "300fea5533700464ff9cc9d0ef8fb0a8e177033ea9be78ccd1d80a6ac8214d0d",
+        "bytes": 2530504
+      },
+      "shots": [
+        {
+          "mode": "overview",
+          "caption": "Uma embarcação de carga",
+          "yaw": 0.62,
+          "elev": 0.78
+        },
+        {
+          "mode": "detail",
+          "part": "container_000",
+          "caption": "Contêineres empilhados no convés",
+          "yaw": 0.48,
+          "elev": 0.78,
+          "padding": 1.8
+        },
+        {
+          "mode": "overview",
+          "caption": "O conjunto dos compartimentos de carga",
+          "yaw": 0.92,
+          "elev": 0.68
+        }
+      ]
+    },
+    {
+      "id": "wind",
+      "title": "Turbina eólica",
+      "environment": "studio",
+      "asset": {
+        "id": "wind",
+        "slug": "wind-turbine",
+        "version": 2,
+        "sha256": "e8c204e92a0ce737fe8abca491befbd42bc454ea58f6adad13f69e7c017ef357",
+        "bytes": 1179792
+      },
+      "motion": [
+        {
+          "part": "rotor",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "speed": 0.44,
+          "children": [
+            "blade_1",
+            "blade_2",
+            "blade_3"
+          ]
+        }
+      ],
+      "shots": [
+        {
+          "mode": "scale",
+          "part": "body_concrete",
+          "caption": "Pessoa de referência · 1,75 m",
+          "yaw": 0.4,
+          "elev": 0.16
+        },
+        {
+          "mode": "detail",
+          "part": "rotor_paint",
+          "caption": "O rotor gira com as pás",
+          "yaw": 0.3,
+          "elev": 0.17,
+          "padding": 2.6
+        },
+        {
+          "mode": "overview",
+          "caption": "A estrutura completa",
+          "yaw": 0.35,
+          "elev": 0.17
+        }
+      ]
+    },
+    {
+      "id": "excavator",
+      "title": "Escavadeira hidráulica",
+      "environment": "studio",
+      "asset": {
+        "id": "excavator",
+        "slug": "excavator",
+        "version": 1,
+        "sha256": "069bbccfe0941d1b997bdd73711c8750d78efa61ab17c650f6f3dfe22fd889cd",
+        "bytes": 2690764
+      },
+      "shots": [
+        {
+          "mode": "overview",
+          "caption": "Estrutura sobre esteiras",
+          "yaw": 0.95,
+          "elev": 0.43
+        },
+        {
+          "mode": "detail",
+          "part": "bucket",
+          "caption": "Caçamba para escavação",
+          "yaw": 0.85,
+          "elev": 0.38,
+          "padding": 1.5
+        },
+        {
+          "mode": "scale",
+          "part": "track_L",
+          "caption": "Pessoa de referência · 1,75 m",
+          "yaw": 0.9,
+          "elev": 0.24
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "coringa.validation.private.launch.v1",
+  "id": "e405-validacao-20261202-viabilidade-animal",
+  "cases": [
+    "jubartes"
+  ],
+  "mode": "private_validation",
+  "publish": false,
+  "production_release": false
+}

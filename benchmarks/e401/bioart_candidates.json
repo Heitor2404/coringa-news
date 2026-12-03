@@ -1,0 +1,57 @@
+{
+  "publish": false,
+  "assets": [
+    {
+      "entry": 307,
+      "file": 631694,
+      "name": "macrophage-crawling",
+      "filename": "Macrophage_(NIH_BioArt_307).png",
+      "size": 163802,
+      "dimensions": [
+        1632,
+        1376
+      ],
+      "state": "crawling",
+      "source": "https://bioart.niaid.nih.gov/bioart/307",
+      "origin": "https://bioart.niaid.nih.gov/api/bioarts/307/files/631694",
+      "commons": "https://commons.wikimedia.org/wiki/File:Macrophage_(NIH_BioArt_307).png",
+      "license_declared": "Public domain (US government work), per item Commons record; verify original rights before publication",
+      "credit": "Courtesy of NIAID / Ryan Kissinger"
+    },
+    {
+      "entry": 308,
+      "file": 631699,
+      "name": "macrophage-phagocytizing-a",
+      "filename": "Macrophage_(NIH_BioArt_308).png",
+      "size": 184845,
+      "dimensions": [
+        1858,
+        1929
+      ],
+      "state": "phagocytizing; exact order unverified",
+      "source": "https://bioart.niaid.nih.gov/bioart/308",
+      "origin": "https://bioart.niaid.nih.gov/api/bioarts/308/files/631699",
+      "commons": "https://commons.wikimedia.org/wiki/File:Macrophage_(NIH_BioArt_308).png",
+      "license_declared": "Public domain (US government work), per item Commons record; verify original rights before publication",
+      "credit": "Courtesy of NIAID / Ryan Kissinger"
+    },
+    {
+      "entry": 309,
+      "file": 631704,
+      "name": "macrophage-phagocytizing-b",
+      "filename": "Macrophage_(NIH_BioArt_309).png",
+      "size": 161993,
+      "dimensions": [
+        1861,
+        1373
+      ],
+      "sha1": "0f48a09884f24ac370c38ebeae965c6e9c2c03c8",
+      "state": "phagocytizing; exact order unverified",
+      "source": "https://bioart.niaid.nih.gov/bioart/309",
+      "origin": "https://bioart.niaid.nih.gov/api/bioarts/309/files/631704",
+      "commons": "https://commons.wikimedia.org/wiki/File:Macrophage_(NIH_BioArt_309).png",
+      "license_declared": "Public domain (US government work), per item Commons record; verify original rights before publication",
+      "credit": "Courtesy of NIAID / Ryan Kissinger"
+    }
+  ]
+}

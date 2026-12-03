@@ -1,0 +1,57 @@
+{
+  "publish": false,
+  "scope": "Review only, no semantic acceptance, no render or TTS",
+  "assets": [
+    {
+      "id": "nps-coast",
+      "folder": "e403-waves-nps-46521959374-1",
+      "filename": "original.mp4",
+      "sha256": "2fecba5664992fc6aa321c10fed6f735394a0cce4af6349bd59ef28a6f397f28",
+      "windows": [
+        {
+          "id": "breakers",
+          "start": 5.4,
+          "duration": 3.6,
+          "fact_id": "ondas-costa",
+          "need": "Espuma e água avançando sobre a costa rochosa"
+        },
+        {
+          "id": "propagation",
+          "start": 9.5,
+          "duration": 3.6,
+          "fact_id": "propagacao-superficie",
+          "need": "Ondulações visíveis na superfície do mar; contexto, não experimento de interferência"
+        },
+        {
+          "id": "return",
+          "start": 25.5,
+          "duration": 3.6,
+          "fact_id": "retorno-oceano",
+          "need": "Plano diferente de água e costa com ondas observáveis"
+        }
+      ]
+    },
+    {
+      "id": "usgs-runup",
+      "folder": "e403-waves-usgs-46521959374-1",
+      "filename": "original.mp4",
+      "sha256": "d7074d32ed5da11e0bab00fa815d5e767afd8f2718726e3bd95f83594e8ea346",
+      "windows": [
+        {
+          "id": "runup",
+          "start": 7.2,
+          "duration": 3.6,
+          "fact_id": "avanco-praia",
+          "need": "Mudança da posição da água na praia, em relação a referências fixas"
+        },
+        {
+          "id": "retreat",
+          "start": 14.1,
+          "duration": 3.6,
+          "fact_id": "recuo-praia",
+          "need": "Recuo da água e mudança da faixa molhada, se distinguíveis"
+        }
+      ]
+    }
+  ]
+}

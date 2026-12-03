@@ -1,0 +1,81 @@
+name: E397E - animacao de ativos 3D e cache privado
+on:
+  push:
+    branches: [atlas-direcao-visual-20261118]
+    paths: ['.github/workflows/qa-spatial-e397e.yml','motor4/remotion/src/spatial-e397e.tsx','scripts/asset3d_e397e.py','scripts/verificar_spatial_e397e.py','scripts/entregar_spatial_e397e.py','benchmarks/e397e/assets.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [ship, wind]
+    env:
+      MAP_CASE: ${{ matrix.case }}
+      REMOTION_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+      CAIXA_MAX_CHAMADAS: '0'
+      CAIXA_TETO_USD: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-ffmpeg
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Adquirir GLB versionado e validar procedencia declarada e hash
+        run: |
+          python -m pip install -q -r requirements.txt pillow
+          python -m scripts.asset3d_e397e acquire
+          python -m scripts.asset3d_e397e search "$MAP_CASE"
+      - name: Preservar ativo licenciado candidato e verificar replay privado
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.asset3d_e397e cache
+      - name: Compilar e preparar decodificadores locais
+        run: |
+          cd motor4
+          npm ci --no-audit --no-fund
+          npx --no-install tsc -p remotion/tsconfig.json --noEmit
+          mkdir -p public/e397d/basis
+          cp node_modules/three/examples/jsm/libs/basis/basis_transcoder.{js,wasm} public/e397d/basis/
+      - name: Renderizar animacao vertical
+        run: |
+          cd motor4
+          npx --no-install remotion render remotion/src/spatial-e397e.tsx "SpatialE397E-$MAP_CASE" ../qa_spatial_e397e/portrait.mp4 --codec=h264 --crf=19 --concurrency=1 --gl=swangle --log=error
+      - name: Validar video e amostras
+        run: python -m scripts.verificar_spatial_e397e
+      - name: Entregar video privado
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m scripts.entregar_spatial_e397e
+      - name: Preservar provas e recibos
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          root=qa_spatial_e397e
+          if [[ -f "$root/portrait.mp4" ]]; then bash scripts/arquivar_cofre_review.sh "review-e397e-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/portrait.mp4"; fi
+          files=("$root"/*.json "$root"/*.jpg)
+          if (( ${#files[@]} )); then python scripts/espelhar_revisao_cofre.py "e397e-${MAP_CASE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+  alert:
+    needs: qa
+    if: ${{ always() && (needs.qa.result == 'failure' || needs.qa.result == 'cancelled') }}
+    permissions:
+      actions: read
+      contents: none
+    uses: ./.github/workflows/notificar-falha-documental.yml
+    with:
+      result: ${{ needs.qa.result }}
+      job_name: qa
+    secrets:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

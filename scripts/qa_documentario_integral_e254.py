@@ -1,0 +1,208 @@
+"""E254: attempt a narrated >=60s private film only after real coverage."""
+import json,math,shutil,subprocess,sys,wave
+from pathlib import Path
+from src.v4.formatos import ponte_cobertura_filme as P,filme_editorial as F,diretor_visual_e202 as D,legenda_sync as LS
+from scripts.qa_documentario_curado_e218 import write,PUBLIC
+
+def prever_tempos(case,chosen,*,minimo_s=60):
+    """A feasible private preflight schedule, not a prediction of speech.
+    Prefer ordinary cuts but never shorten reviewed evidence or reject a
+    feasible duration simply because the provisional preferred cuts are short.
+    """
+    ids=[i for ch in case['chapters'] for i in ch['needs']]
+    mins={i:math.ceil(chosen[i].get('min',1.4)*30-1e-6) for i in ids}
+    caps={i:math.floor(chosen[i]['cap']*30+1e-6) for i in ids}
+    if any(mins[i]>caps[i] for i in ids):raise ValueError('E254-TEMPO-PREFLIGHT')
+    frames={i:max(mins[i],min(caps[i],108)) for i in ids}
+    target=math.ceil(minimo_s*30-1e-6)
+    if sum(caps.values())<target:raise ValueError('E254-CAPACIDADE-PREFLIGHT')
+    # Use the remaining authenticated capacity where the draft speech is longer.
+    # This is a scheduling heuristic, not measured narration or a new gate.
+    by_id={i:ch for ch in case['chapters'] for i in ch['needs']}
+    words={id(ch):len((ch.get('speech') or '').split()) for ch in case['chapters']}
+    def rank(i):
+        ch=by_id[i];w=words[id(ch)]
+        return ((sum(frames[j] for j in ch['needs'])/w if w else float('inf')),frames[i])
+    while sum(frames.values())<target:
+        i=min((i for i in ids if frames[i]<caps[i]),key=rank)
+        frames[i]+=1
+    ends=[];total=0
+    for ch in case['chapters']:
+        total+=sum(frames[i] for i in ch['needs']);ends.append(total)
+    return ends
+
+
+def gate_sincronia(root,gate,sync,duration):
+    """A failed or missing measured result cannot authorize any private render."""
+    write(root/'sincronia-medida.json',sync)
+    if sync.get('ok') is not True:
+        (root/'props.json').unlink(missing_ok=True)
+        write(root/'integral.json',{**gate,'motivo':'SINCRONIA_MEDIDA_REPROVADA',
+            'duracao_voz':duration,'pronto_para_render_privado':False,'publicar':False})
+        return False
+    return True
+
+
+def gate_direcao_short(root,gate,plan,*,phase):
+    from src.v4.formatos.direcao_short_e306 import diagnosticar
+    from src.v4.formatos.aderencia_motor_e405 import validar_plano
+    policy=validar_plano(plan)
+    write(root/('aderencia-plano-'+phase+'.json'),policy)
+    if not policy['ok']:
+        (root/'props.json').unlink(missing_ok=True)
+        write(root/'integral.json',{**gate,'motivo':'E405-PLANO-NAO-CONFORME','pronto_para_tts':False,'pronto_para_render_privado':False,'publicar':False})
+        return False
+    diagnostic=diagnosticar(plan)
+    write(root/('direcao-short-'+phase+'.json'),diagnostic)
+    if not diagnostic['pronto_para_analise_visual']:
+        (root/'props.json').unlink(missing_ok=True)
+        write(root/'integral.json',{**gate,'motivo':'REPLANEJAR_DIRECAO_SHORT',
+            'pronto_para_tts':False,'pronto_para_render_privado':False,'publicar':False})
+        return False
+    return True
+
+
+def main():
+    root=Path(sys.argv[1]);report=json.loads((root/'revisao.json').read_text())
+    # A retry cannot inherit ready-to-render props from an earlier run.
+    (root/'props.json').unlink(missing_ok=True)
+    (root/'motion-alternative-props.json').unlink(missing_ok=True)
+    (root/'motion-alternative-identity.json').unlink(missing_ok=True)
+    (root/'motion-postvoice.json').unlink(missing_ok=True)
+    (root/'motion-original-props.json').unlink(missing_ok=True)
+    (root/'motion-original-identity.json').unlink(missing_ok=True)
+    (root/'motion-supplements.json').unlink(missing_ok=True)
+    (root/'autocorrecao-documental.json').unlink(missing_ok=True)
+    case=report['case']
+    evidence=root/'entregas_verificadas.json'
+    entregas=json.loads(evidence.read_text()) if evidence.is_file() else {}
+    candidates=entregas.get('complementos_revisados')
+    if 'revisoes_complemento' in entregas or 'fontes_complemento' in entregas:
+        from src.v4.formatos import complemento_integral_e314 as E
+        if candidates is not None or entregas.get('animacoes'):
+            raise ValueError('E403-ROTAS-CONCORRENTES')
+        packets,audit=E.selecionar_registrados(report,entregas.get('revisoes_complemento') or {},entregas.get('fontes_complemento') or {})
+        write(root/'roteamento-complementos.json',audit)
+        candidates=list(packets.values())
+    from src.v4.formatos.plano_adaptativo_e405 import choose
+    def bridge(r,c):
+        return P.preparar_cobertura(r,c,atlas=entregas.get('atlas'),progressao=entregas.get('progressao'),animacoes=entregas.get('animacoes'),complementos_revisados=candidates)
+    report,case,chosen,gate,editorial=choose(report,case,bridge)
+    write(root/'plano-adaptativo-e405.json',editorial)
+    if gate.get('pronto_para_tts'):
+        write(root/'titulo-selecionado.json',{'title':case['tema'],'case_id':case['id'],'publish':False})
+    else:(root/'titulo-selecionado.json').unlink(missing_ok=True)
+    write(root/'integral.json',{**gate,'pronto_para_render_privado':False,'publicar':False})
+    write(root/'direcao-cobertura.json',gate['diagnostico_direcao'])
+    if not gate['pronto_para_tts']:
+        print('E254 COBERTURA INSUFICIENTE',gate,flush=True);return
+    # Test the existing structural gate before spending TTS.
+    try:
+        predicted=prever_tempos(case,chosen)
+        pre=P.plano(case,chosen,predicted)
+    except ValueError as e:
+        write(root/'integral.json',{**gate,'pronto_para_tts':False,'motivo':str(e)});return
+    check=F.avaliar(pre)
+    write(root/'preflight.json',check)
+    if pre['duracao']<60 or not check['pronto']:
+        write(root/'integral.json',{**gate,'pronto_para_tts':False,'motivo':'PREFLIGHT_FILME','bloqueios':check['bloqueios']})
+        return
+    if not gate_direcao_short(root,gate,pre,phase='preflight'):return
+    if '--somente-preflight' in sys.argv[2:]:
+        write(root/'integral.json',{**gate,'somente_preflight':True,
+            'tempo_provisorio_s':pre['duracao'],'pronto_para_render_privado':False,
+            'voz_gerada':False,'publicar':False})
+        return
+    import os
+    if os.getenv('CORINGA_E405_CANONICAL')=='1':
+        from src.v4 import orcamento_visao as OV
+        tts=os.environ['CORINGA_TTS_AUTORIZACAO']
+        t=OV.saldo(tts)
+        livre=os.getenv('CORINGA_SEM_COTA_DOCUMENTAL')=='1'
+        if not tts.startswith('tts-') or (livre and (t.get('politica')!='CONTABILIZACAO_SEM_COTA' or t['reservas_nao_liquidadas'])) or (not livre and ((t['limite_logico'],t['limite_operacoes'],t['max_operacoes_por_chamada'])!=(2,2,1) or min(t['saldo_logico'],t['saldo_operacoes'])<1)):
+            raise ValueError('E405-TTS-LIVRO-INDISPONIVEL')
+    from src.v3 import previa_telegram
+    previa_telegram.chat_autorizado()
+    from src import voz
+    wav,tempos,caps,dur=voz.narrar([{'fala':ch['speech']} for ch in case['chapters']],root/'voz',exigir_gemini=True)
+    raw_audio=root/'narracao48k-raw.wav'
+    audio=root/'narracao48k.wav'
+    subprocess.run(['ffmpeg','-v','error','-y','-i',str(wav),'-ar','48000','-ac','1',str(raw_audio)],check=True)
+    from scripts.audio_integral_e405 import master
+    master(raw_audio,audio,root/'audio-master.json')
+    with wave.open(str(audio)) as f:duration=f.getnframes()/f.getframerate()
+    total=math.ceil(duration*30)
+    if duration<60 or len(tempos)!=len(case['chapters']):
+        write(root/'integral.json',{**gate,'motivo':'TEMPO_REAL_INSUFICIENTE','duracao_voz':duration,'pronto_para_render':False});return
+    ends=[round(b*30) for a,b in tempos[:-1]]+[total]
+    try:plan=P.plano(case,chosen,ends)
+    except ValueError as e:
+        write(root/'integral.json',{**gate,'motivo':str(e),'duracao_voz':duration,'pronto_para_render':False});return
+    write(root/'plano.json',plan)
+    check=F.avaliar(plan);write(root/'preflight-real.json',check)
+    if not check['pronto']:
+        write(root/'integral.json',{**gate,'motivo':'PREFLIGHT_REAL','bloqueios':check['bloqueios'],'pronto_para_render':False});return
+    if not gate_direcao_short(root,gate,plan,phase='real'):return
+    result=F.preparar(plan,root/'documental',PUBLIC)
+    props=json.loads(Path(result['props']).read_text())
+    props['private_review_only']=True
+    props['documentary_text_probe']=True
+    shutil.copyfile(root/'documental'/'identidade-documental.json',root/'identidade-documental.json')
+    words=D.palavras_de_caps(caps);groups=[]
+    contexto = {'titulo': case.get('tema'), 'narracao': {'fatos': case.get('fatos', [])}}
+    words = LS.destacar_atlas(words, contexto, maximo=3)
+    words,alignment=LS.alinhar_documental(words,audio,maximo=3)
+    write(root/'realinhamento.json',alignment)
+    h=P.sha(audio)
+    write(root/'narracao.json',{'audio_sha256':h,'duration_s':duration,'words':words,'publish':False})
+    sync=LS.conferir(root/'narracao.json',audio,maximo=3)
+    if not gate_sincronia(root,gate,sync,duration):return
+    for g in LS.grupos(words,maximo=3):
+        ws=words[g['i0']:g['i0']+g['n']]
+        a=max(0,g['ini']);b=min(duration,g['fim'])
+        if groups:a=max(a,groups[-1]['end'])
+        if b>a:groups.append({'start':a,'end':b,'words':[{'w':w['w'],'hl':w['hl']} for w in ws]})
+    asset='e202/'+h+'.wav'
+    (PUBLIC/'e202').mkdir(exist_ok=True);shutil.copyfile(audio,PUBLIC/asset)
+    props=D.anexar_audio_documental(props,asset,groups,PUBLIC,'PALAVRAS_MEDIDAS')
+    # Private integral selection after authenticated voice alignment.
+    # Only the owner-approved anchored composition may enter the render;
+    # retain original and candidate artifacts, without publication authority.
+    if plan.get('motion_claims') and case.get('motion_private_alternatives') is not False:
+        from src.v4.formatos.motion_postvoice_e3889 import preparar_alternativa,identidade_alternativa,selecionar_ancorados_aprovados
+        alternative,motion_report=preparar_alternativa(case,plan,props,words,sync,PUBLIC)
+        if alternative is not None:
+            identity=json.loads((root/'identidade-documental.json').read_text())
+            try:
+                manifest=identidade_alternativa(props,alternative,identity,motion_report)
+            except (ValueError,KeyError,TypeError) as e:
+                motion_report.update(alternative_rejected=True,reason=str(e),render_authorized=False)
+            else:
+                write(root/'motion-alternative-identity.json',manifest)
+                write(root/'motion-alternative-props.json',alternative)
+                try:
+                    selected,selected_manifest=selecionar_ancorados_aprovados(props,alternative,identity,motion_report)
+                except (ValueError,KeyError,TypeError) as e:
+                    motion_report.update(selection_rejected=True,selection_reason=str(e))
+                else:
+                    if selected is not None:
+                        write(root/'motion-original-props.json',props)
+                        write(root/'motion-original-identity.json',identity)
+                        props=selected
+                        write(root/'identidade-documental.json',selected_manifest)
+                        motion_report['applied_private_scenes']=[r['id'] for r in selected_manifest['routes'] if r.get('route')=='NATIVE_CHART_ALTERNATIVE']
+        write(root/'motion-postvoice.json',motion_report)
+    if plan.get('motion_supplement_claims') and case.get('motion_private_alternatives') is not False:
+        from src.v4.formatos.motion_postvoice_e3889 import preparar_suplementos
+        identity=json.loads((root/'identidade-documental.json').read_text())
+        candidate,manifest,supplement_report=preparar_suplementos(case,plan,props,identity,words,sync,PUBLIC)
+        write(root/'motion-supplements.json',supplement_report)
+        if supplement_report['applied_private_scenes']:
+            if not (root/'motion-original-props.json').exists():
+                write(root/'motion-original-props.json',props)
+                write(root/'motion-original-identity.json',identity)
+            props=candidate
+            write(root/'identidade-documental.json',manifest)
+    write(root/'props.json',props)
+    write(root/'integral.json',{**gate,'pronto_para_render_privado':True,'duracao_voz':duration,'sincronia_medida_ok':True,'publicar':False})
+if __name__=='__main__':main()

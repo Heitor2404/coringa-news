@@ -1,0 +1,12 @@
+{
+  "schema": "coringa.validation.private.launch.v1",
+  "id": "e405-validacao-20261202-animal",
+  "cases": [
+    "estuario",
+    "hidro_reversivel",
+    "jubartes"
+  ],
+  "mode": "private_validation",
+  "publish": false,
+  "production_release": false
+}

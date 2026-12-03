@@ -1,0 +1,127 @@
+{
+  "schema": "coringa.spatial.art.v1",
+  "publish": false,
+  "plans": [
+    {
+      "id": "ship",
+      "title": "NAVIO PORTA-CONTÊINERES",
+      "environment": "sea",
+      "beats": [
+        {
+          "mode": "overview",
+          "caption": "Como se organiza a carga?",
+          "yellow": "carga?",
+          "yaw": 0.52,
+          "elev": 0.82
+        },
+        {
+          "mode": "detail",
+          "part": "container_000",
+          "select": "containers",
+          "caption": "Empilhar aproveita a altura do convés.",
+          "yellow": "altura",
+          "yaw": 0.55,
+          "elev": 0.85,
+          "padding": 4.5
+        },
+        {
+          "mode": "overview",
+          "select": "containers",
+          "caption": "As fileiras aproveitam o comprimento.",
+          "yellow": "comprimento",
+          "yaw": 0.43,
+          "elev": 1.1
+        }
+      ]
+    },
+    {
+      "id": "wind",
+      "title": "TURBINA EÓLICA",
+      "environment": "field",
+      "motion": [
+        {
+          "part": "rotor",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "speed": 0.44,
+          "children": [
+            "blade_1",
+            "blade_2",
+            "blade_3"
+          ]
+        }
+      ],
+      "beats": [
+        {
+          "mode": "scale",
+          "part": "body_concrete",
+          "caption": "Pessoa de referência: 1,75 m.",
+          "yellow": "1,75",
+          "yaw": 0.5,
+          "elev": 0.13
+        },
+        {
+          "mode": "overview",
+          "caption": "A torre sustenta o conjunto.",
+          "yellow": "torre",
+          "yaw": 0.31,
+          "elev": 0.17
+        },
+        {
+          "mode": "detail",
+          "part": "rotor_paint",
+          "select": "rotor",
+          "caption": "O vento faz girar as pás.",
+          "yellow": "pás.",
+          "yaw": 0.35,
+          "elev": 0.18,
+          "padding": 2.6
+        }
+      ],
+      "support": {
+        "part": "body_concrete",
+        "surface": "top",
+        "exposedMetres": 0.12
+      }
+    },
+    {
+      "id": "excavator",
+      "title": "ESCAVADEIRA HIDRÁULICA",
+      "environment": "worksite",
+      "beats": [
+        {
+          "mode": "overview",
+          "caption": "Uma máquina sobre esteiras.",
+          "yellow": "esteiras.",
+          "yaw": 0.95,
+          "elev": 0.42
+        },
+        {
+          "mode": "detail",
+          "part": "bucket",
+          "select": "bucket",
+          "caption": "Os dentes concentram o contato com o solo.",
+          "yellow": "dentes",
+          "yaw": 0.82,
+          "elev": 0.39,
+          "padding": 1.8
+        },
+        {
+          "mode": "scale",
+          "part": "track_L",
+          "caption": "Pessoa de referência: 1,75 m.",
+          "yellow": "1,75",
+          "yaw": 0.9,
+          "elev": 0.22
+        }
+      ],
+      "support": {
+        "part": "track_L",
+        "surface": "min"
+      }
+    }
+  ]
+}

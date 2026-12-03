@@ -1,0 +1,657 @@
+{
+  "publish": false,
+  "cases": [
+    {
+      "id": "eolica",
+      "tema": "Como o vento se transforma em eletricidade?",
+      "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "visao_esgotada": true,
+      "necessidades": [
+        {
+          "id": "abertura",
+          "fatos": [
+            "vento",
+            "rotor"
+          ],
+          "sujeito": "Turbina eólica em funcionamento",
+          "mostrar": "Turbina moderna com pás visivelmente girando em plano real vertical",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "vertical wind turbine spinning drone",
+            "wind farm rotor rotation real footage"
+          ]
+        },
+        {
+          "id": "aerodinamica",
+          "fatos": [
+            "vento"
+          ],
+          "sujeito": "Pás e vento",
+          "mostrar": "Explicar a diferença de pressão e a força aerodinâmica nas pás, sem inferir direção do vento pela câmera",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "wind turbine blade aerodynamic lift wind tunnel",
+            "wind turbine blade air flow experiment"
+          ],
+          "lacuna": "O registro externo não mostra diretamente distribuição de pressão e forças no perfil."
+        },
+        {
+          "id": "spatial",
+          "fatos": [
+            "rotor",
+            "nacele"
+          ],
+          "sujeito": "Rotor e nacele",
+          "mostrar": "Localizar o rotor, mostrar sua rotação e identificar a carcaça da nacele",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "wind turbine rotor hub nacelle annotated",
+            "wind turbine external rotor nacelle real footage"
+          ],
+          "lacuna": "Destaques ancorados ao rotor e à carcaça não estão presentes no registro externo."
+        },
+        {
+          "id": "multiplicadora",
+          "fatos": [
+            "transmissao"
+          ],
+          "sujeito": "Transmissão com multiplicadora",
+          "mostrar": "Identificar caminho mecânico entre rotor, eixo, caixa multiplicadora e gerador em um projeto com engrenagens",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "wind turbine gearbox drivetrain real cutaway",
+            "wind turbine nacelle gearbox generator maintenance"
+          ],
+          "lacuna": "Exterior da turbina não mostra a sequência de componentes internos."
+        },
+        {
+          "id": "direta",
+          "fatos": [
+            "transmissao"
+          ],
+          "sujeito": "Acionamento direto",
+          "mostrar": "Distinguir gerador ligado diretamente ao rotor, sem caixa multiplicadora",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "direct drive wind turbine generator cutaway",
+            "direct drive wind turbine generator assembly"
+          ],
+          "lacuna": "A carcaça externa não demonstra se há caixa multiplicadora."
+        },
+        {
+          "id": "gerador",
+          "fatos": [
+            "inducao"
+          ],
+          "sujeito": "Gerador elétrico",
+          "mostrar": "Demonstrar movimento relativo de ímãs e bobinas e geração de corrente sem fingir ser interior de turbina específica",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "electric generator electromagnetic induction experiment rotating magnet coil",
+            "generator demonstration induction electrical current"
+          ],
+          "lacuna": "O movimento interno e a conversão elétrica não são visíveis na filmagem externa."
+        },
+        {
+          "id": "rede",
+          "fatos": [
+            "rede"
+          ],
+          "sujeito": "Sistema elétrico",
+          "mostrar": "Mostrar infraestrutura de conexão elétrica ou subestação; não identificar como a mesma turbina sem prova",
+          "necessidade": "registro",
+          "evidencia_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "wind farm electrical substation power transmission real footage",
+            "electrical grid substation wind energy video"
+          ]
+        },
+        {
+          "id": "retorno",
+          "fatos": [
+            "rotor",
+            "rede"
+          ],
+          "sujeito": "Parque eólico",
+          "mostrar": "Plano real distinto de várias turbinas em funcionamento",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "vertical wind farm aerial multiple turbines rotating",
+            "wind power landscape real footage"
+          ]
+        }
+      ],
+      "fatos": [
+        {
+          "id": "vento",
+          "tipo": "fato_documental",
+          "descricao": "O movimento do ar transfere energia às pás e produz força aerodinâmica.",
+          "fonte": "https://www.energy.gov/cmei/systems/how-do-wind-turbines-work"
+        },
+        {
+          "id": "rotor",
+          "tipo": "fato_documental",
+          "descricao": "As pás e o cubo formam o rotor; a força aerodinâmica produz rotação.",
+          "fonte": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "id": "nacele",
+          "tipo": "fato_documental",
+          "descricao": "A nacele abriga o conjunto gerador; o rotor é conectado ao gerador diretamente ou por transmissão.",
+          "fonte": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "id": "transmissao",
+          "tipo": "fato_documental",
+          "descricao": "Alguns projetos utilizam caixa multiplicadora; outros ligam o rotor diretamente ao gerador.",
+          "fonte": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "id": "inducao",
+          "tipo": "fato_documental",
+          "descricao": "A movimentação relativa do campo magnético e das bobinas permite gerar corrente elétrica.",
+          "fonte": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "id": "rede",
+          "tipo": "fato_documental",
+          "descricao": "O sistema elétrico leva a eletricidade produzida à rede, quando a instalação está conectada.",
+          "fonte": "https://www.energy.gov/cmei/systems/how-distributed-wind-energy-systems-work-text-version"
+        }
+      ],
+      "chapters": [
+        {
+          "title": "O vento",
+          "speech": "Quando você vê uma turbina girando, está vendo o começo de uma transformação de energia. Mas como o vento consegue produzir eletricidade sem queimar combustível?",
+          "needs": [
+            "abertura"
+          ],
+          "source": "https://www.energy.gov/cmei/systems/how-do-wind-turbines-work"
+        },
+        {
+          "title": "A força nas pás",
+          "speech": "As pás têm um perfil aerodinâmico. Quando o ar passa por elas, a diferença de pressão gera uma força que faz o conjunto girar.",
+          "needs": [
+            "aerodinamica"
+          ],
+          "source": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "title": "Rotor e nacele",
+          "speech": "As pás e o cubo formam o rotor. O vento faz esse conjunto girar, e o gerador fica na nacele.",
+          "needs": [
+            "spatial"
+          ],
+          "source": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "title": "Do movimento ao gerador",
+          "speech": "Em algumas turbinas, uma caixa de engrenagens aumenta a velocidade de rotação. Em outras, o rotor é ligado diretamente ao gerador, sem essa caixa.",
+          "needs": [
+            "multiplicadora",
+            "direta"
+          ],
+          "source": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "title": "Eletricidade",
+          "speech": "O movimento relativo entre o campo magnético e as bobinas induz tensão elétrica. É assim que a energia mecânica se transforma em energia elétrica.",
+          "needs": [
+            "gerador"
+          ],
+          "source": "https://www.energy.gov/cmei/systems/explore-wind-turbine-text-version"
+        },
+        {
+          "title": "Até a rede",
+          "speech": "A eletricidade passa pelo sistema elétrico da instalação e pode seguir para a rede. Cada turbina repete essa transformação enquanto as condições de operação são adequadas.",
+          "needs": [
+            "rede",
+            "retorno"
+          ],
+          "source": "https://www.energy.gov/cmei/systems/how-distributed-wind-energy-systems-work-text-version"
+        }
+      ],
+      "planning_status": "DRAFT_NEEDS_MEDIA_AND_MEASURED_VOICE",
+      "scope": "Private E254 planning case. No source acquisition or coverage claim."
+    },
+    {
+      "id": "kilauea",
+      "tema": "Como o Kīlauea transforma a paisagem do Havaí?",
+      "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "visao_esgotada": true,
+      "necessidades": [
+        {
+          "id": "abertura",
+          "fatos": [
+            "fonte"
+          ],
+          "sujeito": "Fonte de lava",
+          "mostrar": "Fonte real de lava de janeiro de 2025, com movimento observável",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "Kilauea January 22 2025 north vent lava fountain video",
+            "USGS Hawaiian Volcano Observatory high resolution lava fountain"
+          ]
+        },
+        {
+          "id": "ilha",
+          "fatos": [
+            "escudo",
+            "local"
+          ],
+          "sujeito": "Ilha do Havaí",
+          "mostrar": "Localizar Kīlauea na ilha do Havaí",
+          "necessidade": "territorio",
+          "evidencia_visual": "contexto",
+          "papel_visual": "localizacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [],
+          "objetivo_geografico": "localizacao"
+        },
+        {
+          "id": "caldeira",
+          "fatos": [
+            "local"
+          ],
+          "sujeito": "Caldeira de cume",
+          "mostrar": "Situar Halemaʻumaʻu no interior da caldeira de cume",
+          "necessidade": "territorio",
+          "evidencia_visual": "contexto",
+          "papel_visual": "localizacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [],
+          "objetivo_geografico": "localizacao"
+        },
+        {
+          "id": "perfil",
+          "fatos": [
+            "escudo"
+          ],
+          "sujeito": "Vulcão em escudo",
+          "mostrar": "Mostrar o relevo amplo e a forma do vulcão em escudo",
+          "necessidade": "territorio",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [],
+          "objetivo_geografico": "relevo"
+        },
+        {
+          "id": "aereo",
+          "fatos": [
+            "local"
+          ],
+          "sujeito": "Interior da caldeira",
+          "mostrar": "Vista aérea real do interior de Halemaʻumaʻu com bordas discerníveis",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "Halemaumau crater aerial USGS caldera floor",
+            "Kilauea summit crater aerial view"
+          ]
+        },
+        {
+          "id": "gas",
+          "fatos": [
+            "gas_sul"
+          ],
+          "sujeito": "Respiradouro sul",
+          "mostrar": "Mostrar a saída de gases do respiradouro sul em 22 de janeiro de 2025, sem confundir com a fonte norte",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "USGS January 22 2025 Kilauea south vent degassing",
+            "Kilauea episode 5 south vent gas north fountain"
+          ]
+        },
+        {
+          "id": "escoamento",
+          "fatos": [
+            "fluxo"
+          ],
+          "sujeito": "Fluxo de lava",
+          "mostrar": "Mostrar lava saindo da fonte e avançando pelo piso em 1 de abril de 2025",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "April 1 2025 Kilauea episode 16 fountain lava flow",
+            "USGS Kilauea lava flow aerial April 2025"
+          ]
+        },
+        {
+          "id": "deposito",
+          "fatos": [
+            "fluxo"
+          ],
+          "sujeito": "Depósito vulcânico",
+          "mostrar": "Mostrar tefra depositada perto dos respiradouros, com data identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "consequencia",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "USGS Kilauea episode 16 tephra deposit April 2025",
+            "Kilauea summit tephra blanket photograph"
+          ]
+        },
+        {
+          "id": "camadas",
+          "fatos": [
+            "acumulo"
+          ],
+          "sujeito": "Acúmulo de lava",
+          "mostrar": "Explicar como sucessivos fluxos solidificados acumulam material, sem reconstruir perfil específico não medido",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "Hawaiian shield volcano successive lava flow layers",
+            "Kilauea lava flow cooling layers"
+          ],
+          "lacuna": "Uma filmagem de uma erupção não revela o acúmulo geológico de várias erupções."
+        },
+        {
+          "id": "retorno",
+          "fatos": [
+            "acumulo"
+          ],
+          "sujeito": "Paisagem vulcânica",
+          "mostrar": "Mostrar superfície de lava solidificada em registro identificado de Kīlauea",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "consequencia",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "USGS Kilauea solidified basalt lava flow field",
+            "Hawaiian Volcano Observatory cooled lava surface"
+          ]
+        }
+      ],
+      "fatos": [
+        {
+          "id": "escudo",
+          "tipo": "fato_documental",
+          "descricao": "Kīlauea é um vulcão em escudo em construção.",
+          "fonte": "https://www.usgs.gov/volcanoes/kilauea/science/geology-and-history-kilauea"
+        },
+        {
+          "id": "local",
+          "tipo": "fato_documental",
+          "descricao": "Halemaʻumaʻu situa-se dentro da caldeira de cume do Kīlauea.",
+          "fonte": "https://www.usgs.gov/observatories/hvo/frequently-asked-questions-about-kilaueas-summit-eruptions"
+        },
+        {
+          "id": "fonte",
+          "tipo": "fato_documental",
+          "descricao": "Em 22/01/2025 a fonte de lava do respiradouro norte estava ativa.",
+          "fonte": "https://www.usgs.gov/media/videos/january-22-2025-kilauea-episode-5-lava-fountain-high-resolution-video"
+        },
+        {
+          "id": "gas_sul",
+          "tipo": "fato_documental",
+          "descricao": "Em 22/01/2025 o respiradouro sul liberava gases enquanto a fonte norte estava ativa.",
+          "fonte": "https://www.usgs.gov/media/videos/january-22-2025-kilauea-episode-5-lava-fountain-high-resolution-video"
+        },
+        {
+          "id": "fluxo",
+          "tipo": "fato_documental",
+          "descricao": "Em 01/04/2025 a fonte de lava alimentava um fluxo e depositava tefra.",
+          "fonte": "https://www.usgs.gov/media/videos/april-1-2025-kilauea-episode-16-lava-fountain-and-flow-video"
+        },
+        {
+          "id": "acumulo",
+          "tipo": "fato_documental",
+          "descricao": "A construção do escudo decorre da acumulação de produtos vulcânicos ao longo do tempo.",
+          "fonte": "https://www.usgs.gov/volcanoes/kilauea/science/geology-and-history-kilauea"
+        }
+      ],
+      "chapters": [
+        {
+          "title": "A abertura",
+          "speech": "Janeiro de 2025: o Kīlauea lança lava.",
+          "needs": [
+            "abertura"
+          ],
+          "source": "https://www.usgs.gov/media/videos/january-22-2025-kilauea-episode-5-lava-fountain-high-resolution-video"
+        },
+        {
+          "title": "Onde acontece",
+          "speech": "Essa atividade é parte de uma transformação geológica. O Kīlauea fica na ilha do Havaí. Seu cume tem uma caldeira, dentro da qual está a cratera Halemaʻumaʻu. O relevo amplo caracteriza um vulcão em escudo.",
+          "needs": [
+            "ilha",
+            "caldeira",
+            "perfil",
+            "aereo"
+          ],
+          "source": "https://www.usgs.gov/volcanoes/kilauea/science/geology-and-history-kilauea"
+        },
+        {
+          "title": "Duas aberturas",
+          "speech": "Ao lado, o respiradouro sul liberava gases.",
+          "needs": [
+            "gas"
+          ],
+          "source": "https://www.usgs.gov/media/videos/january-22-2025-kilauea-episode-5-lava-fountain-high-resolution-video"
+        },
+        {
+          "title": "Da fonte ao solo",
+          "speech": "Em abril, outra fase eruptiva alimentou um fluxo de lava e lançou fragmentos de material vulcânico, chamados tefra, que se depositaram ao redor.",
+          "needs": [
+            "escoamento",
+            "deposito"
+          ],
+          "source": "https://www.usgs.gov/media/videos/april-1-2025-kilauea-episode-16-lava-fountain-and-flow-video"
+        },
+        {
+          "title": "A paisagem muda",
+          "speech": "Quando a lava esfria, ela se solidifica. Sucessivas erupções acrescentam material à paisagem e ajudam a construir o vulcão em escudo, ao longo do tempo.",
+          "needs": [
+            "camadas",
+            "retorno"
+          ],
+          "source": "https://www.usgs.gov/volcanoes/kilauea/science/geology-and-history-kilauea"
+        }
+      ],
+      "planning_status": "DRAFT_NEEDS_MEDIA_AND_MEASURED_VOICE",
+      "scope": "Private E254 planning case; no claimed coverage or duration. Expand only distinct evidence or reviewed progression; no padding."
+    },
+    {
+      "id": "ondas",
+      "tema": "O que acontece quando duas ondas se encontram?",
+      "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "visao_esgotada": true,
+      "necessidades": [
+        {
+          "id": "mar",
+          "fatos": [
+            "contexto"
+          ],
+          "sujeito": "Ondas no mar",
+          "mostrar": "Ondas e espuma avançando em filmagem real",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "ocean surface wave breaking real footage",
+            "waves approaching rocky shore"
+          ]
+        },
+        {
+          "id": "recuo",
+          "fatos": [
+            "contexto"
+          ],
+          "sujeito": "Água na praia",
+          "mostrar": "Recuo da água em relação à praia e referências fixas",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "consequencia",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "USGS wave runup retreat fixed camera",
+            "wave swash backwash beach real video"
+          ]
+        },
+        {
+          "id": "pulso",
+          "fatos": [
+            "superposicao"
+          ],
+          "sujeito": "Pulsos",
+          "mostrar": "Mostrar dois pulsos separados aproximando-se em sistema linear",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "linear wave two pulses approaching string experiment",
+            "wave pulse superposition demonstration"
+          ],
+          "lacuna": "Ondas no mar não isolam dois pulsos controlados."
+        },
+        {
+          "id": "soma",
+          "fatos": [
+            "superposicao",
+            "construtiva",
+            "destrutiva"
+          ],
+          "sujeito": "Superposição",
+          "mostrar": "Demonstrar a soma de dois pulsos em modelo linear",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "movimento",
+          "papel_visual": "mecanismo",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "wave superposition constructive destructive equal amplitude",
+            "linear pulses interference experiment"
+          ],
+          "lacuna": "A filmagem contextual não isola os dois pulsos nem suas amplitudes."
+        },
+        {
+          "id": "contraste",
+          "fatos": [
+            "construtiva",
+            "destrutiva"
+          ],
+          "sujeito": "Interferência",
+          "mostrar": "Comparar reforço e cancelamento em uma demonstração controlada",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "comparacao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "ripple tank two wave sources interference demonstration",
+            "two pulses on spring constructive destructive interference"
+          ]
+        },
+        {
+          "id": "retorno",
+          "fatos": [
+            "contexto"
+          ],
+          "sujeito": "Oceano real",
+          "mostrar": "Plano distinto de mar agitado, apenas contexto",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "NOAA rough seas deck ocean waves",
+            "ocean surface waves field footage"
+          ]
+        }
+      ],
+      "fatos": [
+        {
+          "id": "contexto",
+          "tipo": "fato_documental",
+          "descricao": "Ondas na superfície do oceano são um contexto físico, não uma demonstração isolada de interferência.",
+          "fonte": "https://oceanexplorer.noaa.gov/ocean-fact/waves/"
+        },
+        {
+          "id": "superposicao",
+          "tipo": "fato_documental",
+          "descricao": "Em modelo linear, deslocamentos de ondas superpostas se somam.",
+          "fonte": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves"
+        },
+        {
+          "id": "construtiva",
+          "tipo": "fato_documental",
+          "descricao": "Deslocamentos de mesmo sinal se reforçam.",
+          "fonte": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves"
+        },
+        {
+          "id": "destrutiva",
+          "tipo": "fato_documental",
+          "descricao": "Deslocamentos de sinais opostos podem se cancelar quando iguais em módulo.",
+          "fonte": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves"
+        }
+      ],
+      "chapters": [
+        {
+          "title": "O mar",
+          "speech": "Quando observamos ondas no oceano, vemos superfícies que se movimentam. Mas o que acontece quando duas perturbações ocupam a mesma região ao mesmo tempo?",
+          "needs": [
+            "mar",
+            "recuo"
+          ],
+          "source": "https://oceanexplorer.noaa.gov/ocean-fact/waves/"
+        },
+        {
+          "title": "Modelo",
+          "speech": "Para entender a ideia, vamos simplificar a situação. Em um modelo linear, cada pulso pode ser representado por um deslocamento que muda no espaço e no tempo.",
+          "needs": [
+            "pulso"
+          ],
+          "source": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves"
+        },
+        {
+          "title": "O encontro",
+          "speech": "Quando dois pulsos se sobrepõem, os deslocamentos se somam. Se os sinais forem iguais, o resultado cresce. Se forem opostos e iguais em módulo, podem se cancelar naquele ponto.",
+          "needs": [
+            "soma",
+            "contraste"
+          ],
+          "source": "https://openstax.org/books/university-physics-volume-1/pages/16-5-interference-of-waves"
+        },
+        {
+          "title": "Limites",
+          "speech": "O mar real é mais complexo do que esse modelo. As imagens da costa mostram ondas e movimento da água, mas não medem isoladamente a soma de dois pulsos.",
+          "needs": [
+            "retorno"
+          ],
+          "source": "https://oceanexplorer.noaa.gov/ocean-fact/waves/"
+        }
+      ],
+      "planning_status": "DRAFT_NEEDS_MEDIA_AND_MEASURED_VOICE",
+      "scope": "Private E254 planning case; no claimed coverage or duration. Expand only distinct evidence or reviewed progression; no padding."
+    }
+  ]
+}

@@ -539,8 +539,16 @@ def executar_real(raiz, etapa, *, env=None, transporte=None):
     from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes
     raiz = Path(raiz)
     e = dict(os.environ if env is None else env)
+    # Request only private external operations, never production/publication.
+    # Orquestrador intersects the request with the existing gate. Check it
+    # before instantiating storage (its constructor reads the remote vault).
+    o = Orquestrador(raiz, autorizacao={'operacoes_externas': True}, env=e)
+    if not o.aut['operacoes_externas']:
+        from src.v4.operacao_e405 import OperacaoBloqueada
+        raise OperacaoBloqueada('E405-OPERACAO-EXTERNA-NAO-AUTORIZADA ' + etapa)
     persist = ObjetosPersistentes(transporte, raiz=raiz) if transporte else None
-    o = Orquestrador(raiz, persistir=persist.put if persist else None, env=e)
+    if persist:
+        o.persistir = persist.put
     spec, caso = e.get('E405_SPEC', ''), e.get('E405_CASE', '')
     if etapa == 'cobertura_midia':
         o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.qa_revisao_documental_e247', spec, str(raiz), caso, '--progressiva', '--multicenas', '--integral'], e),

@@ -135,3 +135,82 @@ def test_workflows_sem_chaves_duplicadas():
     U.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, cm)
     for f in ('qa-documentario-integral-e254.yml', 'qa-consolidacao-offline-e405.yml'):
         yaml.load((REPO / '.github/workflows' / f).read_text(), Loader=U)
+
+
+# §722: real gate with a legitimately scoped private-validation request.
+# Only the external executor is substituted; authorization is the real gate.
+def _env_validacao_privada_e405():
+    return {
+        'GITHUB_REF': 'refs/heads/atlas-direcao-visual-20261118',
+        'GITHUB_EVENT_NAME': 'workflow_dispatch',
+        'E405_OPERATION_MODE': 'private_validation',
+        'E405_CASE_REQUEST': 'estuario',
+        'E405_CASE': 'estuario',
+        'E405_SPEC': 'benchmarks/e405/validacao_integral_nova.json',
+        'CORINGA_AUTORIZACAO_VISAO': 'e405-validacao-estuario',
+        'CORINGA_TTS_AUTORIZACAO': 'tts-e405-validacao-estuario',
+        'CORINGA_ACQUISITION_SCOPE': 'e405-validacao-estuario',
+    }
+
+
+def test_rota_real_autorizada_avanca_todas_etapas_sem_liberar_producao(tmp_path, monkeypatch):
+    env = _env_validacao_privada_e405()
+    (tmp_path / 'operacao.json').write_text('{}')
+    chamados = []
+
+    def fake_sh(cmd, e):
+        chamados.append(cmd)
+        assert e == env
+        if 'scripts.qa_revisao_documental_e247' in cmd:
+            R._w(tmp_path / 'revisao.json', {
+                'publish': False, 'triagem': [
+                    {'id': 'n1', 'necessidade': 'territorio', 'evidencia_visual': 'estatica'}
+                ], 'cobertura': [{'necessidade_id': 'n1', 'estado': 'DELEGAR_ATLAS'}]
+            })
+        elif 'scripts.entregas_integral_e405' in cmd:
+            R._w(tmp_path / 'entregas_verificadas.json', {'atlas': {}, 'publish': False})
+        elif 'scripts.qa_documentario_integral_e254' in cmd:
+            R._w(tmp_path / 'integral.json', {'pronto_para_render_privado': True})
+            R._w(tmp_path / 'props.json', {})
+        elif 'scripts/render_integral_e254.sh' in cmd:
+            for nome in ('filme.mp4', 'qa.json', 'qa-deterministico.json', 'qa-pixels-finais.json'):
+                (tmp_path / nome).write_bytes(b'fixture executora')
+        else:
+            pytest.fail(str(cmd))
+
+    monkeypatch.setattr(R, '_sh', fake_sh)
+    for etapa in R.ETAPAS_REAIS:
+        o = R.executar_real(tmp_path, etapa, env=env)
+        assert o.aut == {'operacoes_externas': True, 'producao': False, 'publicacao': False}
+        assert o.execucoes == [(etapa, 'EXECUTADA')]
+    assert len(chamados) == 4
+
+
+def test_rota_real_portao_antes_do_cofre_e_livro_divergente(tmp_path, monkeypatch):
+    class SemRede:
+        def listar(self):
+            pytest.fail('cofre consultado antes de autorizar')
+
+    monkeypatch.setattr(R, '_sh', lambda *a: pytest.fail('executor chamado'))
+    (tmp_path / 'operacao.json').write_text('{}')
+    for chave in ('CORINGA_AUTORIZACAO_VISAO', 'CORINGA_TTS_AUTORIZACAO',
+                  'CORINGA_ACQUISITION_SCOPE', 'GITHUB_REF'):
+        env = _env_validacao_privada_e405()
+        env.pop(chave)
+        with pytest.raises(OP.OperacaoBloqueada, match='EXTERNA'):
+            R.executar_real(tmp_path, 'cobertura_midia', env=env, transporte=SemRede())
+
+
+def test_workflow_real_entrega_livros_completos_e_tag_append_only():
+    from scripts import cofre_release_resiliente as C
+    d = yaml.safe_load(WF.read_text())
+    passos = [s for s in d['jobs']['documentary']['steps']
+              if 'scripts.rota_canonica_e405 real' in s.get('run', '')]
+    assert len(passos) == 4
+    for s in passos:
+        for nome in ('CORINGA_AUTORIZACAO_VISAO', 'CORINGA_TTS_AUTORIZACAO',
+                     'CORINGA_ACQUISITION_SCOPE', 'E405_CASE_REQUEST', 'E405_OPERATION_MODE'):
+            assert nome in s['env'], (s['name'], nome)
+    cobertura = next(s for s in passos if '--cofre-tag' in s['run'])
+    assert '--cofre-tag "review-objetos-e405-rota-' in cobertura['run']
+    assert C.append_only('review-objetos-e405-rota-estuario-1-1') is not None

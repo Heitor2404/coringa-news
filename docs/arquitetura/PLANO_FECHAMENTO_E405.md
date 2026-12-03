@@ -267,3 +267,11 @@ Implementação parcial desta sessão: commits 812fd043/ec747e14/264d033d/580560
 | P12/P13 pós-narração | IMPL, T-INT, ART | prova 60 s; diagnósticos dos casos A/B/C |
 | P24/P25 comparador CI | IMPL, T-INT | `tests/test_ci_comparador_e405.py` |
 | Pendentes | — | laço do E247 no diretor; revisor Gemini como interface; áudio seletivo; E254 real; cofre real; NOAA com rede |
+
+
+## §722 — Integração real E405: correção pontual inicial (03/12/2026)
+
+- Base isolada `347b999` (terceira rodada Claude). Sem merge, sem alteração do hold, dos livros, da main ou da branch de referência.
+- Correções: `executar_real` solicita somente operações externas privadas e intersecta o pedido com o portão existente; autorização verificada antes de consultar o cofre. E254 fornece o livro de visão também na etapa roteiro/voz. O prefixo da release de objetos passa a `review-objetos-e405-rota-`; o arquivador append-only aceita manifestos v2 e objetos de recuperação .r1–.r7, mantendo as releases documentais estritas. Transporte limpa diretório temporário.
+- Regressões adicionadas: autorização positiva pelas regras reais (executor externo substituído), negação antes do cofre, variáveis de todos os passos e armazenamento/restauração pelo arquivador real com gh simulado. CI offline deve verificar estas alterações. Não houve validação real externa.
+- Macrobloco 1 ainda **incompleto**: migrar o laço interno E247 para o diretor, integrar revisor Gemini e documentos factuais reais, persistência remota ao longo de todas as etapas (incluindo nativos fora da raiz), recuperação operacional e áudio seletivo. Não iniciar homologação ou liberar portões nesta condição. P07/P19/P30 e autocorreção visual permanecem pendentes.

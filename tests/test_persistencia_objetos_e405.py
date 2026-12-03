@@ -115,3 +115,47 @@ def test_original_maior_que_40mb_segmentado_remontado_e_verificado(tmp_path):
     (cofre / partes[1]['objeto']).write_bytes(b'x')
     with pytest.raises(ValueError, match='SEGMENTO-SHA'):
         ObjetosPersistentes(t, raiz=tmp_path / 'z', verificar=False).restaurar(tmp_path / 'z')
+
+
+def test_transporte_cofre_objetos_append_only_contrato_real(tmp_path):
+    """§722: real archive + real object transport, simulated gh only."""
+    from tests.test_indice_append_only_e405 import FakeGh, R_
+    from src.v4.checkpoint_incremental_e405 import TransporteCofre
+    from scripts import cofre_release_resiliente as C
+    from pathlib import Path
+
+    class GhObjetos(FakeGh):
+        def __call__(self, args):
+            if args[:2] == ['release', 'download']:
+                tag, nome = args[2], args[args.index('--pattern') + 1]
+                dest = Path(args[args.index('--dir') + 1])
+                (dest / nome).write_bytes(self.blobs[(tag, nome)])
+                return R_(0)
+            return super().__call__(args)
+
+    gh = GhObjetos()
+    tag = 'review-objetos-e405-rota-estuario-1-1'
+    raiz = tmp_path / 'stage'
+    t = TransporteCofre(tag, run=gh, pause=lambda _: None)
+    o = ObjetosPersistentes(t, raiz=raiz, escritor='wa')
+    a = _w(raiz / 'originais/a.bin', b'original')
+    o.put(a)
+    b = _w(raiz / 'revisao.json', json.dumps({'arquivo': 'originais/a.bin'}))
+    o.put(b)
+    antes = dict(gh.blobs)
+    o2 = ObjetosPersistentes(TransporteCofre(tag, run=gh, pause=lambda _: None),
+                             raiz=raiz, escritor='wb')
+    o2.put(_w(raiz / 'plano.json', '{"plano":1}'))
+    assert all(gh.blobs[k] == v for k, v in antes.items())
+    destino = tmp_path / 'restaurado'
+    ObjetosPersistentes(TransporteCofre(tag, run=gh, pause=lambda _: None),
+                        raiz=destino).restaurar(destino)
+    assert (destino / 'originais/a.bin').read_bytes() == b'original'
+    assert (destino / 'revisao.json').read_bytes() == b.read_bytes()
+    assert json.loads((destino / 'plano.json').read_text()) == {'plano': 1}
+    regra = C.append_only(tag)
+    assert regra.fullmatch('manifesto-000001-wa-abcdef012345.json')
+    assert regra.fullmatch('obj-' + 'a' * 64 + '.r1')
+    assert regra.fullmatch('manifesto-000001.json')  # compatibilidade anterior
+    assert not regra.fullmatch('revisao.json')
+    assert C.append_only('review-e254-coverage-estuario-1-1') is None

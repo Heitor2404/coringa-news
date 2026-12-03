@@ -154,7 +154,7 @@ jobs:
         run: |
           export CORINGA_ACQUISITION_ATTEMPT="e254-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           # 3ª rodada E405: rota canônica pelo Orquestrador (autorização pelos contratos, persistência, invalidação seletiva)
-          python -m scripts.rota_canonica_e405 real stage_documental/e254 cobertura_midia --cofre-tag "review-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          python -m scripts.rota_canonica_e405 real stage_documental/e254 cobertura_midia --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
       - name: Preservar relatorio original no cofre antes do espelho
         # P16: always(), so a failed or timed-out review still archives the
         # checkpoints it already verified; revisao.json is no longer required.
@@ -238,6 +238,7 @@ jobs:
         env:
           E405_OPERATION_MODE: ${{ matrix.operation_mode }}
           E405_CASE_REQUEST: ${{ matrix.case_id }}
+          CORINGA_AUTORIZACAO_VISAO: ${{ matrix.vision_authorization }}
           CORINGA_TTS_AUTORIZACAO: ${{ matrix.tts_authorization }}
           CORINGA_ACQUISITION_SCOPE: ${{ matrix.acquisition_scope }}
           CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}

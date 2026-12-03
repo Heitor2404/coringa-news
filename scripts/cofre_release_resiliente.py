@@ -77,7 +77,8 @@ def exact_release(tag,run,pause,view=None,*,pages=12):
 # documentary archives keep the strict "no unexpected asset" contract.
 APPEND_ONLY={'review-indice-acervo':re.compile(r'indice-(?:delta|base)-[0-9]+-[0-9]+\.json')}
 # P16: content-addressed run objects (obj-<sha256>) and versioned manifests.
-APPEND_ONLY_PREFIXO=('review-objetos-',re.compile(r'obj-[0-9a-f]{64}|manifesto-[0-9]{6}\.json'))
+APPEND_ONLY_PREFIXO=('review-objetos-',re.compile(
+    r'obj-[0-9a-f]{64}(?:\.r[1-7])?|manifesto-[0-9]{6,}(?:-[A-Za-z0-9_]{1,64}-[0-9a-f]{12})?\.json'))
 
 def append_only(tag):
     if tag in APPEND_ONLY:return APPEND_ONLY[tag]

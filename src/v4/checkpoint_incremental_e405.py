@@ -146,8 +146,11 @@ class TransporteCofre:
 
     def enviar(self, path, nome):
         import tempfile
-        d = Path(tempfile.mkdtemp()); p = d / nome; shutil.copyfile(path, p)
-        self.C.archive(self.tag, [p], run=self.run, pause=self.pause); self._cache = None
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / nome
+            shutil.copyfile(path, p)
+            self.C.archive(self.tag, [p], run=self.run, pause=self.pause)
+        self._cache = None
 
     def baixar(self, nome, destino):
         r = self.run(['release', 'download', self.tag, '--repo', self.C.REPO, '--pattern', nome, '--dir', str(Path(destino).parent), '--clobber'])

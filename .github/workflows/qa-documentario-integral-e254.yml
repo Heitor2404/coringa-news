@@ -303,6 +303,8 @@ jobs:
               raise SystemExit('E405: filme reprovado, entrega bloqueada')
           PY
           ffmpeg -v error -y -i "$root/filme.mp4" -vf "fps=1/4,scale=216:384,tile=5x5" -frames:v 1 "$root/contato.jpg"
+          # P19: every decoded frame checked locally (black, frozen, duration, cuts) before AI sampling.
+          python -m scripts.qa_deterministico_e405 "$root"
           python -m scripts.qa_pixels_finais_e405 "$root"
           echo "verificado=true" >> "$GITHUB_OUTPUT"
       - name: Espelhar cobertura, diagnosticos e quadros

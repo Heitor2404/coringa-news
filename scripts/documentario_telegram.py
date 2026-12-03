@@ -48,6 +48,11 @@ def validar(pasta,*,canonical=False):
         if not a.is_file() or qa.get('audio_report_sha256')!=sha(a):raise ValueError('E405-AUDIO-HASH')
         audio=json.loads(a.read_text())
         if audio.get('video_sha256')!=sha(video) or audio.get('publish') is not False or qa['audio_status']!=('MEASURED_PASS' if audio.get('ok') is True else 'FAIL'):raise ValueError('E405-AUDIO-VINCULO')
+    if qa.get('deterministic_status') is not None:
+        det=pasta/'qa-deterministico.json'
+        if qa['deterministic_status']!='PASS' or not det.is_file() or qa.get('deterministic_sha256')!=sha(det):raise ValueError('E405-DETERMINISTICO-REPROVADO')
+        d=json.loads(det.read_text())
+        if d.get('video_sha256')!=sha(video) or d.get('status')!='PASS' or d.get('publish') is not False:raise ValueError('E405-DETERMINISTICO-VINCULO')
     if canonical:
         from scripts.qa_pixels_finais_e405 import validate as validate_pixels
         review=pasta/'qa-pixels-finais.json'

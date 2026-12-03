@@ -159,3 +159,33 @@ def test_transporte_cofre_objetos_append_only_contrato_real(tmp_path):
     assert regra.fullmatch('manifesto-000001.json')  # compatibilidade anterior
     assert not regra.fullmatch('revisao.json')
     assert C.append_only('review-e254-coverage-estuario-1-1') is None
+
+
+def test_persistencia_escopo_restrito_e_referencia_publica(tmp_path):
+    base = tmp_path / 'repo'
+    stage = base / 'stage'
+    public = base / 'public' / 'film_editorial'
+    t = TransporteLocal(tmp_path / 'cofre')
+    o = ObjetosPersistentes(t, raiz=base, limites=[stage, public], bases_referencias=[public.parent])
+    video = _w(public / 'v.mp4', b'video')
+    segredo = _w(base / 'segredo.txt', b'nao arquivar')
+    props = _w(stage / 'props.json', json.dumps({'asset': 'film_editorial/v.mp4', 'fora': str(segredo)}))
+    o.put(props)
+    assert set(o.mapa) == {'stage/props.json', 'public/film_editorial/v.mp4'}
+    with pytest.raises(ValueError, match='FORA-DO-ESCOPO'):
+        o.put(segredo)
+    video.unlink()
+    o.restaurar(base, preservar_existentes=True)
+    assert video.read_bytes() == b'video'
+
+
+def test_restauracao_rejeita_caminho_fora_da_raiz(tmp_path):
+    t = TransporteLocal(tmp_path / 'cofre')
+    raiz = tmp_path / 'stage'
+    o = ObjetosPersistentes(t, raiz=raiz)
+    o.put(_w(raiz / 'v.txt', b'video'))
+    o.mapa['../fora.txt'] = o.mapa['v.txt']
+    o._manifesto()
+    with pytest.raises(ValueError, match='CAMINHO-INVALIDO'):
+        o.restaurar(raiz)
+    assert not (tmp_path / 'fora.txt').exists()

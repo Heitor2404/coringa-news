@@ -71,4 +71,4 @@ ffmpeg -v error -y -i "$root/filme.mp4" -vf "fps=1/4,scale=216:384,tile=5x5" -fr
 # P19: every decoded frame checked locally (black, frozen, duration, cuts) before AI sampling.
 python -m scripts.qa_deterministico_e405 "$root"
 python -m scripts.qa_pixels_finais_e405 "$root"
-echo "verificado=true" >> "${GITHUB_OUTPUT:-/dev/null}"
+## The canonical CLI emits verificado=true only after successful persistence.

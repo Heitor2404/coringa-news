@@ -39,8 +39,9 @@ def test_workflow_e254_executa_as_etapas_pela_rota_canonica():
     assert 'python -m scripts.qa_documentario_integral_e254 stage_documental/e254' not in runs
     assert 'qa_clean_compositor_e4022.mjs' not in runs
     corpo = (REPO / 'scripts/render_integral_e254.sh').read_text()
-    for x in ('qa_clean_compositor_e4022.mjs', 'fiscalizar_cenas', 'restaurar_motion_documental', 'qa_deterministico_e405', 'qa_pixels_finais_e405', 'verificado=true'):
+    for x in ('qa_clean_compositor_e4022.mjs', 'fiscalizar_cenas', 'restaurar_motion_documental', 'qa_deterministico_e405', 'qa_pixels_finais_e405'):
         assert x in corpo
+    assert "f.write('verificado=true" in (REPO / 'scripts/rota_canonica_e405.py').read_text()
 
 
 def test_rotas_offline_e_real_compartilham_a_logica_editorial():
@@ -171,9 +172,11 @@ def test_rota_real_autorizada_avanca_todas_etapas_sem_liberar_producao(tmp_path,
             R._w(tmp_path / 'entregas_verificadas.json', {'atlas': {}, 'publish': False})
         elif 'scripts.qa_documentario_integral_e254' in cmd:
             R._w(tmp_path / 'integral.json', {'pronto_para_render_privado': True})
-            R._w(tmp_path / 'props.json', {})
+            for nome in ('props.json', 'narracao.json', 'sincronia-medida.json', 'identidade-documental.json', 'audio-master.json', 'plano.json', 'titulo-selecionado.json'):
+                R._w(tmp_path / nome, {})
+            (tmp_path / 'narracao48k.wav').write_bytes(b'fixture audio')
         elif 'scripts/render_integral_e254.sh' in cmd:
-            for nome in ('filme.mp4', 'qa.json', 'qa-deterministico.json', 'qa-pixels-finais.json'):
+            for nome in ('filme.mp4', 'qa.json', 'qa-deterministico.json', 'qa-pixels-finais.json', 'audio-final.json', 'aderencia-cenas.json', 'contato.jpg'):
                 (tmp_path / nome).write_bytes(b'fixture executora')
         else:
             pytest.fail(str(cmd))
@@ -214,3 +217,56 @@ def test_workflow_real_entrega_livros_completos_e_tag_append_only():
     cobertura = next(s for s in passos if '--cofre-tag' in s['run'])
     assert '--cofre-tag "review-objetos-e405-rota-' in cobertura['run']
     assert C.append_only('review-objetos-e405-rota-estuario-1-1') is not None
+
+
+def test_rota_real_recupera_etapas_e_nao_repete_executor(tmp_path, monkeypatch):
+    from src.v4.checkpoint_incremental_e405 import TransporteLocal
+    raiz = tmp_path / 'stage'
+    raiz.mkdir()
+    op = raiz / 'operacao.json'
+    op.write_text('{}')
+    t = TransporteLocal(tmp_path / 'cofre')
+    env = _env_validacao_privada_e405()
+    chamadas = []
+    def executor(cmd, e):
+        chamadas.append(cmd)
+        R._w(raiz / 'revisao.json', {'publish': False, 'triagem': [], 'cobertura': [],
+            'fatos': [{'id': 'f1', 'descricao': 'Uma afirmação', 'fonte': 'https://example.org'}]})
+    monkeypatch.setattr(R, '_sh', executor)
+    for etapa in ('cobertura_midia', 'inventario_diretor'):
+        R.executar_real(raiz, etapa, env=env, transporte=t)
+    assert len(chamadas) == 1
+    vf = R._r(raiz / 'verificacao-factual.json')
+    assert not vf['todas_verificadas'] and vf['afirmacoes'][0]['estado_verificacao'] == 'FONTE_SEM_EVIDENCIA_DOCUMENTAL'
+    shutil.rmtree(raiz)
+    raiz.mkdir()
+    op.write_text('{}')
+    for etapa in ('cobertura_midia', 'inventario_diretor'):
+        o = R.executar_real(raiz, etapa, env=env, transporte=t)
+        assert o.execucoes == [(etapa, 'REUTILIZADA')]
+    assert len(chamadas) == 1
+    assert R._r(raiz / 'verificacao-factual.json') == vf
+    op.write_text('{"outra":true}')
+    with pytest.raises(ValueError, match='COFRE-OPERACAO-DIVERGENTE'):
+        R.executar_real(raiz, 'cobertura_midia', env=env, transporte=t)
+
+
+def test_diretor_real_rendimento_apenas_de_revisao_vinculada():
+    from src.v4.descoberta_compartilhada_e405 import Discovery
+    from src.v4.diretor_editorial_e405 import natureza_documental
+    d = Discovery(diretor=True)
+    n = {'id': 'n1', 'necessidade': 'registro', 'evidencia_visual': 'movimento'}
+    assert natureza_documental(n) == 'acao_especifica'
+    for fonte in ('fonte_a', 'fonte_b'):
+        d.record('video', fonte, 'consulta', [{}])
+        d.yield_result(fonte, 1)
+        d.registrar_busca_documental(n, {'fonte': fonte, 'tipo': 'video', 'consulta': 'consulta', 'novos': 1, 'promissores': 1})
+    assert d.priority(n, 'video', 'fonte_a', 'consulta') == d.priority(n, 'video', 'fonte_b', 'consulta')
+    c = {'fonte': 'fonte_b', 'tipo': 'video', 'aquisicao': {'sha256': 'a'*64}, 'selecao_janela': {'duracao_s': 4}}
+    v = {'estado': 'PERTINENTE_PRIVADO', 'necessidade_id': 'n1', 'revisao_id': 'r1', 'publicar': False, 'direitos_aprovados': False}
+    d.registrar_revisao_documental(n, c, {**v, 'necessidade_id': 'outra'})
+    assert d.rendimento.resumo()['fonte_b']['acao_especifica']['aprovados'] == 0
+    d.registrar_revisao_documental(n, c, v)
+    d.registrar_revisao_documental(n, c, v)
+    assert d.rendimento.resumo()['fonte_b']['acao_especifica']['aprovados'] == 1
+    assert d.priority(n, 'video', 'fonte_b', 'consulta') < d.priority(n, 'video', 'fonte_a', 'consulta')

@@ -13,8 +13,13 @@ def identity(c):
     return (c.get('fonte'),c.get('source_id') or c.get('pagina') or c.get('url'))
 
 class Discovery:
-    def __init__(self):
+    def __init__(self, *, diretor=False):
         self.cache={}
+        self.diretor=diretor
+        from src.v4.diretor_editorial_e405 import Rendimento
+        self.rendimento=Rendimento()
+        self.revisoes_contadas=set()
+        self.consultas_contadas=set()
         self.pool={}
         self.offered=defaultdict(set)
         self.stats=defaultdict(lambda:dict(calls=0,leads=0,empty=0,errors=0,hits=0))
@@ -65,6 +70,51 @@ class Discovery:
         ranked=ordenar_candidatos(n,out)
         for c in ranked:self.offered[n['id']].add(identity(c))
         return ranked
+    def registrar_busca_documental(self,n,row):
+        """Actual E247 source outcomes, not the number of offered leads."""
+        if not self.diretor or row.get('cache_metadados'):
+            return
+        from src.v4.diretor_editorial_e405 import natureza_documental
+        fonte=row.get('fonte')
+        if not fonte or row.get('estado')=='FONTE_SUSPENSA':
+            return
+        nat=natureza_documental(n)
+        key=(nat,self.key(row.get('tipo'),fonte,row.get('consulta') or ''))
+        if key in self.consultas_contadas:
+            return
+        self.consultas_contadas.add(key)
+        self.rendimento.registrar(fonte,nat,consultas=1,
+            consultas_vazias=int(not row.get('novos')),adquiriveis=max(0,row.get('promissores',0)),
+            falhas_tecnicas=int(row.get('estado')=='FALHA'))
+
+    def registrar_revisao_documental(self,n,c,d):
+        """The existing SHA/window-bound inspector remains the authority.
+        No second vision call, no promotion of metadata to evidence.
+        """
+        if not self.diretor or not isinstance(d,dict):
+            return
+        from src.v4.diretor_editorial_e405 import natureza_documental
+        fonte=c.get('fonte')
+        if not fonte:
+            return
+        nat=natureza_documental(n)
+        sha=(c.get('aquisicao') or {}).get('sha256')
+        jan=c.get('selecao_janela') or {}
+        if (d.get('estado')=='PERTINENTE_PRIVADO' and d.get('necessidade_id')==n['id']
+            and d.get('publicar') is False and d.get('direitos_aprovados') is False
+            and d.get('revisao_id') and sha):
+            key=(n['id'],sha,d['revisao_id'])
+            if key in self.revisoes_contadas:
+                return
+            self.revisoes_contadas.add(key)
+            # Still photos have no measured duration; do not invent useful seconds.
+            span=jan.get('duracao_s') if c.get('tipo')=='video' else 0
+            secs=float(span) if isinstance(span,(int,float)) and 0<span<3600 else 0
+            self.rendimento.registrar(fonte,nat,aprovados=1,segundos_uteis=secs,
+                relevancia_soma=1,reutilizacoes=int(fonte=='biblioteca_v3'))
+        elif d.get('estado') in ('FALHA','FALHA_AQUISICAO','FALHA_VISAO'):
+            self.rendimento.registrar(fonte,nat,falhas_tecnicas=1)
+
     def priority(self,n,kind,name,query):
         # In-domain specialists compete early; weak/out-of-domain routes are
         # deferred, not globally blacklisted. Evidence of yield is session-local.
@@ -75,7 +125,17 @@ class Discovery:
         # Affinity cannot indefinitely outrank a fresh provider after poor yield.
         # This is scheduling, not a request quota or permanent blacklist.
         weak=s['calls']>=3 and s.get('productive_calls',0)/s['calls']<.34
-        return (int(weak),s['calls'] if weak else 0,int(mismatch),int(s['calls']>0 and s['leads']==0),-min(strength,3),-min(yield_rate,3))
+        base=(int(weak),s['calls'] if weak else 0,int(mismatch),int(s['calls']>0 and s['leads']==0))
+        if self.diretor:
+            from types import SimpleNamespace
+            from src.v4.diretor_editorial_e405 import natureza_documental
+            nat=natureza_documental(n)
+            prov=SimpleNamespace(nome=name,especialidades=(nat,) if strength else ())
+            rank=self.rendimento.prioridade(prov,nat,sum(x['calls'] for x in self.stats.values())+1)
+            # Preserve the first four eligibility/diversification terms consumed
+            # by the parallel-wave scheduler; the shared director orders eligible routes.
+            return (*base,*(-x for x in rank),-min(strength,3),-min(yield_rate,3))
+        return (*base,-min(strength,3),-min(yield_rate,3))
     def scan(self,sha,producer):
         if sha in self.scans:self.scan_hits+=1
         else:self.scans[sha]=producer()
@@ -86,7 +146,7 @@ class Discovery:
                 'technical_scans':len(self.scans),'technical_scan_reuses':self.scan_hits,
                 'provider_calls':sum(s['calls'] for s in self.stats.values()),
                 'metadata_cache_hits':sum(s['hits'] for s in self.stats.values()),
-                'leads_are_evidence':False}
+                'leads_are_evidence':False,'diretor_rendimento_ativo':self.diretor,'rendimento_revisado':self.rendimento.resumo()}
 
 def editorial_diagnostic(case,coverage):
     """Identify factual rather than shot-level deficits without silently

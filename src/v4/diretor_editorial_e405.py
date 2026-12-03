@@ -46,6 +46,19 @@ POLITICA = {
     'dado': {'ordem': ('grafico_dados', 'foto'), 'real_obrigatorio': False, 'complementos': ('grafico_dados',)},
     'contexto': {'ordem': ('foto', 'video', 'atlas_map'), 'real_obrigatorio': False, 'complementos': ('atlas_map',)},
 }
+def natureza_documental(n):
+    """One policy for registered E247 obligations and the generic director."""
+    if n.get('necessidade') == 'territorio':
+        return 'localizacao'
+    if n.get('necessidade') == 'lacuna_explicativa':
+        return 'mecanismo'
+    if n.get('evidencia_visual') == 'movimento':
+        return 'acao_especifica'
+    if n.get('natureza') in POLITICA:
+        return n['natureza']
+    return 'registro'
+
+
 FALHAS = ('FONTE_SEM_RESULTADOS', 'REFERENCIA_SEM_ARQUIVO', 'FALHA_TEMPORARIA', 'LIMITE_PROVEDOR', 'METADADOS_INSUFICIENTES',
           'ARQUIVO_INVALIDO', 'MIDIA_IRRELEVANTE', 'DIREITOS_INSUFICIENTES', 'FALHA_INTERNA')
 

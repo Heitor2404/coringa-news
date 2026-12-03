@@ -154,7 +154,7 @@ jobs:
         run: |
           export CORINGA_ACQUISITION_ATTEMPT="e254-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           # 3ª rodada E405: rota canônica pelo Orquestrador (autorização pelos contratos, persistência, invalidação seletiva)
-          python -m scripts.rota_canonica_e405 real stage_documental/e254 cobertura_midia --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          python -m scripts.rota_canonica_e405 real stage_documental/e254 cobertura_midia --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
       - name: Preservar relatorio original no cofre antes do espelho
         # P16: always(), so a failed or timed-out review still archives the
         # checkpoints it already verified; revisao.json is no longer required.
@@ -187,8 +187,8 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
         run: |
-          python -m scripts.rota_canonica_e405 real stage_documental/e254 inventario_diretor
-          python -m scripts.rota_canonica_e405 real stage_documental/e254 entregas_nativas
+          python -m scripts.rota_canonica_e405 real stage_documental/e254 inventario_diretor --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
+          python -m scripts.rota_canonica_e405 real stage_documental/e254 entregas_nativas --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
       - name: Arquivar entregas nativas intermediarias por pauta e necessidade
         if: ${{ !cancelled() && matrix.operation_mode == 'private_validation' }}
         env:
@@ -236,6 +236,7 @@ jobs:
           PY
       - name: Preflight e voz somente se houver cobertura
         env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
           E405_OPERATION_MODE: ${{ matrix.operation_mode }}
           E405_CASE_REQUEST: ${{ matrix.case_id }}
           CORINGA_AUTORIZACAO_VISAO: ${{ matrix.vision_authorization }}
@@ -247,10 +248,11 @@ jobs:
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python -m scripts.rota_canonica_e405 real stage_documental/e254 roteiro_e_voz
+        run: python -m scripts.rota_canonica_e405 real stage_documental/e254 roteiro_e_voz --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
       - name: Render condicional e QA do video
         id: render
         env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
           E405_OPERATION_MODE: ${{ matrix.operation_mode }}
           E405_CASE_REQUEST: ${{ matrix.case_id }}
           CORINGA_TTS_AUTORIZACAO: ${{ matrix.tts_authorization }}
@@ -263,7 +265,7 @@ jobs:
         run: |
           set -euo pipefail
           # Mesmo corpo de antes, extraído verbatim para scripts/render_integral_e254.sh e executado como etapa da rota canônica.
-          python -m scripts.rota_canonica_e405 real stage_documental/e254 render_fiscal
+          python -m scripts.rota_canonica_e405 real stage_documental/e254 render_fiscal --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
       - name: Espelhar cobertura, diagnosticos e quadros
         if: ${{ !cancelled() }}
         env:

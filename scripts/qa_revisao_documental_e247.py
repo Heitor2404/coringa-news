@@ -118,7 +118,7 @@ def _main(t):
     t.max_http-=hold_http;t.max_bytes-=hold_bytes
     format_repairs=set();telemetry=[];calls=0;boards=[];results=[];acquired={};window_history={};saved_ids=set();cache_hits=0;reuse_ids=[];deferred_angles=[];checkpoint_rows=[];seen_bytes=set();reuses=0;aggregate=None;used_pages=set();used_sha=set();video_reservations={}
     from src.v4.descoberta_compartilhada_e405 import Discovery,editorial_diagnostic,seed_for
-    discovery=Discovery() if livre and integral and progressive else None
+    discovery=Discovery(diretor=os.getenv('CORINGA_E405_CANONICAL')=='1') if livre and integral and progressive else None
     catalog_report=None
     provider_failures=0;provider_stopped=False
     # P09: provider stop decided by failure category, not by any "429" text.
@@ -458,7 +458,11 @@ def _main(t):
     checkpoints=Checkpoints(lib,out) if progressive and not replay else None
     _inspect_base=inspect
     def inspect(c,n,*,cache_only=False):
-        try:return _inspect_base(c,n,cache_only=cache_only)
+        try:
+            decisao=_inspect_base(c,n,cache_only=cache_only)
+            if discovery is not None:
+                discovery.registrar_revisao_documental(n,c,decisao)
+            return decisao
         finally:
             if checkpoints is not None and c.get('biblioteca_id') in saved_ids:
                 checkpoints.atualizar(c['biblioteca_id'])

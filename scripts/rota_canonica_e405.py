@@ -17,6 +17,11 @@ def main(a=None):
             from src.v4.checkpoint_incremental_e405 import TransporteCofre
             transporte = TransporteCofre(a[a.index('--cofre-tag') + 1])
         o = R.executar_real(a[1], a[2], transporte=transporte)
+        if a[2] == 'render_fiscal' and any(n == 'render_fiscal' and st in ('EXECUTADA', 'REUTILIZADA') for n, st in o.execucoes):
+            import os
+            if os.getenv('GITHUB_OUTPUT'):
+                with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf8') as f:
+                    f.write('verificado=true\n')
     elif a[:1] == ['offline'] and len(a) >= 3:
         perfil = R.PerfilOffline(a[1], renderizar='--sem-render' not in a)
         o = R.executar(a[2], perfil, cofre=a[a.index('--cofre') + 1] if '--cofre' in a else None, ate=a[a.index('--ate') + 1] if '--ate' in a else None)

@@ -508,7 +508,7 @@ def ingerir_revisao_real(raiz):
     decisao = []
     rows = {r['necessidade_id']: r for r in rev.get('cobertura') or []}
     for n in rev.get('triagem') or []:
-        nat = 'acao_especifica' if n.get('evidencia_visual') == 'movimento' else NATUREZA_E247.get(n.get('necessidade'), 'registro')
+        nat = D.natureza_documental(n)
         estado = (rows.get(n['id']) or {}).get('estado')
         pol = D.POLITICA[nat]
         if estado in ('CANDIDATO_PRIVADO_REVISADO',):
@@ -518,6 +518,13 @@ def ingerir_revisao_real(raiz):
         else:
             acao = 'LACUNA_SEM_COMPLEMENTO_ADMISSIVEL'
         decisao.append({'id': n['id'], 'natureza': nat, 'estado_revisao': estado, 'proxima_acao': acao})
+    from src.v4 import contratos_editoriais_e405 as CE
+    fatos = (rev.get('case') or {}).get('fatos') or rev.get('fatos') or []
+    if isinstance(fatos, dict):
+        fatos = [{'id': k, **(v if isinstance(v, dict) else {'texto': str(v)})} for k, v in fatos.items()]
+    afirmacoes = [CE.verificar_afirmacao({**f, 'texto': f.get('texto') or f.get('descricao')}, raiz=REPO) for f in fatos if isinstance(f, dict)]
+    _w(raiz / 'verificacao-factual.json', {'publish': False, 'publicacao_permitida': False,
+        'todas_verificadas': bool(afirmacoes) and all(CE.sustentavel(a) for a in afirmacoes), 'afirmacoes': afirmacoes})
     _w(raiz / 'inventario-visual.json', inv)
     _w(raiz / 'decisao-diretor.json', {'publish': False, 'necessidades': decisao,
                                         'complementos_necessarios': [d['id'] for d in decisao if d['proxima_acao'] == 'PRODUZIR_COMPLEMENTO_NATIVO']})
@@ -546,15 +553,44 @@ def executar_real(raiz, etapa, *, env=None, transporte=None):
     if not o.aut['operacoes_externas']:
         from src.v4.operacao_e405 import OperacaoBloqueada
         raise OperacaoBloqueada('E405-OPERACAO-EXTERNA-NAO-AUTORIZADA ' + etapa)
-    persist = ObjetosPersistentes(transporte, raiz=raiz) if transporte else None
-    if persist:
-        o.persistir = persist.put
     spec, caso = e.get('E405_SPEC', ''), e.get('E405_CASE', '')
+    if etapa not in ETAPAS_REAIS:
+        raise ValueError('E405-ETAPA-REAL-DESCONHECIDA ' + etapa)
+    persist = None
+    if transporte:
+        base = raiz.resolve()
+        limites = [base]
+        refs = []
+        if base == (REPO / 'stage_documental/e254').resolve():
+            if not caso or not caso.replace('_', '').replace('-', '').isalnum():
+                raise ValueError('E405-CASO-ESCOPO')
+            base = REPO.resolve()
+            public = REPO / 'motor4/remotion/public'
+            limites += [REPO / 'stage_atlas/e405-integral' / caso, *[public / d for d in ('film_editorial', 'e202', 'animation_e213')]]
+            refs.append(public)
+        persist = ObjetosPersistentes(transporte, raiz=base, limites=limites, bases_referencias=refs)
+        op = raiz / 'operacao.json'
+        if not op.is_file():
+            raise ValueError('E405-OPERACAO-AUSENTE')
+        anterior = persist.mapa.get(persist._rel(op))
+        if anterior and anterior['sha256'] != _sha(op):
+            raise ValueError('E405-COFRE-OPERACAO-DIVERGENTE')
+        if persist.mapa:
+            persist.restaurar(base, preservar_existentes=True)
+        persist.put(op)
+        o = Orquestrador(raiz, autorizacao={'operacoes_externas': True}, env=e, persistir=persist.put)
+
+    def saidas_voz():
+        nomes = ['integral.json']
+        if _r(raiz / 'integral.json').get('pronto_para_render_privado') is True:
+            nomes += ['props.json', 'narracao48k.wav', 'narracao.json', 'sincronia-medida.json',
+                      'identidade-documental.json', 'audio-master.json', 'plano.json', 'titulo-selecionado.json']
+        return nomes
     if etapa == 'cobertura_midia':
         o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.qa_revisao_documental_e247', spec, str(raiz), caso, '--progressiva', '--multicenas', '--integral'], e),
                 insumos=('operacao.json',), parametros={'spec': spec, 'caso': caso}, saidas=('revisao.json',), externa=True)
     elif etapa == 'inventario_diretor':
-        o.etapa(etapa, lambda: ingerir_revisao_real(raiz), insumos=('revisao.json',), saidas=('inventario-visual.json', 'decisao-diretor.json'))
+        o.etapa(etapa, lambda: ingerir_revisao_real(raiz), insumos=('revisao.json',), saidas=('inventario-visual.json', 'decisao-diretor.json', 'verificacao-factual.json'))
     elif etapa == 'entregas_nativas':
         dec = _r(raiz / 'decisao-diretor.json')
         if not dec['complementos_necessarios']:
@@ -565,13 +601,13 @@ def executar_real(raiz, etapa, *, env=None, transporte=None):
                     insumos=('revisao.json', 'decisao-diretor.json'), saidas=('entregas_verificadas.json',), externa=True)
     elif etapa == 'roteiro_e_voz':
         o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.qa_documentario_integral_e254', str(raiz)], e),
-                insumos=('revisao.json', 'entregas_verificadas.json'), saidas=('integral.json',), externa=True)
+                insumos=('revisao.json', 'entregas_verificadas.json'), saidas=saidas_voz, externa=True)
     elif etapa == 'render_fiscal':
         integral = _r(raiz / 'integral.json')
         if integral.get('pronto_para_render_privado') is not True:
             return o
         o.etapa(etapa, lambda: _sh(['bash', 'scripts/render_integral_e254.sh'], e), insumos=('integral.json', 'props.json'),
-                saidas=('filme.mp4', 'qa.json', 'qa-deterministico.json', 'qa-pixels-finais.json'), externa=True, contrato='filme_editorial')
+                saidas=('filme.mp4', 'qa.json', 'qa-deterministico.json', 'qa-pixels-finais.json', 'audio-final.json', 'aderencia-cenas.json', 'contato.jpg', 'props.json', 'identidade-documental.json'), externa=True, contrato='filme_editorial')
     else:
         raise ValueError('E405-ETAPA-REAL-DESCONHECIDA ' + etapa)
     return o

@@ -178,23 +178,31 @@ class ObjetosPersistentes:
       (same P08 contract) and reassembled with full-file SHA verification;
     * unchanged originals are never uploaded twice.
     """
-    def __init__(self, transporte, *, prefixo='orq', raiz=None, escritor=None, verificar=True):
+    def __init__(self, transporte, *, prefixo='orq', raiz=None, escritor=None, verificar=True, limites=None, bases_referencias=()):
         import uuid
         self.t, self.prefixo = transporte, prefixo
         self.raiz = Path(raiz).resolve() if raiz else None
+        self.limites = tuple(Path(p).resolve() for p in limites) if limites is not None else None
+        self.bases_referencias = tuple(Path(p).resolve() for p in bases_referencias)
         self.escritor = escritor or f'{os.getpid()}x{uuid.uuid4().hex[:8]}'
         self.verificar = verificar
         self.mapa, self.enviados, self.invalidos, self._ok = {}, [], [], set()
         self._carregar()
 
     # ── naming ──
+    def _permitido(self, path):
+        return self.limites is None or any(Path(path).resolve().is_relative_to(p) for p in self.limites)
+
     def _rel(self, path):
         path = Path(path)
+        if not self._permitido(path):
+            raise ValueError('E405-OBJETO-FORA-DO-ESCOPO')
         if self.raiz is not None:
             try:
                 return path.resolve().relative_to(self.raiz).as_posix()
             except ValueError:
-                pass
+                if self.limites is not None:
+                    raise ValueError('E405-OBJETO-FORA-DA-RAIZ')
         return path.name
 
     # ── object integrity ──
@@ -273,10 +281,10 @@ class ObjetosPersistentes:
             elif isinstance(x, list):
                 pilha.extend(x)
             elif isinstance(x, str) and 0 < len(x) < 400 and '://' not in x and '\n' not in x:
-                for base in (self.raiz, Path.cwd(), path.parent):
+                for base in (self.raiz, Path.cwd(), path.parent, *self.bases_referencias):
                     q = (base / x)
                     try:
-                        if q.is_file() and q.resolve().is_relative_to(self.raiz) and q.resolve() != path.resolve():
+                        if q.is_file() and q.resolve().is_relative_to(self.raiz) and self._permitido(q) and q.resolve() != path.resolve():
                             out.add(q.resolve()); break
                     except (OSError, ValueError):
                         continue
@@ -338,14 +346,21 @@ class ObjetosPersistentes:
         self.mapa = mapa
         return mapa
 
-    def restaurar(self, destino, *, somente_faltantes=True):
+    def restaurar(self, destino, *, somente_faltantes=True, preservar_existentes=False):
         """Rebuild the working directory (relative layout) from the merged manifests;
         every object and every reassembled original is SHA-verified."""
         destino = Path(destino); destino.mkdir(parents=True, exist_ok=True)
         self._carregar()
         restaurados = {}
+        for rel in self.mapa:
+            p = Path(rel)
+            out = destino / p
+            if p.is_absolute() or '..' in p.parts or not out.resolve().is_relative_to(destino.resolve()) or not self._permitido(out):
+                raise ValueError('E405-OBJETO-CAMINHO-INVALIDO ' + str(rel))
         for rel, e in self.mapa.items():
             out = destino / rel
+            if preservar_existentes and out.is_file():
+                continue
             if somente_faltantes and out.is_file() and PB.sha(out) == e['sha256']:
                 continue
             out.parent.mkdir(parents=True, exist_ok=True)

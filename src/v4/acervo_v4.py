@@ -360,6 +360,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
             if discovery is not None:
                 row.update(novos_pool=fresh_count,promissores_novos_pool=fresh_promising)
                 if not row.get('cache_metadados'):discovery.yield_result(row['fonte'],fresh_promising)
+                discovery.registrar_busca_documental(necessidade,row)
             if batch:
                 from src.v4.formatos.revisao_documental import ordenar_candidatos
                 batches.append((row,iter(ordenar_candidatos(necessidade,batch))))
@@ -415,7 +416,7 @@ def pesquisar_cobertura(necessidade, *, biblioteca=None, fontes=None, inspeciona
                     score=discovery.priority(necessidade,tp,nm,query)
                     return (*score[:4],attempts,*score[4:],schedule[i])
                 index=min(available,key=ranked_route)
-                reason='RENDIMENTO_E_AFINIDADE_COMPARTILHADOS'
+                reason='RENDIMENTO_DIRETOR_E405' if discovery.diretor else 'RENDIMENTO_E_AFINIDADE_COMPARTILHADOS'
             entry=schedule.pop(index)
             tipo,nome,fn,consulta,key=route_info(entry)
             if key in attempted:continue

@@ -319,12 +319,12 @@ class Orquestrador:
         if any(v is None for v in chave['insumos'].values()):
             raise OperacaoBloqueada('E405-INSUMO-AUSENTE ' + nome)
         old = self.registro['etapas'].get(nome)
-        if old and old.get('chave') == chave and all(self._sha_insumo(s) == h for s, h in (old.get('saidas') or {}).items()):
+        if old and old.get('chave') == chave and all(self._sha_insumo(s) == h for s, h in (old.get('saidas') or {}).items()) and set(saidas() if callable(saidas) else saidas) == set(old.get('saidas') or {}):
             self.execucoes.append((nome, 'REUTILIZADA'))
             return old
         fn()
         saidas_sha = {}
-        for s in saidas:
+        for s in (saidas() if callable(saidas) else saidas):
             h = self._sha_insumo(s)
             if h is None:
                 raise OperacaoBloqueada('E405-SAIDA-AUSENTE ' + nome + ':' + s)

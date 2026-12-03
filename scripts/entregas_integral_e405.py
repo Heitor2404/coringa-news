@@ -200,6 +200,11 @@ def main():
     if op['spec_sha256']!=chosen['spec_sha256'] or report['case']!=next(c for c in json.loads(Path(chosen['spec']).read_text())['cases'] if c['id']==op['case_id']):raise ValueError('E405-ENTREGAS-SPEC')
     if gh('api','repos/'+COFRE,'--jq','.private and (.id == 1454059520)')!='true':raise ValueError('E405-ENTREGAS-COFRE')
     deliveries,audit=prepare(report,op,root,map_producer=reserved_map,fetch=acquire,animation_search=commons_animation_search)
+    if '--autonomo' in sys.argv[2:]:
+        from scripts.complemento_autonomo_e405 import produce
+        packets={p['necessidade_id']:p for p in deliveries['complementos_revisados']}
+        added,native_audit=produce(report,packets,root)
+        deliveries['complementos_revisados'].extend(added.values());audit['complementos_autonomos']=native_audit
     (root/'roteamento-entregas.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2))
     target.write_text(json.dumps(deliveries,ensure_ascii=False,indent=2))
 if __name__=='__main__':main()

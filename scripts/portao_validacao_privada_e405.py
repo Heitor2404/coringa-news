@@ -6,8 +6,8 @@ BRANCH='atlas-direcao-visual-20261118'
 SPEC='benchmarks/e405/validacao_integral_nova.json'
 CASES=('estuario','hidro_reversivel','jubartes')
 FROZEN_CASES=('respiracao',)
-REQUEST='docs/arquitetura/execucoes/E405_AQUISICAO_JANELAS_20261202.json'
-REQUEST_ID='e405-aquisicao-janelas-20261202'
+REQUEST='docs/arquitetura/execucoes/E405_INTEGRACAO_AUTONOMA_20261202.json'
+REQUEST_ID='e405-integracao-autonoma-20261202'
 REQUEST_CASES=CASES
 def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     if ref!='refs/heads/'+BRANCH or (event!='workflow_dispatch' and not (event=='push' and mode=='private_validation' and launch==REQUEST_ID)):raise ValueError('E405-VALIDACAO-REF-EVENTO')
@@ -37,7 +37,7 @@ def validate_launch(document,*,ref,attempt,event,before,after,parent,changed):
 
 def launch_proof(e):
     if e.get('GITHUB_EVENT_NAME')!='push':return None
-    if e.get('GITHUB_WORKFLOW')!='E405 - aquisicao documental isolada':raise ValueError('E405-AQUISICAO-WORKFLOW')
+    if e.get('GITHUB_WORKFLOW')!='E254 - documentario integral privado':raise ValueError('E405-AQUISICAO-WORKFLOW')
     def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
     event=json.loads(Path(e['GITHUB_EVENT_PATH']).read_text())
     after=git('rev-parse','HEAD');parent=git('rev-parse','HEAD^')

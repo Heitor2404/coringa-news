@@ -202,7 +202,7 @@
           "sujeito": "Fluxo de maré",
           "mostrar": "Representar sentidos opostos de circulação sem inventar vetores locais",
           "necessidade": "lacuna_explicativa",
-          "evidencia_visual": "contexto",
+          "evidencia_visual": "movimento",
           "papel_visual": "mecanismo",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
@@ -553,7 +553,8 @@
           "n2_2": "f2:2",
           "n4_1": "f4:1",
           "n4_3": "f4:2",
-          "n6_3": "f6:2"
+          "n6_3": "f6:2",
+          "n3_3": "f3:2"
         },
         "review_units": {
           "n1_1": "f1:1",

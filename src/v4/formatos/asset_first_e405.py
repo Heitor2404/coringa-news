@@ -455,14 +455,16 @@ def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,r
                 deferred.append((n,row,c))
     available=[]
     for n in tri:
-        if n['necessidade']!='territorio':available.extend(local(n))
+        if n['necessidade']=='registro':available.extend(local(n))
     for n in tri:
         if can_continue() and n.get('referencias_video_commons'):
             try:available.extend(reference(n))
             except (ValueError,RuntimeError,OSError):events.append({'wave':'EXACT_REFERENCE','status':'FAILED','need':n['id']})
     wave(available,'LOCAL_AND_EXACT')
     if ready(alternatives=True):return snapshot()
-    ordered=sorted((n for n in tri if n['necessidade']!='territorio'),key=lambda n:not any(u[k]['fact'] in n['fatos'] for k in priority_units))
+    # Native obligations have their own source-bound compiler. Do not spend
+    # the same literal-footage search again for an internal conceptual relation.
+    ordered=sorted((n for n in tri if n['necessidade']=='registro'),key=lambda n:not any(u[k]['fact'] in n['fatos'] for k in priority_units))
     seeds=[]
     if ordered:seeds.append({**ordered[0],'pesquisa':{**ordered[0]['pesquisa'],'consultas_en':p['subject_queries'],'consultas':[],'consultas_precisas':[]},'evidencia_visual':'contexto','preferencia_midia':'video_preferencial'})
     # Original needs supply search vocabulary only; they never dictate the

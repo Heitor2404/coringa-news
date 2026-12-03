@@ -3,7 +3,7 @@ import {AbsoluteFill} from 'remotion';
 import {validateScene,stateAt,type SceneData,validateSceneV2,stateAtV2,cameraAt,worldToScreen,BOX_V2,CAPTION_V2,type SceneDataV2} from './SceneGraphCoreE201';
 export type {SceneData,SceneDataV2} from './SceneGraphCoreE201';
 const GOLD='#FFD21F',INK='#F5F2EB';
-const SceneGraphV2:React.FC<{data:SceneDataV2;t:number;duration:number;headline:string;source:string}>=({data,t,duration,headline,source})=>{
+const SceneGraphV2:React.FC<{data:SceneDataV2;t:number;duration:number;headline:string;source:string;clean?:boolean}>=({data,t,duration,headline,source,clean=false})=>{
   validateSceneV2(data,duration);
   const cam=cameraAt(data.camera,t);
   const cap=data.captions.find(c=>t>=c.start&&t<c.end);
@@ -50,9 +50,9 @@ const SceneGraphV2:React.FC<{data:SceneDataV2;t:number;duration:number;headline:
   }
   const labels=placed.map(l=><div key={'l'+l.id} style={{position:'absolute',left:l.x-l.w/2,top:l.y,width:l.w,textAlign:'center',opacity:l.op}}>
     <span style={{display:'inline-block',padding:'5px 14px',borderRadius:22,background:l.kind==='particula'||l.kind==='efeito'?'rgba(255,210,31,.94)':'rgba(8,18,30,.84)',color:l.kind==='particula'||l.kind==='efeito'?'#0B1927':INK,border:l.kind==='particula'||l.kind==='efeito'?'none':'2px solid rgba(255,210,31,.75)',fontSize:28,fontWeight:800,whiteSpace:'nowrap'}}>{l.text}</span></div>);
-  return <AbsoluteFill style={{background:'radial-gradient(ellipse at 50% 38%,#1F3B52 0%,#0C1A2A 58%,#060D17 100%)',fontFamily:'Inter,Arial,sans-serif',color:INK,overflow:'hidden'}}>
+  return <AbsoluteFill style={{background:clean?'#000':'radial-gradient(ellipse at 50% 38%,#1F3B52 0%,#0C1A2A 58%,#060D17 100%)',fontFamily:'Inter,Arial,sans-serif',color:INK,overflow:'hidden'}}>
     {/* ambiente de tela cheia, não essencial: grade sutil que acompanha a câmera (paralaxe 0,35) */}
-    <svg width={1080} height={1920} style={{position:'absolute',inset:0,opacity:.18}}>
+    <svg width={1080} height={1920} style={{position:'absolute',inset:0,opacity:clean?0:.18}}>
       <defs><pattern id="e202-grid" width={90} height={90} patternUnits="userSpaceOnUse" patternTransform={`translate(${-cam.x*.35} ${-cam.y*.35})`}>
         <circle cx={45} cy={45} r={2.2} fill="#8FB3CC"/></pattern></defs>
       <rect width={1080} height={1920} fill="url(#e202-grid)"/>
@@ -66,10 +66,10 @@ const SceneGraphV2:React.FC<{data:SceneDataV2;t:number;duration:number;headline:
         <filter id="e202-pop" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="7" floodColor="#000" floodOpacity=".45"/></filter>
         <radialGradient id="e202-spot" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#FFD21F" stopOpacity=".10"/><stop offset="1" stopColor="#FFD21F" stopOpacity="0"/></radialGradient></defs>
       {/* luz de palco quente no centro da área segura (identidade dourada do canal), não essencial */}
-      <ellipse cx={(BOX_V2[0]+BOX_V2[2])/2} cy={(BOX_V2[1]+BOX_V2[3])/2+40} rx={520} ry={470} fill="url(#e202-spot)"/>
+      <ellipse cx={(BOX_V2[0]+BOX_V2[2])/2} cy={(BOX_V2[1]+BOX_V2[3])/2+40} rx={520} ry={470} fill="url(#e202-spot)" opacity={clean?0:1}/>
       <g mask="url(#e202-mask)">{drawn}</g></svg>
     {labels}
-    <div style={{position:'absolute',left:160,top:300,fontWeight:900,fontSize:25,letterSpacing:.5}}>CORINGA <span style={{color:GOLD}}>EXPLICA</span></div>
+    {!clean&&<><div style={{position:'absolute',left:160,top:300,fontWeight:900,fontSize:25,letterSpacing:.5}}>CORINGA <span style={{color:GOLD}}>EXPLICA</span></div>
     <div style={{position:'absolute',left:160,top:330,width:610,fontWeight:850,fontSize:30,lineHeight:1.05,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{data.headline||headline}</div>
     <div style={{position:'absolute',left:160,top:490,width:610,fontSize:16.5,lineHeight:1.12,color:'#AFC3D2',fontWeight:650,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>
       {nat} · FONTE: {source}</div>
@@ -77,11 +77,12 @@ const SceneGraphV2:React.FC<{data:SceneDataV2;t:number;duration:number;headline:
       <div style={{fontSize:48,fontWeight:900,lineHeight:1.06,textShadow:'0 3px 0 #000, 0 0 18px rgba(0,0,0,.85)'}}>
         {cap.words.map((w,i)=><span key={i} style={{color:t>=w.s&&t<Math.max(w.e,w.s+.12)?GOLD:INK}}>{w.w}{i<cap.words.length-1?' ':''}</span>)}
       </div></div>}
-    {data.credits.length>0&&<div style={{position:'absolute',left:160,top:1460,width:610,fontSize:15,lineHeight:1.12,color:'#8FA6B8',fontWeight:600,background:'rgba(8,18,30,.8)'}}>{data.credits.join(' · ')}</div>}
+    {data.credits.length>0&&<div style={{position:'absolute',left:160,top:1460,width:610,fontSize:15,lineHeight:1.12,color:'#8FA6B8',fontWeight:600,background:'rgba(8,18,30,.8)'}}>{data.credits.join(' · ')}</div>}</>}
   </AbsoluteFill>;
 };
-export const SceneGraphE201:React.FC<{data:SceneData|SceneDataV2;t:number;duration:number;headline:string;source:string}>=({data,t,duration,headline,source})=>{
-  if((data as SceneDataV2).schema==='coringa.scene_graph.private.v2')return <SceneGraphV2 data={data as SceneDataV2} t={t} duration={duration} headline={headline} source={source}/>;
+export const SceneGraphE201:React.FC<{data:SceneData|SceneDataV2;t:number;duration:number;headline:string;source:string;clean?:boolean}>=({data,t,duration,headline,source,clean=false})=>{
+  if((data as SceneDataV2).schema==='coringa.scene_graph.private.v2')return <SceneGraphV2 data={data as SceneDataV2} t={t} duration={duration} headline={headline} source={source} clean={clean}/>;
+  if(clean)throw Error('E405-CLEAN-GRAPH-V2');
   const d1=data as SceneData;
   validateScene(d1,duration);
   const beat=d1.beats.filter(b=>b.t<=t).slice(-1)[0]||d1.beats[0];

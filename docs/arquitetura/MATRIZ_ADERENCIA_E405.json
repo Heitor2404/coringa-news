@@ -812,5 +812,63 @@
       "canonical_execution_proven": false,
       "global_approval": false
     }
-  ]
+  ],
+  "consolidacao_claude_20261203": {
+    "branch": "claude-consolidacao-estrutural-e405-20261203",
+    "base": "753eccc7c9e818bd4c372f2a70ceacde8ae0d574",
+    "relatorio": "docs/AUDITORIA_ENTREGA_CONSOLIDACAO_CLAUDE_E405.md",
+    "validado_na_pratica": [],
+    "homologado": false,
+    "regras_alteradas": false,
+    "estados": {
+      "P02": "TESTADO",
+      "P03": "TESTADO",
+      "P04": "TESTADO",
+      "P05": "TESTADO",
+      "P06": "TESTADO",
+      "P08": "TESTADO",
+      "P09": "TESTADO",
+      "P11": "TESTADO",
+      "P12": "TESTADO",
+      "P13": "TESTADO",
+      "P14": "TESTADO",
+      "P15": "TESTADO",
+      "P16": "TESTADO",
+      "P17": "TESTADO",
+      "P18": "TESTADO",
+      "P19": "TESTADO",
+      "P20": "TESTADO",
+      "P21": "TESTADO",
+      "P22": "TESTADO",
+      "R08": "TESTADO",
+      "P27": "TESTADO",
+      "P28": "TESTADO",
+      "P01": "IMPLEMENTADO_PARCIAL",
+      "P10": "IMPLEMENTADO_PARCIAL",
+      "P07": "PENDENTE",
+      "R01": "PENDENTE",
+      "R02": "PENDENTE",
+      "R03": "INVESTIGADO",
+      "R04": "PENDENTE",
+      "R05": "INVESTIGADO",
+      "R06": "INVESTIGADO",
+      "R07": "INVESTIGADO",
+      "R09": "INVESTIGADO",
+      "R10": "PENDENTE",
+      "P23": "PENDENTE",
+      "P24": "BLOQUEADO",
+      "P25": "PENDENTE",
+      "P26": "PENDENTE",
+      "P29": "REGISTRADO"
+    },
+    "testes": {
+      "suite_head": {
+        "passed": 3125,
+        "failed": 22,
+        "skipped": 62,
+        "collection_errors": 1,
+        "failed_equal_to_baseline": true
+      }
+    }
+  }
 }

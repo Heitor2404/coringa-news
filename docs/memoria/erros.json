@@ -2510,6 +2510,188 @@
         "orcamento",
         "checkpoint"
       ]
+    },
+    {
+      "id": "ERR-099",
+      "titulo": "Cena E202 de 224 quadros rejeitada pelo validador TS",
+      "data": "2026-12-03",
+      "versao": "E405-consolidacao-claude",
+      "sintoma": "Último estado em 7.4667 s > 224/30 → E202-STATE",
+      "causa_raiz": "round(t,4) na serialização ultrapassava a duração exata frames/30",
+      "arquivos": [
+        "src/v4/formatos/cena_declarativa_e202.py",
+        "src/v4/formatos/tempo_quadros_e405.py"
+      ],
+      "correcao": "Tempos derivados de quadros inteiros; última chave = frames/30",
+      "testes": [
+        "tests/test_contrato_temporal_e405.py::test_validador_typescript_real_aceita_224_quadros"
+      ],
+      "tags": [
+        "tempo",
+        "e202"
+      ],
+      "gravidade": "alta",
+      "estado": "parcial",
+      "referencia": "Consolidação Claude 03/12/2026 (branch claude-consolidacao-estrutural-e405-20261203); corrigido e testado offline, validação prática pendente"
+    },
+    {
+      "id": "ERR-100",
+      "titulo": "Original de 45,4 MB sem checkpoint",
+      "data": "2026-12-03",
+      "versao": "E405-consolidacao-claude",
+      "sintoma": "LIMITE_PACOTE_ORIGINAL; vídeo revisado não recuperado",
+      "causa_raiz": "MAX_TOTAL=40 MB por pacote e por arquivo",
+      "arquivos": [
+        "src/v3/pacote_biblioteca.py"
+      ],
+      "correcao": "Partes planas com SHA por parte e remontagem verificada; teto 400 MB",
+      "testes": [
+        "tests/test_pacote_grande_e405.py::test_original_de_45mb_e_empacotado_e_restaurado_byte_a_byte"
+      ],
+      "tags": [
+        "checkpoint",
+        "acervo"
+      ],
+      "gravidade": "alta",
+      "estado": "parcial",
+      "referencia": "Consolidação Claude 03/12/2026 (branch claude-consolidacao-estrutural-e405-20261203); corrigido e testado offline, validação prática pendente"
+    },
+    {
+      "id": "ERR-101",
+      "titulo": "Checkpoints perdidos quando a revisão lança exceção",
+      "data": "2026-12-03",
+      "versao": "E405-consolidacao-claude",
+      "sintoma": "ZIPs locais sem revisao.json; arquivamento não roda",
+      "causa_raiz": "checkpoints só no finally e arquivamento condicionado ao relatório final",
+      "arquivos": [
+        "scripts/qa_revisao_documental_e247.py",
+        "src/v4/checkpoint_incremental_e405.py",
+        ".github/workflows/qa-documentario-integral-e254.yml"
+      ],
+      "correcao": "Checkpoints incrementais atômicos por inspeção; arquivamento always() sem revisao.json",
+      "testes": [
+        "tests/test_checkpoint_incremental_e405.py::test_checkpoint_sobrevive_a_excecao_antes_do_relatorio"
+      ],
+      "tags": [
+        "checkpoint",
+        "persistencia"
+      ],
+      "gravidade": "alta",
+      "estado": "parcial",
+      "referencia": "Consolidação Claude 03/12/2026 (branch claude-consolidacao-estrutural-e405-20261203); corrigido e testado offline, validação prática pendente"
+    },
+    {
+      "id": "ERR-102",
+      "titulo": "Reserva gulosa bloqueia necessidade posterior",
+      "data": "2026-12-03",
+      "versao": "E405-consolidacao-claude",
+      "sintoma": "A∈{v1,v2}, B∈{v1}: A pega v1, B falha por REPETICAO",
+      "causa_raiz": "seleção sequencial por ordem das necessidades",
+      "arquivos": [
+        "src/v4/formatos/ponte_cobertura_filme.py"
+      ],
+      "correcao": "Planejamento global antes do laço final, que permanece autoridade",
+      "testes": [
+        "tests/test_selecao_global_e405.py::test_caso_minimo_a_usa_v2_e_b_usa_v1"
+      ],
+      "tags": [
+        "selecao",
+        "ponte"
+      ],
+      "gravidade": "alta",
+      "estado": "parcial",
+      "referencia": "Consolidação Claude 03/12/2026 (branch claude-consolidacao-estrutural-e405-20261203); corrigido e testado offline, validação prática pendente"
+    },
+    {
+      "id": "ERR-103",
+      "titulo": "Filme abandonado por E254-TEMPO-CAPITULO após a voz",
+      "data": "2026-12-03",
+      "versao": "E405-consolidacao-claude",
+      "sintoma": "Capítulo com fala maior que a evidência revisada encerra a execução",
+      "causa_raiz": "plano() exigia fronteira de imagem = fronteira de fala",
+      "arquivos": [
+        "scripts/qa_documentario_integral_e254.py",
+        "src/v4/formatos/replanejamento_temporal_e405.py"
+      ],
+      "correcao": "J/L-cut ≤ 36 quadros dentro de [min,cap]; diagnóstico seletivo se inviável",
+      "testes": [
+        "tests/test_replanejamento_temporal_e405.py::test_capitulo_mais_longo_que_a_evidencia_e_absorvido_pelo_vizinho"
+      ],
+      "tags": [
+        "tempo",
+        "voz"
+      ],
+      "gravidade": "alta",
+      "estado": "parcial",
+      "referencia": "Consolidação Claude 03/12/2026 (branch claude-consolidacao-estrutural-e405-20261203); corrigido e testado offline, validação prática pendente"
+    },
+    {
+      "id": "ERR-104",
+      "titulo": "Frase independente descartada por frase anterior sem mídia",
+      "data": "2026-12-03",
+      "versao": "E405-consolidacao-claude",
+      "sintoma": "Seletor parava no primeiro trecho sem cobertura do fato",
+      "causa_raiz": "break em prefixo contíguo obrigatório",
+      "arquivos": [
+        "src/v4/formatos/asset_first_e405.py"
+      ],
+      "correcao": "Dependências semânticas (anáfora/conectivo ou explícitas)",
+      "testes": [
+        "tests/test_selecao_narrativa_e405.py::test_frase_anterior_sem_cobertura_nao_bloqueia_frases_independentes"
+      ],
+      "tags": [
+        "roteiro",
+        "selecao"
+      ],
+      "gravidade": "alta",
+      "estado": "parcial",
+      "referencia": "Consolidação Claude 03/12/2026 (branch claude-consolidacao-estrutural-e405-20261203); corrigido e testado offline, validação prática pendente"
+    },
+    {
+      "id": "ERR-105",
+      "titulo": "Reenvio possível após runner perdido",
+      "data": "2026-12-03",
+      "versao": "E405-consolidacao-claude",
+      "sintoma": "Intenção e recibo só no runner",
+      "causa_raiz": "estado de entrega não persistido antes da chamada",
+      "arquivos": [
+        "scripts/documentario_telegram.py",
+        "src/v4/entrega_estado_e405.py"
+      ],
+      "correcao": "Livro de entrega no cofre (CAS) antes do envio; ambígua bloqueia reenvio",
+      "testes": [
+        "tests/test_entrega_persistente_e405.py::test_runner_perdido_depois_do_aceite_nao_reenvia"
+      ],
+      "tags": [
+        "telegram",
+        "entrega"
+      ],
+      "gravidade": "alta",
+      "estado": "parcial",
+      "referencia": "Consolidação Claude 03/12/2026 (branch claude-consolidacao-estrutural-e405-20261203); corrigido e testado offline, validação prática pendente"
+    },
+    {
+      "id": "ERR-106",
+      "titulo": "Livro sem cota travado por reserva órfã",
+      "data": "2026-12-03",
+      "versao": "E405-consolidacao-claude",
+      "sintoma": "ORCAMENTO-RESERVA-NAO-LIQUIDADA após cancelamento",
+      "causa_raiz": "reserva aberta nunca liquidada bloqueia reservar()",
+      "arquivos": [
+        "src/v4/orcamento_visao.py",
+        "scripts/operacao_integral_e405.py"
+      ],
+      "correcao": "Reconciliação no pior caso, sem apagar eventos",
+      "testes": [
+        "tests/test_reservas_orfas_e405.py::test_reserva_de_run_cancelado_trava_e_e_reconciliada_no_pior_caso"
+      ],
+      "tags": [
+        "orcamento",
+        "recursos"
+      ],
+      "gravidade": "alta",
+      "estado": "parcial",
+      "referencia": "Consolidação Claude 03/12/2026 (branch claude-consolidacao-estrutural-e405-20261203); corrigido e testado offline, validação prática pendente"
     }
   ]
 }

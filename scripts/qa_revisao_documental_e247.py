@@ -497,7 +497,10 @@ def _main(t):
                 r=A.pesquisar_cobertura(n,biblioteca=None,max_buscas=4,max_candidatos=64,progressivo=True,buscas_vistas=attempted,discovery=discovery)
                 reports.append({'id':n['id'],'buscas':r['buscas'],'candidatos':[],'publicar':False})
                 return list(discovery.pool.values())
-            observation_failures=set()
+            observation_failures=set();nonlocal_hits=[]
+            def gemini_models():
+                from src import gemini
+                return list(gemini.MODELOS_LEVES)
             def af_observe(c,prompt):
                 import io
                 from src.v3.pacote_biblioteca import sha as file_sha
@@ -515,8 +518,10 @@ def _main(t):
                         receipt={k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs','recibo_nps','licenca','credito') if k in c}
                         acquired[identity]=(meta,im.copy(),p,receipt)
                     if file_sha(p)!=meta['sha256'] or min(meta['width'],meta['height'])<FE.MIN_VIDEO_COMPOSITION_PX:raise ValueError('E405-OBS-BYTES-OU-QUALIDADE')
-                except Exception:
-                    observation_failures.add(identity);raise
+                except Exception as exc:
+                    # P15: only a non-transient failure marks the file for the session.
+                    if not PV.transitoria(exc):observation_failures.add(identity)
+                    raise
                 if c.get('fonte')!='biblioteca_v3' and PF.licenca_documental(c,meta) is not None:
                     saved=lib.ingerir(p,{'titulo':c['titulo'],'desc':c.get('descricao',''),'url':meta['url_adquirida'],'pagina':c.get('pagina'),'fonte':c['fonte'],'wh':[meta['width'],meta['height']],'licenca_prova':'Revisao privada; direitos pendentes'})
                     saved_ids.add(saved['id'])
@@ -530,7 +535,17 @@ def _main(t):
                     for fraction in (0,.5,.9):
                         frame=E.frame(p,a+span*fraction,width=min(768,meta['width'])).convert('RGB')
                         buf=io.BytesIO();frame.save(buf,format='JPEG',quality=85);images.append(buf.getvalue())
+                # P05: persistent observation memory keyed by stable elements (file SHA,
+                # exact windows and fractions, contract, models, registered factual
+                # scope = the prompt built from the brief). A hint, never an approval.
+                from src.v4.memoria_observacoes_e405 import chave as obs_key,registro as obs_record,reutilizavel
+                key=obs_key(meta['sha256'],starts,span,(0,.5,.9),prompt,gemini_models())
+                old=lib.analise(meta['sha256'],key)
+                if reutilizavel(old,meta['sha256'],starts,dur):
+                    nonlocal_hits.append(meta['sha256'])
+                    return {'response':old['response'],'sha256':meta['sha256'],'starts_s':starts,'duration_s':dur}
                 response=ask(prompt,images)
+                lib.gravar_analise(meta['sha256'],key,obs_record(meta['sha256'],starts,span,dur,prompt,gemini_models(),response),origem='E405-P05')
                 return {'response':response,'sha256':meta['sha256'],'starts_s':starts,'duration_s':dur}
             def af_inspect(c,n):
                 if (c.get('fonte'),c.get('source_id') or c.get('url')) in observation_failures:return {'estado':'FALHA_AQUISICAO','motivo':'E405-OBS-AQUISICAO-JA-FALHOU'}
@@ -880,7 +895,7 @@ def _main(t):
     write_standard(out/'revisao.json',{'case':case,'triagem':tri,'pesquisa':reports,'cobertura':results,
         **({'asset_first':asset_first_result['asset_first']} if asset_first_result is not None else {}),
         'restauracao':rest,'rede_aquisicao':t.resumo(),'visao_chamadas_logicas':calls,
-        'visao_limite':None if livre and budget==float('inf') else budget,'politica_recursos':'CONTABILIZACAO_SEM_COTA' if livre else 'COTA_LEGADA','provedor_interrompido':provider_stopped,'provedor_falhas':provider_route.resumo(),'telemetria_visao':telemetry,'reusos_analises':cache_hits,'reusos_ids':reuse_ids,'angulos_adiados':deferred_angles,'checkpoints':checkpoint_rows,'modo_adaptativo':adaptive,'modo_progressivo':progressive,'modo_replay_privado':replay,'modo_somente_acervo':somente_acervo,'modo_revisar_acervo':revisar_acervo,'modo_multicenas':multi,'modo_qualidade':qualidade,'replanejamento_editorial':replanejamento,'cobertura_documentario':aggregate,'reuso_bytes_validado':reuses>0,'reusos_bytes':reuses,'publish':False,'pronto_para_render':False})
+        'visao_limite':None if livre and budget==float('inf') else budget,'politica_recursos':'CONTABILIZACAO_SEM_COTA' if livre else 'COTA_LEGADA','provedor_interrompido':provider_stopped,'provedor_falhas':provider_route.resumo(),'telemetria_visao':telemetry,'reusos_analises':cache_hits,'reusos_observacoes_pixels':len(nonlocal_hits) if 'nonlocal_hits' in locals() else 0,'reusos_ids':reuse_ids,'angulos_adiados':deferred_angles,'checkpoints':checkpoint_rows,'modo_adaptativo':adaptive,'modo_progressivo':progressive,'modo_replay_privado':replay,'modo_somente_acervo':somente_acervo,'modo_revisar_acervo':revisar_acervo,'modo_multicenas':multi,'modo_qualidade':qualidade,'replanejamento_editorial':replanejamento,'cobertura_documentario':aggregate,'reuso_bytes_validado':reuses>0,'reusos_bytes':reuses,'publish':False,'pronto_para_render':False})
     for i,(c,ims,verdict) in enumerate(boards):
         board=Image.new('RGB',(1080,380*len(ims)+45),'#101c28');d=ImageDraw.Draw(board)
         d.text((12,10),verdict+' | '+c['aquisicao']['sha256'][:12],fill='white')

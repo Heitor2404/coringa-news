@@ -85,22 +85,25 @@ def entregar(pasta,titulo,*,canonical=False,livro=None):
         raise ValueError('E405-RECIBO-DIVERGENTE')
     intent=pasta/'delivery-intent.json'
     if intent.exists():raise ValueError('E405-ENTREGA-INDETERMINADA: reconciliar com Telegram antes de reenviar')
-    # P21: delivery state persisted outside the runner BEFORE the external call.
+    # P21: delivery identity = video bytes + destination; state persisted in the
+    # vault BEFORE the external call; only the exclusive owner may send.
     from src.v4 import entrega_estado_e405 as EE
+    try:chat,info=T.chat_autorizado()
+    except Exception:raise RuntimeError('E223-TELEGRAM: entrega privada não confirmada; consultar bot e configuração') from None
     if livro is None:
-        key=EE.chave(sha(video),qa['props_sha256'])
-        livro=EE.Livro(EE.armazem(pasta,key),key,sha(video),qa['props_sha256'])
+        key=EE.chave(sha(video),EE.destino_sha(chat))
+        livro=EE.Livro(EE.armazem(pasta,key),key,sha(video),EE.destino_sha(chat))
+    elif livro.destino!=EE.destino_sha(chat) or livro.video_sha!=sha(video):raise ValueError('E405-ENTREGA-DESTINO-OU-ARQUIVO-DIVERGENTE')
     lv=livro.registrar_intencao()
     if lv['estado'] in EE.FINAIS_ENTREGUES:
         r=lv.get('recibo') or {}
-        if r.get('video_sha256')!=sha(video) or not r.get('message_id'):raise ValueError('E405-RECIBO-PERSISTENTE-DIVERGENTE')
+        if r.get('video_sha256')!=sha(video) or not r.get('message_id') or r.get('enviado') is not True:raise ValueError('E405-RECIBO-PERSISTENTE-DIVERGENTE')
         tmp=receipt.with_suffix('.tmp');tmp.write_text(json.dumps(r,ensure_ascii=False),encoding='utf8');tmp.replace(receipt)
         return r
-    started=False
     label='REPROVADA NO FISCAL E405' if status=='FAIL' or qa.get('audio_status')=='FAIL' else 'AGUARDANDO REVISÃO HUMANA'
+    tid=None
     # All failures from the bot are sanitized: requests exceptions may contain its token.
     try:
-        chat,info=T.chat_autorizado()
         envio=T._caber(video)
         verificar_video(envio,dur)
         sent_audio=None
@@ -108,30 +111,32 @@ def entregar(pasta,titulo,*,canonical=False,livro=None):
             from scripts.audio_integral_e405 import final
             sent_audio=final(envio,pasta/'audio-telegram.json')
             if not sent_audio['ok']:raise ValueError('E405-AUDIO-ENVIO-REPROVADO')
+        pre={'publicado':False,'duracao':dur,'recomprimido':envio!=video,'telegram_type':'video',
+             'audio_sent_status':('MEASURED_PASS' if sent_audio['ok'] else 'FAIL') if sent_audio is not None else 'NOT_MEASURED','video_sha256':sha(video),'props_sha256':qa['props_sha256'],
+             'sent_sha256':sha(envio),'adherence_status':status,'adherence_sha256':qa.get('adherence_sha256')}
         # Exclusive durable local intent prevents concurrent/retry duplicate sends.
-        # A crash after API acceptance stays indeterminate, not safe to resend.
         with intent.open('x',encoding='utf8') as pending:
             json.dump({'publish':False,'status':'SEND_UNCONFIRMED','video_sha256':sha(video),'props_sha256':qa['props_sha256'],'sent_sha256':sha(envio)},pending)
             pending.flush()
             import os
             os.fsync(pending.fileno())
-        livro.iniciar_envio();started=True
+        tid=livro.iniciar_envio(pre)
         result=T._api('sendVideo',{'chat_id':chat,'caption':
             ('CORINGA EXPLICA · PRÉVIA PRIVADA\n'+titulo+
              f'\n{dur:.1f}s · narrado\n{label} · NÃO PUBLICADO')[:1000],
             'supports_streaming':'true'},('video',envio),retry_ambiguous=False)
         if not isinstance(result,dict) or not result.get('message_id') or not result.get('video') or result.get('animation'):
             raise RuntimeError('Telegram sem recibo')
+    except EE.EntregaBloqueada:
+        raise
     except Exception as exc:
         try:
-            if started:livro.ambigua(type(exc).__name__)
+            if tid:livro.ambigua(tid,type(exc).__name__)
             else:livro.falha_antes_do_envio(type(exc).__name__)
         except Exception:pass
         raise RuntimeError('E223-TELEGRAM: entrega privada não confirmada; consultar bot e configuração') from None
-    r={'enviado':True,'publicado':False,'duracao':dur,'recomprimido':envio!=video,
-       'message_id':result['message_id'],'telegram_type':'video','audio_sent_status':('MEASURED_PASS' if sent_audio['ok'] else 'FAIL') if sent_audio is not None else 'NOT_MEASURED','video_sha256':sha(video),'props_sha256':qa['props_sha256'],
-       'sent_sha256':sha(envio),'adherence_status':status,'adherence_sha256':qa.get('adherence_sha256')}
-    livro.confirmar(r['message_id'],r)
+    r={**pre,'enviado':True,'message_id':result['message_id']}
+    livro.confirmar(tid,r['message_id'],r)
     tmp=receipt.with_suffix('.tmp');tmp.write_text(json.dumps(r,ensure_ascii=False),encoding='utf8');tmp.replace(receipt)
     return r
 

@@ -1,0 +1,174 @@
+"""Canonical operational interface of the documentary engine (P22, P03).
+
+    python -m src.v4.operacao_e405 estado <stage_dir>
+    python -m src.v4.operacao_e405 inventario <stage_dir>
+    python -m src.v4.operacao_e405 selecionar <case_id> [--modo private_validation|production]
+
+One entry point that *coordinates* the existing stages of the canonical route
+(.github/workflows/qa-documentario-integral-e254.yml) for any registered
+brief, independent of benchmarks. It never runs a provider, never renders,
+never sends, never changes gates, holds or books: it reads the artifacts each
+stage already writes, verifies their hash bindings, invalidates downstream
+work selectively when an upstream artifact changed, and states the single
+next command to run. Production stays blocked by the existing gate.
+"""
+from __future__ import annotations
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+SCHEMA = 'coringa.operation.state.v1'
+
+# (stage, artifacts, canonical command that (re)produces it)
+ETAPAS = (
+    ('operacao', ('operacao.json',), 'python -m scripts.operacao_integral_e405'),
+    ('cobertura_midia', ('revisao.json',), 'python -m scripts.qa_revisao_documental_e247 "$E405_SPEC" stage_documental/e254 "$E405_CASE" --progressiva --multicenas --integral'),
+    ('entregas_nativas', ('entregas_verificadas.json',), 'python -m scripts.entregas_integral_e405 stage_documental/e254 --autonomo'),
+    ('roteiro_e_voz', ('integral.json',), 'python -m scripts.qa_documentario_integral_e254 stage_documental/e254'),
+    ('render', ('filme.mp4', 'props.json', 'qa.json'), 'render condicional do workflow E254 (Remotion FilmeEditorial)'),
+    ('fiscal_deterministico', ('qa-deterministico.json',), 'python -m scripts.qa_deterministico_e405 stage_documental/e254'),
+    ('fiscal_pixels', ('qa-pixels-finais.json',), 'python -m scripts.qa_pixels_finais_e405 stage_documental/e254'),
+    ('entrega_privada', ('delivery.json',), 'python -m scripts.documentario_telegram stage_documental/e254 --titulo "$TITULO" --canonical'),
+)
+
+
+def _sha(p: Path) -> str:
+    with p.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def _json(p: Path):
+    try:
+        return json.loads(p.read_text(encoding='utf8'))
+    except (OSError, ValueError):
+        return None
+
+
+def _verificar(nome: str, root: Path) -> tuple[str, str | None]:
+    """(status, reason). status in CONCLUIDA, AUSENTE, BLOQUEADA, INVALIDA."""
+    if nome == 'operacao':
+        d = _json(root / 'operacao.json') or {}
+        return ('CONCLUIDA', None) if d.get('publish') is False and d.get('case_id') else ('INVALIDA', 'OPERACAO_SEM_ESCOPO_PRIVADO')
+    if nome == 'cobertura_midia':
+        d = _json(root / 'revisao.json') or {}
+        return ('CONCLUIDA', None) if d.get('publish') is False and d.get('cobertura') is not None else ('INVALIDA', 'REVISAO_SEM_COBERTURA')
+    if nome == 'entregas_nativas':
+        return ('CONCLUIDA', None) if isinstance(_json(root / 'entregas_verificadas.json'), dict) else ('INVALIDA', 'ENTREGAS_ILEGIVEIS')
+    if nome == 'roteiro_e_voz':
+        d = _json(root / 'integral.json') or {}
+        if d.get('pronto_para_render_privado') is True:
+            return 'CONCLUIDA', None
+        return 'BLOQUEADA', str(d.get('motivo') or ('COBERTURA_INSUFICIENTE' if d.get('pronto_para_tts') is False else 'SEM_RENDER_AUTORIZADO'))[:200]
+    if nome == 'render':
+        qa = _json(root / 'qa.json') or {}
+        if qa.get('video_sha256') != _sha(root / 'filme.mp4') or qa.get('props_sha256') != _sha(root / 'props.json'):
+            return 'INVALIDA', 'FILME_OU_PROPS_DIFERENTES_DO_QA'
+        return 'CONCLUIDA', None
+    if nome in ('fiscal_deterministico', 'fiscal_pixels'):
+        f = 'qa-deterministico.json' if nome == 'fiscal_deterministico' else 'qa-pixels-finais.json'
+        d = _json(root / f) or {}
+        if d.get('video_sha256') != _sha(root / 'filme.mp4'):
+            return 'INVALIDA', 'RELATORIO_DE_OUTRO_FILME'
+        return ('CONCLUIDA', None) if d.get('status') == 'PASS' else ('BLOQUEADA', 'REPROVADO_' + nome.upper())
+    if nome == 'entrega_privada':
+        d = _json(root / 'delivery.json') or {}
+        if d.get('video_sha256') != _sha(root / 'filme.mp4'):
+            return 'INVALIDA', 'RECIBO_DE_OUTRO_FILME'
+        return ('CONCLUIDA', None) if d.get('enviado') is True and d.get('message_id') else ('BLOQUEADA', 'ENTREGA_NAO_CONFIRMADA')
+    return 'INVALIDA', 'ETAPA_DESCONHECIDA'
+
+
+OPCIONAIS = ('entregas_nativas',)
+
+
+def estado(root) -> dict:
+    root = Path(root)
+    rows, quebra, proxima = [], None, None
+    for nome, arquivos, comando in ETAPAS:
+        if quebra is not None:
+            rows.append({'etapa': nome, 'status': quebra[1], 'depende_de': quebra[0]}); continue
+        if not all((root / a).is_file() for a in arquivos):
+            status, motivo = ('OPCIONAL_AUSENTE' if nome in OPCIONAIS else 'AUSENTE'), None
+        else:
+            try:
+                status, motivo = _verificar(nome, root)
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                status, motivo = 'INVALIDA', type(e).__name__
+        rows.append({'etapa': nome, 'status': status, **({'motivo': motivo} if motivo else {}), 'comando': comando})
+        if status in ('CONCLUIDA', 'OPCIONAL_AUSENTE'):
+            continue
+        if proxima is None:
+            proxima = {'etapa': nome, 'status': status, 'comando': comando, **({'motivo': motivo} if motivo else {})}
+        # Selective invalidation: an upstream artifact that no longer matches
+        # invalidates everything after it; an absent/blocked one leaves the
+        # downstream stages waiting (their old artifacts are not trusted).
+        quebra = (nome, 'INVALIDADA_POR_DEPENDENCIA' if status == 'INVALIDA' else 'AGUARDANDO_DEPENDENCIA')
+    quarentena = _json(root / 'quarentena.json')
+    return {'schema': SCHEMA, 'publish': False, 'production_release': False, 'etapas': rows, 'proxima_acao': proxima,
+            'quarentena': quarentena.get('motivos') if isinstance(quarentena, dict) else None,
+            'homologado': False}
+
+
+ESTADOS_INVENTARIO = ('DESCOBERTA', 'ADQUIRIDA', 'REVISADA_APROVADA', 'REJEITADA', 'FALHA_TECNICA',
+                      'CAPACIDADE_NATIVA_POTENCIAL', 'COMPLEMENTO_EM_PRODUCAO', 'COMPLEMENTO_VALIDADO', 'LACUNA_SEM_SOLUCAO')
+
+
+def inventario(root) -> dict:
+    """P03: one shared visual inventory with explicit states.
+    Only REVISADA_APROVADA and COMPLEMENTO_VALIDADO count as evidence;
+    potential native capacity is listed but never credited."""
+    root = Path(root)
+    rev = _json(root / 'revisao.json') or {}
+    ent = _json(root / 'entregas_verificadas.json') or {}
+    itens = []
+    af = rev.get('asset_first') or {}
+    descobertos = set(af.get('uninspected_asset_ids') or [])
+    for aid in sorted(descobertos):
+        itens.append({'id': aid, 'estado': 'DESCOBERTA', 'credito_cobertura': False})
+    for row in rev.get('cobertura') or []:
+        nid = row.get('necessidade_id')
+        if row.get('estado') == 'DELEGAR_ATLAS':
+            ok = nid in (ent.get('atlas') or {})
+            itens.append({'id': nid, 'modalidade': 'atlas_map', 'estado': 'COMPLEMENTO_VALIDADO' if ok else 'CAPACIDADE_NATIVA_POTENCIAL', 'credito_cobertura': ok}); continue
+        trilha = [t for r in row.get('rodadas') or [] for t in (r.get('cobertura') or {}).get('trilha', [])]
+        if row.get('estado') == 'CANDIDATO_PRIVADO_REVISADO':
+            itens.append({'id': nid, 'estado': 'REVISADA_APROVADA', 'selecionado': row.get('selecionado'), 'credito_cobertura': True}); continue
+        last = (trilha[-1].get('decisao') if trilha else {}) or {}
+        if last.get('falha_tecnica') or last.get('motivo_final') == 'FALHA_TECNICA_PERSISTENTE':
+            itens.append({'id': nid, 'estado': 'FALHA_TECNICA', 'categoria': last.get('categoria_falha'), 'credito_cobertura': False}); continue
+        if trilha:
+            itens.append({'id': nid, 'estado': 'REJEITADA', 'motivo': last.get('motivo') or last.get('estado'), 'credito_cobertura': False}); continue
+        itens.append({'id': nid, 'estado': 'LACUNA_SEM_SOLUCAO', 'credito_cobertura': False})
+    for k, v in (ent.get('animacoes') or {}).items():
+        itens.append({'id': k, 'modalidade': 'animation_clip', 'estado': 'COMPLEMENTO_EM_PRODUCAO', 'credito_cobertura': False})
+    for c in ent.get('complementos_revisados') or []:
+        itens.append({'id': c.get('need_id') or c.get('id'), 'modalidade': 'animation_clip', 'estado': 'COMPLEMENTO_VALIDADO', 'credito_cobertura': True})
+    resumo = {e: sum(i['estado'] == e for i in itens) for e in ESTADOS_INVENTARIO}
+    return {'schema': 'coringa.visual_inventory.v1', 'publish': False, 'itens': itens, 'resumo': resumo,
+            'evidencia_creditada': sum(i['credito_cobertura'] for i in itens),
+            'potencial_nao_creditado': resumo['CAPACIDADE_NATIVA_POTENCIAL'] + resumo['COMPLEMENTO_EM_PRODUCAO']}
+
+
+def selecionar(case_id: str, modo: str = 'private_validation') -> dict:
+    """Registered brief selection through the existing contract (no secrets, no books)."""
+    from scripts.operacao_integral_e405 import select
+    return select(case_id, mode=modo)
+
+
+def main(argv=None):
+    a = list(sys.argv[1:] if argv is None else argv)
+    if len(a) >= 2 and a[0] == 'estado':
+        out = estado(a[1])
+    elif len(a) >= 2 and a[0] == 'inventario':
+        out = inventario(a[1])
+    elif len(a) >= 2 and a[0] == 'selecionar':
+        out = selecionar(a[1], a[3] if len(a) >= 4 and a[2] == '--modo' else 'private_validation')
+    else:
+        raise SystemExit(__doc__)
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return out
+
+
+if __name__ == '__main__':
+    main()

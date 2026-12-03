@@ -89,6 +89,9 @@ def main():
         return P.preparar_cobertura(r,c,atlas=entregas.get('atlas'),progressao=entregas.get('progressao'),animacoes=entregas.get('animacoes'),complementos_revisados=candidates)
     report,case,chosen,gate,editorial=choose(report,case,bridge)
     write(root/'plano-adaptativo-e405.json',editorial)
+    # P03: shared visual inventory (states explicit; potential native capacity never credited).
+    from src.v4.operacao_e405 import inventario
+    write(root/'inventario-visual.json',inventario(root))
     if gate.get('pronto_para_tts'):
         write(root/'titulo-selecionado.json',{'title':case['tema'],'case_id':case['id'],'publish':False})
     else:(root/'titulo-selecionado.json').unlink(missing_ok=True)

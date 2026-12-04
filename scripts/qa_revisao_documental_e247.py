@@ -569,7 +569,8 @@ def _main(t):
                     used_pages.clear();used_pages.update(old[0]);used_sha.clear();used_sha.update(old[1]);video_reservations.clear();video_reservations.update(old[2])
             amb=AQ.Ambiente(local=d_local,inspecionar=d_inspect,planejar=lambda rev:PF.preparar_cobertura(rev,case,minimo_s=0,metas_capitulos=director_aq.metas_temporais()),
                 pode_continuar=lambda:fresh_ok() and calls<budget,buscar=d_buscar,referencias=d_referencias,pool=d_pool,
-                catalogos=d_catalogos,assunto=d_assunto,local_por_sha=d_local_por_sha,rendimento=discovery.rendimento)
+                catalogos=d_catalogos,assunto=d_assunto,local_por_sha=d_local_por_sha,rendimento=discovery.rendimento,
+                relogio=getattr(t,'clock',None),medidor=lambda:{'http':t.http,'bytes':t.bytes,'visao':calls})
             director_aq=AQ.DiretorAquisicao(case,tri,amb,persistencia=persist_aq,progresso=(retomada_aq or {}).get('progresso'))
             relatorio_diretor=director_aq.executar()
             results=relatorio_diretor['cobertura']

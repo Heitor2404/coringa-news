@@ -430,10 +430,13 @@ def test_acervo_longo_nao_impede_rota_externa_e_cache_ausente_nao_reprova():
                     pode_continuar=lambda:True,referencias=lambda n:[c('remote','commons')],buscar=lambda n,**kw:([c('remote','commons')],[]))
     n['referencias_commons']=['https://example.org/reference']
     d=AQ.DiretorAquisicao(case,[n],amb)
-    assert d.passo('n')=='ROTA'
-    assert d.passo('n')=='ADIADA'
+    # §737: discovery precedes inspection while the queue has no external lead,
+    # so the external reference is found BEFORE the 40 unreviewed local items.
+    assert d.passo('n')=='ROTA'          # local
+    assert d.passo('n')=='ROTA'          # referencias (external) preempts local inspection
+    assert d.cont['rotas_intercaladas']==1 and d.cont['descoberta_antes_de_inspecao']==1
+    assert d.passo('n')=='ADIADA'        # fair share, tie -> local (no download); cache miss is pending, never a rejection
     assert d.cont['rejeicoes']==0 and d.cont['adiadas_sem_revisao']==1
-    assert d.passo('n')=='ROTA'
-    assert d.passo('n')=='APROVADA'
+    assert d.passo('n')=='APROVADA'      # external gets the next turn, not after 40 local items
     assert inspected==['biblioteca_v3','commons']
-    assert d.cont['rotas_intercaladas']==1
+    assert d.classes['PENDENTE_ANALISE']==1 and d.classes['REJEICAO_EDITORIAL']==0

@@ -45,16 +45,23 @@
                 "url": "https://www.noaa.gov/jetstream/ocean/sea-water",
                 "ancoras": [
                   "grams of dissolved salts"
+                ],
+                "frases": [
+                  1
                 ]
               },
               {
                 "url": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html",
                 "ancoras": [
                   "floats on top of the heavier seawater"
+                ],
+                "frases": [
+                  2
                 ]
               }
             ],
-            "estado": "REVISADA"
+            "estado": "REVISADA",
+            "metodo_frases": "Frases sustentadas por fonte declaradas na revisão §737 a partir das âncoras já curadas; nenhuma âncora nova."
           }
         },
         {
@@ -92,6 +99,10 @@
                   "direction and speed of the wind",
                   "volume and flow rate of river water",
                   "different in each estuary"
+                ],
+                "frases": [
+                  1,
+                  2
                 ]
               },
               {
@@ -99,10 +110,14 @@
                 "ancoras": [
                   "depth of the water",
                   "shape of the coastline"
+                ],
+                "frases": [
+                  1
                 ]
               }
             ],
-            "estado": "REVISADA"
+            "estado": "REVISADA",
+            "metodo_frases": "Frases sustentadas por fonte declaradas na revisão §737 a partir das âncoras já curadas; nenhuma âncora nova."
           }
         },
         {
@@ -119,16 +134,24 @@
                 "ancoras": [
                   "measure the water's salinity at various depths",
                   "different parts of the estuary"
+                ],
+                "frases": [
+                  1,
+                  2
                 ]
               },
               {
                 "url": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est01_whatis.html",
                 "ancoras": [
                   "change from one day to the next"
+                ],
+                "frases": [
+                  1
                 ]
               }
             ],
-            "estado": "REVISADA"
+            "estado": "REVISADA",
+            "metodo_frases": "Frases sustentadas por fonte declaradas na revisão §737 a partir das âncoras já curadas; nenhuma âncora nova."
           }
         },
         {
@@ -144,16 +167,23 @@
                 "url": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est01_whatis.html",
                 "ancoras": [
                   "Estuaries are transitional areas"
+                ],
+                "frases": [
+                  2
                 ]
               },
               {
                 "url": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html",
                 "ancoras": [
                   "variable and dynamic chemical conditions"
+                ],
+                "frases": [
+                  1
                 ]
               }
             ],
-            "estado": "REVISADA"
+            "estado": "REVISADA",
+            "metodo_frases": "Frases sustentadas por fonte declaradas na revisão §737 a partir das âncoras já curadas; nenhuma âncora nova."
           }
         }
       ],
@@ -720,6 +750,9 @@
                 "url": "https://www.energy.gov/cmei/water/how-pumped-storage-hydropower-works",
                 "ancoras": [
                   "water flows from the upper reservoir"
+                ],
+                "frases": [
+                  1
                 ]
               },
               {
@@ -727,10 +760,15 @@
                 "ancoras": [
                   "water flows through a pipe",
                   "spins a generator"
+                ],
+                "frases": [
+                  1,
+                  2
                 ]
               }
             ],
-            "estado": "REVISADA"
+            "estado": "REVISADA",
+            "metodo_frases": "Frases sustentadas por fonte declaradas na revisão §737 a partir das âncoras já curadas; nenhuma âncora nova."
           }
         },
         {
@@ -747,16 +785,24 @@
                 "ancoras": [
                   "spins the blades in a turbine",
                   "fed into the electrical grid"
+                ],
+                "frases": [
+                  1,
+                  2
                 ]
               },
               {
                 "url": "https://www.energy.gov/cmei/articles/six-non-power-benefits-hydropower",
                 "ancoras": [
                   "mechanical energy and then into electricity"
+                ],
+                "frases": [
+                  2
                 ]
               }
             ],
-            "estado": "REVISADA"
+            "estado": "REVISADA",
+            "metodo_frases": "Frases sustentadas por fonte declaradas na revisão §737 a partir das âncoras já curadas; nenhuma âncora nova."
           }
         },
         {
@@ -818,16 +864,24 @@
                 "ancoras": [
                   "requires power as it pumps water",
                   "release it when needed"
+                ],
+                "frases": [
+                  1,
+                  2
                 ]
               },
               {
                 "url": "https://www.energy.gov/cmei/water/how-pumped-storage-hydropower-works",
                 "ancoras": [
                   "turbines spin backward"
+                ],
+                "frases": [
+                  1
                 ]
               }
             ],
-            "estado": "REVISADA"
+            "estado": "REVISADA",
+            "metodo_frases": "Frases sustentadas por fonte declaradas na revisão §737 a partir das âncoras já curadas; nenhuma âncora nova."
           }
         }
       ],
@@ -1336,16 +1390,23 @@
                   "jumping out of the water",
                   "slapping the surface",
                   "with their pectoral fins and tails"
+                ],
+                "frases": [
+                  1
                 ]
               },
               {
                 "url": "https://stellwagen.noaa.gov/visit/whalewatching/whale-behaviors.html",
                 "ancoras": [
                   "bubble nets or clouds"
+                ],
+                "frases": [
+                  2
                 ]
               }
             ],
-            "estado": "REVISADA"
+            "estado": "REVISADA",
+            "metodo_frases": "Frases sustentadas por fonte declaradas na revisão §737 a partir das âncoras já curadas; nenhuma âncora nova."
           }
         },
         {
@@ -1362,6 +1423,10 @@
                 "ancoras": [
                   "filter-feed on small crustaceans",
                   "krill) and small fish"
+                ],
+                "frases": [
+                  1,
+                  2
                 ]
               },
               {
@@ -1369,10 +1434,14 @@
                 "ancoras": [
                   "do not have teeth",
                   "filter their food from ocean water"
+                ],
+                "frases": [
+                  2
                 ]
               }
             ],
-            "estado": "REVISADA"
+            "estado": "REVISADA",
+            "metodo_frases": "Frases sustentadas por fonte declaradas na revisão §737 a partir das âncoras já curadas; nenhuma âncora nova."
           }
         },
         {
@@ -1389,16 +1458,25 @@
                 "ancoras": [
                   "group coordinated bubble net feeding",
                   "regional specialization in bubble-feeding behaviors"
+                ],
+                "frases": [
+                  1,
+                  2
                 ]
               },
               {
                 "url": "https://stellwagen.noaa.gov/visit/whalewatching/whale-behaviors.html",
                 "ancoras": [
                   "schooling fish to clump together"
+                ],
+                "frases": [
+                  1,
+                  2
                 ]
               }
             ],
-            "estado": "REVISADA"
+            "estado": "REVISADA",
+            "metodo_frases": "Frases sustentadas por fonte declaradas na revisão §737 a partir das âncoras já curadas; nenhuma âncora nova."
           }
         },
         {
@@ -1414,6 +1492,9 @@
                 "url": "https://www.fisheries.noaa.gov/species/humpback-whale",
                 "ancoras": [
                   "lunge upward through the circular bubble net"
+                ],
+                "frases": [
+                  1
                 ]
               },
               {
@@ -1421,6 +1502,9 @@
                 "ancoras": [
                   "taking a mouthful of fish and water",
                   "its mouth is open"
+                ],
+                "frases": [
+                  2
                 ]
               }
             ],
@@ -1430,7 +1514,8 @@
                 "texto_revisado": "Depois que os peixes se concentram, as baleias podem avançar para cima através da rede. A boca se abre e elas engolem água junto com o alimento.",
                 "estado": "REVISADA"
               }
-            ]
+            ],
+            "metodo_frases": "Frases sustentadas por fonte declaradas na revisão §737 a partir das âncoras já curadas; nenhuma âncora nova."
           }
         },
         {

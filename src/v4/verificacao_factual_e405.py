@@ -263,46 +263,132 @@ def avaliar_semantica(a, trecho, contexto=''):
 
 
 # ───────────────────────── claims ─────────────────────────
+def _host(u):
+    return (urlsplit(u or '').hostname or '').lower().removeprefix('www.')
+
+
+def _frases_texto(t):
+    return [x for x in re.split(r'(?<=[.!?])\s+', (t or '').strip()) if x]
+
+
+def _avaliar_fonte_curada(fonte, acervo):
+    """One curated source: every anchor must appear in a NETWORK document.
+    Returns (evidence list, failures, document row)."""
+    url = fonte.get('url')
+    ancoras = fonte.get('ancoras') or []
+    if not url or not ancoras or any(not isinstance(x, str) or len(x.strip()) < 12 for x in ancoras):
+        return [], ['FONTE_OU_ANCORA_INVALIDA'], None
+    d = acervo.documento(url)
+    row = {'url': url, 'estado': d.get('estado'), 'origem': d.get('origem'), 'sha256': d.get('sha256')}
+    if d.get('estado') != 'OBTIDO' or d.get('origem') != 'REDE':
+        return [], ['DOCUMENTO_REAL_INDISPONIVEL:' + url], row
+    texto = acervo.texto(d)
+    ev, faltas = [], []
+    for ancora in ancoras:
+        padrao = r'\s+'.join(re.escape(x) for x in ancora.split())
+        m = re.search(r'(?<!\w)' + padrao + r'(?!\w)', texto, re.I)
+        if not m:
+            faltas.append('ANCORA_CURADA_NAO_ENCONTRADA:' + url + ':' + ancora)
+            continue
+        ev.append({'documento': d['texto'], 'sha256': d['texto_sha256'], 'trecho': m.group(),
+                   'contexto': texto[max(0, m.start() - 240):m.end() + 240],
+                   'url': url, 'origem': d['origem'], 'documento_original_sha256': d['sha256']})
+    return (ev if not faltas else []), faltas, row
+
+
+def _fonte_satisfeita(fonte, acervo, docs):
+    """A curated source, or one of its explicitly declared INDEPENDENT
+    alternatives (different host, own anchors), must be fully confirmed."""
+    ev, faltas, row = _avaliar_fonte_curada(fonte, acervo)
+    if row:
+        docs.append(row)
+    if ev:
+        return ev, [], fonte.get('url')
+    motivos = list(faltas)
+    for alt in fonte.get('alternativas') or []:
+        if not isinstance(alt, dict) or _host(alt.get('url')) in ('', _host(fonte.get('url'))):
+            motivos.append('ALTERNATIVA_NAO_INDEPENDENTE:' + str((alt or {}).get('url') if isinstance(alt, dict) else alt))
+            continue
+        ev2, f2, row2 = _avaliar_fonte_curada(alt, acervo)
+        if row2:
+            docs.append({**row2, 'alternativa_de': fonte.get('url')})
+        if ev2:
+            return ev2, [], alt.get('url')
+        motivos += f2
+    return [], motivos, None
+
+
 def verificar_curadoria_rede(a, acervo):
     """Revalidate explicit editorial source review, not an automatic entailment.
     All reviewed source anchors must be present in current network documents.
     Local test documents never satisfy this route. Changed claim text requires
     new editorial review; no fallback to the weaker keyword-only verifier.
+
+    §737 B1: a curated source may declare which sentences of the claim it
+    sustains (``frases``: 1-based) and independent ``alternativas``. When a
+    source is unavailable, the sentences whose declared sources are all
+    confirmed are verified individually (``unidades_verificadas``); the fact
+    as a whole stays unverified. Sources without ``frases`` sustain every
+    sentence (previous joint contract, unchanged).
     """
     cur = a.get('curadoria_documental') or {}
-    base = {k:v for k,v in a.items() if k not in ('evidencia_documental','contradicoes','estado_verificacao','verificacao_semantica','verificacao_documental')}
+    base = {k:v for k,v in a.items() if k not in ('evidencia_documental','contradicoes','estado_verificacao','verificacao_semantica','verificacao_documental','unidades_verificadas')}
     ev, docs, faltas = [], [], []
+    frases = _frases_texto(a.get('texto'))
+    por_frase = {i: [] for i in range(1, len(frases) + 1)}
+    falhas_frase = {i: [] for i in range(1, len(frases) + 1)}
     if cur.get('estado') != 'REVISADA' or cur.get('texto_revisado') != a.get('texto') or not cur.get('fontes'):
         faltas.append('CURADORIA_AUSENTE_OU_TEXTO_ALTERADO')
     else:
         for fonte in cur['fontes']:
-            url = fonte.get('url')
-            ancoras = fonte.get('ancoras') or []
-            if not url or not ancoras or any(not isinstance(x,str) or len(x.strip()) < 12 for x in ancoras):
-                faltas.append('FONTE_OU_ANCORA_INVALIDA')
+            alvo = fonte.get('frases')
+            if alvo is not None and (not isinstance(alvo, list) or not alvo or any(type(i) is not int or i not in por_frase for i in alvo)):
+                faltas.append('FRASES_DECLARADAS_INVALIDAS:' + str(fonte.get('url')))
                 continue
-            d = acervo.documento(url)
-            docs.append({'url':url,'estado':d.get('estado'),'origem':d.get('origem'),'sha256':d.get('sha256')})
-            if d.get('estado') != 'OBTIDO' or d.get('origem') != 'REDE':
-                faltas.append('DOCUMENTO_REAL_INDISPONIVEL:'+url)
-                continue
-            texto = acervo.texto(d)
-            for ancora in ancoras:
-                padrao = r'\s+'.join(re.escape(x) for x in ancora.split())
-                m = re.search(r'(?<!\w)' + padrao + r'(?!\w)', texto, re.I)
-                if not m:
-                    faltas.append('ANCORA_CURADA_NAO_ENCONTRADA:'+url+':'+ancora)
-                    continue
-                ev.append({'documento':d['texto'],'sha256':d['texto_sha256'],'trecho':m.group(),
-                           'contexto':texto[max(0,m.start()-240):m.end()+240],
-                           'url':url,'origem':d['origem'],'documento_original_sha256':d['sha256']})
+            e, f, usada = _fonte_satisfeita(fonte, acervo, docs)
+            faltas += f
+            ev += e
+            for i in (alvo or list(por_frase)):
+                if e:
+                    por_frase[i] += e
+                else:
+                    falhas_frase[i] += f or ['FONTE_NAO_CONFIRMADA']
     v = CE.verificar_afirmacao({**base,'evidencia_documental':ev,'contradicoes':[]},raiz=acervo.raiz) if not faltas and ev else {}
     ok = v.get('estado_verificacao') == CE.VERIFICADA
-    return {**base,'schema':CE.SCHEMA_AFIRMACAO,'estado_verificacao':CE.VERIFICADA if ok else 'EVIDENCIA_INSUFICIENTE',
+    unidades = []
+    if not ok and not any(m.startswith(('CURADORIA_', 'FRASES_DECLARADAS')) for m in faltas):
+        declarou = any(f.get('frases') is not None for f in cur.get('fontes') or [])
+        for i, t in enumerate(frases, 1):
+            if not declarou or falhas_frase[i] or not por_frase[i]:
+                continue
+            vi = CE.verificar_afirmacao({**base, 'texto': t, 'evidencia_documental': por_frase[i][:1], 'contradicoes': []}, raiz=acervo.raiz)
+            if vi.get('estado_verificacao') == CE.VERIFICADA:
+                unidades.append({'unidade': f"{a.get('id')}:{i}", 'texto': t, 'evidencia_documental': por_frase[i][:1]})
+    estado = CE.VERIFICADA if ok else ('VERIFICADA_PARCIALMENTE_POR_FRASE' if unidades else 'EVIDENCIA_INSUFICIENTE')
+    return {**base,'schema':CE.SCHEMA_AFIRMACAO,'estado_verificacao':estado,
             'publicar':False,'evidencia_documental':ev if ok else [],'contradicoes':[],
+            'unidades_verificadas':[u['unidade'] for u in unidades] if not ok else [],
+            'evidencia_por_unidade':{u['unidade']:u['evidencia_documental'] for u in unidades} if not ok else {},
             'verificacao_documental':{'estado':v.get('estado_verificacao','PENDENTE'),'motivos':faltas+v.get('motivos',[]),'documentos':docs},
-            'verificacao_semantica':{'estado':'SUSTENTA' if ok else 'NAO_AVALIADA','metodo':'CURADORIA_EDITORIAL_EXPLICITA_VINCULADA_A_FONTES'},
-            'validacao_externa':'REALIZADA' if ok else 'PENDENTE'}
+            'verificacao_semantica':{'estado':'SUSTENTA' if ok else ('PARCIAL_POR_FRASE' if unidades else 'NAO_AVALIADA'),'metodo':'CURADORIA_EDITORIAL_EXPLICITA_VINCULADA_A_FONTES'},
+            'validacao_externa':'REALIZADA' if ok or unidades else 'PENDENTE'}
+
+
+def unidades_sustentadas(verificacao):
+    """Sentence units usable in speech: every sentence of a fully verified
+    fact, plus the individually verified sentences of a partial one."""
+    out = {}
+    for a in verificacao.get('afirmacoes') or []:
+        if CE.sustentavel(a):
+            for i, t in enumerate(_frases_texto(a.get('texto')), 1):
+                out[f"{a['id']}:{i}"] = (a['id'], t)
+        else:
+            frases = _frases_texto(a.get('texto'))
+            for u in a.get('unidades_verificadas') or []:
+                fid, i = u.rsplit(':', 1)
+                if fid == a.get('id') and i.isdigit() and 1 <= int(i) <= len(frases):
+                    out[u] = (fid, frases[int(i) - 1])
+    return out
 
 
 def verificar(a, acervo: AcervoDocumental):
@@ -413,17 +499,14 @@ def fala_verificada(case, report, verificacao):
     sequence of its declared sentences. Needs must identify the same facts."""
     facts = {a['id']: a for a in verificacao.get('afirmacoes', []) if CE.sustentavel(a)}
     needs = {n['id']: n.get('fatos', []) for n in report.get('triagem', [])}
-    units = {}
-    for fid, a in facts.items():
-        for i, s in enumerate(re.split(r'(?<=[.!?])\s+', a.get('texto', '').strip()), 1):
-            if s:
-                units[f'{fid}:{i}'] = (fid, s)
+    units = unidades_sustentadas(verificacao)
+    parciais = {fid for fid, _ in units.values() if fid not in facts}
     errors = []
     spoken = set()
     for k, ch in enumerate(case.get('chapters', [])):
         ids = list(dict.fromkeys(f for n in ch.get('needs', []) for f in needs.get(n, [])))
         claims = ch.get('claims') or []
-        ok = bool(ids) and all(f in facts for f in ids) and all(needs.get(n) for n in ch.get('needs', []))
+        ok = bool(ids) and all(f in facts or (claims and f in parciais) for f in ids) and all(needs.get(n) for n in ch.get('needs', []))
         if claims:
             seen = []
             for cl in claims:
@@ -465,11 +548,17 @@ def restringir_relatorio(report, verificacao):
            'cobertura': [r for r in report['cobertura'] if r['necessidade_id'] in ids]}
     if report.get('asset_first') is not None:
         # The portfolio may include registered or dynamically reviewed needs
-        # beyond the fixed draft. Preserve only those tied to verified facts.
-        ids = {n['id'] for n in report['triagem'] if n.get('fatos') and all(est.get(f)==CE.VERIFICADA for f in n['fatos'])}
+        # beyond the fixed draft. Preserve only those tied to verified facts,
+        # or (§737) bound to an individually verified sentence of the fact.
+        unid = unidades_sustentadas(verificacao)
+        opt_unit = {o['id']: o.get('unit') for o in report['asset_first'].get('options') or []}
+        ids = {n['id'] for n in report['triagem'] if n.get('fatos') and (all(est.get(f)==CE.VERIFICADA for f in n['fatos'])
+               or (opt_unit.get(n['id']) in unid and n['fatos'] == [unid[opt_unit[n['id']]][0]]))}
         rep.update(triagem=[n for n in report['triagem'] if n['id'] in ids],
                    cobertura=[r for r in report['cobertura'] if r['necessidade_id'] in ids],
                    asset_first={**report['asset_first'],'options':[o for o in report['asset_first']['options'] if o['id'] in ids]})
     diag = {'schema': SCHEMA, 'publicar': False, 'tema_preservado': case.get('tema'), 'capitulos_mantidos': mantidos, 'capitulos_removidos': removidos,
-            'gancho_preservado': 0 in keep, 'texto_reescrito': False, 'roteiro_vazio': not case['chapters']}
+            'gancho_preservado': 0 in keep, 'texto_reescrito': False,
+            'unidades_parciais_verificadas': sorted(u for u, (f, _) in unidades_sustentadas(verificacao).items() if est.get(f) != CE.VERIFICADA),
+            'roteiro_vazio': not case['chapters'] and not (report.get('asset_first') is not None and rep['asset_first']['options'])}
     return rep, case, diag

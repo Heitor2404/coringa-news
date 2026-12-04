@@ -57,6 +57,40 @@ def concluida(d):
     return isinstance(d, dict) and d.get('estado') in ('PERTINENTE_PRIVADO', 'INSUFICIENTE') and not d.get('falha_tecnica')
 
 
+# A2: one explicit class per inspection result. Only REJEICAO_EDITORIAL is a
+# negative visual review; every other class keeps the candidate/bytes usable.
+CLASSES = ('APROVADA', 'REJEICAO_EDITORIAL', 'METADADO_INSUFICIENTE', 'CONFLITO_DE_USO', 'PENDENTE_ANALISE',
+           'FALHA_TRANSITORIA', 'FALHA_AQUISICAO', 'FALHA_TECNICA', 'ENCERRAMENTO_TEMPO_PROVEDOR')
+MOTIVOS_PARADA = {'CACHE_ONLY_SEM_REDE', 'REPLAY_SEM_REDE', 'VISAO_ESGOTADA'}
+MOTIVOS_METADADO = {'PROCEDENCIA_OU_VARIANTE_PENDENTE'}
+MOTIVOS_CONFLITO = {'FONTE_JA_SELECIONADA_NO_FILME'}
+
+
+def classificar(d, need_id=None):
+    """Separate editorial rejection from acquisition/metadata/analysis/time
+    outcomes. ``ORCAMENTO``/``ANALISE_COMPATIVEL_NAO_DISPONIVEL`` are never a
+    permanent visual rejection."""
+    if not isinstance(d, dict):
+        return 'FALHA_TECNICA'
+    est, mot = d.get('estado'), str(d.get('motivo') or '')
+    if est == 'PERTINENTE_PRIVADO':
+        return 'APROVADA' if need_id is None or aprovada(d, need_id) else 'FALHA_TECNICA'
+    if est == 'ORCAMENTO':
+        return 'ENCERRAMENTO_TEMPO_PROVEDOR' if mot in MOTIVOS_PARADA else 'PENDENTE_ANALISE'
+    if est in ('FALHA', 'FALHA_VISAO', 'FALHA_AQUISICAO') or d.get('falha_tecnica'):
+        from src.v4 import provedores_e405 as PV
+        if (d.get('categoria_falha') or PV.classificar({'motivo': mot})) in PV.TRANSITORIAS:
+            return 'FALHA_TRANSITORIA'
+        return 'FALHA_AQUISICAO' if est == 'FALHA_AQUISICAO' or 'AQUISICAO' in mot or 'DOWNLOAD' in mot else 'FALHA_TECNICA'
+    if est == 'INSUFICIENTE':
+        if mot in MOTIVOS_METADADO:
+            return 'METADADO_INSUFICIENTE'
+        if mot in MOTIVOS_CONFLITO:
+            return 'CONFLITO_DE_USO'
+        return 'REJEICAO_EDITORIAL'
+    return 'FALHA_TECNICA'
+
+
 def _palavras(t):
     return len(re.findall(r'\w+', str(t or '')))
 
@@ -66,11 +100,15 @@ class Ambiente:
     EXTERNAL boundary only. Every callable may be ``None`` when unavailable."""
 
     def __init__(self, *, local, inspecionar, planejar, pode_continuar, buscar=None, referencias=None, pool=None,
-                 catalogos=None, assunto=None, local_por_sha=None, rendimento=None):
+                 catalogos=None, assunto=None, local_por_sha=None, rendimento=None, relogio=None, medidor=None):
         self.local, self.inspecionar, self.planejar, self.pode_continuar = local, inspecionar, planejar, pode_continuar
         self.buscar, self.referencias, self.pool, self.catalogos, self.assunto = buscar, referencias, pool, catalogos, assunto
         self.local_por_sha = local_por_sha
         self.rendimento = rendimento
+        # Telemetry only (never a decision input): monotonic clock and a meter
+        # returning cumulative {'http','bytes','visao'} of the executor.
+        self.relogio = relogio or time.monotonic
+        self.medidor = medidor
 
 
 class DiretorAquisicao:
@@ -83,7 +121,11 @@ class DiretorAquisicao:
         self.log, self.inventario = [], []
         self.cont = {'acoes': 0, 'inspecoes': 0, 'aprovacoes': 0, 'rejeicoes': 0, 'buscas_rotas': 0, 'candidatos_descartados_metadados': 0,
                      'candidatos_substituidos_por_original_local': 0, 'replanejamentos': 0, 'avaliacoes_planejador': 0,
-                     'retomada_ignorados': 0, 'complementos_encaminhados': 0, 'adiadas_sem_revisao': 0, 'rotas_intercaladas': 0}
+                     'retomada_ignorados': 0, 'complementos_encaminhados': 0, 'adiadas_sem_revisao': 0, 'rotas_intercaladas': 0,
+                     'pendentes_sem_revisao': 0, 'descoberta_antes_de_inspecao': 0}
+        self.classes = {k: 0 for k in CLASSES}
+        self.tel = {}          # (fonte, necessidade) -> métricas
+        self.fases = {'descoberta_s': 0.0, 'inspecao_local_s': 0.0, 'inspecao_externa_s': 0.0, 'planejamento_s': 0.0}
         policy=case.get('editorial_asset_first') or {}
         priority=set(policy.get('core_units',[]))|{u for a in policy.get('authorized_angles',[]) for u in a.get('core_units',[])}
         mapping={**policy.get('review_units',{}),**policy.get('complement_units',{})}
@@ -132,6 +174,18 @@ class DiretorAquisicao:
     def _inv(self, nid, estado, **kw):
         self.inventario.append({'necessidade': nid, 'estado': estado, 'credito_cobertura': estado == 'REVISADA_APROVADA', **kw})
 
+    def _t(self, fonte, nid):
+        return self.tel.setdefault((str(fonte or '?'), nid), {'consultas': 0, 'pistas_unicas': 0, 'descartes_metadados': 0, 'inspecoes': 0,
+                                                              'aprovacoes': 0, 'rejeicoes_editoriais': 0, 'pendentes': 0, 'falhas': 0,
+                                                              'http': 0, 'bytes': 0, 'visao': 0, 'segundos_uteis_brutos': 0.0, 'tempo_s': 0.0})
+
+    def _medir(self):
+        try:
+            m = self.amb.medidor() if self.amb.medidor else None
+        except Exception:
+            m = None
+        return m if isinstance(m, dict) else {}
+
     # ───────── global planner = selection authority ─────────
     def snapshot(self):
         rows = []
@@ -159,11 +213,13 @@ class DiretorAquisicao:
         (and conflicts: same page/bytes/window, semantic repetition) drives
         the next acquisitions; nothing is chosen greedily here."""
         self.cont['avaliacoes_planejador'] += 1
+        t0 = self.amb.relogio()
         try:
             self.chosen, self.gate = self.amb.planejar(self.snapshot())
         except Exception as e:  # the planner rejected the snapshot: record, never bypass
             self.chosen, self.gate = {}, {'erro_planejador': type(e).__name__ + ':' + str(e)[:200], 'lacunas': []}
             self.log.append({'acao': 'PLANEJADOR_FALHOU', 'erro': self.gate['erro_planejador']})
+        self.fases['planejamento_s'] += self.amb.relogio() - t0
         usados = set()
         for i, ch in self.chosen.items():
             c = ch.get('candidate') or {}
@@ -234,6 +290,7 @@ class DiretorAquisicao:
         if motivo:
             s['vistos'].add(k)
             self.cont['candidatos_descartados_metadados'] += 1
+            self._t(c.get('fonte'), n['id'])['descartes_metadados'] += 1
             self._inv(n['id'], 'REJEITADA', fonte=c.get('fonte'), ref=str(k[1])[:120], motivo=motivo, sem_aquisicao=True)
             return False
         # A remote lead whose original is already in the restored library is
@@ -248,6 +305,7 @@ class DiretorAquisicao:
                 if identidade(c) in s['vistos']:
                     return False
         s['fila'].append(c)
+        self._t(c.get('fonte'), n['id'])['pistas_unicas'] += 1
         self._inv(n['id'], 'DESCOBERTA', fonte=c.get('fonte'), ref=str(identidade(c)[1])[:120])
         return True
 
@@ -262,7 +320,7 @@ class DiretorAquisicao:
             local = c.get('fonte') == 'biblioteca_v3'
             mesmo_escopo = local and (c.get('sha_catalogo') in aprovados_antes or c.get('pista_revisao_mesmo_escopo'))
             pr = self.rend.prioridade(prov(c.get('fonte')), s['nat'], total)
-            return (0 if mesmo_escopo else 1, 0 if local != s['alternar_rede'] else 1, -pr[1], -pr[2], i)
+            return (0 if mesmo_escopo else 1, -pr[1], -pr[2], i)
         s['fila'] = [c for _, c in sorted(enumerate(base), key=chave)]
 
     # ───────── actions ─────────
@@ -271,34 +329,51 @@ class DiretorAquisicao:
         k = identidade(c)
         s['vistos'].add(k)
         self.cont['inspecoes'] += 1
+        t0, m0 = self.amb.relogio(), self._medir()
         try:
             d = self.amb.inspecionar(c, n)
         except Exception as e:  # technical, never an editorial rejection
             d = {'estado': 'FALHA', 'motivo': type(e).__name__, 'falha_tecnica': True}
+        dt, m1 = self.amb.relogio() - t0, self._medir()
+        local = c.get('fonte') == 'biblioteca_v3'
+        self.fases['inspecao_local_s' if local else 'inspecao_externa_s'] += dt
+        tel = self._t(c.get('fonte'), n['id'])
+        tel['inspecoes'] += 1; tel['tempo_s'] += dt
+        for key in ('http', 'bytes', 'visao'):
+            tel[key] += max(0, (m1.get(key) or 0) - (m0.get(key) or 0))
+        classe = classificar(d, n['id'])
+        self.classes[classe] += 1
         c['decisao'] = d
+        c['classe_resultado'] = classe
         s['inspecionados'].append(c)
         s['trilha'].append({'key': list(k), 'decisao': d})
         if aprovada(d, n['id']):
             s['aprovados'].append(c)
             self.cont['aprovacoes'] += 1
             w = c.get('selecao_janela') or {}
+            tel['aprovacoes'] += 1
+            tel['segundos_uteis_brutos'] += float((w.get('duracao_s') or 0) if c.get('tipo') == 'video' else FOTO_S)
             self._inv(n['id'], 'REVISADA_APROVADA', fonte=c.get('fonte'), sha256=(c.get('aquisicao') or {}).get('sha256'),
                       revisao_id=d.get('revisao_id'), segundos=w.get('duracao_s') if c.get('tipo') == 'video' else FOTO_S)
             self.log.append({'acao': 'APROVADA', 'necessidade': n['id'], 'fonte': c.get('fonte'), 'revisao_id': d.get('revisao_id')})
             return 'APROVADA'
-        if d.get('estado') == 'ORCAMENTO' and c.get('fonte') == 'biblioteca_v3':
-            # A cache miss / expired session is not negative visual evidence.
-            # Keep it pending for a future session, never blacklist its bytes.
+        if d.get('estado') == 'ORCAMENTO' and (local or (classe == 'PENDENTE_ANALISE' and self.amb.pode_continuar())):
+            # A cache miss / expired session / deferred angle is not negative
+            # visual evidence, and a pending external item does not end the
+            # session. Keep it pending, never blacklist its bytes.
             self.cont['adiadas_sem_revisao'] += 1
-            self._inv(n['id'], 'ADIADA_SEM_REVISAO', fonte=c.get('fonte'), motivo=d.get('motivo'))
+            self.cont['pendentes_sem_revisao'] += 1
+            tel['pendentes'] += 1
+            self._inv(n['id'], 'ADIADA_SEM_REVISAO', fonte=c.get('fonte'), motivo=d.get('motivo'), classe=classe)
+            s.setdefault('pendentes', []).append({'ref': list(k), 'motivo': d.get('motivo')})
             if not self.amb.pode_continuar():
                 self.parada = self.parada or 'PROVEDOR_OU_TEMPO'
             return 'ADIADA'
-        if d.get('estado') == 'ORCAMENTO' and c.get('fonte') != 'biblioteca_v3':
+        if d.get('estado') == 'ORCAMENTO':
             # provider/time/accounting stop: no further fresh inspections this session
             s['vistos'].discard(k); s['inspecionados'].pop(); s['trilha'].pop()
             self.parada = 'ORCAMENTO_OU_PROVEDOR:' + str(d.get('motivo'))
-            self.log.append({'acao': 'PARADA', 'motivo': self.parada})
+            self.log.append({'acao': 'PARADA', 'motivo': self.parada, 'classe': classe})
             return 'PARADA'
         if d.get('falha_tecnica') or d.get('estado') in ('FALHA', 'FALHA_VISAO'):
             t = s['transitorias'][k] = s['transitorias'].get(k, 0) + 1
@@ -306,9 +381,16 @@ class DiretorAquisicao:
             if t <= MAX_TRANSITORIAS and d.get('categoria_falha') in PV.TRANSITORIAS:
                 s['vistos'].discard(k); s['fila'].append(c)
                 self.log.append({'acao': 'FALHA_TRANSITORIA_REENFILEIRADA', 'necessidade': n['id'], 'tentativa': t})
-            self._inv(n['id'], 'FALHA_TECNICA', fonte=c.get('fonte'), categoria=d.get('categoria_falha') or d.get('motivo'))
+            tel['falhas'] += 1
+            self._inv(n['id'], 'FALHA_TECNICA', fonte=c.get('fonte'), categoria=d.get('categoria_falha') or d.get('motivo'), classe=classe)
             return 'FALHA'
+        if classe in ('METADADO_INSUFICIENTE', 'CONFLITO_DE_USO'):
+            # not a visual negative: the bytes stay usable for other needs/sessions
+            tel['pendentes'] += 1
+            self._inv(n['id'], 'NAO_REVISADA', fonte=c.get('fonte'), motivo=d.get('motivo'), classe=classe)
+            return 'NAO_REVISADA'
         self.cont['rejeicoes'] += 1
+        tel['rejeicoes_editoriais'] += 1
         self._inv(n['id'], 'REJEITADA', fonte=c.get('fonte'), motivo=d.get('motivo'), sha256=(c.get('aquisicao') or {}).get('sha256'))
         h = (c.get('aquisicao') or {}).get('sha256')
         if h:
@@ -333,6 +415,7 @@ class DiretorAquisicao:
             return 0
         antes = len(s['fila'])
         cands, buscas = [], []
+        t0 = self.amb.relogio()
         try:
             if rota == 'local':
                 cands = self.amb.local(n) or []
@@ -348,7 +431,10 @@ class DiretorAquisicao:
                 cands, buscas = self.amb.buscar(n, somente_video=s['nat'] == 'acao_especifica' or n.get('evidencia_visual') == 'movimento')
         except (ValueError, RuntimeError, OSError) as e:
             self.log.append({'acao': 'ROTA_FALHOU', 'necessidade': n['id'], 'rota': rota, 'erro': type(e).__name__})
+        self.fases['descoberta_s'] += self.amb.relogio() - t0
         s['buscas'].extend(buscas or [])
+        for b in buscas or []:
+            self._t(b.get('fonte') if isinstance(b, dict) else rota, n['id'])['consultas'] += 1
         for c in cands:
             self._admitir(s, c)
         novos = len(s['fila']) - antes
@@ -371,32 +457,53 @@ class DiretorAquisicao:
         self._inv(s['n']['id'], 'COMPLEMENTO_POTENCIAL', motivo=motivo)
         self.log.append({'acao': 'ENCAMINHAR_COMPLEMENTO_NATIVO', 'necessidade': s['n']['id'], 'motivo': motivo})
 
+    ROTAS_REDE = ('referencias', 'catalogos', 'assunto', 'necessidade')
+
+    def _escolher(self, s):
+        """Fair share between unreviewed local originals and external leads.
+        An exact-scope earlier approval is always reused first; otherwise the
+        class with fewer inspections for this need goes next (tie: local, no
+        download), each class ordered by the director's yield."""
+        self._ordenar_fila(s)
+        known = self.prog_aprovados.get(s['n']['id'], set())
+        for i, c in enumerate(s['fila']):
+            if c.get('fonte') == 'biblioteca_v3' and (c.get('sha_catalogo') in known or c.get('pista_revisao_mesmo_escopo')):
+                return s['fila'].pop(i)
+        locais = [i for i, c in enumerate(s['fila']) if c.get('fonte') == 'biblioteca_v3']
+        externos = [i for i, c in enumerate(s['fila']) if c.get('fonte') != 'biblioteca_v3']
+        if externos and self.amb.pode_continuar():
+            feitas = s.setdefault('feitas', {'local': 0, 'externo': 0})
+            if not locais or feitas['externo'] < feitas['local']:
+                return s['fila'].pop(externos[0])
+        return s['fila'].pop(locais[0] if locais else 0)
+
     def passo(self, nid):
         s = self.S[nid]
         s['acoes'] += 1
         self.cont['acoes'] += 1
         s['fila'] = [c for c in s['fila'] if identidade(c) not in s['vistos'] and (c.get('sha_catalogo') not in s['excluir_uso'])]
-        if s['fila'] and s['alternar_rede'] and self.amb.pode_continuar():
-            # Local originals are preferred, but a long local queue must not
-            # consume the entire session before other sources are explored.
-            # A prior exact-scope approval still gets first place.
-            known=self.prog_aprovados.get(nid,set())
-            has_exact=any(c.get('fonte')=='biblioteca_v3' and (c.get('sha_catalogo') in known or c.get('pista_revisao_mesmo_escopo')) for c in s['fila'])
-            if not has_exact and not any(c.get('fonte')!='biblioteca_v3' for c in s['fila']) and s['rotas']:
-                self.cont['rotas_intercaladas']+=1
-                self._rota(s,s['rotas'].pop(0))
-                # Do not exhaust every remaining route in one turn.
-                s['alternar_rede']=any(c.get('fonte')!='biblioteca_v3' for c in s['fila'])
-                return 'ROTA'
+        known = self.prog_aprovados.get(nid, set())
+        exato = any(c.get('fonte') == 'biblioteca_v3' and (c.get('sha_catalogo') in known or c.get('pista_revisao_mesmo_escopo')) for c in s['fila'])
+        externos = any(c.get('fonte') != 'biblioteca_v3' for c in s['fila'])
+        # A2: discovery precedes inspection while the queue has no external
+        # lead. Metadata routes are cheap; a long unreviewed local queue must
+        # not consume the session before any other source is explored. An
+        # empty/failed route only consumes its own turn.
+        if s['rotas'] and not exato and not externos and (s['rotas'][0] in ('local', 'pool') or self.amb.pode_continuar()):
+            if s['fila']:
+                self.cont['rotas_intercaladas'] += 1
+                self.cont['descoberta_antes_de_inspecao'] += 1
+            self._rota(s, s['rotas'].pop(0))
+            return 'ROTA'
         if s['fila']:
-            self._ordenar_fila(s)
-            c = s['fila'].pop(0)
+            c = self._escolher(s)
             if c.get('fonte') != 'biblioteca_v3' and not self.amb.pode_continuar():
                 s['fila'].insert(0, c)
                 self.parada = self.parada or 'PROVEDOR_OU_TEMPO'
                 return 'PARADA'
             r = self._inspecionar(s, c)
-            s['alternar_rede']=c.get('fonte')=='biblioteca_v3' and r in ('REJEITADA','ADIADA','FALHA')
+            feitas = s.setdefault('feitas', {'local': 0, 'externo': 0})
+            feitas['local' if c.get('fonte') == 'biblioteca_v3' else 'externo'] += 1
             if self.persist is not None:
                 self.persist.concluir_inspecao(s['n'], c, c.get('decisao'), urgente=self._custosa(r, c))
             return r
@@ -473,8 +580,20 @@ class DiretorAquisicao:
                                  'erro': self.gate.get('erro_planejador')},
                 'deficit_temporal_estimado_s': {k: self.deficit_capitulo(k) for k in self.est_cap},
                 'parada': self.parada, 'contadores': self.cont, 'inventario': {'itens': self.inventario, 'resumo': resumo},
+                'classes_resultado': dict(self.classes), 'telemetria': self.telemetria(),
                 'rendimento': self.rend.resumo(), 'decisoes': self.log,
                 'persistencia': self.persist.resumo() if self.persist is not None else None}
+
+
+    def telemetria(self):
+        """Per source and need; raw approved seconds are NOT selectable capacity."""
+        por = [{'fonte': f, 'necessidade': n, **{k: (round(v, 3) if isinstance(v, float) else v) for k, v in m.items()}}
+               for (f, n), m in sorted(self.tel.items())]
+        bruto = round(sum(x['segundos_uteis_brutos'] for x in self.tel.values()), 3)
+        pend = {nid: s.get('pendentes', []) for nid, s in self.S.items() if s.get('pendentes')}
+        return {'por_fonte_necessidade': por, 'fases_s': {k: round(v, 3) for k, v in self.fases.items()},
+                'capacidade_bruta_aprovada_s': bruto, 'capacidade_selecionavel_s': self.gate.get('capacidade_s'),
+                'pendencias_sem_revisao': pend, 'motivo_parada': self.parada or 'FILA_E_ROTAS_ESGOTADAS_OU_COBERTURA'}
 
 
 # ───────────────────────── persistence DURING acquisition (Tarefa B) ─────────────────────────

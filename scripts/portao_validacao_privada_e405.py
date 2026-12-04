@@ -13,14 +13,21 @@ CONSOLIDATED_BRANCH='claude-consolidacao-estrutural-e405-20261203'
 CONSOLIDATED_REQUEST='docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_FIXTURE_AUTONOMA.json'
 CONSOLIDATED_ID='e405-validacao-consolidada-20261204-fixture-autonoma'
 
+FINAL_BRANCH="claude-fechamento-macrobloco1-20261204"
+FINAL_REQUEST="docs/arquitetura/execucoes/E405_HOMOLOGACAO_FECHAMENTO_20261204.json"
+FINAL_ID="e405-homologacao-fechamento-20261204"
+FINAL_AUTHORIZATION="2026-12-04 owner: prossiga então (após proposta de homologação real privada dos três casos conhecidos, branch nova, custo zero, Telegram e sem publicação)"
+
 def launch_contract(ref):
     if ref=='refs/heads/'+BRANCH:return REQUEST,REQUEST_ID,REQUEST_CASES
     if ref=='refs/heads/'+CONSOLIDATED_BRANCH:return CONSOLIDATED_REQUEST,CONSOLIDATED_ID,CASES
+    if ref=='refs/heads/'+FINAL_BRANCH:return FINAL_REQUEST,FINAL_ID,CASES
     raise ValueError('E405-VALIDACAO-REF-EVENTO')
 def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     path,request_id,request_cases=launch_contract(ref)
     consolidated=ref=='refs/heads/'+CONSOLIDATED_BRANCH
-    if (consolidated and (event!='push' or mode!='private_validation')) or (event!='workflow_dispatch' and not (event=='push' and mode=='private_validation' and launch==request_id)):raise ValueError('E405-VALIDACAO-REF-EVENTO')
+    final=ref=='refs/heads/'+FINAL_BRANCH
+    if ((consolidated or final) and (event!='push' or mode!='private_validation')) or (event!='workflow_dispatch' and not (event=='push' and mode=='private_validation' and launch==request_id)):raise ValueError('E405-VALIDACAO-REF-EVENTO')
     if mode=='production':
         if hold.get('production_hold') is not False or hold.get('global_certification') is not True:raise ValueError('E405-PRODUCAO-BLOQUEADA')
         if case in (*CASES,*FROZEN_CASES):raise ValueError('E405-PAUTA-VALIDACAO-EXCLUSIVA')
@@ -31,8 +38,10 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     if (v.get('schema')!='coringa.validation.private.exception.v1' or v.get('authorized') is not True or not v.get('authorization_record') or v.get('branch')!=BRANCH or v.get('spec')!=SPEC or v.get('manual_dispatch_only') is not True or v.get('production_release') is not False or v.get('publish') is not False or v.get('paid_api_allowed') is not False or v.get('existing_budget_books_required') is not True):raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if consolidated:
         if v.get('consolidated_validation')!={'branch':CONSOLIDATED_BRANCH,'authorization_record':'2026-12-04 owner: Faça isso AGORA!!!','request':{'id':CONSOLIDATED_ID,'path':CONSOLIDATED_REQUEST,'initial_attempt_only':True},'cases':list(CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
+    if final:
+        if v.get('final_validation')!={'branch':FINAL_BRANCH,'authorization_record':FINAL_AUTHORIZATION,'request':{'id':FINAL_ID,'path':FINAL_REQUEST,'initial_attempt_only':True},'cases':list(CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if event=='push' and case not in request_cases:raise ValueError('E405-VALIDACAO-PILOTO-ESCOPO')
-    if event=='push' and not consolidated and v.get('single_launch_request')!={'id':request_id,'path':path,'initial_attempt_only':True}:raise ValueError('E405-VALIDACAO-PEDIDO')
+    if event=='push' and not (consolidated or final) and v.get('single_launch_request')!={'id':request_id,'path':path,'initial_attempt_only':True}:raise ValueError('E405-VALIDACAO-PEDIDO')
     books=v.get('cases') or {}
     if set(books)!=set(CASES) or case not in CASES:raise ValueError('E405-VALIDACAO-PAUTA')
     for k in CASES:

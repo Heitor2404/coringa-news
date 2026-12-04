@@ -1,8 +1,8 @@
 name: E254 - documentario integral privado
 on:
   push:
-    branches: [atlas-direcao-visual-20261118, claude-consolidacao-estrutural-e405-20261203]
-    paths: ['docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json', 'docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_FIXTURE_AUTONOMA.json']
+    branches: [atlas-direcao-visual-20261118, claude-consolidacao-estrutural-e405-20261203, claude-fechamento-macrobloco1-20261204]
+    paths: ['docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json', 'docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_FIXTURE_AUTONOMA.json', 'docs/arquitetura/execucoes/E405_HOMOLOGACAO_FECHAMENTO_20261204.json']
   workflow_dispatch:
     inputs:
       operation_mode:
@@ -39,7 +39,7 @@ env:
   REMOTION_DISABLE_TELEMETRY: '1'
 jobs:
   request:
-    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118' || (github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203' && github.event_name == 'push')
+    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118' || ((github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203' || github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204') && github.event_name == 'push')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -74,14 +74,14 @@ jobs:
     needs: request
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: ${{ github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204' && 3 || 1 }}
       matrix: ${{ fromJSON(needs.request.outputs.matrix) }}
     concurrency:
       group: e405-acquisition-private-${{ matrix.case_id }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 85
-    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118' || (github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203' && github.event_name == 'push')
+    if: github.ref == 'refs/heads/atlas-direcao-visual-20261118' || ((github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203' || github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204') && github.event_name == 'push')
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, fetch-depth: 2}
@@ -132,7 +132,7 @@ jobs:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: python -m scripts.retomar_integral_e405 "$E405_SPEC" "$E405_CASE" stage_documental/e254
       - name: Recuperar biblioteca privada pertinente antes da pesquisa
-        if: github.event_name != 'push' || github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203'
+        if: github.event_name != 'push' || github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203' || github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204'
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
@@ -146,7 +146,7 @@ jobs:
             echo "::warning::Cofre indisponivel; pesquisa externa permanece permitida pela política autorizada"
           fi
       - name: Cobertura real das necessidades da pauta
-        if: github.event_name != 'push' || github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203'
+        if: github.event_name != 'push' || github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203' || github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204'
         env:
           E405_OPERATION_MODE: ${{ matrix.operation_mode }}
           E405_CASE_REQUEST: ${{ matrix.case_id }}
@@ -166,7 +166,7 @@ jobs:
       - name: Preservar relatorio original no cofre antes do espelho
         # P16: always(), so a failed or timed-out review still archives the
         # checkpoints it already verified; revisao.json is no longer required.
-        if: ${{ always() && (github.event_name != 'push' || github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203') }}
+        if: ${{ always() && (github.event_name != 'push' || github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203' || github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204') }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |

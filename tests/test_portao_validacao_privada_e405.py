@@ -54,3 +54,20 @@ def test_consolidated_one_shot_private_only():
         with pytest.raises(ValueError):validate_launch(d,**{**kw,**patch})
     h=hold();h['private_validation']['consolidated_validation']['paid_api_allowed']=True
     with pytest.raises(ValueError):authorize(h,**{**args(),'ref':ref,'event':'push','launch':CONSOLIDATED_ID})
+
+
+def test_final_one_shot_private_only():
+    from scripts.portao_validacao_privada_e405 import FINAL_BRANCH,FINAL_REQUEST,FINAL_ID,CASES,validate_launch
+    ref='refs/heads/'+FINAL_BRANCH
+    d={'schema':'coringa.validation.private.launch.v1','id':FINAL_ID,'cases':list(CASES),'mode':'private_validation','publish':False,'production_release':False}
+    kw=dict(ref=ref,attempt='1',event={'ref':ref,'before':'a','after':'b','forced':False,'created':False,'deleted':False},before='a',after='b',parent='a',changed='A\t'+FINAL_REQUEST)
+    assert validate_launch(d,**kw)==FINAL_ID
+    for case in CASES:
+        q=authorize(hold(),**{**args(case),'ref':ref,'event':'push','launch':FINAL_ID})
+        assert not q['publish'] and not q['paid_api_allowed'] and not q['production_release']
+    for patch in ({'event':'workflow_dispatch'},{'mode':'production'},{'launch':'arbitrary'},{'case':'ondas'},{'vision':'wrong'}):
+        with pytest.raises(ValueError):authorize(hold(),**{**args(),'ref':ref,'event':'push','launch':FINAL_ID,**patch})
+    for patch in ({'attempt':'2'},{'changed':'M\t'+FINAL_REQUEST},{'changed':'A\t'+FINAL_REQUEST+'\nM\tother.py'}):
+        with pytest.raises(ValueError):validate_launch(d,**{**kw,**patch})
+    h=hold();h['private_validation']['final_validation']['paid_api_allowed']=True
+    with pytest.raises(ValueError):authorize(h,**{**args(),'ref':ref,'event':'push','launch':FINAL_ID})

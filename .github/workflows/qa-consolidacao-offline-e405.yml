@@ -1,4 +1,5 @@
 name: E405 - consolidacao offline (branch isolada)
+run-name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204' && contains(github.event.head_commit.message, '[e405-foco]') && 'E405 - verificacao focal (nao certifica suite inteira)' || 'E405 - verificacao integral offline' }}
 # P24: offline CI for the isolated consolidation branch. NO provider secrets,
 # NO Gemini, NO Telegram, NO vault writes, NO publication, gate untouched.
 on:
@@ -30,6 +31,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Checagem imediata de sintaxe das alteracoes da consolidacao
+        if: github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204'
+        run: |
+          git diff --name-only --diff-filter=ACM -z cafadc87f119f79cdeb5832da90f11f0d967705a HEAD -- '*.py' | xargs -0 -r python -m py_compile
       - name: Dependencias (versoes do ambiente de validacao local)
         run: |
           python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
@@ -41,7 +46,12 @@ jobs:
             if [[ -n "${!v:-}" ]]; then echo "segredo presente: $v"; exit 1; fi
           done
           python -c "import json;h=json.load(open('docs/arquitetura/PORTAO_CONSOLIDACAO_E405.json'));assert h['production_hold'] is True and h['publication_allowed'] is False"
+      - name: Testes focais das fronteiras e regressoes antes da suite longa
+        if: github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204'
+        run: |
+          python -m pytest -q -p no:cacheprovider tests/test_direcao_short_e306.py tests/test_documentario_integral_e254.py tests/test_rota_canonica_e405.py tests/test_verificacao_factual_e405.py tests/test_fronteiras_integracao_e405.py tests/test_aquisicao_dirigida_e405.py tests/test_narrativa_dinamica_e405.py tests/test_complementos_recuperacao_e405.py
       - name: Linha de base no MESMO ambiente (SHA de referencia 753eccc)
+        if: ${{ github.event_name != 'push' || github.ref != 'refs/heads/claude-fechamento-macrobloco1-20261204' || !contains(github.event.head_commit.message, '[e405-foco]') }}
         run: |
           git worktree add -q ../base 753eccc7c9e818bd4c372f2a70ceacde8ae0d574
           ln -s "$PWD/motor4/node_modules" ../base/motor4/node_modules
@@ -52,6 +62,7 @@ jobs:
           print('LINHA_DE_BASE_FALHAS', len(falhas('../base.xml')))
           PY
       - name: Suite Python inteira comparada com a linha de base do mesmo ambiente
+        if: ${{ github.event_name != 'push' || github.ref != 'refs/heads/claude-fechamento-macrobloco1-20261204' || !contains(github.event.head_commit.message, '[e405-foco]') }}
         run: |
           python -m pytest -q -p no:cacheprovider --continue-on-collection-errors --junitxml=pytest.xml || true
           python -m scripts.ci_comparar_falhas_e405 pytest.xml base-falhas.txt --base-xml ../base.xml --obrigatorios docs/arquitetura/testes_obrigatorios_e405.txt

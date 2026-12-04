@@ -36,8 +36,7 @@ def gate_sincronia(root,gate,sync,duration):
     """A failed or missing measured result cannot authorize any private render."""
     write(root/'sincronia-medida.json',sync)
     if sync.get('ok') is not True:
-        (root/'lacunas-recuperacao-e405.json').unlink(missing_ok=True)
-    (root/'props.json').unlink(missing_ok=True)
+        (root/'props.json').unlink(missing_ok=True)
         write(root/'integral.json',{**gate,'motivo':'SINCRONIA_MEDIDA_REPROVADA',
             'duracao_voz':duration,'pronto_para_render_privado':False,'publicar':False})
         return False
@@ -65,7 +64,8 @@ def gate_direcao_short(root,gate,plan,*,phase):
 
 def main():
     root=Path(sys.argv[1]);report=json.loads((root/'revisao.json').read_text())
-    # A retry cannot inherit ready-to-render props from an earlier run.
+    # A retry cannot inherit a recovery request or renderable props from an earlier run.
+    (root/'lacunas-recuperacao-e405.json').unlink(missing_ok=True)
     (root/'props.json').unlink(missing_ok=True)
     (root/'motion-alternative-props.json').unlink(missing_ok=True)
     (root/'motion-alternative-identity.json').unlink(missing_ok=True)

@@ -1,10 +1,12 @@
 """Read-only recovery proof for interrupted private validation 47411428965.
 No origin media, provider calls, settlement, release creation or production.
 """
-import json, time
+import hashlib, json, os, re
 from pathlib import Path
+from urllib.parse import urlsplit
+import requests
 from scripts import cofre_release_resiliente as C
-from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes, TransporteCofre
+from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes
 from src.v4.aquisicao_dirigida_e405 import PersistenciaAquisicao
 
 SOURCE_RUN=47411428965
@@ -14,31 +16,106 @@ RELEASES={'jubartes':469641441,'hidro_reversivel':469641641,'estuario':469641868
 def read(path):
     return json.loads(path.read_text(encoding='utf8'))
 
+class CofreBloqueado(Exception):
+    """Propagates through the manifest reader; never treat a 403 as corruption."""
+    def __init__(self, response):
+        self.status=response.status_code
+        self.headers={k:response.headers.get(k) for k in ('X-RateLimit-Limit','X-RateLimit-Remaining','X-RateLimit-Reset','X-RateLimit-Resource','Retry-After') if response.headers.get(k) is not None}
+        super().__init__('COFRE_HTTP_'+str(self.status))
+
+class LeituraExata:
+    def __init__(self):
+        self.session=requests.Session()
+        self.session.headers.update({'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+    def response(self,path,*,accept=None,stream=False):
+        r=self.session.get('https://api.github.com'+path,headers={'Accept':accept} if accept else {},allow_redirects=False,timeout=(10,60),stream=stream)
+        if r.status_code in (403,429):
+            try:raise CofreBloqueado(r)
+            finally:r.close()
+        return r
+    def get(self,path):
+        with self.response(path) as r:
+            if r.status_code!=200:raise ValueError('COFRE_HTTP_'+str(r.status_code))
+            return r.json()
+    def asset(self,a,destino):
+        path=f'/repos/{C.REPO}/releases/assets/{a["id"]}'
+        with self.response(path,accept='application/octet-stream',stream=True) as r:
+            if r.status_code in (301,302,303,307,308):
+                url=r.headers.get('Location','')
+                u=urlsplit(url)
+                if u.scheme!='https' or u.hostname not in ('release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com') or u.username or u.password or u.port not in (None,443):
+                    raise ValueError('COFRE_REDIRECT_INVALIDO')
+                # The temporary signed asset URL must never receive our credential.
+                with requests.get(url,stream=True,allow_redirects=False,timeout=(10,120)) as download:
+                    if download.status_code in (403,429):raise CofreBloqueado(download)
+                    self.write(download,a,destino)
+            else:self.write(r,a,destino)
+    @staticmethod
+    def write(r,a,destino):
+        if r.status_code!=200:raise ValueError('COFRE_ASSET_HTTP_'+str(r.status_code))
+        digest=a.get('digest','')
+        if not re.fullmatch('sha256:[0-9a-f]{64}',digest) or type(a.get('size')) is not int or a['size']<=0:raise ValueError('COFRE_ASSET_METADATA')
+        destino=Path(destino);tmp=destino.with_name(destino.name+'.parcial')
+        h=hashlib.sha256();n=0
+        try:
+            with tmp.open('wb') as f:
+                for b in r.iter_content(1024*1024):
+                    n+=len(b)
+                    if n>a['size']:raise ValueError('COFRE_ASSET_TAMANHO')
+                    h.update(b);f.write(b)
+            if n!=a['size'] or 'sha256:'+h.hexdigest()!=digest:raise ValueError('COFRE_ASSET_SHA')
+            os.replace(tmp,destino)
+        finally:tmp.unlink(missing_ok=True)
+
+class TransporteHistorico:
+    def __init__(self,client,rel,tag):
+        if rel.get('draft') is not True or rel.get('tag_name')!=tag:raise ValueError('COFRE_RECUPERACAO_ESCOPO')
+        self.client=client;self.assets={}
+        for page in range(1,101):
+            batch=client.get(f'/repos/{C.REPO}/releases/{rel["id"]}/assets?per_page=100&page={page}')
+            if not isinstance(batch,list):raise ValueError('COFRE_ASSETS_INVALIDOS')
+            for a in batch:
+                name=a.get('name')
+                if not isinstance(name,str) or name in self.assets or type(a.get('id')) is not int:raise ValueError('COFRE_ASSET_DUPLICADO')
+                self.assets[name]=a
+            if len(batch)<100:break
+        else:raise ValueError('COFRE_PAGINACAO')
+    def listar(self):return sorted(self.assets)
+    def existe(self,nome):return nome in self.assets
+    def baixar(self,nome,destino):
+        self.client.asset(self.assets[nome],destino)
+        return Path(destino)
+    def enviar(self,*args):raise ValueError('COFRE_SOMENTE_LEITURA')
+
 def main():
     root=Path('qa_e405_cofre_recuperado').resolve()
     root.mkdir(parents=True,exist_ok=True)
     result={'publish':False,'production_release':False,'source_run':SOURCE_RUN,'cases':[]}
     def save():
         (root/'diagnostico.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
-    meta=json.loads(C.retry_read(['api','repos/'+C.REPO],C.invoke,time.sleep))
-    if meta.get('private') is not True or meta.get('id')!=1454059520:raise ValueError('COFRE_PRIVADO_NAO_CONFIRMADO')
+    client=LeituraExata()
+    try:
+        meta=client.get('/repos/'+C.REPO)
+        if meta.get('private') is not True or meta.get('id')!=1454059520:raise ValueError('COFRE_PRIVADO_NAO_CONFIRMADO')
+    except CofreBloqueado as exc:
+        result['status']='PARADA_SEGURA_LIMITE_GITHUB';result['http']=exc.status;result['limite']=exc.headers
+        save();print(json.dumps({'status':result['status'],'http':exc.status,'limite':exc.headers}),flush=True)
+        raise SystemExit(1)
     for case,rid in RELEASES.items():
         slug=case.replace('_','-')
-        tag=f'review-objetos-e405-rota-{case}-{SOURCE_RUN}-{SOURCE_SHA}'
-        # Hydro tag uses underscore, as the canonical historical route did.
+        tag=f'review-objetos-e405-rota-{slug}-{SOURCE_RUN}-{SOURCE_SHA}'
         row={'case':case,'release_id':rid,'tag':tag,'status':'PENDENTE'}
         result['cases'].append(row);save()
         try:
-            limit=json.loads(C.retry_read(['api','rate_limit'],C.invoke,time.sleep))['resources']['core']
+            limit=client.get('/rate_limit')['resources']['core']
             row['rate_remaining_before']=limit['remaining'];row['rate_reset']=limit['reset']
             if limit['remaining']<400:
                 row['status']='PARADA_SEGURA_LIMITE_GITHUB';save();break
-            rel=json.loads(C.retry_read(['api',f'repos/{C.REPO}/releases/{rid}'],C.invoke,time.sleep))
+            rel=client.get(f'/repos/{C.REPO}/releases/{rid}')
             if rel.get('id')!=rid or rel.get('draft') is not True or rel.get('tag_name')!=tag:
                 raise ValueError('COFRE_RECUPERACAO_ESCOPO')
-            t=TransporteCofre(tag)
-            t._cache=C.inventory(rel,C.invoke,time.sleep)
-            row['assets']=len(t._cache['assets'])
+            t=TransporteHistorico(client,rel,tag)
+            row['assets']=len(t.assets)
             dest=root/case
             stage=dest/'stage_documental/e254'
             o=ObjetosPersistentes(t,raiz=dest,limites=[stage])
@@ -59,8 +136,11 @@ def main():
             row['medicao_final_presente']=(stage/'reserva-aquisicao-medicao.json').is_file()
             row['estado_descoberta_preservado']=(p/'estado-descoberta.json').is_file()
             row['status']='RECUPERADO' if not row['manifestos_invalidos'] else 'RECUPERADO_PARCIAL'
+        except CofreBloqueado as exc:
+            row['status']='PARADA_SEGURA_LIMITE_GITHUB';row['http']=exc.status;row['limite']=exc.headers
+            save();print(json.dumps(row,ensure_ascii=False),flush=True);break
         except Exception as exc:
-            row['status']='BLOQUEADO';row['erro']=type(exc).__name__+': '+str(exc)[:200]
+            row['status']='BLOQUEADO';row['erro']=type(exc).__name__+': '+(str(exc)[:200] if isinstance(exc,ValueError) else 'Falha de leitura')
         save()
         print(json.dumps(row,ensure_ascii=False),flush=True)
     if len(result['cases'])!=len(RELEASES) or any(x['status']!='RECUPERADO' for x in result['cases']):

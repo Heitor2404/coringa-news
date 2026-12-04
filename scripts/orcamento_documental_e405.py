@@ -41,7 +41,14 @@ def executar(argv,work,*,env=None,connect=None,factory=None):
     def bounded(t):
         # Account for at most one overflowing chunk before a refusal.
         if not livre:t.max_bytes=cap-CHUNK
-        return work(t)
+        outcome='FAILURE'
+        try:
+            result=work(t);outcome='SUCCESS';return result
+        finally:
+            # Save the measured count BEFORE any remote settlement, so a vault
+            # outage cannot make the actual transfer count unrecoverable.
+            from src.v4.checkpoint_incremental_e405 import escrever_atomico
+            escrever_atomico(out/'reserva-aquisicao-medicao.json',{'schema':'coringa.aquisicao.medicao.v1','publish':False,'scope':scope,'attempt':attempt,'actual_bytes':t.bytes,'http':t.http,'outcome':outcome})
     try:
         return run_reserved(store,attempt,cap,bounded,transport_factory=transport)
     finally:

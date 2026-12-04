@@ -103,7 +103,7 @@ def missing_files(rel,expected,*,append_only=None):
         names.add(name)
     return [str(x[0]) for n,x in expected.items() if n not in names]
 
-def archive(tag,paths,*,run=invoke,pause=time.sleep):
+def archive(tag,paths,*,run=invoke,pause=time.sleep,known_release=None):
     if not re.fullmatch(r'review-[a-z0-9-]+',tag):raise ValueError('COFRE_TAG')
     meta=json.loads(retry_read(['api','repos/'+REPO],run,pause))
     if meta.get('private') is not True or meta.get('id')!=1454059520:raise ValueError('COFRE_PRIVADO_NAO_CONFIRMADO')
@@ -115,8 +115,16 @@ def archive(tag,paths,*,run=invoke,pause=time.sleep):
     if not expected:raise ValueError('COFRE_SEM_ARQUIVOS')
     append=append_only(tag)
     if append is not None and any(not append.fullmatch(n) for n in expected):raise ValueError('COFRE_APPEND_SO_INDICE')
-    view=run(['release','view',tag,'--repo',REPO,'--json','isDraft,tagName,apiUrl'])
-    if success(view):
+    if known_release is not None and append is None:raise ValueError('COFRE_CACHE_NAO_APPEND_ONLY')
+    if known_release is not None:
+        if known_release.get('tag_name')!=tag or known_release.get('draft') is not True or type(known_release.get('id')) is not int:raise ValueError('COFRE_CACHE_ESCOPO')
+        rel=known_release
+    else:
+        rel=None
+    view=None if known_release is not None else run(['release','view',tag,'--repo',REPO,'--json','isDraft,tagName,apiUrl'])
+    if view is None:
+        pass
+    elif success(view):
         v=json.loads(view.stdout)
         if v.get('isDraft') is not True or v.get('tagName')!=tag:raise ValueError('COFRE_TAG_DIVERGENTE')
         rel=exact_release(tag,run,pause,view)
@@ -132,7 +140,7 @@ def archive(tag,paths,*,run=invoke,pause=time.sleep):
             if rel.get('tag_name')!=tag:raise ValueError('COFRE_TAG_DIVERGENTE')
             files=missing_files(rel,expected,append_only=append)
             if not files:
-                print('COFRE_RELEASE_VERIFICADA',tag,flush=True);return
+                print('COFRE_RELEASE_VERIFICADA',tag,flush=True);return rel
             args=['release','upload',tag,*files,'--repo',REPO]
         else:
             args=['release','create',tag,*[str(x[0]) for x in expected.values()],'--repo',REPO,'--draft','--title','Revisão documental privada '+tag,'--notes','Arquivos de trabalho para revisão humana. Não publicados em redes.']
@@ -149,11 +157,13 @@ def archive(tag,paths,*,run=invoke,pause=time.sleep):
         # A successful upload can precede API visibility. Read-only
         # reconciliation; never issue a second write after ambiguous success.
         for check in range(4 if success(r) else 1):
-            rel=exact_release(tag,run,pause)
+            # Existing draft identity is already authenticated. Refresh only its
+            # asset inventory, not the entire tag lookup and release list.
+            rel=inventory(rel,run,pause) if rel is not None else exact_release(tag,run,pause)
             if rel is not None:
                 missing=missing_files(rel,expected,append_only=append)
                 if not missing:
-                    print('COFRE_RELEASE_VERIFICADA',tag,flush=True);return
+                    print('COFRE_RELEASE_VERIFICADA',tag,flush=True);return rel
                 print('COFRE_RECIBO_PENDENTE',len(expected)-len(missing),'/',len(expected),flush=True)
             if success(r) and check<3:pause(2**(check+1))
         if success(r):raise ValueError('COFRE_RECIBO_INCOMPLETO_APOS_SUCESSO')

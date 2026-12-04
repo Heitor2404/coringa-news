@@ -189,3 +189,24 @@ def test_restauracao_rejeita_caminho_fora_da_raiz(tmp_path):
     with pytest.raises(ValueError, match='CAMINHO-INVALIDO'):
         o.restaurar(raiz)
     assert not (tmp_path / 'fora.txt').exists()
+
+
+def test_cofre_reutiliza_recibo_sha_sem_rebaixar_objeto_apos_upload(tmp_path):
+    from tests.test_indice_append_only_e405 import FakeGh
+    from src.v4.checkpoint_incremental_e405 import TransporteCofre
+    class Contagem(FakeGh):
+        def __init__(self):
+            super().__init__();self.chamadas=[]
+        def __call__(self,args):
+            self.chamadas.append(list(args))
+            # No download allowed during persistence: API digest must prove it.
+            return super().__call__(args)
+    gh=Contagem()
+    raiz=tmp_path/'stage'
+    t=TransporteCofre('review-objetos-e405-rota-estuario-1-1',run=gh,pause=lambda _:None)
+    o=ObjetosPersistentes(t,raiz=raiz)
+    for i in range(5):o.put(_w(raiz/f'{i}.bin',f'original {i}'))
+    assert len(o.mapa)==5
+    assert not any(a[:2]==['release','download'] for a in gh.chamadas)
+    assert sum(a[:2]==['release','view'] for a in gh.chamadas)<10
+    assert all(t.digest_verificado(e['objeto'],e['sha256']) for e in o.mapa.values())

@@ -74,7 +74,8 @@ jobs:
     needs: request
     strategy:
       fail-fast: false
-      max-parallel: ${{ github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204' && 3 || 1 }}
+      # The three cases share the same private vault API credential.
+      max-parallel: 1
       matrix: ${{ fromJSON(needs.request.outputs.matrix) }}
     concurrency:
       group: e405-acquisition-private-${{ matrix.case_id }}
@@ -163,6 +164,14 @@ jobs:
           export CORINGA_ACQUISITION_ATTEMPT="e254-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           # 3ª rodada E405: rota canônica pelo Orquestrador (autorização pelos contratos, persistência, invalidação seletiva)
           python -m scripts.rota_canonica_e405 real stage_documental/e254 cobertura_midia --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
+      - name: Preservar medicao local mesmo se o cofre estiver indisponivel
+        if: ${{ always() && github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e405-medicao-${{ matrix.case_id }}-${{ github.run_attempt }}
+          path: stage_documental/e254/reserva-aquisicao-medicao.json
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Preservar relatorio original no cofre antes do espelho
         # P16: always(), so a failed or timed-out review still archives the
         # checkpoints it already verified; revisao.json is no longer required.
@@ -178,6 +187,7 @@ jobs:
             if [[ -s "$root/revisao.json" ]]; then files+=("$root/revisao.json"); fi
             if [[ -s "$root/checkpoints/indice-checkpoints.json" ]]; then files+=("$root/checkpoints/indice-checkpoints.json"); fi
             if [[ -s "$root/reserva-aquisicao.json" ]]; then files+=("$root/reserva-aquisicao.json"); fi
+            if [[ -s "$root/reserva-aquisicao-medicao.json" ]]; then files+=("$root/reserva-aquisicao-medicao.json"); fi
             if [[ -s "$root/manifesto-revisoes.jsonl" ]]; then files+=("$root/manifesto-revisoes.jsonl"); fi
             if [[ -s qa_e254_checkpoints/descoberta.json ]]; then files+=(qa_e254_checkpoints/descoberta.json); fi
             bash scripts/arquivar_cofre_review.sh "review-e254-coverage-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"

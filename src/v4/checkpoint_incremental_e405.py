@@ -160,8 +160,14 @@ class TransporteCofre:
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / nome
             shutil.copyfile(path, p)
-            self.C.archive(self.tag, [p], run=self.run, pause=self.pause)
-        self._cache = None
+            self._cache = self.C.archive(self.tag, [p], run=self.run, pause=self.pause, known_release=self._cache)
+
+    def digest_verificado(self,nome,h):
+        """Use the authenticated API SHA receipt; restore still hashes actual bytes."""
+        if self._cache is None:self._rel()
+        assets=[a for a in (self._cache or {}).get('assets',[]) if a.get('name')==nome]
+        if len(assets)!=1:return False
+        return assets[0].get('digest')=='sha256:'+h and type(assets[0].get('size')) is int and assets[0]['size']>0
 
     def baixar(self, nome, destino):
         r = self.run(['release', 'download', self.tag, '--repo', self.C.REPO, '--pattern', nome, '--dir', str(Path(destino).parent), '--clobber'])
@@ -223,6 +229,11 @@ class ObjetosPersistentes:
         if not self.t.existe(nome):
             return False
         if not self.verificar:
+            return True
+        # The vault archive validates SHA and size for every successful upload.
+        # Avoid downloading every just-uploaded immutable object a second time.
+        if hasattr(self.t,'digest_verificado') and self.t.digest_verificado(nome,h):
+            self._ok.add(nome)
             return True
         import tempfile
         d = Path(tempfile.mkdtemp()); x = d / 'v'

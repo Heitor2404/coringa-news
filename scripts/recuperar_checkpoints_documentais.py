@@ -170,7 +170,13 @@ def discover(needs,root,*,max_releases=CATALOGUE_LIMIT,max_bytes=100_000_000,max
         except (OSError,ValueError,subprocess.SubprocessError,KeyError) as e:events.append({'id':mid,'motivo':type(e).__name__})
     delta_path=base_path=None
     if novos and os.getenv('GITHUB_RUN_ID'):
-        run_id=os.environ['GITHUB_RUN_ID']+'-'+os.getenv('GITHUB_RUN_ATTEMPT','1')
+        # Jobs in the same matrix share run/attempt, not their index content.
+        # Encode the case's stable hash as a separate numeric suffix, keeping
+        # the existing two-number append-only filename contract.
+        attempt=os.getenv('GITHUB_RUN_ATTEMPT','1')
+        if case_id and os.getenv('E405_CASE'):
+            attempt+=str(int(hashlib.sha256(case_id.encode()).hexdigest(),16)).zfill(78)
+        run_id=os.environ['GITHUB_RUN_ID']+'-'+attempt
         name,delta=IX.novo_delta(novos,run_id)
         delta_path=root/'indice'/name;delta_path.parent.mkdir(parents=True,exist_ok=True)
         delta_path.write_text(json.dumps(delta,ensure_ascii=False))

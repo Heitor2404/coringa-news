@@ -145,7 +145,12 @@ class TransporteCofre:
         self._cache = None
 
     def _rel(self):
-        self._cache = self.C.exact_release(self.tag, self.run, self.pause)
+        # Refresh the full inventory by authenticated release ID. Other
+        # writers' manifests must remain visible; no repeated tag lookup.
+        if self._cache is None:
+            self._cache = self.C.exact_release(self.tag, self.run, self.pause)
+        else:
+            self._cache = self.C.inventory(self._cache,self.run,self.pause)
         return self._cache
 
     def listar(self):

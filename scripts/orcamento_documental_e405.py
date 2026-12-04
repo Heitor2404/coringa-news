@@ -36,6 +36,7 @@ def executar(argv,work,*,env=None,connect=None,factory=None):
     if totals['blocked'] or (not livre and cap<=CHUNK):raise R.BudgetBlocked('E405-SALDO-INSUFICIENTE')
     out=Path(argv[2]);out.mkdir(parents=True,exist_ok=True)
     (out/'reserva-aquisicao.json').unlink(missing_ok=True)
+    (out/'reserva-aquisicao-medicao.json').unlink(missing_ok=True)
     def transport(max_bytes):
         return factory(max_http=float('inf') if livre else 54,max_bytes=max_bytes,max_wait=30,max_elapsed=1200 if livre else 900)
     def bounded(t):
@@ -48,7 +49,7 @@ def executar(argv,work,*,env=None,connect=None,factory=None):
             # Save the measured count BEFORE any remote settlement, so a vault
             # outage cannot make the actual transfer count unrecoverable.
             from src.v4.checkpoint_incremental_e405 import escrever_atomico
-            escrever_atomico(out/'reserva-aquisicao-medicao.json',{'schema':'coringa.aquisicao.medicao.v1','publish':False,'scope':scope,'attempt':attempt,'actual_bytes':t.bytes,'http':t.http,'outcome':outcome})
+            escrever_atomico(out/'reserva-aquisicao-medicao.json',{'schema':'coringa.aquisicao.medicao.v1','publish':False,'scope':scope,'attempt':attempt,'actual_bytes':t.bytes,'http':getattr(t,'http',None),'outcome':outcome})
     try:
         return run_reserved(store,attempt,cap,bounded,transport_factory=transport)
     finally:

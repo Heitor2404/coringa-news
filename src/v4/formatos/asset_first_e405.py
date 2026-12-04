@@ -390,10 +390,28 @@ def _choose_one(report,case,prepare,*,minimum=60):
     if missing:
         audit['reason']='CENTRAL_PROMISE_NOT_DEMONSTRATED';return blocked(r,c,chosen,gate)
     chapters=[];covered=[];cap=0;words=0;skipped=[];deps=dependencias(case,u)
+    # A valid independent filmed hook may occur later in the source order.
+    # Move just that exact sentence to the opening; do not discard earlier
+    # central facts merely because their evidence is a map or animation.
+    hook=None
+    for k,v in u.items():
+        if deps[k]:continue
+        ids=valid.get(k,[])
+        opt=combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},len(v['text'].split()),opening=True)
+        if opt is not None:
+            hook=(k,opt);break
+    if hook and hook[0]!=next(iter(u)):
+        k,opt=hook;v=u[k];s=opt[3]
+        first=next(i for i in s if chosen[i]['kind']=='video' and tri[i]['evidencia_visual']=='movimento')
+        s=[first]+[i for i in s if i!=first]
+        chapters.append({'title':'Abertura','speech':v['text'],'source':v['source'],'needs':s,
+                         'claims':[{'unit':k,'text':v['text'],'needs':list(s)}]})
+        covered.append(k);cap+=opt[0]/30;words+=len(v['text'].split())
+        audit['opening_unit_reordered']=k
     for f in case['fatos']:
         selected=[];spoken=[];used=[];frames=0;claims=[]
         for k,v in u.items():
-            if v['fact']!=f['id']:continue
+            if v['fact']!=f['id'] or k in covered:continue
             # P02: semantic dependencies instead of mandatory prefixes. A sentence
             # with an anaphora/connective needs its antecedent; an independent
             # sentence is usable even if an earlier one has no evidence.

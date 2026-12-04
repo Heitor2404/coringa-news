@@ -206,3 +206,24 @@ def test_director_policy_incomplete_is_rejected_before_acquisition():
     c['editorial_asset_first']={'schema':A.VERSION,'core_units':[],'subject_queries':[]}
     with pytest.raises(ValueError,match='E405-AF-UNITS'):
         A.bind_director_scope(c,[])
+
+
+def test_independent_later_video_hook_preserves_earlier_core_fact():
+    c,r=fixture()
+    c['fatos'].insert(0,{'id':'first','descricao':'O animal vive em águas costeiras.','fonte':'https://example.org/source'})
+    c['editorial_asset_first']['core_units']=['first:1','f:1']
+    c['editorial_asset_first']['complement_units']={'map':'first:1'}
+    n={'id':'map','necessidade':'territorio','fatos':['first'],'mostrar':'Localizar águas costeiras','evidencia_visual':'contexto','papel_visual':'localizacao','exigir_evidencia_direta':True}
+    r['triagem'].insert(0,n)
+    r['cobertura'].insert(0,{'necessidade_id':'map','estado':'DELEGAR_ATLAS','rodadas':[]})
+    r['asset_first']['options'].insert(0,{'id':'map','unit':'first:1','page':None})
+    c['necessidades'].append(n)
+    c['chapters'].insert(0,{'title':'Localização','needs':['map']})
+    def bridge(rep,case):
+        choices={'map':{'kind':'atlas_map','cap':2.5,'min':2.5},'af-test':{'kind':'video','cap':3.8,'min':1.4}}
+        out={i:choices[i] for ch in case['chapters'] for i in ch['needs']}
+        return out,{'pronto_para_tts':True,'capacidade_s':sum(x['cap'] for x in out.values()),'diagnostico_direcao':{}}
+    _,new,_,gate,a=A.choose(r,c,bridge,minimum=2)
+    assert gate['pronto_para_tts'] and a['opening_unit_reordered']=='f:1'
+    assert [cl['unit'] for ch in new['chapters'] for cl in ch['claims']]==['f:1','first:1']
+    assert a['missing_core_units']==[]

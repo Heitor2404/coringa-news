@@ -412,3 +412,28 @@ def test_diretor_reabre_necessidade_escolhida_quando_falta_tempo():
     assert 'n' in d.lacunas()
     d.chosen['n']['cap']=target
     assert 'n' not in d.lacunas()
+
+
+def test_acervo_longo_nao_impede_rota_externa_e_cache_ausente_nao_reprova():
+    from src.v4 import aquisicao_dirigida_e405 as AQ
+    n={'id':'n','fatos':['f'],'mostrar':'river delta aerial','sujeito':'river delta','necessidade':'registro',
+       'evidencia_visual':'estatica','pesquisa':{'consultas_en':['river delta aerial']}}
+    case={'chapters':[{'speech':'Um delta de rio visto do alto.','needs':['n']}]}
+    def c(i,source='biblioteca_v3'):
+        return {'fonte':source,'source_id':str(i),'tipo':'foto','titulo':'river delta aerial','descricao':'river delta aerial'}
+    inspected=[]
+    def inspect(item,need):
+        inspected.append(item['fonte'])
+        if item['fonte']=='biblioteca_v3':return {'estado':'ORCAMENTO','motivo':'ANALISE_COMPATIVEL_NAO_DISPONIVEL'}
+        return {'estado':'PERTINENTE_PRIVADO','necessidade_id':'n','revisao_id':'ok','publicar':False,'direitos_aprovados':False}
+    amb=AQ.Ambiente(local=lambda n:[c(i) for i in range(40)],inspecionar=inspect,planejar=lambda rev:({},{}),
+                    pode_continuar=lambda:True,referencias=lambda n:[c('remote','commons')],buscar=lambda n,**kw:([c('remote','commons')],[]))
+    n['referencias_commons']=['https://example.org/reference']
+    d=AQ.DiretorAquisicao(case,[n],amb)
+    assert d.passo('n')=='ROTA'
+    assert d.passo('n')=='ADIADA'
+    assert d.cont['rejeicoes']==0 and d.cont['adiadas_sem_revisao']==1
+    assert d.passo('n')=='ROTA'
+    assert d.passo('n')=='APROVADA'
+    assert inspected==['biblioteca_v3','commons']
+    assert d.cont['rotas_intercaladas']==1

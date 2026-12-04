@@ -83,7 +83,11 @@ class DiretorAquisicao:
         self.log, self.inventario = [], []
         self.cont = {'acoes': 0, 'inspecoes': 0, 'aprovacoes': 0, 'rejeicoes': 0, 'buscas_rotas': 0, 'candidatos_descartados_metadados': 0,
                      'candidatos_substituidos_por_original_local': 0, 'replanejamentos': 0, 'avaliacoes_planejador': 0,
-                     'retomada_ignorados': 0, 'complementos_encaminhados': 0}
+                     'retomada_ignorados': 0, 'complementos_encaminhados': 0, 'adiadas_sem_revisao': 0, 'rotas_intercaladas': 0}
+        policy=case.get('editorial_asset_first') or {}
+        priority=set(policy.get('core_units',[]))|{u for a in policy.get('authorized_angles',[]) for u in a.get('core_units',[])}
+        mapping={**policy.get('review_units',{}),**policy.get('complement_units',{})}
+        self.prioridade_editorial={i for i,u in mapping.items() if u in priority}
         self.parada = None
         self.chosen, self.gate = {}, {}
         self.ordem = {nid: k for k, nid in enumerate(i for ch in case.get('chapters') or [] for i in ch['needs'])}
@@ -95,7 +99,7 @@ class DiretorAquisicao:
             nat = natureza_documental(n)
             s = {'n': n, 'nat': nat, 'aprovados': [], 'inspecionados': [], 'trilha': [], 'buscas': [], 'fila': [], 'vistos': set(),
                  'shas_rejeitados': set(), 'reaberturas': {}, 'transitorias': {}, 'rotas': self._rotas(n, nat), 'buscas_rede_sem_ganho': 0,
-                 'acoes': 0, 'complemento': False, 'esgotada': False, 'excluir_uso': set()}
+                 'acoes': 0, 'complemento': False, 'esgotada': False, 'excluir_uso': set(), 'alternar_rede': False}
             # Resume: completed reviews are never repeated (rejections skipped;
             # approvals come back through the restored local original + stored analysis).
             for e in prog.values():
@@ -258,7 +262,7 @@ class DiretorAquisicao:
             local = c.get('fonte') == 'biblioteca_v3'
             mesmo_escopo = local and (c.get('sha_catalogo') in aprovados_antes or c.get('pista_revisao_mesmo_escopo'))
             pr = self.rend.prioridade(prov(c.get('fonte')), s['nat'], total)
-            return (0 if mesmo_escopo else 1, 0 if local else 1, -pr[1], -pr[2], i)
+            return (0 if mesmo_escopo else 1, 0 if local != s['alternar_rede'] else 1, -pr[1], -pr[2], i)
         s['fila'] = [c for _, c in sorted(enumerate(base), key=chave)]
 
     # ───────── actions ─────────
@@ -282,6 +286,14 @@ class DiretorAquisicao:
                       revisao_id=d.get('revisao_id'), segundos=w.get('duracao_s') if c.get('tipo') == 'video' else FOTO_S)
             self.log.append({'acao': 'APROVADA', 'necessidade': n['id'], 'fonte': c.get('fonte'), 'revisao_id': d.get('revisao_id')})
             return 'APROVADA'
+        if d.get('estado') == 'ORCAMENTO' and c.get('fonte') == 'biblioteca_v3':
+            # A cache miss / expired session is not negative visual evidence.
+            # Keep it pending for a future session, never blacklist its bytes.
+            self.cont['adiadas_sem_revisao'] += 1
+            self._inv(n['id'], 'ADIADA_SEM_REVISAO', fonte=c.get('fonte'), motivo=d.get('motivo'))
+            if not self.amb.pode_continuar():
+                self.parada = self.parada or 'PROVEDOR_OU_TEMPO'
+            return 'ADIADA'
         if d.get('estado') == 'ORCAMENTO' and c.get('fonte') != 'biblioteca_v3':
             # provider/time/accounting stop: no further fresh inspections this session
             s['vistos'].discard(k); s['inspecionados'].pop(); s['trilha'].pop()
@@ -316,6 +328,7 @@ class DiretorAquisicao:
         self.cont['buscas_rotas'] += 1
         rede = rota in ('referencias', 'catalogos', 'assunto', 'necessidade')
         if rede and not self.amb.pode_continuar():
+            self.parada = self.parada or 'PROVEDOR_OU_TEMPO'
             s['rotas'] = [r for r in s['rotas'] if r in ('local', 'pool')]
             return 0
         antes = len(s['fila'])
@@ -363,6 +376,18 @@ class DiretorAquisicao:
         s['acoes'] += 1
         self.cont['acoes'] += 1
         s['fila'] = [c for c in s['fila'] if identidade(c) not in s['vistos'] and (c.get('sha_catalogo') not in s['excluir_uso'])]
+        if s['fila'] and s['alternar_rede'] and self.amb.pode_continuar():
+            # Local originals are preferred, but a long local queue must not
+            # consume the entire session before other sources are explored.
+            # A prior exact-scope approval still gets first place.
+            known=self.prog_aprovados.get(nid,set())
+            has_exact=any(c.get('fonte')=='biblioteca_v3' and (c.get('sha_catalogo') in known or c.get('pista_revisao_mesmo_escopo')) for c in s['fila'])
+            if not has_exact and not any(c.get('fonte')!='biblioteca_v3' for c in s['fila']) and s['rotas']:
+                self.cont['rotas_intercaladas']+=1
+                self._rota(s,s['rotas'].pop(0))
+                # Do not exhaust every remaining route in one turn.
+                s['alternar_rede']=any(c.get('fonte')!='biblioteca_v3' for c in s['fila'])
+                return 'ROTA'
         if s['fila']:
             self._ordenar_fila(s)
             c = s['fila'].pop(0)
@@ -371,6 +396,7 @@ class DiretorAquisicao:
                 self.parada = self.parada or 'PROVEDOR_OU_TEMPO'
                 return 'PARADA'
             r = self._inspecionar(s, c)
+            s['alternar_rede']=c.get('fonte')=='biblioteca_v3' and r in ('REJEITADA','ADIADA','FALHA')
             if self.persist is not None:
                 self.persist.concluir_inspecao(s['n'], c, c.get('decisao'), urgente=self._custosa(r, c))
             return r
@@ -400,7 +426,7 @@ class DiretorAquisicao:
         cand = [i for i in self.lacunas() if not self.S[i]['esgotada']]
         if not cand:
             return None
-        return min(cand, key=lambda i: (bool(self.S[i]['aprovados']), self.S[i]['acoes'], -self.deficit_capitulo(self.cap_de.get(i, -1)),
+        return min(cand, key=lambda i: (bool(self.S[i]['aprovados']), self.S[i]['acoes'], i not in self.prioridade_editorial, -self.deficit_capitulo(self.cap_de.get(i, -1)),
                                         self.ordem.get(i, 1 << 20)))
 
     # ───────── main ─────────

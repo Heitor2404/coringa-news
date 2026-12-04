@@ -69,7 +69,7 @@ cada, prazo 1200 s, referência indisponível, adiamento externo, 1/3 de cache i
 8. Nada foi validado com provedores reais; nenhum filme novo produzido.
 
 ## 6. Testes e reprodução
-Ver `evidencias_e405_r5/RESULTADO_TESTES.md` (suíte completa comparada no mesmo ambiente, render de 224 quadros, prova integral
+CI remota [47387115799](https://github.com/Heitor2404/coringa-news/actions/runs/47387115799) **success** (0 novas vs. 97 preexistentes; render 224 e prova integral ≥60 s aprovados). Ver `evidencias_e405_r5/RESULTADO_TESTES.md` (suíte completa comparada no mesmo ambiente, render de 224 quadros, prova integral
 offline ≥60 s, testes obrigatórios). Reprodução:
 ```
 pip install -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest

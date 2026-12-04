@@ -55,3 +55,8 @@ e corrigida (ERR-111).
 - `tests/test_v3_p0_travas.py::test_medidor_que_nao_le_conta_pior_caso_e_trava[<lambda>3]`
 - `tests/test_v3_p0_travas.py::test_medidor_que_nao_le_conta_pior_caso_e_trava[<lambda>4]`
 - `tests/test_v3_p0_travas.py::test_tentativas_pagas_limitadas_por_etapa`
+
+## CI remota da branch
+Run [47387115799](https://github.com/Heitor2404/coringa-news/actions/runs/47387115799), job 145230301062, commit `1a8496ba02b2d65d467282082175fb623f28f522`: **success**. Linha de base 753eccc no mesmo runner: 97. Suíte: 3117 aprovados, 74 falhas, 23 erros, 57 ignorados (EXECUTADOS 3214, NOVAS 0, PREEXISTENTES_AGORA_OK 0, AUSENTES 0, obrigatórios executados). Contrato Python-TypeScript + render Remotion de 224 quadros: 20 passed. Prova integral offline ≥60 s: 1 passed.
+
+Local, `7238e55` (base de partida): 3236 aprovados, 33 falhas, 1 erro — a única diferença para 753eccc é a regressão focal `test_frase_anterior_sem_cobertura_nao_bloqueia_frases_independentes`, corrigida no HEAD.

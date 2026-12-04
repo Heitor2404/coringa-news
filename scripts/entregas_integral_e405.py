@@ -70,6 +70,7 @@ def reserved_map(n,m,root,operation):
     cap=None if livre else min(128_000_000,totals['available_bytes'])
     if totals['blocked'] or (not livre and cap<=65536):raise R.BudgetBlocked('E405-ATLAS-SALDO')
     attempt='e254-atlas-'+operation['case_id'].replace('_','-')+'-'+n['id'].replace('_','-')+'-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT']
+    if os.getenv('CORINGA_E405_RECUPERACAO')=='r1':attempt+='-r1'
     R.ident(attempt)
     def work(t):
         if not livre:t.max_bytes=cap-65536
@@ -193,7 +194,9 @@ def main():
     from scripts.operacao_integral_e405 import select
     from scripts.qa_e4024_mixed import acquire
     from scripts.qa_clean_compositor_e4022 import gh,COFRE
-    root=Path(sys.argv[1]);target=root/'entregas_verificadas.json';target.unlink(missing_ok=True)
+    root=Path(sys.argv[1]);target=root/'entregas_verificadas.json'
+    previous=json.loads(target.read_text()) if os.getenv('CORINGA_E405_RECUPERACAO')=='r1' and target.is_file() else {}
+    target.unlink(missing_ok=True)
     op=json.loads((root/'operacao.json').read_text());report=json.loads((root/'revisao.json').read_text())
     # Rebind exact registered spec and case, not arbitrary workflow input.
     chosen=select(op['case_id'],mode='private_validation')
@@ -206,10 +209,26 @@ def main():
     if (root/'retomada-integral.json').is_file():
         from scripts.retomar_integral_e405 import restore_map
         map_producer=restore_map
+    if previous:
+        from src.v4.formatos import ponte_mapa_atlas as B
+        original_producer=map_producer
+        def map_producer(n,m,root,operation):
+            prior=(previous.get('atlas') or {}).get(n['id'])
+            if prior and prior.get('fatos')==n['fatos'] and prior.get('mostrar')==n['mostrar'] and prior.get('necessidade_id')==n['id'] and not B.validar_comprovante(prior):
+                return prior
+            return original_producer(n,m,root,operation)
     deliveries,audit=prepare(report,op,root,map_producer=map_producer,fetch=acquire,animation_search=None if '--autonomo' in sys.argv[2:] else commons_animation_search)
     if '--autonomo' in sys.argv[2:]:
         from scripts.complemento_autonomo_e405 import produce
         packets={p['necessidade_id']:p for p in deliveries['complementos_revisados']}
+        rows={r['necessidade_id']:r for r in report['cobertura']}
+        needs={n['id']:n for n in report['triagem']}
+        for p in previous.get('complementos_revisados',[]):
+            i=p.get('necessidade_id')
+            if i in packets or i not in needs or rows[i].get('bloqueio_factual'):continue
+            try:E.entrega(needs[i],rows[i],p,canonical=True)
+            except (ValueError,KeyError,TypeError,OSError,RuntimeError):continue
+            packets[i]=p;deliveries['complementos_revisados'].append(p)
         added,native_audit=produce(report,packets,root)
         deliveries['complementos_revisados'].extend(added.values());audit['complementos_autonomos']=native_audit
     (root/'roteamento-entregas.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2))

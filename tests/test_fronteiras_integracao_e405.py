@@ -49,3 +49,37 @@ def test_diretor_nao_adquire_nem_delega_necessidade_factual_bloqueada():
     assert d.lacunas()==[]
     assert d.snapshot()['cobertura'][0]['estado']=='LACUNA_PENDENTE'
     assert d.snapshot()['cobertura'][0]['bloqueio_factual'] is True
+
+
+def test_recuperacao_prevoz_real_retorna_uma_vez_sem_repetir_voz(tmp_path):
+    from src.v4 import rota_canonica_e405 as R
+    def put(name,data):R._w(tmp_path/name,data)
+    put('operacao.json',{'spec_sha256':'a'*64})
+    put('integral.json',{'pronto_para_tts':False,'pronto_para_render_privado':False})
+    put('lacunas-recuperacao-e405.json',{'schema':'coringa.e405.recuperacao_lacunas.v1','publicar':False,'credito_cobertura':False,'necessidades_prioritarias':['n'],'tempo_faltante_s':40})
+    put('revisao.json',{'triagem':[],'cobertura':[]})
+    chamadas=[]
+    def rodar(nome,e):
+        chamadas.append(nome)
+        assert e['CORINGA_ACQUISITION_ATTEMPT']=='e254-x-123-1-r1'
+        if nome=='cobertura_midia':
+            put('revisao.json',{'triagem':[{'id':'exp','necessidade':'lacuna_explicativa','proposta_dinamica':True}],'cobertura':[]})
+        if nome=='roteiro_e_voz':
+            put('integral.json',{'pronto_para_tts':True,'pronto_para_render_privado':True})
+    env={'E405_CASE':'x','GITHUB_RUN_ID':'123','GITHUB_RUN_ATTEMPT':'1'}
+    R.recuperar_prevoz_real(tmp_path,env,rodar=rodar)
+    assert chamadas==['cobertura_midia','inventario_diretor','entregas_nativas','roteiro_e_voz']
+    assert R._r(tmp_path/'recuperacao-prevoz-e405.json')['status']=='CONCLUIDA'
+    R.recuperar_prevoz_real(tmp_path,env,rodar=rodar)
+    assert len(chamadas)==4
+
+def test_recuperacao_sem_ganho_nao_repete_complementos_ou_voz(tmp_path):
+    from src.v4 import rota_canonica_e405 as R
+    R._w(tmp_path/'operacao.json',{'spec_sha256':'a'*64})
+    R._w(tmp_path/'integral.json',{'pronto_para_tts':False,'pronto_para_render_privado':False})
+    R._w(tmp_path/'lacunas-recuperacao-e405.json',{'schema':'coringa.e405.recuperacao_lacunas.v1','publicar':False,'credito_cobertura':False,'necessidades_prioritarias':['n']})
+    R._w(tmp_path/'revisao.json',{'triagem':[],'cobertura':[]})
+    chamadas=[]
+    R.recuperar_prevoz_real(tmp_path,{'E405_CASE':'x','GITHUB_RUN_ID':'123','GITHUB_RUN_ATTEMPT':'1'},rodar=lambda nome,e:chamadas.append(nome))
+    assert chamadas==['cobertura_midia']
+    assert R._r(tmp_path/'recuperacao-prevoz-e405.json')['status']=='SEM_GANHO_NOVO'

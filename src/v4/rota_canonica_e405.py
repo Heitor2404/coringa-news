@@ -752,6 +752,67 @@ def _sh(cmd, env):
 ETAPAS_REAIS = ('cobertura_midia', 'inventario_diretor', 'entregas_nativas', 'roteiro_e_voz', 'render_fiscal')
 
 
+def _progresso_recuperacao(report):
+    """Compare new reviewed evidence, not changing telemetry/timestamps."""
+    aprovadas=set()
+    for row in report.get('cobertura',[]):
+        i=row['necessidade_id']
+        if row.get('estado')!='CANDIDATO_PRIVADO_REVISADO':continue
+        for rodada in row.get('rodadas',[]):
+            for c in rodada.get('pesquisa',{}).get('candidatos',[]):
+                d=c.get('decisao') or {}
+                if d.get('estado')=='PERTINENTE_PRIVADO' and d.get('necessidade_id')==i and d.get('revisao_id') and d.get('publicar') is False:
+                    h=(c.get('aquisicao') or {}).get('sha256')
+                    if h:
+                        w=c.get('selecao_janela') or {}
+                        aprovadas.add((i,h,w.get('inicio_s'),w.get('duracao_s')))
+    nativas={n['id'] for n in report.get('triagem',[]) if n.get('necessidade')=='lacuna_explicativa' and n.get('proposta_dinamica')}
+    return aprovadas,nativas
+
+
+def recuperar_prevoz_real(raiz,e,*,rodar,persistir=None):
+    """One directed pre-TTS recovery with the same director and book.
+    Stop on no gain; never repeat voice or restart an interrupted attempt blindly.
+    """
+    marker=raiz/'recuperacao-prevoz-e405.json';gap=raiz/'lacunas-recuperacao-e405.json'
+    if marker.is_file() or not gap.is_file() or not _r(raiz/'operacao.json').get('spec_sha256'):
+        return None
+    q=_r(raiz/'integral.json')
+    if q.get('pronto_para_tts') is not False or q.get('pronto_para_render_privado') is True or any((raiz/n).is_file() for n in ('narracao48k.wav','narracao48k-raw.wav')):
+        return None
+    lac=_r(gap)
+    if lac.get('schema')!='coringa.e405.recuperacao_lacunas.v1' or lac.get('publicar') is not False or lac.get('credito_cobertura') is not False:
+        raise ValueError('E405-RECUPERACAO-LACUNAS-INVALIDA')
+    if not lac.get('necessidades_prioritarias'):return None
+    before=_r(raiz/'revisao.json')
+    if before.get('provedor_interrompido') is True:return None
+    prior=_progresso_recuperacao(before)
+    entrada=raiz/'lacunas-recuperacao-entrada.json';_w(entrada,lac)
+    state={'publish':False,'status':'INICIADA','gap_sha256':_sha(entrada),'tempo_faltante_s':lac.get('tempo_faltante_s')}
+    def save(status,**extra):
+        state.update(status=status,**extra);_w(marker,state)
+        if persistir:persistir(marker)
+    if persistir:persistir(entrada)
+    save('INICIADA')
+    try:
+        env={**e,'CORINGA_E405_RECUPERACAO':'r1',
+             'CORINGA_ACQUISITION_ATTEMPT':'e254-'+e['E405_CASE'].replace('_','-')+'-'+e['GITHUB_RUN_ID']+'-'+e['GITHUB_RUN_ATTEMPT']+'-r1'}
+        result=rodar('cobertura_midia',env)
+        after=_progresso_recuperacao(_r(raiz/'revisao.json'))
+        novas=len(after[0]-prior[0]);complementos=len(after[1]-prior[1])
+        if not novas and not complementos:
+            save('SEM_GANHO_NOVO',novas_revisoes=0,novas_lacunas_nativas=0)
+            return result
+        save('REPLANEJANDO',novas_revisoes=novas,novas_lacunas_nativas=complementos)
+        for etapa in ('inventario_diretor','entregas_nativas','roteiro_e_voz'):
+            result=rodar(etapa,env)
+        save('CONCLUIDA',pronto_para_render=_r(raiz/'integral.json').get('pronto_para_render_privado') is True)
+        return result
+    except Exception as exc:
+        save('INTERROMPIDA',erro=type(exc).__name__+':'+str(exc)[:400])
+        raise
+
+
 def executar_real(raiz, etapa, *, env=None, transporte=None, obter_documento=None):
     """One E254 step through the Orquestrador (authorization from the contracts,
     selective invalidation, content-addressed persistence of every output)."""
@@ -862,6 +923,11 @@ def executar_real(raiz, etapa, *, env=None, transporte=None, obter_documento=Non
         # the script only voices verified facts (E254 reads verificacao-factual.json)
         o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.qa_documentario_integral_e254', str(raiz)], e),
                 insumos=('revisao.json', 'entregas_verificadas.json', 'verificacao-factual.json'), saidas=saidas_voz, externa=True)
+        if not e.get('CORINGA_E405_RECUPERACAO') and persist is not None:
+            def rodar(nome,amb):
+                return executar_real(raiz,nome,env=amb,transporte=transporte,obter_documento=obter_documento)
+            retry=recuperar_prevoz_real(raiz,e,rodar=rodar,persistir=persist.put)
+            if retry is not None:return retry
     elif etapa == 'render_fiscal':
         integral = _r(raiz / 'integral.json')
         if integral.get('pronto_para_render_privado') is not True:

@@ -168,5 +168,11 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
     # No registered repository change or global approval.
     if entries:
         base['external_candidates'].update(entries);write(POLICY,base)
-    write(root/'registro-nativo-execucao.json',{'publish':False,'run':run,'case_id':case['id'],'entries':entries,'audit':audit,'production_release':False})
+    reg=root/'registro-nativo-execucao.json'
+    if os.getenv('CORINGA_E405_RECUPERACAO')=='r1' and reg.is_file():
+        prior=json.loads(reg.read_text())
+        if prior.get('publish') is False and prior.get('run')==run and prior.get('case_id')==case['id']:
+            used={p.get('renderer') for p in packets.values()}
+            entries={**{k:v for k,v in prior.get('entries',{}).items() if k in used},**entries}
+    write(reg,{'publish':False,'run':run,'case_id':case['id'],'entries':entries,'audit':audit,'production_release':False})
     return results,audit

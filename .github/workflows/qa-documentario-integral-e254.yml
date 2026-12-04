@@ -2,7 +2,7 @@ name: E254 - documentario integral privado
 on:
   push:
     branches: [atlas-direcao-visual-20261118, claude-consolidacao-estrutural-e405-20261203, claude-fechamento-macrobloco1-20261204]
-    paths: ['docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json', 'docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_FIXTURE_AUTONOMA.json', 'docs/arquitetura/execucoes/E405_HOMOLOGACAO_FECHAMENTO_20261204.json']
+    paths: ['docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json', 'docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_FIXTURE_AUTONOMA.json', 'docs/arquitetura/execucoes/E405_HOMOLOGACAO_FECHAMENTO_20261204.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_20261204.json']
   workflow_dispatch:
     inputs:
       operation_mode:
@@ -30,6 +30,7 @@ on:
         type: string
 permissions:
   contents: read
+  actions: read
 env:
   DO_NOT_TRACK: '1'
   CAIXA_TETO_USD: '0'
@@ -60,7 +61,7 @@ jobs:
           fi
           ffmpeg -version >/dev/null
           ffprobe -version >/dev/null
-          python -m pytest -q tests/test_portao_validacao_privada_e405.py tests/test_descoberta_compartilhada_e405.py tests/test_documentario_telegram.py tests/test_prova_complemento_novo_e405.py tests/test_aderencia_motor_e405.py tests/test_revisao_documental_e247.py tests/test_reuso_documental_e251.py tests/test_recursos_sem_cota_e405.py tests/test_asset_first_e405.py tests/test_qa_pixels_finais_e405.py tests/test_complemento_autonomo_e405.py tests/test_retomar_integral_e405.py tests/test_planejador_global_e405.py tests/test_persistencia_objetos_e405.py tests/test_ci_comparador_e405.py tests/test_provedor_noaa_contrato_e405.py tests/test_verificacao_factual_e405.py tests/test_aquisicao_dirigida_e405.py
+          python -m pytest -q tests/test_portao_validacao_privada_e405.py tests/test_descoberta_compartilhada_e405.py tests/test_documentario_telegram.py tests/test_prova_complemento_novo_e405.py tests/test_aderencia_motor_e405.py tests/test_revisao_documental_e247.py tests/test_reuso_documental_e251.py tests/test_recursos_sem_cota_e405.py tests/test_asset_first_e405.py tests/test_qa_pixels_finais_e405.py tests/test_complemento_autonomo_e405.py tests/test_retomar_integral_e405.py tests/test_planejador_global_e405.py tests/test_persistencia_objetos_e405.py tests/test_ci_comparador_e405.py tests/test_provedor_noaa_contrato_e405.py tests/test_verificacao_factual_e405.py tests/test_aquisicao_dirigida_e405.py tests/test_reserva_aquisicao_e404.py
       - name: Verificar escopo e pedido unico antes dos jobs
         id: scope
         env:
@@ -70,6 +71,15 @@ jobs:
           CORINGA_TTS_AUTORIZACAO: ${{ inputs.tts_authorization }}
           CORINGA_ACQUISITION_SCOPE: ${{ inputs.acquisition_scope }}
         run: python -m scripts.portao_validacao_privada_e405 matrix
+      - name: Regularizar apenas tentativas antigas comprovadamente encerradas
+        if: github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          SOURCE_GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_20261204.json' ]]; then
+            python -m scripts.reconciliar_interrupcao_e405
+          fi
   documentary:
     needs: request
     strategy:
@@ -132,6 +142,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: python -m scripts.retomar_integral_e405 "$E405_SPEC" "$E405_CASE" stage_documental/e254
+      - name: Restaurar progresso autenticado das jubartes antes da pesquisa
+        if: github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204' && github.event_name == 'push' && matrix.case_id == 'jubartes'
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          if [[ "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_20261204.json' ]]; then
+            python -m scripts.retomar_aquisicao_preservada_e405
+          fi
       - name: Recuperar biblioteca privada pertinente antes da pesquisa
         if: github.event_name != 'push' || github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203' || github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204'
         env:

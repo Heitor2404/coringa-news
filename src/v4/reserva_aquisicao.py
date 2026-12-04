@@ -28,7 +28,7 @@ def totals(state):
     ident(state['scope']);limit=counter(state['limit_bytes']);spent=counter(state['baseline_bytes']);reserved=0
     if not limit:raise ValueError('E404-RESERVE-LIMIT')
     livre=state.get('politica')=='CONTABILIZACAO_SEM_COTA'
-    overrun=False;unknown=0
+    overrun=False;unknown=0;closed_unknown=0
     for i,a in state['attempts'].items():
         ident(i);cap=a['reserved_bytes']
         if cap is None:
@@ -41,9 +41,31 @@ def totals(state):
         elif a['status']=='SETTLED':
             actual=counter(a['actual_bytes']);spent+=actual;overrun|=cap is not None and actual>cap
             if a['outcome'] not in ('SUCCESS','FAILURE','CANCELLED','RECONCILED'):raise ValueError('E404-RESERVE-OUTCOME')
+        elif a['status']=='CLOSED_UNMEASURED':
+            if not livre or cap is not None or 'actual_bytes' in a:raise ValueError('E404-RESERVE-UNMEASURED')
+            _validar_encerramento(i,state['scope'],a.get('evidence'))
+            closed_unknown+=1
         else:raise ValueError('E404-RESERVE-STATUS')
-    if livre:return {'spent_bytes':spent,'reserved_bytes':reserved,'available_bytes':None,'blocked':overrun or unknown>0 or reserved>0,'open_unmetered_attempts':unknown,'politica':'CONTABILIZACAO_SEM_COTA'}
+    if livre:return {'spent_bytes':spent,'reserved_bytes':reserved,'available_bytes':None,'blocked':overrun or unknown>0 or reserved>0,'open_unmetered_attempts':unknown,'closed_unmeasured_attempts':closed_unknown,'spent_bytes_complete':closed_unknown==0,'politica':'CONTABILIZACAO_SEM_COTA'}
     return {'spent_bytes':spent,'reserved_bytes':reserved,'available_bytes':max(0,limit-spent-reserved),'blocked':overrun or spent+reserved>limit}
+
+def _validar_encerramento(attempt,scope,evidence):
+    if not isinstance(evidence,dict) or set(evidence)!={'run_id','run_attempt','job_id','conclusion','reason'}:raise ValueError('E404-ENCERRAMENTO-EVIDENCIA')
+    if any(type(evidence[k]) is not int or evidence[k]<=0 for k in ('run_id','run_attempt','job_id')) or evidence['conclusion'] not in ('failure','cancelled','timed_out') or evidence['reason']!='TERMINAL_SEM_MEDICAO_RECUPERAVEL':raise ValueError('E404-ENCERRAMENTO-EVIDENCIA')
+    slug=scope.removeprefix('e405-validacao-')
+    if scope=='e405-validacao-'+slug and slug and attempt==f"e254-{slug}-{evidence['run_id']}-{evidence['run_attempt']}":return
+    raise ValueError('E404-ENCERRAMENTO-ESCOPO')
+
+def encerrar_sem_medicao(state,attempt,evidence):
+    """Only uncapped accounting; authenticated terminal job evidence required
+    by the caller. Keep unknown bytes explicitly unknown, never zero or estimated."""
+    totals(state);_validar_encerramento(attempt,state['scope'],evidence)
+    a=state['attempts'].get(attempt)
+    if state.get('politica')!='CONTABILIZACAO_SEM_COTA' or not a or a.get('reserved_bytes') is not None:raise BudgetBlocked('E404-ENCERRAMENTO-POLITICA')
+    expected={'reserved_bytes':None,'status':'CLOSED_UNMEASURED','evidence':copy.deepcopy(evidence)}
+    if a==expected:return copy.deepcopy(state)
+    if a.get('status')!='RESERVED':raise BudgetBlocked('E404-ENCERRAMENTO-ESTADO')
+    out=copy.deepcopy(state);out['attempts'][attempt]=expected;totals(out);return out
 
 def reserve(state,attempt_id,amount):
     i=ident(attempt_id);t=totals(state)
@@ -67,6 +89,7 @@ def settle(state,attempt_id,actual,outcome):
     if a['status']=='SETTLED':
         if a['actual_bytes']==actual and a['outcome']==outcome:return copy.deepcopy(state)
         raise BudgetBlocked('E404-RESERVE-SETTLEMENT-CONFLICT')
+    if a['status']!='RESERVED':raise BudgetBlocked('E404-RESERVE-SETTLEMENT-CONFLICT')
     out=copy.deepcopy(state);out['attempts'][i].update(status='SETTLED',actual_bytes=actual,outcome=outcome)
     # Never discard actual cost to make the limit look satisfied. An overrun
     # blocks further reservations, including when unrelated spare capacity exists.

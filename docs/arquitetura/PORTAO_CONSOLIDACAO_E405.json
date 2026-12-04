@@ -184,6 +184,21 @@
       "publish": false,
       "production_release": false,
       "paid_api_allowed": false
+    },
+    "pilot_validation": {
+      "branch": "claude-fechamento-macrobloco1-20261204",
+      "authorization_record": "2026-12-04 owner: prossiga (após recuperação aprovada e proposta de regularizar registros e retomar somente jubartes)",
+      "request": {
+        "id": "e405-retomada-jubartes-20261204",
+        "path": "docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_20261204.json",
+        "initial_attempt_only": true
+      },
+      "cases": [
+        "jubartes"
+      ],
+      "publish": false,
+      "production_release": false,
+      "paid_api_allowed": false
     }
   }
 }

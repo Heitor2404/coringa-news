@@ -18,13 +18,20 @@ FINAL_REQUEST="docs/arquitetura/execucoes/E405_HOMOLOGACAO_FECHAMENTO_20261204.j
 FINAL_ID="e405-homologacao-fechamento-20261204"
 FINAL_AUTHORIZATION="2026-12-04 owner: prossiga então (após proposta de homologação real privada dos três casos conhecidos, branch nova, custo zero, Telegram e sem publicação)"
 
-def launch_contract(ref):
+PILOT_REQUEST="docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_20261204.json"
+PILOT_ID="e405-retomada-jubartes-20261204"
+PILOT_AUTHORIZATION="2026-12-04 owner: prossiga (após recuperação aprovada e proposta de regularizar registros e retomar somente jubartes)"
+PILOT_CASES=('jubartes',)
+
+def launch_contract(ref,launch=None):
     if ref=='refs/heads/'+BRANCH:return REQUEST,REQUEST_ID,REQUEST_CASES
     if ref=='refs/heads/'+CONSOLIDATED_BRANCH:return CONSOLIDATED_REQUEST,CONSOLIDATED_ID,CASES
-    if ref=='refs/heads/'+FINAL_BRANCH:return FINAL_REQUEST,FINAL_ID,CASES
+    if ref=='refs/heads/'+FINAL_BRANCH:
+        if launch==PILOT_ID:return PILOT_REQUEST,PILOT_ID,PILOT_CASES
+        return FINAL_REQUEST,FINAL_ID,CASES
     raise ValueError('E405-VALIDACAO-REF-EVENTO')
 def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
-    path,request_id,request_cases=launch_contract(ref)
+    path,request_id,request_cases=launch_contract(ref,launch)
     consolidated=ref=='refs/heads/'+CONSOLIDATED_BRANCH
     final=ref=='refs/heads/'+FINAL_BRANCH
     if ((consolidated or final) and (event!='push' or mode!='private_validation')) or (event!='workflow_dispatch' and not (event=='push' and mode=='private_validation' and launch==request_id)):raise ValueError('E405-VALIDACAO-REF-EVENTO')
@@ -40,6 +47,8 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
         if v.get('consolidated_validation')!={'branch':CONSOLIDATED_BRANCH,'authorization_record':'2026-12-04 owner: Faça isso AGORA!!!','request':{'id':CONSOLIDATED_ID,'path':CONSOLIDATED_REQUEST,'initial_attempt_only':True},'cases':list(CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if final:
         if v.get('final_validation')!={'branch':FINAL_BRANCH,'authorization_record':FINAL_AUTHORIZATION,'request':{'id':FINAL_ID,'path':FINAL_REQUEST,'initial_attempt_only':True},'cases':list(CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
+    if final and launch==PILOT_ID:
+        if v.get('pilot_validation')!={'branch':FINAL_BRANCH,'authorization_record':PILOT_AUTHORIZATION,'request':{'id':PILOT_ID,'path':PILOT_REQUEST,'initial_attempt_only':True},'cases':list(PILOT_CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if event=='push' and case not in request_cases:raise ValueError('E405-VALIDACAO-PILOTO-ESCOPO')
     if event=='push' and not (consolidated or final) and v.get('single_launch_request')!={'id':request_id,'path':path,'initial_attempt_only':True}:raise ValueError('E405-VALIDACAO-PEDIDO')
     books=v.get('cases') or {}
@@ -50,7 +59,8 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     if books[case]!={'vision':vision,'tts':tts,'acquisition':acquisition}:raise ValueError('E405-VALIDACAO-LIVROS-ESCOPO')
     return {'mode':mode,'case':case,'spec':SPEC,'publish':False,'production_release':False,'paid_api_allowed':False,'books':books[case],'launch_request':launch,'politica_recursos':v.get('politica_recursos','COTA_LEGADA')}
 def validate_launch(document,*,ref,attempt,event,before,after,parent,changed):
-    path,request_id,request_cases=launch_contract(ref)
+    launch=PILOT_ID if changed=='A\t'+PILOT_REQUEST else None
+    path,request_id,request_cases=launch_contract(ref,launch)
     if attempt!='1' or event.get('forced') or event.get('created') or event.get('deleted') or event.get('ref')!=ref or event.get('before')!=before or event.get('after')!=after or before!=parent or changed!='A\t'+path:
         raise ValueError('E405-VALIDACAO-PUSH-NAO-UNITARIO')
     expected={'schema':'coringa.validation.private.launch.v1','id':request_id,'cases':list(request_cases),'mode':'private_validation','publish':False,'production_release':False}
@@ -64,7 +74,8 @@ def launch_proof(e):
     event=json.loads(Path(e['GITHUB_EVENT_PATH']).read_text())
     after=git('rev-parse','HEAD');parent=git('rev-parse','HEAD^')
     if after!=e.get('GITHUB_SHA'):raise ValueError('E405-VALIDACAO-CHECKOUT')
-    path,_,_=launch_contract(e.get('GITHUB_REF'))
+    changed=git('diff','--name-status',parent,after)
+    path,_,_=launch_contract(e.get('GITHUB_REF'),PILOT_ID if changed=='A\t'+PILOT_REQUEST else None)
     return validate_launch(json.loads((ROOT/path).read_text()),ref=e.get('GITHUB_REF'),attempt=e.get('GITHUB_RUN_ATTEMPT'),event=event,before=event.get('before'),after=after,parent=parent,changed=git('diff','--name-status',parent,after))
 
 def current(env=None):
@@ -75,9 +86,9 @@ def current(env=None):
 def matrix(env=None):
     e=dict(os.environ if env is None else env)
     if e.get('GITHUB_EVENT_NAME')=='push':
-        launch_proof(e)
+        launch=launch_proof(e)
         rows=[]
-        _,_,request_cases=launch_contract(e.get('GITHUB_REF'))
+        _,_,request_cases=launch_contract(e.get('GITHUB_REF'),launch)
         for case in request_cases:
             base='e405-validacao-'+case.replace('_','-')
             rows.append({'case_id':case,'operation_mode':'private_validation','vision_authorization':base,'tts_authorization':'tts-'+base,'acquisition_scope':base})

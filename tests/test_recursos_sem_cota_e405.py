@@ -109,3 +109,23 @@ def test_local_integral_review_uses_accounting_without_legacy_cap():
     assert not modo_contabilizacao_integral(True,True,env)
     assert not modo_contabilizacao_integral(False,False,env)
     assert not modo_contabilizacao_integral(True,False,{})
+
+
+def test_encerramento_sem_medicao_nao_inventa_consumo_e_preserva_historico():
+    s=R.initial('e405-validacao-jubartes',100,0,history_complete=True)
+    s['politica']='CONTABILIZACAO_SEM_COTA'
+    attempt='e254-jubartes-47411428965-1'
+    s=R.reserve(s,attempt,None)
+    evidence={'run_id':47411428965,'run_attempt':1,'job_id':145317283908,'conclusion':'failure','reason':'TERMINAL_SEM_MEDICAO_RECUPERAVEL'}
+    assert R.totals(s)['blocked']
+    for patch in ({'conclusion':'in_progress'},{'run_id':123},{'reason':'unknown'}):
+        with pytest.raises(ValueError):R.encerrar_sem_medicao(s,attempt,{**evidence,**patch})
+    v=R.encerrar_sem_medicao(s,attempt,evidence)
+    assert 'actual_bytes' not in v['attempts'][attempt]
+    assert not R.totals(v)['blocked'] and not R.totals(v)['spent_bytes_complete']
+    assert R.totals(v)['closed_unmeasured_attempts']==1
+    assert R.encerrar_sem_medicao(v,attempt,evidence)==v
+    with pytest.raises(R.BudgetBlocked):R.settle(v,attempt,0,'FAILURE')
+    assert R.reserve(v,'new',None)['attempts'][attempt]==v['attempts'][attempt]
+    legacy=R.reserve(R.initial('e405-validacao-jubartes',100,0,history_complete=True),attempt,50)
+    with pytest.raises(R.BudgetBlocked):R.encerrar_sem_medicao(legacy,attempt,evidence)

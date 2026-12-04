@@ -71,3 +71,16 @@ def test_final_one_shot_private_only():
         with pytest.raises(ValueError):validate_launch(d,**{**kw,**patch})
     h=hold();h['private_validation']['final_validation']['paid_api_allowed']=True
     with pytest.raises(ValueError):authorize(h,**{**args(),'ref':ref,'event':'push','launch':FINAL_ID})
+
+
+def test_pilot_retomada_jubartes_um_unico_pedido():
+    from scripts.portao_validacao_privada_e405 import FINAL_BRANCH,PILOT_REQUEST,PILOT_ID,PILOT_CASES,validate_launch
+    ref='refs/heads/'+FINAL_BRANCH
+    d={'schema':'coringa.validation.private.launch.v1','id':PILOT_ID,'cases':list(PILOT_CASES),'mode':'private_validation','publish':False,'production_release':False}
+    kw=dict(ref=ref,attempt='1',event={'ref':ref,'before':'a','after':'b','forced':False,'created':False,'deleted':False},before='a',after='b',parent='a',changed='A\t'+PILOT_REQUEST)
+    assert validate_launch(d,**kw)==PILOT_ID
+    assert authorize(hold(),**{**args('jubartes'),'ref':ref,'event':'push','launch':PILOT_ID})['case']=='jubartes'
+    for case in ('estuario','hidro_reversivel'):
+        with pytest.raises(ValueError):authorize(hold(),**{**args(case),'ref':ref,'event':'push','launch':PILOT_ID})
+    for patch in ({'attempt':'2'},{'changed':'M\t'+PILOT_REQUEST}):
+        with pytest.raises(ValueError):validate_launch(d,**{**kw,**patch})

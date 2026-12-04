@@ -63,7 +63,7 @@ class Store:
         # or rewriting prior settled attempts.
         for i,a in old['attempts'].items():
             n=s['attempts'].get(i)
-            if not n or n['reserved_bytes']!=a['reserved_bytes'] or (a['status']=='SETTLED' and n!=a):
+            if not n or n['reserved_bytes']!=a['reserved_bytes'] or (a['status'] in ('SETTLED','CLOSED_UNMEASURED') and n!=a):
                 raise ValueError('E404-STORE-HISTORY')
         self._write(h,s)
 

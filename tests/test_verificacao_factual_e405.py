@@ -214,3 +214,41 @@ def test_curadoria_proposta_nao_aprova_fato(tmp_path):
     ac=VF.AcervoDocumental(tmp_path,obter=lambda u:(b'Some whales use bubbles.','text/plain',{}))
     a={'id':'f','texto':'Algumas baleias usam bolhas.','fonte':url,'curadoria_documental':{'texto_revisado':'Algumas baleias usam bolhas.','fontes':[{'url':url,'ancoras':['Some whales use bubbles']}]}}
     assert not CE.sustentavel(VF.pesquisar([a],ac)[0])
+
+
+
+def test_fala_real_exige_texto_verificado_e_vinculo_com_necessidades():
+    from src.v4 import verificacao_factual_e405 as VF
+    from src.v4 import contratos_editoriais_e405 as CE
+    texto = 'Algumas jubartes usam bolhas. Elas concentram os peixes.'
+    vf = {'afirmacoes':[{'id':'f','texto':texto,'estado_verificacao':CE.VERIFICADA}]}
+    rep = {'triagem':[{'id':'n','fatos':['f']}]}
+    case = {'chapters':[{'speech':texto,'needs':['n']}]}
+    assert not VF.fala_verificada(case, rep, vf)
+    case['chapters'][0]['speech'] = 'Todas jubartes usam bolhas.'
+    assert VF.fala_verificada(case, rep, vf)
+    case['chapters'][0].update(speech='Algumas jubartes usam bolhas.', claims=[{'unit':'f:1','text':'Algumas jubartes usam bolhas.','needs':['n']}])
+    assert not VF.fala_verificada(case, rep, vf)
+    case['chapters'][0]['claims'][0]['text'] = 'Todas jubartes usam bolhas.'
+    assert VF.fala_verificada(case, rep, vf)
+
+
+def test_variante_real_preserva_original_escopo_e_duracao():
+    from copy import deepcopy
+    from src.v4.formatos import replanejamento_temporal_e405 as RT
+    from src.v4 import contratos_editoriais_e405 as CE
+    original = 'Algumas baleias usam bolhas para concentrar os peixes durante a alimentação.'
+    curta = 'Algumas baleias usam bolhas para concentrar os peixes.'
+    v = {'texto':curta,'estado_verificacao':CE.VERIFICADA,'validacao_externa':'REALIZADA'}
+    f = {'id':'f','texto':original,'estado_verificacao':CE.VERIFICADA,'variantes_verificadas':[v]}
+    case = {'chapters':[{'speech':original,'needs':['n']}]}
+    rep = {'triagem':[{'id':'n','fatos':['f']}]}
+    before = deepcopy(case)
+    chosen = {'n':{'min':1.4,'cap':10}}
+    alt, changes = RT.variante_real(case,rep,chosen,[(0,12)],70,{'afirmacoes':[f]})
+    assert changes and alt['chapters'][0]['speech']==curta and case==before
+    assert RT.variante_real(case,rep,chosen,[(0,12)],60,{'afirmacoes':[f]}) == (None,[])
+    v['validacao_externa']='PENDENTE'
+    assert RT.variante_real(case,rep,chosen,[(0,12)],70,{'afirmacoes':[f]}) == (None,[])
+    v.update(validacao_externa='REALIZADA',texto='Baleias usam bolhas para concentrar os peixes.')
+    assert RT.variante_real(case,rep,chosen,[(0,12)],70,{'afirmacoes':[f]}) == (None,[])

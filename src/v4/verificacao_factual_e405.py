@@ -408,6 +408,41 @@ def resumo(verificadas):
 
 
 # ───────────────────────── script construction in the real route (E254) ─────────────────────────
+def fala_verificada(case, report, verificacao):
+    """Fail closed if the planned speech is not the reviewed fact or an exact
+    sequence of its declared sentences. Needs must identify the same facts."""
+    facts = {a['id']: a for a in verificacao.get('afirmacoes', []) if CE.sustentavel(a)}
+    needs = {n['id']: n.get('fatos', []) for n in report.get('triagem', [])}
+    units = {}
+    for fid, a in facts.items():
+        for i, s in enumerate(re.split(r'(?<=[.!?])\s+', a.get('texto', '').strip()), 1):
+            if s:
+                units[f'{fid}:{i}'] = (fid, s)
+    errors = []
+    spoken = set()
+    for k, ch in enumerate(case.get('chapters', [])):
+        ids = list(dict.fromkeys(f for n in ch.get('needs', []) for f in needs.get(n, [])))
+        claims = ch.get('claims') or []
+        ok = bool(ids) and all(f in facts for f in ids) and all(needs.get(n) for n in ch.get('needs', []))
+        if claims:
+            seen = []
+            for cl in claims:
+                unit = cl.get('unit')
+                fid, s = units.get(unit, (None, None))
+                cn = cl.get('needs') or []
+                ok = ok and bool(cn) and fid is not None and s == cl.get('text') and all(needs.get(n) == [fid] for n in cn)
+                if unit in spoken:
+                    ok = False
+                spoken.add(unit)
+                seen.extend(cn)
+            ok = ok and seen == ch.get('needs') and ch.get('speech') == ' '.join(cl.get('text', '') for cl in claims)
+        else:
+            ok = ok and ch.get('speech') == ' '.join(facts[f].get('texto', '') for f in ids if f in facts)
+        if not ok:
+            errors.append({'indice': k, 'titulo': ch.get('title'), 'motivo': 'FALA_NAO_VINCULADA_A_FATO_VERIFICADO'})
+    return errors
+
+
 def restringir_relatorio(report, verificacao):
     """The E254 script may only voice VERIFIED facts. Chapters whose facts are not
     all verified are removed (speech is never rewritten here, so nothing is

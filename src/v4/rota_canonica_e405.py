@@ -786,12 +786,27 @@ def executar_real(raiz, etapa, *, env=None, transporte=None, obter_documento=Non
         persist.put(op)
         o = Orquestrador(raiz, autorizacao={'operacoes_externas': True}, env=e, persistir=persist.put)
 
+    def saidas_diretor():
+        nomes = ['inventario-visual.json', 'decisao-diretor.json', 'verificacao-factual.json']
+        pasta = raiz / 'documentos-factuais'
+        if pasta.is_dir():
+            nomes += [p.relative_to(raiz).as_posix() for p in sorted(pasta.iterdir()) if p.is_file() and p.suffix in ('.json', '.html', '.txt')]
+        return nomes
+
     def saidas_voz():
         nomes = ['integral.json']
+        nomes += [n for n in ('roteiro-factual-e405.json','fala-verificada-e405.json','plano-adaptativo-e405.json',
+                              'recuperacao-pos-narracao.json','replanejamento-temporal.json','sincronia-afirmacoes.json',
+                              'narracao48k-raw.wav','narracao48k-original.wav','narracao48k-raw-original.wav','audio-master-original.json',
+                              'narracao48k.wav','audio-master.json') if (raiz/n).is_file()]
+        for n in ('narracao48k-raw.wav','narracao48k.wav','audio-master.json'):
+            p = raiz / 'voz-recuperacao' / n
+            if p.is_file():
+                nomes.append(p.relative_to(raiz).as_posix())
         if _r(raiz / 'integral.json').get('pronto_para_render_privado') is True:
             nomes += ['props.json', 'narracao48k.wav', 'narracao.json', 'sincronia-medida.json',
                       'identidade-documental.json', 'audio-master.json', 'plano.json', 'titulo-selecionado.json']
-        return nomes
+        return list(dict.fromkeys(nomes))
     if etapa == 'cobertura_midia':
         if persist is not None:
             # Tarefa B (4ª rodada): the executor persists originals and completed
@@ -805,7 +820,7 @@ def executar_real(raiz, etapa, *, env=None, transporte=None, obter_documento=Non
     elif etapa == 'inventario_diretor':
         from src.v4 import verificacao_factual_e405 as VF
         o.etapa(etapa, lambda: ingerir_revisao_real(raiz, obter_documento=obter_documento or VF.obtentor_http()), insumos=('revisao.json',),
-                saidas=('inventario-visual.json', 'decisao-diretor.json', 'verificacao-factual.json'), externa=True, contrato='verificacao_factual_e405.v1')
+                saidas=saidas_diretor, externa=True, contrato='verificacao_factual_e405.v2')
     elif etapa == 'entregas_nativas':
         dec = _r(raiz / 'decisao-diretor.json')
         if not dec['complementos_necessarios']:

@@ -73,6 +73,8 @@ def main():
     (root/'motion-original-identity.json').unlink(missing_ok=True)
     (root/'motion-supplements.json').unlink(missing_ok=True)
     (root/'autocorrecao-documental.json').unlink(missing_ok=True)
+    for nome in ('recuperacao-pos-narracao.json','replanejamento-temporal.json','sincronia-afirmacoes.json','fala-verificada-e405.json','narracao48k-original.wav','narracao48k-raw-original.wav','audio-master-original.json'):
+        (root/nome).unlink(missing_ok=True)
     case=report['case']
     import os
     # E405 4ª rodada (Tarefa C): the canonical script may only voice VERIFIED
@@ -103,6 +105,11 @@ def main():
         return P.preparar_cobertura(r,c,atlas=entregas.get('atlas'),progressao=entregas.get('progressao'),animacoes=entregas.get('animacoes'),complementos_revisados=candidates)
     report,case,chosen,gate,editorial=choose(report,case,bridge)
     write(root/'plano-adaptativo-e405.json',editorial)
+    if os.getenv('CORINGA_E405_CANONICAL')=='1' and gate.get('pronto_para_tts'):
+        falhas=VF.fala_verificada(case,report,json.loads(vf_path.read_text()))
+        write(root/'fala-verificada-e405.json',{'publicar':False,'falhas':falhas,'ok':not falhas})
+        if falhas:
+            write(root/'integral.json',{**gate,'motivo':'E405-FALA-NAO-VERIFICADA','pronto_para_tts':False,'pronto_para_render_privado':False,'publicar':False});return
     # P03: shared visual inventory (states explicit; potential native capacity never credited).
     from src.v4.operacao_e405 import inventario,rendimento_fontes
     write(root/'inventario-visual.json',inventario(root))
@@ -203,7 +210,9 @@ def main():
                 if not F.avaliar(plano2)['pronto']:raise ValueError('VARIANTE_PREFLIGHT_REPROVADO')
                 # Keep both takes and their master reports for audit.
                 shutil.copyfile(audio,root/'narracao48k-original.wav')
+                shutil.copyfile(raw_audio,root/'narracao48k-raw-original.wav')
                 shutil.copyfile(root/'audio-master.json',root/'audio-master-original.json')
+                shutil.copyfile(raw2,raw_audio)
                 shutil.copyfile(audio2,audio)
                 shutil.copyfile(retry/'audio-master.json',root/'audio-master.json')
                 case,tempos,caps,duration,ends,adjusted=alternativa,tempos2,caps2,duration2,ends2,adjusted2
@@ -213,6 +222,8 @@ def main():
             except Exception as exc:
                 diag['motivo']=type(exc).__name__+':'+str(exc)[:180]
             write(root/'recuperacao-pos-narracao.json',diag)
+        else:
+            write(root/'recuperacao-pos-narracao.json',{'publicar':False,'aceita':False,'motivo':'SEM_VARIANTE_VERIFICADA_COMPATIVEL_COM_TEMPO_E_60S'})
     write(root/'replanejamento-temporal.json',temporal)
     if adjusted is None:
         write(root/'integral.json',{**gate,'motivo':'FALA_EXCEDE_EVIDENCIA_REPLANEJAR','capitulos_a_corrigir':temporal['capitulos_a_corrigir'],'duracao_voz':duration,'voz_preservada':True,'proxima_acao':'COMPLEMENTO_OU_AJUSTE_SELETIVO_DA_FALA','pronto_para_render':False});return

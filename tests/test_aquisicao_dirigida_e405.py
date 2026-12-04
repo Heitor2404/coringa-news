@@ -92,13 +92,24 @@ def test_diretor_comanda_a_aquisicao_real_e_reage_a_revisao(tmp_path, isolado, s
     isolado.setattr(AF, 'run', lambda *a, **k: pytest.fail('laço asset-first executado em paralelo ao diretor'))
     isolado.setattr(R, 'cobertura_progressiva', lambda *a, **k: pytest.fail('agendador legado executado em paralelo ao diretor'))
     case, catalogo = caso_geografia()
-    case['editorial_asset_first'] = {'schema': 'coringa.asset_first.v1', 'core_units': [], 'subject_queries': []}
+    # The canonical director now consumes the actual editorial policy rather
+    # than merely detecting its presence. Use a valid policy, not an empty
+    # sentinel; keep both competing controllers forbidden above.
+    case['editorial_asset_first'] = {
+        'schema': AF.VERSION, 'core_units': ['f1:1', 'f2:1'], 'motion_units': [],
+        'subject_queries': ['estuary river mouth aerial'],
+        'review_units': {'n1': 'f1:1', 'n2': 'f2:1'},
+        'complement_units': {'n3': 'f1:1'},
+    }
     cont = H.executar(_cfg(tmp_path, case, catalogo, saida=str(stage)))
     out = REPO / stage
     rel = json.loads((out / 'diretor-aquisicao-e405.json').read_text())
     rev = json.loads((out / 'revisao.json').read_text())
     assert rel['autoridade'] == 'DIRETOR_E405' and rel['laco_legado_executado'] is False
     assert rev['diretor_aquisicao']['autoridade'] == 'DIRETOR_E405'
+    assert rev['asset_first']['authority'] == 'DIRETOR_E405'
+    assert {o['id']: o['unit'] for o in rev['asset_first']['options']} == {'n1':'f1:1','n2':'f2:1','n3':'f1:1'}
+    assert not json.loads((out / 'diagnostico-editorial-e405.json').read_text())['applied']
     estados = {r['necessidade_id']: r['estado'] for r in rev['cobertura']}
     assert estados == {'n1': 'CANDIDATO_PRIVADO_REVISADO', 'n2': 'CANDIDATO_PRIVADO_REVISADO', 'n3': 'DELEGAR_ATLAS'}
     # território: inventário decide ANTES da aquisição (nenhuma busca de filmagem para o mapa)

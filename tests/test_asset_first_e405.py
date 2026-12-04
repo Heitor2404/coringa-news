@@ -198,3 +198,11 @@ def test_single_director_portfolio_cannot_restore_unverified_fact():
     assert not filtered['asset_first']['options'] and diag['roteiro_vazio']
     filtered,_,diag=VF.restringir_relatorio(r,{'afirmacoes':[{'id':'f','estado_verificacao':CE.VERIFICADA}]})
     assert len(filtered['asset_first']['options'])==1 and not diag['roteiro_vazio']
+
+
+def test_director_policy_incomplete_is_rejected_before_acquisition():
+    import pytest
+    c=case()
+    c['editorial_asset_first']={'schema':A.VERSION,'core_units':[],'subject_queries':[]}
+    with pytest.raises(ValueError,match='E405-AF-UNITS'):
+        A.bind_director_scope(c,[])

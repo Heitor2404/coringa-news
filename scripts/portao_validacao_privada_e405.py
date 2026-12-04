@@ -10,8 +10,8 @@ REQUEST='docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json'
 REQUEST_ID='e405-retomada-estuario-20261202'
 REQUEST_CASES=('estuario',)
 CONSOLIDATED_BRANCH='claude-consolidacao-estrutural-e405-20261203'
-CONSOLIDATED_REQUEST='docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204.json'
-CONSOLIDATED_ID='e405-validacao-consolidada-20261204'
+CONSOLIDATED_REQUEST='docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_REPARO_PREVOO.json'
+CONSOLIDATED_ID='e405-validacao-consolidada-20261204-reparo-prevoo'
 
 def launch_contract(ref):
     if ref=='refs/heads/'+BRANCH:return REQUEST,REQUEST_ID,REQUEST_CASES

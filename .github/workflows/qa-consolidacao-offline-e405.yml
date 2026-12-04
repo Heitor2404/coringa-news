@@ -3,7 +3,7 @@ name: E405 - consolidacao offline (branch isolada)
 # NO Gemini, NO Telegram, NO vault writes, NO publication, gate untouched.
 on:
   push:
-    branches: [claude-consolidacao-estrutural-e405-20261203]
+    branches: [claude-consolidacao-estrutural-e405-20261203, claude-fechamento-macrobloco1-20261204]
   workflow_dispatch:
 permissions:
   contents: read

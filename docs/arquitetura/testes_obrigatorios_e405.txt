@@ -14,3 +14,10 @@ tests/test_provedor_noaa_contrato_e405.py
 tests/test_aquisicao_dirigida_e405.py
 tests/test_verificacao_factual_e405.py
 tests/test_recuperacao_pos_narracao_e405.py
+# §737 — fechamento da etapa 1 do macrobloco 1
+tests/test_selecao_narrativa_e405.py
+tests/test_aquisicao_adversarial_e405.py
+tests/test_verificacao_por_frase_e405.py
+tests/test_narrativa_dinamica_e405.py
+tests/test_autonomia_pauta_inedita_e405.py
+tests/test_complementos_recuperacao_e405.py

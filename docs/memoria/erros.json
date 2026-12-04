@@ -2795,6 +2795,153 @@
         "factual",
         "roteiro"
       ]
+    },
+    {
+      "id": "ERR-111",
+      "titulo": "Gancho já primeiro isolado em capítulo próprio; anáfora podia mudar de referente",
+      "sintoma": "test_frase_anterior_sem_cobertura_nao_bloqueia_frases_independentes falhou no CI 47345332612: f:2 virou capítulo \"Abertura\" separado de f:3 (\"Elas…\").",
+      "causa_raiz": "_choose_one comparava o gancho com a primeira unidade de toda a fonte, não com a primeira unidade selecionável; num reordenamento legítimo a frase anafórica ficava após outra frase.",
+      "arquivos": [
+        "src/v4/formatos/asset_first_e405.py"
+      ],
+      "correcao": "Reordenar só quando o gancho não é a primeira frase selecionável; cadeia anafórica acompanha o antecedente; anáfora exige antecedente imediatamente anterior.",
+      "testes": [
+        "tests/test_selecao_narrativa_e405.py::test_frase_anterior_sem_cobertura_nao_bloqueia_frases_independentes",
+        "tests/test_selecao_narrativa_e405.py::test_gancho_tardio_leva_a_cadeia_anaforica_para_a_abertura",
+        "tests/test_selecao_narrativa_e405.py::test_anafora_nunca_fica_apos_outra_frase"
+      ],
+      "gravidade": "alta",
+      "tags": [
+        "narrativa",
+        "regressao"
+      ],
+      "data": "2026-12-04",
+      "versao": "E405",
+      "estado": "corrigido",
+      "referencia": "fechamento etapa 1 macrobloco 1 (§737)",
+      "verificavel": true
+    },
+    {
+      "id": "ERR-112",
+      "titulo": "Acervo local não revisado consumia o prazo antes de qualquer fonte externa",
+      "sintoma": "§736: estuário/hidro com 0 HTTP/0 bytes externos e prazo de 1200 s consumido; ORCAMENTO externo encerrava a sessão; pendências contadas como rejeição.",
+      "causa_raiz": "Rotas externas só depois de inspeções locais intercaladas; adiamento externo tratado como parada; sem classes de resultado.",
+      "arquivos": [
+        "src/v4/aquisicao_dirigida_e405.py",
+        "scripts/qa_revisao_documental_e247.py"
+      ],
+      "correcao": "Descoberta antes de inspeção sem pista externa, partilha justa local/externo, classificar() com 9 classes, telemetria por fonte×necessidade.",
+      "testes": [
+        "tests/test_aquisicao_adversarial_e405.py::test_fila_local_longa_nao_monopoliza_e_externo_e_explorado_no_prazo",
+        "tests/test_aquisicao_adversarial_e405.py::test_cache_incompativel_e_adiamento_externo_nao_sao_rejeicao_nem_parada"
+      ],
+      "gravidade": "alta",
+      "tags": [
+        "aquisicao",
+        "eficiencia"
+      ],
+      "data": "2026-12-04",
+      "versao": "E405",
+      "estado": "corrigido",
+      "referencia": "fechamento etapa 1 macrobloco 1 (§737)",
+      "verificavel": true
+    },
+    {
+      "id": "ERR-113",
+      "titulo": "Fonte indisponível eliminava frase sustentada por outra fonte",
+      "sintoma": "§736: estuário f2 não verificado porque NOAA sea-water ficou indisponível, embora a fonte da segunda frase tenha sido obtida.",
+      "causa_raiz": "verificar_curadoria_rede exigia todas as fontes para o fato inteiro, sem vínculo fonte→frase.",
+      "arquivos": [
+        "src/v4/verificacao_factual_e405.py",
+        "benchmarks/e405/validacao_integral_nova.json"
+      ],
+      "correcao": "Fontes curadas declaram frases e alternativas independentes; frases sustentadas viram unidades verificadas; fato inteiro inalterado.",
+      "testes": [
+        "tests/test_verificacao_por_frase_e405.py::test_fonte_indisponivel_libera_apenas_a_frase_sustentada_por_outra",
+        "tests/test_verificacao_por_frase_e405.py::test_relatorio_e_fala_aceitam_so_a_frase_verificada"
+      ],
+      "gravidade": "alta",
+      "tags": [
+        "factual"
+      ],
+      "data": "2026-12-04",
+      "versao": "E405",
+      "estado": "corrigido",
+      "referencia": "fechamento etapa 1 macrobloco 1 (§737)",
+      "verificavel": true
+    },
+    {
+      "id": "ERR-114",
+      "titulo": "Frases verificadas sem necessidade registrada nunca podiam ser cobertas",
+      "sintoma": "Mapa review_units fixo: estuário f3:1/f5:1, hidro f6:2 etc. sem necessidade; mídia observada não gerava novas necessidades.",
+      "causa_raiz": "registered_scope/director_portfolio só aceitavam vínculos preexistentes.",
+      "arquivos": [
+        "src/v4/formatos/asset_first_e405.py",
+        "src/v4/aquisicao_dirigida_e405.py",
+        "scripts/qa_revisao_documental_e247.py"
+      ],
+      "correcao": "necessidades_dinamicas e propostas_por_observacao (hipótese vinculada a frase e bytes, revisão formal obrigatória), lacunas_narrativas ao mesmo diretor.",
+      "testes": [
+        "tests/test_autonomia_pauta_inedita_e405.py::test_pauta_inedita_proposta_verificacao_selecao_e_reconstrucao",
+        "tests/test_narrativa_dinamica_e405.py::test_propostas_por_observacao_salvaguardas"
+      ],
+      "gravidade": "alta",
+      "tags": [
+        "asset-first",
+        "narrativa"
+      ],
+      "data": "2026-12-04",
+      "versao": "E405",
+      "estado": "corrigido",
+      "referencia": "fechamento etapa 1 macrobloco 1 (§737)",
+      "verificavel": true
+    },
+    {
+      "id": "ERR-115",
+      "titulo": "Retomada perdia aprovações feitas sobre cópia local e repetia buscas finais",
+      "sintoma": "Necessidade aprovada sobre biblioteca_v3 voltava como lacuna após restauração; última busca da sessão repetida.",
+      "causa_raiz": "Diário marcava identidades aprovadas como vistas; estado de descoberta só salvo com inspeção pendente.",
+      "arquivos": [
+        "src/v4/aquisicao_dirigida_e405.py"
+      ],
+      "correcao": "Só negativas concluídas são puladas; estado de descoberta salvo em toda descarga (por conteúdo).",
+      "testes": [
+        "tests/test_aquisicao_dirigida_e405.py::test_necessidade_dinamica_persistida_e_retomada_sem_repetir_revisoes"
+      ],
+      "gravidade": "media",
+      "tags": [
+        "persistencia",
+        "retomada"
+      ],
+      "data": "2026-12-04",
+      "versao": "E405",
+      "estado": "corrigido",
+      "referencia": "fechamento etapa 1 macrobloco 1 (§737)",
+      "verificavel": true
+    },
+    {
+      "id": "ERR-116",
+      "titulo": "Complemento repetia proposta idêntica e não registrava a causa específica",
+      "sintoma": "§736: n3_3/n4_3 e n3_2/n5_2 bloqueados sem causa classificável; segunda tentativa podia gastar render/revisão na mesma cena.",
+      "causa_raiz": "Pedido igual para todo tipo de lacuna; sem verificação de alteração entre tentativas; falha sem categoria.",
+      "arquivos": [
+        "scripts/complemento_autonomo_e405.py",
+        "src/v4/formatos/asset_first_e405.py"
+      ],
+      "correcao": "tipo_lacuna e orientação por tipo, recusa de ação real/contexto, PROPOSTA_REPETIDA antes de render, categoria e regras reprovadas no audit/blocked.json.",
+      "testes": [
+        "tests/test_complementos_recuperacao_e405.py::test_proposta_repetida_nao_gasta_render_nem_revisao",
+        "tests/test_complementos_recuperacao_e405.py::test_encaminhamento_dinamico_ao_compilador_existente_e_recusa_de_acao_real"
+      ],
+      "gravidade": "media",
+      "tags": [
+        "complemento"
+      ],
+      "data": "2026-12-04",
+      "versao": "E405",
+      "estado": "corrigido",
+      "referencia": "fechamento etapa 1 macrobloco 1 (§737)",
+      "verificavel": true
     }
   ]
 }

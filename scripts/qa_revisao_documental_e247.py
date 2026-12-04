@@ -487,9 +487,21 @@ def _main(t):
     canonico_dirigido=livre and progressive and integral and discovery is not None and os.getenv('CORINGA_E405_CANONICAL')=='1' and not (replay or revisar_acervo or preview_pending)
     try:
         if canonico_dirigido:
+            narrativa=observar=None
             if case.get('editorial_asset_first'):
                 from src.v4.formatos import asset_first_e405 as AF
                 AF.bind_director_scope(case,tri)
+                # §737 B1: every voiceable sentence without a registered need gets one
+                # (restricted to verified units when a previous verification exists).
+                verificadas=None
+                vf_prev=os.getenv('CORINGA_E405_VERIFICACAO_ANTERIOR')
+                if vf_prev and Path(vf_prev).is_file():
+                    from src.v4 import verificacao_factual_e405 as VF
+                    verificadas=set(VF.unidades_sustentadas(json.loads(Path(vf_prev).read_text())))
+                AF.necessidades_dinamicas(case,tri,verificadas=verificadas)
+                # §737 A1: the narrative selector reports its gaps to THIS director.
+                narrativa=lambda snap:AF.lacunas_narrativas(case,tri,snap['cobertura'],lambda r,c:PF.preparar_cobertura(r,c,minimo_s=0),minimum=60)
+                observar=lambda n,c,cobertas:AF.propostas_por_observacao(case,tri,n,c,cobertas=cobertas)
             from src.v4 import acervo_v4 as A
             from src.v4.formatos import cobertura_documental as C
             phase=1;reports=[];attempted_by={};subject_done=set()
@@ -570,7 +582,8 @@ def _main(t):
             amb=AQ.Ambiente(local=d_local,inspecionar=d_inspect,planejar=lambda rev:PF.preparar_cobertura(rev,case,minimo_s=0,metas_capitulos=director_aq.metas_temporais()),
                 pode_continuar=lambda:fresh_ok() and calls<budget,buscar=d_buscar,referencias=d_referencias,pool=d_pool,
                 catalogos=d_catalogos,assunto=d_assunto,local_por_sha=d_local_por_sha,rendimento=discovery.rendimento,
-                relogio=getattr(t,'clock',None),medidor=lambda:{'http':t.http,'bytes':t.bytes,'visao':calls})
+                relogio=getattr(t,'clock',None),medidor=lambda:{'http':t.http,'bytes':t.bytes,'visao':calls},
+                narrativa=narrativa,observar=observar)
             director_aq=AQ.DiretorAquisicao(case,tri,amb,persistencia=persist_aq,progresso=(retomada_aq or {}).get('progresso'))
             relatorio_diretor=director_aq.executar()
             results=relatorio_diretor['cobertura']

@@ -100,7 +100,8 @@ class Ambiente:
     EXTERNAL boundary only. Every callable may be ``None`` when unavailable."""
 
     def __init__(self, *, local, inspecionar, planejar, pode_continuar, buscar=None, referencias=None, pool=None,
-                 catalogos=None, assunto=None, local_por_sha=None, rendimento=None, relogio=None, medidor=None):
+                 catalogos=None, assunto=None, local_por_sha=None, rendimento=None, relogio=None, medidor=None,
+                 narrativa=None, observar=None):
         self.local, self.inspecionar, self.planejar, self.pode_continuar = local, inspecionar, planejar, pode_continuar
         self.buscar, self.referencias, self.pool, self.catalogos, self.assunto = buscar, referencias, pool, catalogos, assunto
         self.local_por_sha = local_por_sha
@@ -109,6 +110,12 @@ class Ambiente:
         # returning cumulative {'http','bytes','visao'} of the executor.
         self.relogio = relogio or time.monotonic
         self.medidor = medidor
+        # §737 A1/B1: narrative selector dry-run on the current snapshot
+        # (-> units/needs still blocking the edit) and observation hook
+        # (reviewed media -> new needs bound to sentence + bytes). Both feed
+        # THIS director; neither approves media nor searches by itself.
+        self.narrativa = narrativa
+        self.observar = observar
 
 
 class DiretorAquisicao:
@@ -132,25 +139,15 @@ class DiretorAquisicao:
         self.prioridade_editorial={i for i,u in mapping.items() if u in priority}
         self.parada = None
         self.chosen, self.gate = {}, {}
-        self.ordem = {nid: k for k, nid in enumerate(i for ch in case.get('chapters') or [] for i in ch['needs'])}
-        self.cap_de = {i: k for k, ch in enumerate(case.get('chapters') or []) for i in ch['needs']}
-        self.est_cap = {k: _palavras(ch.get('speech')) / PALAVRAS_POR_S for k, ch in enumerate(case.get('chapters') or [])}
+        self.narr, self.prior_narr = {}, set()
+        self.mapa_unidades = mapping
+        self.prioridade_unidades = priority
+        self._indices()
         prog = (progresso or {}).get('concluidas') or {}
+        self.prog = prog
         self.S = {}
         for n in tri:
-            nat = natureza_documental(n)
-            s = {'n': n, 'nat': nat, 'aprovados': [], 'inspecionados': [], 'trilha': [], 'buscas': [], 'fila': [], 'vistos': set(),
-                 'shas_rejeitados': set(), 'reaberturas': {}, 'transitorias': {}, 'rotas': self._rotas(n, nat), 'buscas_rede_sem_ganho': 0,
-                 'acoes': 0, 'complemento': False, 'esgotada': False, 'excluir_uso': set(), 'alternar_rede': False}
-            # Resume: completed reviews are never repeated (rejections skipped;
-            # approvals come back through the restored local original + stored analysis).
-            for e in prog.values():
-                if e.get('necessidade_id') != n['id']:
-                    continue
-                s['vistos'].add(tuple(e['identidade']))
-                if e.get('estado') != 'PERTINENTE_PRIVADO' and e.get('sha256'):
-                    s['shas_rejeitados'].add(e['sha256'])
-            self.S[n['id']] = s
+            self._estado(n)
         self.prog_identidades = {tuple(e['identidade']): e.get('sha256') for e in prog.values() if e.get('sha256')}
         # originals already APPROVED for a need in an earlier (interrupted) run:
         # their restored local copy is reviewed first (stored analysis, no vision)
@@ -158,6 +155,50 @@ class DiretorAquisicao:
         for e in prog.values():
             if e.get('estado') == 'PERTINENTE_PRIVADO' and e.get('sha256'):
                 self.prog_aprovados.setdefault(e['necessidade_id'], set()).add(e['sha256'])
+
+    def _indices(self):
+        chs = self.case.get('chapters') or []
+        self.ordem = {nid: k for k, nid in enumerate(i for ch in chs for i in ch['needs'])}
+        self.cap_de = {i: k for k, ch in enumerate(chs) for i in ch['needs']}
+        self.est_cap = {k: _palavras(ch.get('speech')) / PALAVRAS_POR_S for k, ch in enumerate(chs)}
+
+    def _estado(self, n, candidatos=()):
+        nat = natureza_documental(n)
+        restrito = bool(n.get('candidato_restrito'))
+        s = {'n': n, 'nat': nat, 'aprovados': [], 'inspecionados': [], 'trilha': [], 'buscas': [], 'fila': [], 'vistos': set(),
+             'shas_rejeitados': set(), 'reaberturas': {}, 'transitorias': {}, 'rotas': [] if restrito else self._rotas(n, nat),
+             'buscas_rede_sem_ganho': 0, 'acoes': 0, 'complemento': False, 'esgotada': False, 'excluir_uso': set(), 'alternar_rede': False}
+        # Resume: completed reviews are never repeated (rejections skipped;
+        # approvals come back through the restored local original + stored analysis).
+        for e in self.prog.values():
+            if e.get('necessidade_id') != n['id']:
+                continue
+            s['vistos'].add(tuple(e['identidade']))
+            if e.get('estado') != 'PERTINENTE_PRIVADO' and e.get('sha256'):
+                s['shas_rejeitados'].add(e['sha256'])
+        self.S[n['id']] = s
+        for c in candidatos:
+            self._admitir(s, copy.deepcopy({k: v for k, v in c.items() if k not in ('decisao', 'classe_resultado')}))
+        return s
+
+    def adicionar(self, n, candidatos=()):
+        """A need created during the session (dynamic proposal). It enters the
+        same loop, planner and inspector; nothing is credited before review."""
+        if n['id'] in self.S:
+            return False
+        if n not in self.tri:
+            self.tri.append(n)
+        self._indices()
+        policy = self.case.get('editorial_asset_first') or {}
+        u = {**policy.get('review_units', {}), **policy.get('complement_units', {})}.get(n['id'])
+        if u in self.prioridade_unidades:
+            self.prioridade_editorial.add(n['id'])
+        self._estado(n, candidatos)
+        self.cont['necessidades_dinamicas'] = self.cont.get('necessidades_dinamicas', 0) + 1
+        self._inv(n['id'], 'NECESSIDADE_DINAMICA', origem=(n.get('proposta_dinamica') or {}).get('origem'),
+                  unidade=(n.get('proposta_dinamica') or {}).get('unidade'), candidatos=len(candidatos))
+        self.log.append({'acao': 'NECESSIDADE_DINAMICA', 'necessidade': n['id'], 'proposta': n.get('proposta_dinamica')})
+        return True
 
     # ───────── routes (ordered by cost; within a route the source order is the director's yield) ─────────
     def _rotas(self, n, nat):
@@ -220,6 +261,19 @@ class DiretorAquisicao:
             self.chosen, self.gate = {}, {'erro_planejador': type(e).__name__ + ':' + str(e)[:200], 'lacunas': []}
             self.log.append({'acao': 'PLANEJADOR_FALHOU', 'erro': self.gate['erro_planejador']})
         self.fases['planejamento_s'] += self.amb.relogio() - t0
+        if self.amb.narrativa is not None:
+            t0 = self.amb.relogio()
+            antes = (self.narr or {}).get('capacidade_viavel_s') or 0
+            try:
+                self.narr = self.amb.narrativa(self.snapshot()) or {}
+            except Exception as e:  # never bypass: record and keep the planner's gaps
+                self.narr = {'erro': type(e).__name__ + ':' + str(e)[:160]}
+            self.prior_narr = {i for i in self.narr.get('necessidades_prioritarias') or [] if i in self.S}
+            self.fases['planejamento_s'] += self.amb.relogio() - t0
+            self.log.append({'acao': 'REALIMENTACAO_NARRATIVA', 'motivo': self.narr.get('motivo') or self.narr.get('erro'),
+                             'capacidade_viavel_s': self.narr.get('capacidade_viavel_s'),
+                             'ganho_s': round((self.narr.get('capacidade_viavel_s') or 0) - antes, 3),
+                             'unidades_faltantes': self.narr.get('unidades_faltantes'), 'prioritarias': sorted(self.prior_narr)})
         usados = set()
         for i, ch in self.chosen.items():
             c = ch.get('candidate') or {}
@@ -259,6 +313,9 @@ class DiretorAquisicao:
             if n.get('necessidade') == 'territorio' or s['complemento']:
                 continue
             nid = n['id']
+            if nid in self.prior_narr:
+                out.append(nid)          # the narrative still lacks this sentence (e.g. a filmed hook)
+                continue
             if nid in self.chosen:
                 k = self.cap_de.get(nid)
                 if k not in metas or self.deficit_capitulo(k) <= .5:
@@ -285,7 +342,7 @@ class DiretorAquisicao:
             motivo = 'FOTO_NAO_DEMONSTRA_ACAO'
         elif s['nat'] == 'acao_especifica' and c.get('natureza_preliminar') == 'REPRESENTACAO_DECLARADA':
             motivo = 'REPRESENTACAO_NAO_E_REGISTRO'
-        elif incompatibilidade_metadados(n, c) and not (c.get('fonte') == 'biblioteca_v3' and (c.get('pista_revisao_mesmo_escopo') or sha_local in self.prog_aprovados.get(n['id'], ()))):
+        elif incompatibilidade_metadados(n, c) and not n.get('candidato_restrito') and not (c.get('fonte') == 'biblioteca_v3' and (c.get('pista_revisao_mesmo_escopo') or sha_local in self.prog_aprovados.get(n['id'], ()))):
             motivo = 'METADADOS_INCOMPATIVEIS'
         if motivo:
             s['vistos'].add(k)
@@ -502,6 +559,7 @@ class DiretorAquisicao:
                 self.parada = self.parada or 'PROVEDOR_OU_TEMPO'
                 return 'PARADA'
             r = self._inspecionar(s, c)
+            self._propor(s, c, r)
             feitas = s.setdefault('feitas', {'local': 0, 'externo': 0})
             feitas['local' if c.get('fonte') == 'biblioteca_v3' else 'externo'] += 1
             if self.persist is not None:
@@ -521,6 +579,30 @@ class DiretorAquisicao:
         self._inv(nid, 'LACUNA_SEM_SOLUCAO', aprovados=len(s['aprovados']), motivo='CAPACIDADE_TEMPORAL_INSUFICIENTE' if nid in self.chosen else 'COBERTURA_INSUFICIENTE')
         return 'ESGOTADA'
 
+    def _propor(self, s, c, r):
+        """Observation of a REVIEWED media item may suggest another sentence it
+        shows. Only after a concluded review (not failures/pending), and the
+        new need is restricted to the exact bytes; the inspector decides."""
+        if self.amb.observar is None or r not in ('APROVADA', 'REJEITADA'):
+            return
+        cobertas = {self.mapa_unidades.get(i) for i, x in self.S.items() if x['aprovados']}
+        try:
+            novas = self.amb.observar(s['n'], c, cobertas) or []
+        except (ValueError, KeyError, TypeError) as e:
+            self.log.append({'acao': 'OBSERVACAO_FALHOU', 'necessidade': s['n']['id'], 'erro': type(e).__name__})
+            return
+        policy = self.case.get('editorial_asset_first') or {}
+        self.mapa_unidades.update(policy.get('review_units', {}))
+        k = identidade(c)
+        for n in novas:
+            u = self.mapa_unidades.get(n['id'])
+            # the same bytes are already queued/reviewed for a need of that sentence
+            if any(self.mapa_unidades.get(i) == u and (k in x['vistos'] or any(identidade(q) == k for q in x['fila']))
+                   for i, x in self.S.items()):
+                self.log.append({'acao': 'PROPOSTA_REDUNDANTE_IGNORADA', 'necessidade': n['id'], 'unidade': u})
+                continue
+            self.adicionar(n, candidatos=[c])
+
     @staticmethod
     def _custosa(resultado, c):
         """Flush now what would cost a repeated external operation if lost
@@ -533,7 +615,8 @@ class DiretorAquisicao:
         cand = [i for i in self.lacunas() if not self.S[i]['esgotada']]
         if not cand:
             return None
-        return min(cand, key=lambda i: (bool(self.S[i]['aprovados']), self.S[i]['acoes'], i not in self.prioridade_editorial, -self.deficit_capitulo(self.cap_de.get(i, -1)),
+        return min(cand, key=lambda i: (bool(self.S[i]['aprovados']) and i not in self.prior_narr, i not in self.prior_narr,
+                                        self.S[i]['acoes'], i not in self.prioridade_editorial, -self.deficit_capitulo(self.cap_de.get(i, -1)),
                                         self.ordem.get(i, 1 << 20)))
 
     # ───────── main ─────────
@@ -581,6 +664,8 @@ class DiretorAquisicao:
                 'deficit_temporal_estimado_s': {k: self.deficit_capitulo(k) for k in self.est_cap},
                 'parada': self.parada, 'contadores': self.cont, 'inventario': {'itens': self.inventario, 'resumo': resumo},
                 'classes_resultado': dict(self.classes), 'telemetria': self.telemetria(),
+                'realimentacao_narrativa': self.narr,
+                'necessidades_dinamicas': [n['id'] for n in self.tri if n.get('proposta_dinamica')],
                 'rendimento': self.rend.resumo(), 'decisoes': self.log,
                 'persistencia': self.persist.resumo() if self.persist is not None else None}
 

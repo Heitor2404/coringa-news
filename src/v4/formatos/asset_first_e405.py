@@ -384,7 +384,20 @@ def _choose_one(report,case,prepare,*,minimum=60):
     # Reserve scarce evidence for the title promise before optional context.
     order=sorted(u,key=lambda k:k not in core)
     init=[{'title':k,'speech':u[k]['text'],'source':u[k]['source'],'needs':by[k]} for k in order if by[k]]
+    todos=defaultdict(list)
+    for i,k in mapping.items():todos[k].append(i)
+    def diagnostico(ch):
+        out={}
+        for k in audit['missing_core_units']:
+            ids=by.get(k) or []
+            if not todos.get(k):out[k]='SEM_NECESSIDADE_VINCULADA'
+            elif not ids:out[k]='SEM_EVIDENCIA_REVISADA'
+            elif k in motion and not any(i in ch and ch[i]['kind'] in DYNAMIC for i in ids):out[k]='EVIDENCIA_SEM_MOVIMENTO_PARA_ACAO'
+            elif not any(i in ch for i in ids):out[k]='NAO_SELECIONADA_PELO_PLANO_GLOBAL'
+            else:out[k]='CAPACIDADE_OU_DEPENDENCIA'
+        return out
     def blocked(r,c,ch,g):
+        audit['diagnostico_unidades']=diagnostico(ch)
         g={**(g or {}),'pronto_para_tts':False,'motivo':audit['reason'],'capacidade_s':round(sum(x['cap'] for x in ch.values()),3),'cobertos':len(ch),'total':len(mapping)}
         g.setdefault('diagnostico_direcao',{'publish':False,'decisions':[],'chapters':[],'missing_needs':len(mapping)-len(ch)})
         g.setdefault('lacunas',[{'id':k,'motivo':'CORE_UNVERIFIED'} for k in audit['missing_core_units']])
@@ -468,10 +481,17 @@ def choose(report,case,prepare,*,minimum=60,allow_alternative=True):
     have no alternatives. Every alternative independently passes the same gate.
     """
     original=_choose_one(report,case,prepare,minimum=minimum)
+    policy=case['editorial_asset_first']
+    fixed=policy.get('pauta')=='fixa'
+    original[4]['pauta']='FIXA' if fixed else 'ABERTA'
     if original[4]['applied'] or not allow_alternative:return original
-    policy=case['editorial_asset_first'];u=units(case)
+    if fixed:
+        # A fixed promise never changes angle; an infeasible fixed pauta is blocked.
+        original[4]['bloqueio']='PAUTA_FIXA_INVIAVEL'
+        return original
+    u=units(case)
     alternatives=policy.get('authorized_angles') or []
-    decisions=[]
+    decisions=[];viable=[]
     for angle in alternatives:
         if not isinstance(angle,dict) or set(angle)!={'title','core_units','allowed_units'}:raise ValueError('E405-AF-ANGLE')
         title=angle['title'];core=angle['core_units'];allowed=angle['allowed_units']
@@ -491,12 +511,147 @@ def choose(report,case,prepare,*,minimum=60,allow_alternative=True):
             'cobertura':[r for r in report['cobertura'] if r['necessidade_id'] in ids],
             'asset_first':{**report['asset_first'],'options':keep}}
         result=_choose_one(ar,alternate,prepare,minimum=minimum)
-        decisions.append({'title':title,'reason':result[4]['reason'],'capacity_s':result[4]['verified_capacity_s'],'missing_core_units':result[4]['missing_core_units']})
-        if result[4]['applied']:
-            result[4].update(title_preserved=False,requested_title=case['tema'],selected_title=title,angle_selected=True,alternative_evaluations=decisions)
-            return result
+        decisions.append({'title':title,'reason':result[4]['reason'],'capacity_s':result[4]['verified_capacity_s'],'missing_core_units':result[4]['missing_core_units'],
+                          'feasible_capacity_s':result[4].get('feasible_capacity_s',0),'applied':result[4]['applied']})
+        if result[4]['applied']:viable.append((title,result))
+    if viable:
+        # Compare viable angles by explanatory evidence, not by list order:
+        # filmed/dynamic coverage of the core, then feasible time, then breadth.
+        def score(item):
+            a=item[1][4];chosen=item[1][2]
+            dyn=sum(1 for x in chosen.values() if x['kind'] in DYNAMIC)
+            return (dyn,a.get('feasible_capacity_s',0),len(a.get('selected_units',[])))
+        title,result=max(viable,key=score)
+        result[4].update(title_preserved=False,requested_title=case['tema'],selected_title=title,angle_selected=True,alternative_evaluations=decisions,
+                         angle_comparison='EVIDENCIA_DINAMICA_CAPACIDADE_AMPLITUDE')
+        return result
     original[4]['alternative_evaluations']=decisions
     return original
+
+
+# ───────── §737 dynamic needs (single director; hypotheses are never proof) ─────────
+DYN='dyn-'
+_STOP=set('a o as os um uma uns umas de da do das dos e em no na nos nas por para com sem que se ao aos à às pode podem mais menos muito muitos muitas como entre sobre sob seu sua seus suas ela ele elas eles isso esse essa este esta é são foi ser ter tem não the of and in on to for with is are by from'.split())
+
+def _tokens(t):
+    import unicodedata
+    t=unicodedata.normalize('NFKD',str(t or '').lower())
+    t=''.join(ch for ch in t if not unicodedata.combining(ch))
+    return {w for w in re.findall(r'[a-z0-9]{3,}',t) if w not in _STOP}
+
+def _dyn_id(unit,sha=None):
+    return DYN+re.sub(r'[^a-z0-9]+','-',unit.lower()).strip('-')+('-'+sha[:12] if sha else '')
+
+def _anexar(case,tri,new):
+    """Register dynamic needs in the triage, the case and the chapter of the
+    same fact (draft speech unchanged), so the global planner sees them."""
+    have={n['id'] for n in tri}
+    tri.extend(n for n in new if n['id'] not in have)
+    lst=case.setdefault('necessidades',[])
+    if lst is not tri:
+        have={n['id'] for n in lst}
+        lst.extend(n for n in new if n['id'] not in have)
+    by_id={n['id']:n for n in tri}
+    for n in new:
+        f=n['fatos'][0]
+        texto=(n.get('mostrar') or '').split(' | Frase factual: ')[-1].split(' | ')[0]
+        ch=next((c for c in case.get('chapters') or [] if any(f in (by_id.get(i) or {}).get('fatos',[]) for i in c['needs'])),None) \
+            or next((c for c in case.get('chapters') or [] if texto and texto in (c.get('speech') or '')),None)
+        if ch is None:
+            case.setdefault('chapters',[]).append({'title':f,'speech':'','needs':[n['id']],'dinamico':True})
+        else:ch['needs'].append(n['id'])
+
+def _modelo(case,tri,k,u):
+    p=case['editorial_asset_first'];f=u[k]['fact']
+    same=[n for n in tri if f in n.get('fatos',[])]
+    q=list(dict.fromkeys(x for n in same for x in (n.get('pesquisa') or {}).get('consultas_en',[])))[:4] or list(p['subject_queries'])[:4]
+    motion=k in p['motion_units']
+    return {'id':None,'necessidade':'registro','fatos':[f],'sujeito':next((n.get('sujeito') for n in same if n.get('sujeito')),case.get('tema')),
+            'mostrar':'Registro real que demonstre diretamente: '+u[k]['text']+' | Frase factual: '+u[k]['text']+' | Exigir evidência direta.',
+            'evidencia_visual':'movimento' if motion else 'estatica','papel_visual':'acao' if motion else 'detalhe',
+            'exigir_evidencia_direta':True,'pesquisa':{'consultas_en':q,'consultas':[],'consultas_precisas':[]}}
+
+def necessidades_dinamicas(case,tri,verificadas=None):
+    """Every source sentence that may be voiced but has no registered need
+    gets one (stable id ``dyn-<unit>``), bound to that exact sentence. It is
+    acquired and reviewed by the same director/inspector; nothing is approved
+    here. ``verificadas`` restricts to verified units when known."""
+    u=units(case);p=case['editorial_asset_first']
+    covered=set(registered_scope(case,tri).values())
+    existing={n['id'] for n in tri}
+    allowed=set(u) if verificadas is None else set(verificadas)&set(u)
+    new=[]
+    for k in u:
+        if k in covered or k not in allowed:continue
+        n=_modelo(case,tri,k,u);n['id']=_dyn_id(k)
+        if n['id'] in existing:continue
+        n['proposta_dinamica']={'origem':'FRASE_SEM_NECESSIDADE_REGISTRADA','unidade':k,'publicar':False,'credito_cobertura':False}
+        p.setdefault('review_units',{})[n['id']]=k
+        new.append(n)
+    _anexar(case,tri,new)
+    return new
+
+def _observacoes(c,depth=0):
+    out=[]
+    if depth>5:return out
+    if isinstance(c,dict):
+        for key,v in c.items():
+            if key=='inspecao' and isinstance(v,str):out.append(v)
+            elif isinstance(v,(dict,list)):out+=_observacoes(v,depth+1)
+    elif isinstance(c,list):
+        for v in c[:64]:out+=_observacoes(v,depth+1)
+    return out
+
+def propostas_por_observacao(case,tri,need,candidate,*,cobertas=(),minimo_comum=3,fracao=.5):
+    """A reviewed media item's own inspection text may suggest it shows ANOTHER
+    source sentence. That is a hypothesis: it yields a new need bound to the
+    exact sentence AND the exact bytes, which the same inspector must review
+    formally before any credit. No proposal without SHA or for the same unit."""
+    h=(candidate.get('aquisicao') or {}).get('sha256')
+    if not h:return []
+    u=units(case);p=case['editorial_asset_first']
+    texto=' '.join(_observacoes({'revisao':candidate.get('revisao'),'janelas':candidate.get('janelas'),'decisao':candidate.get('decisao')}))
+    obs=_tokens(texto)
+    if len(obs)<minimo_comum:return []
+    own=p.get('review_units',{}).get(need['id'])
+    existing={n['id'] for n in tri}
+    new=[]
+    for k,v in u.items():
+        if k==own or k in cobertas:continue
+        tk=_tokens(v['text'])
+        common=tk&obs
+        if len(common)<minimo_comum or len(common)<fracao*len(tk):continue
+        if k in p['motion_units'] and candidate.get('tipo')!='video':continue
+        n=_modelo(case,tri,k,u);n['id']=_dyn_id(k,h)
+        if n['id'] in existing:continue
+        n['proposta_dinamica']={'origem':'OBSERVACAO_DE_MIDIA_REVISADA','unidade':k,'sha256':h,'necessidade_origem':need['id'],
+                                'termos_comuns':sorted(common)[:12],'hipotese':True,'publicar':False,'credito_cobertura':False}
+        n['candidato_restrito']=True
+        p.setdefault('review_units',{})[n['id']]=k
+        new.append(n)
+    _anexar(case,tri,new)
+    return new
+
+def lacunas_narrativas(case,tri,rows,prepare,*,minimum=60):
+    """Dry-run of the narrative selector on the director's current reviews,
+    returned to the SAME director before the session ends: which sentence
+    units still block the edit and which needs serve them."""
+    rep={'case':case,'triagem':tri,'cobertura':rows,'publish':False,'asset_first':director_portfolio(case,tri,rows)}
+    try:
+        _,_,_,g,a=choose(rep,case,prepare,minimum=minimum)
+    except (ValueError,KeyError,TypeError) as e:
+        return {'erro':type(e).__name__+':'+str(e)[:160],'necessidades_prioritarias':[],'unidades_faltantes':[]}
+    skipped=a.get('skipped_units') or []
+    missing=set(a.get('missing_core_units') or [])|{x['unit'] for x in skipped if x['reason'] in ('SEM_EVIDENCIA_REVISADA','SEM_GANCHO_FILMADO','CAPACIDADE_TEMPORAL_INCOMPATIVEL')}
+    gancho=any(x['reason']=='SEM_GANCHO_FILMADO' for x in skipped)
+    mapped=registered_scope(case,tri);motion=set(case['editorial_asset_first']['motion_units'])
+    needs=[i for i,k in mapped.items() if k in missing and (not gancho or k not in motion or tri_by(tri)[i].get('evidencia_visual')=='movimento')]
+    return {'aplicado':a['applied'],'motivo':a['reason'],'capacidade_viavel_s':a.get('feasible_capacity_s',a.get('verified_capacity_s',0)),
+            'unidades_faltantes':sorted(missing),'necessidades_prioritarias':needs,'precisa_gancho_filmado':gancho,
+            'diagnostico_unidades':a.get('diagnostico_unidades',{}),'publicar':False}
+
+def tri_by(tri):
+    return {n['id']:n for n in tri}
 
 def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,register_order,observe=None):
     """One acquisition session, first inventory then source-bound options.

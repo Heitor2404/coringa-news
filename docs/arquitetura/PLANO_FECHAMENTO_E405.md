@@ -372,3 +372,7 @@ Branch `claude-fechamento-macrobloco1-20261204`, base `7238e5566297f7dd35313c2b9
 ## §739 — 04/12/2026 — Correções focais de fronteira
 
 Implementada validação aditiva do brief derivado no intake E405 (hash original mantido; fatos, tema e política original imutáveis), admissão de hipóteses visuais sem mutação prévia no fluxo canônico e limpeza de propostas redundantes. Testes focais das três pautas e da duplicata incluídos. Ainda pendentes verificação factual antecipada e ciclo automático de retorno ao diretor; CI a confirmar. Sem produção, alteração de portões, main ou referência. Macrobloco 1 aberto.
+
+## §740 — 04/12/2026 — Verificação factual antes da aquisição e persistência de lacunas
+
+Rota real verifica o brief registrado por hash antes do E247, persiste os documentos e reutiliza o mesmo resultado no inventário. Necessidades vinculadas a frases sem suporte ficam pendentes sem busca/visão nem produção nativa; propostas por observação respeitam as frases verificadas. Diagnóstico de recuperação passa a ser saída persistida do estágio de roteiro. Ainda falta retorno automático real com reaproveitamento das entregas, sem duplicar voz. Testes focais adicionados, CI ainda não comprovada. Portões/main/referência intactos.

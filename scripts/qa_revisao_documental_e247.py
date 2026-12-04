@@ -488,6 +488,7 @@ def _main(t):
     try:
         if canonico_dirigido:
             narrativa=observar=complemento=None
+            verificadas=None;fatos_verificados=None
             if case.get('editorial_asset_first'):
                 from src.v4.formatos import asset_first_e405 as AF
                 AF.bind_director_scope(case,tri)
@@ -497,7 +498,10 @@ def _main(t):
                 vf_prev=os.getenv('CORINGA_E405_VERIFICACAO_ANTERIOR')
                 if vf_prev and Path(vf_prev).is_file():
                     from src.v4 import verificacao_factual_e405 as VF
-                    verificadas=set(VF.unidades_sustentadas(json.loads(Path(vf_prev).read_text())))
+                    vf_data=json.loads(Path(vf_prev).read_text())
+                    verificadas=set(VF.unidades_sustentadas(vf_data))
+                    from src.v4 import contratos_editoriais_e405 as CE
+                    fatos_verificados={a['id'] for a in vf_data['afirmacoes'] if CE.sustentavel(a)}
                 # §737 C3: dynamic needs created by an interrupted session come back
                 # with their stable ids, so its journaled reviews are not repeated.
                 if retomada_aq and 'estado-necessidades-dinamicas.json' in retomada_aq['estado']:
@@ -603,7 +607,13 @@ def _main(t):
                 relogio=getattr(t,'clock',None),medidor=lambda:{'http':t.http,'bytes':t.bytes,'visao':calls},
                 narrativa=narrativa,observar=observar,complemento=complemento)
             director_aq=AQ.DiretorAquisicao(case,tri,amb,persistencia=persist_aq,progresso=(retomada_aq or {}).get('progresso'))
-            lacunas_prev=out/'lacunas-recuperacao-e405.json'
+            if verificadas is not None:
+                m=AF.registered_scope(case,tri)
+                for n in tri:
+                    k=m.get(n['id'])
+                    if (k is not None and k not in verificadas) or (k is None and not set(n['fatos'])<=fatos_verificados):
+                        director_aq.S[n['id']]['bloqueio_factual']=True
+            lacunas_prev=out/('lacunas-recuperacao-entrada.json' if os.getenv('CORINGA_E405_RECUPERACAO') else 'lacunas-recuperacao-e405.json')
             if lacunas_prev.is_file():
                 director_aq.semear_lacunas(json.loads(lacunas_prev.read_text()))
             relatorio_diretor=director_aq.executar()

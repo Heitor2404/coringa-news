@@ -712,16 +712,27 @@ def ingerir_revisao_real(raiz, *, obter_documento=None):
         nat = D.natureza_documental(n)
         estado = (rows.get(n['id']) or {}).get('estado')
         pol = D.POLITICA[nat]
-        if estado in ('CANDIDATO_PRIVADO_REVISADO',):
+        if (rows.get(n['id']) or {}).get('bloqueio_factual'):
+            acao = 'LACUNA_SEM_SUPORTE_FACTUAL'
+        elif estado in ('CANDIDATO_PRIVADO_REVISADO',):
             acao = 'USAR_EVIDENCIA_REVISADA'
         elif estado == 'DELEGAR_ATLAS' or (pol['complementos'] and not pol['real_obrigatorio']):
             acao = 'PRODUZIR_COMPLEMENTO_NATIVO'
         else:
             acao = 'LACUNA_SEM_COMPLEMENTO_ADMISSIVEL'
         decisao.append({'id': n['id'], 'natureza': nat, 'estado_revisao': estado, 'proxima_acao': acao})
-    from src.v4 import verificacao_factual_e405 as VF
     case = rev.get('case') or {}
-    fatos = case.get('fatos') or rev.get('fatos') or []
+    if not (raiz / 'verificacao-factual-brief.json').is_file():
+        verificar_brief_real(raiz,case,obter_documento=obter_documento,fatos_fallback=rev.get('fatos') or [])
+    else:
+        _w(raiz / 'verificacao-factual.json',_r(raiz / 'verificacao-factual-brief.json'))
+    _w(raiz / 'inventario-visual.json', inv)
+    _w(raiz / 'decisao-diretor.json', {'publish': False, 'necessidades': decisao,
+                                        'complementos_necessarios': [d['id'] for d in decisao if d['proxima_acao'] == 'PRODUZIR_COMPLEMENTO_NATIVO']})
+
+def verificar_brief_real(raiz,case,*,obter_documento=None,fatos_fallback=(),antecipada=False):
+    from src.v4 import verificacao_factual_e405 as VF
+    fatos = case.get('fatos') or fatos_fallback
     if isinstance(fatos, dict):
         fatos = [{'id': k, **(v if isinstance(v, dict) else {'texto': str(v)})} for k, v in fatos.items()]
     # Tarefa C (4ª rodada): documentary research through the same verifier as the
@@ -730,10 +741,7 @@ def ingerir_revisao_real(raiz, *, obter_documento=None):
     acervo = VF.AcervoDocumental(raiz, obter=obter_documento, locais=case.get('documentos_locais') or {}, repo=REPO)
     claims = [{**f, 'texto': f.get('texto') or f.get('descricao')} for f in fatos if isinstance(f, dict)]
     verif = VF.resumo(VF.pesquisar(claims, acervo))
-    _w(raiz / 'verificacao-factual.json', {**verif, 'publish': False, 'documentos': acervo.cont})
-    _w(raiz / 'inventario-visual.json', inv)
-    _w(raiz / 'decisao-diretor.json', {'publish': False, 'necessidades': decisao,
-                                        'complementos_necessarios': [d['id'] for d in decisao if d['proxima_acao'] == 'PRODUZIR_COMPLEMENTO_NATIVO']})
+    _w(raiz / ('verificacao-factual-brief.json' if antecipada else 'verificacao-factual.json'), {**verif, 'publish': False, 'documentos': acervo.cont})
 
 
 def _sh(cmd, env):
@@ -786,6 +794,13 @@ def executar_real(raiz, etapa, *, env=None, transporte=None, obter_documento=Non
         persist.put(op)
         o = Orquestrador(raiz, autorizacao={'operacoes_externas': True}, env=e, persistir=persist.put)
 
+    def saidas_documentos(nome):
+        nomes = [nome]
+        pasta = raiz / 'documentos-factuais'
+        if pasta.is_dir():
+            nomes += [p.relative_to(raiz).as_posix() for p in sorted(pasta.iterdir()) if p.is_file() and p.suffix in ('.json', '.html', '.txt')]
+        return nomes
+
     def saidas_diretor():
         nomes = ['inventario-visual.json', 'decisao-diretor.json', 'verificacao-factual.json']
         pasta = raiz / 'documentos-factuais'
@@ -796,7 +811,7 @@ def executar_real(raiz, etapa, *, env=None, transporte=None, obter_documento=Non
     def saidas_voz():
         nomes = ['integral.json']
         nomes += [n for n in ('roteiro-factual-e405.json','fala-verificada-e405.json','plano-adaptativo-e405.json',
-                              'recuperacao-pos-narracao.json','replanejamento-temporal.json','sincronia-afirmacoes.json',
+                              'recuperacao-pos-narracao.json','replanejamento-temporal.json','sincronia-afirmacoes.json','lacunas-recuperacao-e405.json',
                               'narracao48k-raw.wav','narracao48k-original.wav','narracao48k-raw-original.wav','audio-master-original.json',
                               'narracao48k.wav','audio-master.json') if (raiz/n).is_file()]
         for n in ('narracao48k-raw.wav','narracao48k.wav','audio-master.json'):
@@ -815,12 +830,26 @@ def executar_real(raiz, etapa, *, env=None, transporte=None, obter_documento=Non
             alvo = getattr(transporte, 'tag', None)
             e['CORINGA_E405_OBJETOS_AQUISICAO'] = ('tag:' + alvo) if alvo else ('dir:' + str(transporte.raiz))
             e['CORINGA_E405_OBJETOS_RAIZ'] = str(persist.raiz)
+        op_data=_r(raiz/'operacao.json')
+        insumos=['operacao.json']
+        if op_data.get('spec_sha256'):
+            sp=(REPO/spec).resolve()
+            if op_data.get('case_id')!=caso or op_data.get('spec')!=spec or _sha(sp)!=op_data['spec_sha256']:
+                raise ValueError('E405-PESQUISA-BRIEF-DIVERGENTE')
+            from src.v4 import verificacao_factual_e405 as VF
+            b=next(c for c in _r(sp)['cases'] if c['id']==caso)
+            o.etapa('pesquisa_factual_previa',lambda: verificar_brief_real(raiz,b,obter_documento=obter_documento or VF.obtentor_http(),antecipada=True),
+                    insumos=('operacao.json',),saidas=lambda:saidas_documentos('verificacao-factual-brief.json'),externa=True)
+            e['CORINGA_E405_VERIFICACAO_ANTERIOR']=str((raiz/'verificacao-factual-brief.json').resolve())
+            insumos.append('verificacao-factual-brief.json')
+        if e.get('CORINGA_E405_RECUPERACAO'):
+            insumos.append('lacunas-recuperacao-entrada.json')
         o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.qa_revisao_documental_e247', spec, str(raiz), caso, '--progressiva', '--multicenas', '--integral'], e),
-                insumos=('operacao.json',), parametros={'spec': spec, 'caso': caso}, saidas=('revisao.json',), externa=True)
+                insumos=tuple(insumos), parametros={'spec': spec, 'caso': caso,'recuperacao':e.get('CORINGA_E405_RECUPERACAO')}, saidas=('revisao.json',), externa=True)
     elif etapa == 'inventario_diretor':
         from src.v4 import verificacao_factual_e405 as VF
-        o.etapa(etapa, lambda: ingerir_revisao_real(raiz, obter_documento=obter_documento or VF.obtentor_http()), insumos=('revisao.json',),
-                saidas=saidas_diretor, externa=True, contrato='verificacao_factual_e405.v2')
+        o.etapa(etapa, lambda: ingerir_revisao_real(raiz, obter_documento=obter_documento or VF.obtentor_http()), insumos=('revisao.json',)+(('verificacao-factual-brief.json',) if (raiz/'verificacao-factual-brief.json').is_file() else ()),
+                saidas=saidas_diretor, externa=True, contrato='verificacao_factual_e405.v3')
     elif etapa == 'entregas_nativas':
         dec = _r(raiz / 'decisao-diretor.json')
         if not dec['complementos_necessarios']:

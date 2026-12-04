@@ -37,3 +37,15 @@ def test_proposta_redundante_nao_polui_triagem_nem_politica():
     assert set(case['editorial_asset_first']['review_units'])==set(d.S)
     assert len(d.snapshot()['cobertura'])==2
     assert any(x['acao']=='PROPOSTA_REDUNDANTE_IGNORADA' for x in d.log)
+
+
+def test_diretor_nao_adquire_nem_delega_necessidade_factual_bloqueada():
+    n={'id':'n','necessidade':'territorio','fatos':['f'],'sujeito':'rio','mostrar':'mapa','evidencia_visual':'contexto'}
+    case={'chapters':[{'speech':'rio','needs':['n']}]}
+    amb=AQ.Ambiente(local=lambda n:pytest.fail('busca indevida'),inspecionar=lambda c,n:pytest.fail('visão indevida'),
+                   planejar=lambda s:({},{}),pode_continuar=lambda:True)
+    d=AQ.DiretorAquisicao(case,[n],amb)
+    d.S['n']['bloqueio_factual']=True
+    assert d.lacunas()==[]
+    assert d.snapshot()['cobertura'][0]['estado']=='LACUNA_PENDENTE'
+    assert d.snapshot()['cobertura'][0]['bloqueio_factual'] is True

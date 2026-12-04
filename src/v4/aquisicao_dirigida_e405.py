@@ -258,6 +258,9 @@ class DiretorAquisicao:
         rows = []
         for n in self.tri:
             s = self.S[n['id']]
+            if s.get('bloqueio_factual'):
+                rows.append({'necessidade_id':n['id'],'fatos':n['fatos'],'estado':'LACUNA_PENDENTE','rodadas':[],'tentativas':0,'publicar':False,'bloqueio_factual':True})
+                continue
             if n.get('necessidade') == 'territorio':
                 rows.append({'necessidade_id': n['id'], 'fatos': n['fatos'], 'estado': 'DELEGAR_ATLAS', 'rodadas': [], 'tentativas': 0, 'publicar': False})
                 continue
@@ -338,7 +341,7 @@ class DiretorAquisicao:
         metas = self.metas_temporais()
         for n in self.tri:
             s = self.S[n['id']]
-            if n.get('necessidade') == 'territorio' or s['complemento']:
+            if n.get('necessidade') == 'territorio' or s['complemento'] or s.get('bloqueio_factual'):
                 continue
             nid = n['id']
             if nid in self.prior_narr:

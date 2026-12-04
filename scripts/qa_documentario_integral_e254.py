@@ -36,7 +36,8 @@ def gate_sincronia(root,gate,sync,duration):
     """A failed or missing measured result cannot authorize any private render."""
     write(root/'sincronia-medida.json',sync)
     if sync.get('ok') is not True:
-        (root/'props.json').unlink(missing_ok=True)
+        (root/'lacunas-recuperacao-e405.json').unlink(missing_ok=True)
+    (root/'props.json').unlink(missing_ok=True)
         write(root/'integral.json',{**gate,'motivo':'SINCRONIA_MEDIDA_REPROVADA',
             'duracao_voz':duration,'pronto_para_render_privado':False,'publicar':False})
         return False

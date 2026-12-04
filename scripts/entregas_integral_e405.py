@@ -86,7 +86,7 @@ def registered_sources(report,reviews,root,fetch):
     sources={};audit=[]
     for n in report['triagem']:
         i=n['id'];row=rows[i]
-        if n.get('necessidade')!='lacuna_explicativa' or row.get('estado')!='LACUNA_PENDENTE':continue
+        if n.get('necessidade')!='lacuna_explicativa' or row.get('estado')!='LACUNA_PENDENTE' or row.get('bloqueio_factual'):continue
         matches=[]
         for k,v in PA.POLICY['external_candidates'].items():
             try:PA.exigir_acao_canonica(k,n['mostrar'])

@@ -46,7 +46,7 @@ def obligations(report,packets):
     out=[]
     for n in report['triagem']:
         k=policy.get('complement_units',{}).get(n['id'])
-        if n['id'] in packets or n['necessidade']!='lacuna_explicativa' or rows[n['id']]['estado']!='LACUNA_PENDENTE' or k not in u:continue
+        if n['id'] in packets or n['necessidade']!='lacuna_explicativa' or rows[n['id']]['estado']!='LACUNA_PENDENTE' or rows[n['id']].get('bloqueio_factual') or k not in u:continue
         if n['fatos']!=[u[k]['fact']] or not n.get('lacuna'):raise ValueError('E405-NATIVE-SCOPE')
         if AF.tipo_lacuna(n,u[k]['text'])=='acao_real_indispensavel':continue
         out.append((n,u[k],k in core))

@@ -5,6 +5,7 @@ run-name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/claude-fe
 on:
   push:
     branches: [claude-consolidacao-estrutural-e405-20261203, claude-fechamento-macrobloco1-20261204]
+    paths-ignore: ['scripts/qa_recuperar_cofre_e405.py', '.github/workflows/qa-e405-recuperacao-cofre.yml']
   workflow_dispatch:
 permissions:
   contents: read

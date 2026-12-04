@@ -165,7 +165,7 @@ jobs:
           # 3ª rodada E405: rota canônica pelo Orquestrador (autorização pelos contratos, persistência, invalidação seletiva)
           python -m scripts.rota_canonica_e405 real stage_documental/e254 cobertura_midia --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
       - name: Preservar medicao local mesmo se o cofre estiver indisponivel
-        if: ${{ always() && github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204' }}
+        if: ${{ always() && github.event.repository.private == true && github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204' }}
         uses: actions/upload-artifact@v4
         with:
           name: e405-medicao-${{ matrix.case_id }}-${{ github.run_attempt }}

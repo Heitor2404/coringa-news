@@ -197,7 +197,10 @@ def main():
     op=json.loads((root/'operacao.json').read_text());report=json.loads((root/'revisao.json').read_text())
     # Rebind exact registered spec and case, not arbitrary workflow input.
     chosen=select(op['case_id'],mode='private_validation')
-    if op['spec_sha256']!=chosen['spec_sha256'] or report['case']!=next(c for c in json.loads(Path(chosen['spec']).read_text())['cases'] if c['id']==op['case_id']):raise ValueError('E405-ENTREGAS-SPEC')
+    if op['spec_sha256']!=chosen['spec_sha256']:raise ValueError('E405-ENTREGAS-SPEC')
+    from src.v4.formatos.asset_first_e405 import validar_derivacao
+    original=next(c for c in json.loads(Path(chosen['spec']).read_text())['cases'] if c['id']==op['case_id'])
+    validar_derivacao(original,report)
     if gh('api','repos/'+COFRE,'--jq','.private and (.id == 1454059520)')!='true':raise ValueError('E405-ENTREGAS-COFRE')
     map_producer=reserved_map
     if (root/'retomada-integral.json').is_file():

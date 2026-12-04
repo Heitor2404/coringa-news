@@ -634,13 +634,28 @@ class DiretorAquisicao:
         self.mapa_unidades.update(policy.get('review_units', {}))
         k = identidade(c)
         for n in novas:
-            u = self.mapa_unidades.get(n['id'])
+            u = (n.get('proposta_dinamica') or {}).get('unidade') or self.mapa_unidades.get(n['id'])
             # the same bytes are already queued/reviewed for a need of that sentence
             if any(self.mapa_unidades.get(i) == u and (k in x['vistos'] or any(identidade(q) == k for q in x['fila']))
                    for i, x in self.S.items()):
+                if n['id'] not in self.S:
+                    self.tri[:]=[x for x in self.tri if x['id']!=n['id']]
+                    if self.case.get('necessidades') is not self.tri and 'necessidades' in self.case:
+                        self.case['necessidades'][:]=[x for x in self.case['necessidades'] if x['id']!=n['id']]
+                    for ch in self.case.get('chapters',[]):
+                        ch['needs'][:]=[i for i in ch['needs'] if i!=n['id']]
+                    self.case['chapters'][:]=[ch for ch in self.case.get('chapters',[]) if ch['needs'] or not ch.get('dinamico')]
+                    policy.get('review_units',{}).pop(n['id'],None)
+                    self.mapa_unidades.pop(n['id'],None)
+                    self._indices()
                 self.log.append({'acao': 'PROPOSTA_REDUNDANTE_IGNORADA', 'necessidade': n['id'], 'unidade': u})
                 continue
-            self.adicionar(n, candidatos=[c])
+            if n['id'] not in self.S:
+                from src.v4.formatos import asset_first_e405 as AF
+                policy.setdefault('review_units',{})[n['id']]=u
+                self.mapa_unidades[n['id']]=u
+                if n['id'] not in {x['id'] for x in self.tri}:AF._anexar(self.case,self.tri,[n])
+                self.adicionar(n, candidatos=[c])
 
     @staticmethod
     def _custosa(resultado, c):

@@ -559,7 +559,7 @@ def _anexar(case,tri,new):
             or next((c for c in case.get('chapters') or [] if texto and texto in (c.get('speech') or '')),None)
         if ch is None:
             case.setdefault('chapters',[]).append({'title':f,'speech':'','needs':[n['id']],'dinamico':True})
-        else:ch['needs'].append(n['id'])
+        elif n['id'] not in ch['needs']:ch['needs'].append(n['id'])
 
 def _modelo(case,tri,k,u):
     p=case['editorial_asset_first'];f=u[k]['fact']
@@ -602,7 +602,7 @@ def _observacoes(c,depth=0):
         for v in c[:64]:out+=_observacoes(v,depth+1)
     return out
 
-def propostas_por_observacao(case,tri,need,candidate,*,cobertas=(),minimo_comum=3,fracao=.5):
+def propostas_por_observacao(case,tri,need,candidate,*,cobertas=(),minimo_comum=3,fracao=.5,registrar=True,verificadas=None):
     """A reviewed media item's own inspection text may suggest it shows ANOTHER
     source sentence. That is a hypothesis: it yields a new need bound to the
     exact sentence AND the exact bytes, which the same inspector must review
@@ -617,7 +617,7 @@ def propostas_por_observacao(case,tri,need,candidate,*,cobertas=(),minimo_comum=
     existing={n['id'] for n in tri}
     new=[]
     for k,v in u.items():
-        if k==own or k in cobertas:continue
+        if k==own or k in cobertas or (verificadas is not None and k not in verificadas):continue
         tk=_tokens(v['text'])
         common=tk&obs
         if len(common)<minimo_comum or len(common)<fracao*len(tk):continue
@@ -627,9 +627,10 @@ def propostas_por_observacao(case,tri,need,candidate,*,cobertas=(),minimo_comum=
         n['proposta_dinamica']={'origem':'OBSERVACAO_DE_MIDIA_REVISADA','unidade':k,'sha256':h,'necessidade_origem':need['id'],
                                 'termos_comuns':sorted(common)[:12],'hipotese':True,'publicar':False,'credito_cobertura':False}
         n['candidato_restrito']=True
-        p.setdefault('review_units',{})[n['id']]=k
         new.append(n)
-    _anexar(case,tri,new)
+    if registrar:
+        for n in new:p.setdefault('review_units',{})[n['id']]=n['proposta_dinamica']['unidade']
+        _anexar(case,tri,new)
     return new
 
 def lacunas_narrativas(case,tri,rows,prepare,*,minimum=60):
@@ -877,3 +878,48 @@ def decisao_recuperacao(audit,case,tri,gate=None,*,minimum=60):
             'tempo_faltante_s':round(max(0,minimum-cap),3),'capacidade_viavel_s':cap,'motivo':audit.get('reason'),
             'necessidades_prioritarias':list(dict.fromkeys(i for it in itens for i in it['necessidades'])),'itens':itens}
 
+
+
+def validar_derivacao(original,report):
+    """Preserve the exact authorized brief; accept only traceable additive
+    visual needs, never modifications of original facts, policy or title."""
+    case=report['case']
+    if case==original:return
+    expected=deepcopy(original);u=units(original);pol=expected['editorial_asset_first']
+    base_ids={n['id'] for n in expected['necessidades']}
+    tri=report['triagem'];by=tri_by(tri)
+    if len(by)!=len(tri):raise ValueError('E405-DERIVACAO-IDS')
+    dyn=[n for n in case['necessidades'] if n['id'] not in base_ids]
+    if not dyn:raise ValueError('E405-DERIVACAO-SEM-ADICAO')
+    work=[deepcopy(by[n['id']]) for n in original['necessidades'] if n['id'] in by]
+    if {n['id'] for n in work}!=base_ids:raise ValueError('E405-DERIVACAO-BASE')
+    for n in dyn:
+        i=n['id'];d=n.get('proposta_dinamica') or {};k=d.get('unidade')
+        origin=d.get('origem');h=d.get('sha256')
+        if (i in {x['id'] for x in work} or k not in u or n.get('fatos')!=[u[k]['fact']]
+            or d.get('publicar') is not False or d.get('credito_cobertura') is not False
+            or n.get('exigir_evidencia_direta') is not True or by.get(i)!=n):
+            raise ValueError('E405-DERIVACAO-VINCULO')
+        if origin in ('FRASE_SEM_NECESSIDADE_REGISTRADA','OBSERVACAO_DE_MIDIA_REVISADA'):
+            observed=origin=='OBSERVACAO_DE_MIDIA_REVISADA'
+            if observed and (not isinstance(h,str) or not re.fullmatch('[0-9a-f]{64}',h)
+               or d.get('hipotese') is not True or n.get('candidato_restrito') is not True
+               or d.get('necessidade_origem') not in {x['id'] for x in work}):
+                raise ValueError('E405-DERIVACAO-OBSERVACAO')
+            if i!=_dyn_id(k,h if observed else None) or n.get('necessidade')!='registro' or u[k]['text'] not in n.get('mostrar',''):
+                raise ValueError('E405-DERIVACAO-REGISTRO')
+            if n.get('evidencia_visual')!=('movimento' if k in pol['motion_units'] else 'estatica') or n.get('papel_visual')!=('acao' if k in pol['motion_units'] else 'detalhe'):
+                raise ValueError('E405-DERIVACAO-MOVIMENTO')
+            if any(x in n for x in ('representacao_documentada','solicitacao_atlas','referencias_commons','referencias_video_commons')):
+                raise ValueError('E405-DERIVACAO-ESCOPO')
+            pol.setdefault('review_units',{})[i]=k
+        elif origin=='ENCAMINHAMENTO_EXPLICATIVO_DO_DIRETOR':
+            source=next((x for x in work if x['id']==d.get('necessidade_origem')),None)
+            if source is None:raise ValueError('E405-DERIVACAO-COMPLEMENTO-ORIGEM')
+            novo,tipo=necessidade_explicativa(expected,work,source)
+            if novo!=n:raise ValueError('E405-DERIVACAO-COMPLEMENTO')
+            continue
+        else:raise ValueError('E405-DERIVACAO-ORIGEM')
+        _anexar(expected,work,[deepcopy(n)])
+    if expected!=case or set(by)!={n['id'] for n in expected['necessidades']}:
+        raise ValueError('E405-DERIVACAO-DIVERGENTE')

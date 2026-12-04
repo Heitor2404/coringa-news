@@ -21,3 +21,5 @@ tests/test_verificacao_por_frase_e405.py
 tests/test_narrativa_dinamica_e405.py
 tests/test_autonomia_pauta_inedita_e405.py
 tests/test_complementos_recuperacao_e405.py
+
+tests/test_fronteiras_integracao_e405.py

@@ -160,3 +160,51 @@ def ampliar_capitulos(case, extras):
             cl['needs'] = cl['needs'] + [i for i, u in pares if u == cl['unit'] and i not in cl['needs']]
         ch['needs'] = [i for cl in ch['claims'] for i in cl['needs']]
     return c
+
+
+def variante_real(case, report, chosen, tempos, duracao, verificacao):
+    """Choose only explicitly verified deletion-only variants for deficient
+    chapters with one fact and the exact reviewed original speech. No new TTS
+    here; its caller must preserve the original audio and remeasure."""
+    import copy
+    from src.v4 import contratos_editoriais_e405 as CE
+    from src.v4.rota_canonica_e405 import variante_fiel
+    if len(tempos) != len(case['chapters']) or duracao < 60:
+        return None, []
+    facts = {a['id']:a for a in verificacao.get('afirmacoes', [])}
+    needs = {n['id']:n.get('fatos', []) for n in report.get('triagem', [])}
+    alt = copy.deepcopy(case)
+    changes = []
+    projected = duracao
+    for k,ch in enumerate(alt['chapters']):
+        ids = {f for i in ch['needs'] for f in needs.get(i, [])}
+        if len(ids) != 1:
+            continue
+        f = facts.get(next(iter(ids)), {})
+        original = ch.get('speech', '')
+        if not CE.sustentavel(f) or f.get('texto') != original:
+            continue
+        lo, hi = _limites(chosen,ch['needs'])
+        fala = tempos[k][1]-tempos[k][0]
+        if fala*30 <= hi:
+            continue
+        opts = []
+        for v in f.get('variantes_verificadas') or []:
+            txt = v.get('texto', '')
+            if not CE.sustentavel(v) or v.get('validacao_externa') != 'REALIZADA' or not variante_fiel(original,txt)[0]:
+                continue
+            est = fala * len(txt.split()) / max(1,len(original.split()))
+            if lo <= est*30 <= hi and projected-fala+est >= 60:
+                opts.append((est,txt))
+        if not opts:
+            continue
+        est,txt = max(opts)
+        claims = ch.get('claims') or []
+        if claims and (len(claims) != 1 or claims[0].get('text') != original):
+            continue
+        if claims:
+            claims[0]['text'] = txt
+        ch['speech'] = txt
+        projected += est-fala
+        changes.append({'capitulo':k,'afirmacao':f['id'],'original':original,'variante':txt,'estimativa_s':est})
+    return (alt,changes) if changes else (None,[])

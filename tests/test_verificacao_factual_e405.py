@@ -201,9 +201,16 @@ def test_curadoria_rede_exige_texto_exato_todas_ancoras_e_documento_real(tmp_pat
     texto = 'Algumas baleias usam bolhas. O comportamento varia por população.'
     raw = b'Some whales use bubbles. The behavior varies by population.'
     ac = VF.AcervoDocumental(tmp_path, obter=lambda u:(raw,'text/plain',{'status':200}))
-    a = {'id':'f','texto':texto,'fonte':url,'curadoria_documental':{'texto_revisado':texto,
+    a = {'id':'f','texto':texto,'fonte':url,'curadoria_documental':{'texto_revisado':texto,'estado':'REVISADA',
          'fontes':[{'url':url,'ancoras':['Some whales use bubbles','varies by population']}]}}
     assert VF.pesquisar([a],ac)[0]['estado_verificacao'] == CE.VERIFICADA
     assert VF.pesquisar([{**a,'texto':'Todas as baleias usam bolhas.'}],ac)[0]['estado_verificacao'] != CE.VERIFICADA
     a['curadoria_documental']['fontes'][0]['ancoras'].append('all whales use bubbles')
     assert VF.pesquisar([a],ac)[0]['estado_verificacao'] != CE.VERIFICADA
+
+
+def test_curadoria_proposta_nao_aprova_fato(tmp_path):
+    url='https://example.org/a'
+    ac=VF.AcervoDocumental(tmp_path,obter=lambda u:(b'Some whales use bubbles.','text/plain',{}))
+    a={'id':'f','texto':'Algumas baleias usam bolhas.','fonte':url,'curadoria_documental':{'texto_revisado':'Algumas baleias usam bolhas.','fontes':[{'url':url,'ancoras':['Some whales use bubbles']}]}}
+    assert not CE.sustentavel(VF.pesquisar([a],ac)[0])

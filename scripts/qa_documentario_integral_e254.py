@@ -175,6 +175,44 @@ def main():
                 adjusted,t2=RT.fronteiras_capitulos(c2,chosen2,ends)
                 temporal['recuperacao'].update(status=t2['status'],fronteiras_imagem=t2.get('fronteiras_imagem'))
                 if adjusted is not None:case,chosen,report=c2,chosen2,r2
+    # Only after visual alternatives fail, attempt one reviewed textual variant.
+    # Gemini regenerates the whole narration; the first take remains intact.
+    if adjusted is None and os.getenv('CORINGA_E405_CANONICAL')=='1':
+        alternativa,ajustes=RT.variante_real(case,report,chosen,tempos,duration,json.loads(vf_path.read_text()))
+        if alternativa is not None:
+            retry=root/'voz-recuperacao'
+            retry.mkdir(exist_ok=True)
+            diag={'ajustes':ajustes,'aceita':False,'publicar':False}
+            try:
+                saldo=OV.saldo(tts)
+                if (livre and saldo.get('reservas_nao_liquidadas')) or (not livre and min(saldo['saldo_logico'],saldo['saldo_operacoes'])<1):
+                    raise ValueError('AUTORIZACAO_TTS_INDISPONIVEL')
+                wav2,tempos2,caps2,dur2=voz.narrar([{'fala':ch['speech']} for ch in alternativa['chapters']],retry,exigir_gemini=True)
+                raw2=retry/'narracao48k-raw.wav';audio2=retry/'narracao48k.wav'
+                subprocess.run(['ffmpeg','-v','error','-y','-i',str(wav2),'-ar','48000','-ac','1',str(raw2)],check=True)
+                master(raw2,audio2,retry/'audio-master.json')
+                with wave.open(str(audio2)) as f:duration2=f.getnframes()/f.getframerate()
+                if duration2<60 or len(tempos2)!=len(alternativa['chapters']):
+                    raise ValueError('TEMPO_REAL_INSUFICIENTE')
+                ends2=[round(b*30) for a,b in tempos2[:-1]]+[math.ceil(duration2*30)]
+                adjusted2,temporal2=RT.fronteiras_capitulos(alternativa,chosen,ends2)
+                if adjusted2 is None:raise ValueError('VARIANTE_AINDA_EXCEDE_CAPACIDADE')
+                subs2,sync2=RT.subdivisoes_por_afirmacao(alternativa,chosen,ends2,D.palavras_de_caps(caps2),imagem_ends=adjusted2)
+                if sync2['status']!='SINCRONIZADO':raise ValueError('VARIANTE_SEM_SINCRONIA')
+                plano2=P.plano(alternativa,chosen,adjusted2,subdivisoes=subs2)
+                if not F.avaliar(plano2)['pronto']:raise ValueError('VARIANTE_PREFLIGHT_REPROVADO')
+                # Keep both takes and their master reports for audit.
+                shutil.copyfile(audio,root/'narracao48k-original.wav')
+                shutil.copyfile(root/'audio-master.json',root/'audio-master-original.json')
+                shutil.copyfile(audio2,audio)
+                shutil.copyfile(retry/'audio-master.json',root/'audio-master.json')
+                case,tempos,caps,duration,ends,adjusted=alternativa,tempos2,caps2,duration2,ends2,adjusted2
+                temporal2.update(narracao_preservada=False,recuperacao_textual=ajustes,anterior=temporal)
+                temporal=temporal2
+                diag['aceita']=True
+            except Exception as exc:
+                diag['motivo']=type(exc).__name__+':'+str(exc)[:180]
+            write(root/'recuperacao-pos-narracao.json',diag)
     write(root/'replanejamento-temporal.json',temporal)
     if adjusted is None:
         write(root/'integral.json',{**gate,'motivo':'FALA_EXCEDE_EVIDENCIA_REPLANEJAR','capitulos_a_corrigir':temporal['capitulos_a_corrigir'],'duracao_voz':duration,'voz_preservada':True,'proxima_acao':'COMPLEMENTO_OU_AJUSTE_SELETIVO_DA_FALA','pronto_para_render':False});return

@@ -272,7 +272,7 @@ def verificar_curadoria_rede(a, acervo):
     cur = a.get('curadoria_documental') or {}
     base = {k:v for k,v in a.items() if k not in ('evidencia_documental','contradicoes','estado_verificacao','verificacao_semantica','verificacao_documental')}
     ev, docs, faltas = [], [], []
-    if cur.get('texto_revisado') != a.get('texto') or not cur.get('fontes'):
+    if cur.get('estado') != 'REVISADA' or cur.get('texto_revisado') != a.get('texto') or not cur.get('fontes'):
         faltas.append('CURADORIA_AUSENTE_OU_TEXTO_ALTERADO')
     else:
         for fonte in cur['fontes']:
@@ -363,7 +363,19 @@ def pesquisar(afirmacoes, acervo: AcervoDocumental):
     out = []
     for a in afirmacoes:
         if 'curadoria_documental' in a:
-            out.append(verificar_curadoria_rede(a, acervo))
+            v = verificar_curadoria_rede(a, acervo)
+            v['variantes_verificadas'] = []
+            if CE.sustentavel(v):
+                from src.v4.rota_canonica_e405 import variante_fiel
+                cur = a['curadoria_documental']
+                for alt in cur.get('variantes') or []:
+                    texto = alt.get('texto_revisado')
+                    if alt.get('estado') != 'REVISADA' or not isinstance(texto, str) or not variante_fiel(a['texto'], texto)[0]:
+                        continue
+                    vv = verificar_curadoria_rede({**a, 'texto': texto, 'curadoria_documental': {**cur, 'texto_revisado': texto, 'variantes': []}}, acervo)
+                    if CE.sustentavel(vv):
+                        v['variantes_verificadas'].append(vv)
+            out.append(v)
             continue
         if a.get('evidencia_documental') and not a.get('fontes_documentais'):
             # curated evidence (earlier fixtures): same documentary contract, plus

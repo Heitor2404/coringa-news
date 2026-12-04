@@ -18,16 +18,18 @@
           "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html",
           "curadoria_documental": {
             "texto_revisado": "Onde o rio chega ao litoral, água doce e água salgada podem formar um estuário. Não é apenas uma linha separando o rio do oceano: existe uma região inteira de transição.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est01_whatis.html",
                 "ancoras": [
                   "where rivers meet the sea",
-                  "Estuaries are transitional areas"
+                  "Estuaries are transitional areas",
+                  "a mixture of fresh water draining from the land and salty seawater"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         },
         {
@@ -37,7 +39,7 @@
           "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html",
           "curadoria_documental": {
             "texto_revisado": "A água do mar contém sais dissolvidos. Em muitos estuários, a água mais salgada pode avançar por baixo da água menos salgada, dependendo das condições locais.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://www.noaa.gov/jetstream/ocean/sea-water",
@@ -51,7 +53,8 @@
                   "floats on top of the heavier seawater"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         },
         {
@@ -61,7 +64,7 @@
           "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html",
           "curadoria_documental": {
             "texto_revisado": "As marés alteram a circulação. Na enchente, a água pode avançar para dentro do estuário; na vazante, parte dela retorna em direção ao mar.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html",
@@ -70,7 +73,8 @@
                   "reverse these currents"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         },
         {
@@ -80,7 +84,7 @@
           "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html",
           "curadoria_documental": {
             "texto_revisado": "O formato da costa, a profundidade, o vento, o volume do rio e as marés influenciam a mistura. Por isso, dois estuários podem ter estruturas de salinidade muito diferentes.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html",
@@ -97,7 +101,8 @@
                   "shape of the coastline"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         },
         {
@@ -107,7 +112,7 @@
           "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html",
           "curadoria_documental": {
             "texto_revisado": "As condições da água mudam com o tempo e ao longo do estuário. Para saber quanto sal existe em cada ponto, cientistas precisam medir, não apenas observar a cor da água.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html",
@@ -122,7 +127,8 @@
                   "change from one day to the next"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         },
         {
@@ -132,7 +138,7 @@
           "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html",
           "curadoria_documental": {
             "texto_revisado": "A mistura muda com o lugar e as condições do momento. Um estuário é uma região de circulação e transição, não uma fronteira imóvel entre dois tipos de água.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est01_whatis.html",
@@ -146,7 +152,8 @@
                   "variable and dynamic chemical conditions"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         }
       ],
@@ -687,7 +694,7 @@
           "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower",
           "curadoria_documental": {
             "texto_revisado": "Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia. A água pode descer para gerar eletricidade ou subir novamente durante a recarga.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://www.energy.gov/cmei/water/pumped-storage-hydropower",
@@ -696,7 +703,8 @@
                   "pumps water back into the upper reservoir"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         },
         {
@@ -706,7 +714,7 @@
           "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower",
           "curadoria_documental": {
             "texto_revisado": "Durante a geração, a água desce do reservatório superior por uma passagem hidráulica. Esse fluxo aciona uma turbina ligada ao gerador.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://www.energy.gov/cmei/water/how-pumped-storage-hydropower-works",
@@ -721,7 +729,8 @@
                   "spins a generator"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         },
         {
@@ -731,7 +740,7 @@
           "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower",
           "curadoria_documental": {
             "texto_revisado": "A turbina transforma parte da energia da água em movimento de rotação. O gerador converte energia mecânica em elétrica, que pode ser encaminhada à rede.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://www.energy.gov/cmei/water/how-hydropower-works",
@@ -746,7 +755,8 @@
                   "mechanical energy and then into electricity"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         },
         {
@@ -756,13 +766,20 @@
           "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower",
           "curadoria_documental": {
             "texto_revisado": "Quando há eletricidade disponível para recarregar o sistema, uma bomba usa energia para elevar a água do reservatório inferior de volta ao superior.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://www.energy.gov/cmei/water/redi-island-text-version",
                 "ancoras": [
                   "surplus energy pumps water from the lower to the upper reservoir"
                 ]
+              }
+            ],
+            "estado": "REVISADA",
+            "variantes": [
+              {
+                "texto_revisado": "Quando há eletricidade disponível, uma bomba usa energia para elevar a água do reservatório inferior de volta ao superior.",
+                "estado": "REVISADA"
               }
             ]
           }
@@ -774,7 +791,7 @@
           "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower",
           "curadoria_documental": {
             "texto_revisado": "A água elevada pode voltar a descer posteriormente. O armazenamento é na forma de energia potencial gravitacional, e não na forma de eletricidade dentro da água.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://www.energy.gov/cmei/water/redi-island-text-version",
@@ -783,7 +800,8 @@
                   "releasing it downhill to generate electricity"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         },
         {
@@ -793,7 +811,7 @@
           "fonte": "https://www.energy.gov/cmei/water/pumped-storage-hydropower",
           "curadoria_documental": {
             "texto_revisado": "O sistema alterna entre geração e bombeamento de acordo com a operação da instalação. A energia usada para bombear não é criada pela água; ela é armazenada para uso posterior.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://www.energy.gov/cmei/water/pumped-storage-hydropower",
@@ -808,7 +826,8 @@
                   "turbines spin backward"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         }
       ],
@@ -1309,13 +1328,14 @@
           "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
           "curadoria_documental": {
             "texto_revisado": "Uma baleia-jubarte pode saltar para fora da água e bater suas nadadeiras na superfície. Mas alguns dos comportamentos mais surpreendentes dessa espécie acontecem durante a busca por alimento.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://www.fisheries.noaa.gov/species/humpback-whale",
                 "ancoras": [
                   "jumping out of the water",
-                  "slapping the surface"
+                  "slapping the surface",
+                  "with their pectoral fins and tails"
                 ]
               },
               {
@@ -1324,7 +1344,8 @@
                   "bubble nets or clouds"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         },
         {
@@ -1334,7 +1355,7 @@
           "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
           "curadoria_documental": {
             "texto_revisado": "Nas águas de alimentação, as jubartes procuram pequenos peixes e krill. Elas se alimentam filtrando a água do mar, em vez de mastigar suas presas como muitos outros mamíferos.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://www.fisheries.noaa.gov/species/humpback-whale",
@@ -1350,7 +1371,8 @@
                   "filter their food from ocean water"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         },
         {
@@ -1360,7 +1382,7 @@
           "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
           "curadoria_documental": {
             "texto_revisado": "Algumas jubartes usam bolhas para concentrar os peixes. Em grupos que adotam essa técnica, as cortinas de ar ajudam a reunir as presas antes do ataque.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://www.fisheries.noaa.gov/species/humpback-whale",
@@ -1375,7 +1397,8 @@
                   "schooling fish to clump together"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         },
         {
@@ -1385,7 +1408,7 @@
           "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
           "curadoria_documental": {
             "texto_revisado": "Depois que os peixes se concentram, as baleias podem avançar para cima através da rede. A boca se abre e elas engolem grandes volumes de água junto com o alimento.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://www.fisheries.noaa.gov/species/humpback-whale",
@@ -1400,6 +1423,13 @@
                   "its mouth is open"
                 ]
               }
+            ],
+            "estado": "REVISADA",
+            "variantes": [
+              {
+                "texto_revisado": "Depois que os peixes se concentram, as baleias podem avançar para cima através da rede. A boca se abre e elas engolem água junto com o alimento.",
+                "estado": "REVISADA"
+              }
             ]
           }
         },
@@ -1410,17 +1440,19 @@
           "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
           "curadoria_documental": {
             "texto_revisado": "As jubartes migram entre regiões de alimentação e reprodução. Algumas populações percorrem milhares de quilômetros. No Pacífico Norte, certas baleias viajam entre o Alasca e o Havaí.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://www.fisheries.noaa.gov/species/humpback-whale",
                 "ancoras": [
                   "summer feeding grounds",
                   "winter mating and calving areas",
-                  "migrate from Alaska to Hawaiߵi"
+                  "migrate from Alaska to Hawaiߵi",
+                  "some animals migrating 5,000 miles"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         },
         {
@@ -1430,7 +1462,7 @@
           "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
           "curadoria_documental": {
             "texto_revisado": "Em águas mais quentes, nascem filhotes. Eles ficam próximos das mães durante seus primeiros meses. Assim, o ciclo de alimentação, migração e reprodução continua.",
-            "metodo": "REVISÃO EDITORIAL DE FONTES OFICIAIS 2026-12-03; revalidar documentos reais na execução",
+            "metodo": "Curadoria editorial de páginas oficiais consultadas em 2026-12-03; confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://www.fisheries.noaa.gov/species/humpback-whale",
@@ -1439,7 +1471,8 @@
                   "Calves stay near their mothers"
                 ]
               }
-            ]
+            ],
+            "estado": "REVISADA"
           }
         }
       ],

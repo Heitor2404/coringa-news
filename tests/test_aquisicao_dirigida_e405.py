@@ -385,3 +385,19 @@ def test_sem_cota_fixa_de_buscas_parada_por_falta_de_progresso():
     d = AQ.DiretorAquisicao(case, [n], a); r = d.executar()
     assert k['i'] == 5                                          # 2 produtivos + 3 consecutivos sem ganho
     assert any(x.get('motivo') == 'SEM_PROGRESSO_EM_LOTES_CONSECUTIVOS' for x in r['decisoes'])
+
+
+
+def test_diretor_reabre_necessidade_escolhida_quando_falta_tempo():
+    from src.v4 import aquisicao_dirigida_e405 as AQ
+    n = {'id':'n','fatos':['f'],'mostrar':'river delta aerial','sujeito':'river delta',
+         'necessidade':'registro','evidencia_visual':'estatica','pesquisa':{'consultas_en':['river delta aerial']}}
+    case = {'chapters':[{'speech':'Um delta de rio visto do alto.','needs':['n']}]}
+    amb = AQ.Ambiente(local=lambda n: [], inspecionar=lambda c,n: {},
+                       planejar=lambda rev: ({},{}), pode_continuar=lambda: True)
+    d = AQ.DiretorAquisicao(case,[n],amb)
+    target = d.est_cap[0]
+    d.chosen = {'n':{'cap':target-1}}
+    assert 'n' in d.lacunas()
+    d.chosen['n']['cap']=target
+    assert 'n' not in d.lacunas()

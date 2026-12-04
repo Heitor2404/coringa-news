@@ -237,7 +237,7 @@ def test_variante_real_preserva_original_escopo_e_duracao():
     from copy import deepcopy
     from src.v4.formatos import replanejamento_temporal_e405 as RT
     from src.v4 import contratos_editoriais_e405 as CE
-    original = 'Algumas baleias usam bolhas para concentrar os peixes durante a alimentação.'
+    original = 'Algumas baleias usam bolhas para concentrar os peixes que nadam juntos.'
     curta = 'Algumas baleias usam bolhas para concentrar os peixes.'
     v = {'texto':curta,'estado_verificacao':CE.VERIFICADA,'validacao_externa':'REALIZADA'}
     f = {'id':'f','texto':original,'estado_verificacao':CE.VERIFICADA,'variantes_verificadas':[v]}

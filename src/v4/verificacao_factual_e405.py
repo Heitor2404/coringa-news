@@ -88,7 +88,7 @@ class AcervoDocumental:
         e = self.idx['documentos'].get(url)
         if e and e.get('estado') == 'OBTIDO':
             p = self.raiz / e['arquivo']
-            if p.is_file() and _sha(p.read_bytes()) == e['sha256'] and (self.raiz / e['texto']).is_file():
+            if p.is_file() and _sha(p.read_bytes()) == e['sha256'] and (self.raiz / e['texto']).is_file() and _sha((self.raiz / e['texto']).read_bytes()) == e['texto_sha256']:
                 self.cont['reutilizados'] += 1
                 return e
         if url in self.locais:
@@ -263,6 +263,48 @@ def avaliar_semantica(a, trecho, contexto=''):
 
 
 # ───────────────────────── claims ─────────────────────────
+def verificar_curadoria_rede(a, acervo):
+    """Revalidate explicit editorial source review, not an automatic entailment.
+    All reviewed source anchors must be present in current network documents.
+    Local test documents never satisfy this route. Changed claim text requires
+    new editorial review; no fallback to the weaker keyword-only verifier.
+    """
+    cur = a.get('curadoria_documental') or {}
+    base = {k:v for k,v in a.items() if k not in ('evidencia_documental','contradicoes','estado_verificacao','verificacao_semantica','verificacao_documental')}
+    ev, docs, faltas = [], [], []
+    if cur.get('texto_revisado') != a.get('texto') or not cur.get('fontes'):
+        faltas.append('CURADORIA_AUSENTE_OU_TEXTO_ALTERADO')
+    else:
+        for fonte in cur['fontes']:
+            url = fonte.get('url')
+            ancoras = fonte.get('ancoras') or []
+            if not url or not ancoras or any(not isinstance(x,str) or len(x.strip()) < 12 for x in ancoras):
+                faltas.append('FONTE_OU_ANCORA_INVALIDA')
+                continue
+            d = acervo.documento(url)
+            docs.append({'url':url,'estado':d.get('estado'),'origem':d.get('origem'),'sha256':d.get('sha256')})
+            if d.get('estado') != 'OBTIDO' or d.get('origem') != 'REDE':
+                faltas.append('DOCUMENTO_REAL_INDISPONIVEL:'+url)
+                continue
+            texto = acervo.texto(d)
+            for ancora in ancoras:
+                padrao = r'\s+'.join(re.escape(x) for x in ancora.split())
+                m = re.search(r'(?<!\w)' + padrao + r'(?!\w)', texto, re.I)
+                if not m:
+                    faltas.append('ANCORA_CURADA_NAO_ENCONTRADA:'+url+':'+ancora)
+                    continue
+                ev.append({'documento':d['texto'],'sha256':d['texto_sha256'],'trecho':m.group(),
+                           'contexto':texto[max(0,m.start()-240):m.end()+240],
+                           'url':url,'origem':d['origem'],'documento_original_sha256':d['sha256']})
+    v = CE.verificar_afirmacao({**base,'evidencia_documental':ev,'contradicoes':[]},raiz=acervo.raiz) if not faltas and ev else {}
+    ok = v.get('estado_verificacao') == CE.VERIFICADA
+    return {**base,'schema':CE.SCHEMA_AFIRMACAO,'estado_verificacao':CE.VERIFICADA if ok else 'EVIDENCIA_INSUFICIENTE',
+            'publicar':False,'evidencia_documental':ev if ok else [],'contradicoes':[],
+            'verificacao_documental':{'estado':v.get('estado_verificacao','PENDENTE'),'motivos':faltas+v.get('motivos',[]),'documentos':docs},
+            'verificacao_semantica':{'estado':'SUSTENTA' if ok else 'NAO_AVALIADA','metodo':'CURADORIA_EDITORIAL_EXPLICITA_VINCULADA_A_FONTES'},
+            'validacao_externa':'REALIZADA' if ok else 'PENDENTE'}
+
+
 def verificar(a, acervo: AcervoDocumental):
     """One claim through documentary acquisition + documentary and semantic checks."""
     urls = list(dict.fromkeys([u for u in (a.get('fontes_documentais') or []) if isinstance(u, str)] or ([a['fonte']] if a.get('fonte') else [])))
@@ -320,6 +362,9 @@ def pesquisar(afirmacoes, acervo: AcervoDocumental):
     """Research every claim; documents are fetched once and reused."""
     out = []
     for a in afirmacoes:
+        if 'curadoria_documental' in a:
+            out.append(verificar_curadoria_rede(a, acervo))
+            continue
         if a.get('evidencia_documental') and not a.get('fontes_documentais'):
             # curated evidence (earlier fixtures): same documentary contract, plus
             # the separate semantic check over the curated passage

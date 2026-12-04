@@ -194,3 +194,16 @@ def test_ancoras_nao_autorizam_generalizacao_de_algumas_para_todas():
         assert r['estado'] != 'SUSTENTA'
         assert r['motivo'] == 'ESCOPO_NAO_SUSTENTADO'
     assert VF.avaliar_semantica({'texto': 'Algumas jubartes usam redes de bolhas.', 'ancoras': ['humpback whales', 'bubble nets']}, fonte)['estado'] == 'SUSTENTA'
+
+
+def test_curadoria_rede_exige_texto_exato_todas_ancoras_e_documento_real(tmp_path):
+    url = 'https://example.org/documento'
+    texto = 'Algumas baleias usam bolhas. O comportamento varia por população.'
+    raw = b'Some whales use bubbles. The behavior varies by population.'
+    ac = VF.AcervoDocumental(tmp_path, obter=lambda u:(raw,'text/plain',{'status':200}))
+    a = {'id':'f','texto':texto,'fonte':url,'curadoria_documental':{'texto_revisado':texto,
+         'fontes':[{'url':url,'ancoras':['Some whales use bubbles','varies by population']}]}}
+    assert VF.pesquisar([a],ac)[0]['estado_verificacao'] == CE.VERIFICADA
+    assert VF.pesquisar([{**a,'texto':'Todas as baleias usam bolhas.'}],ac)[0]['estado_verificacao'] != CE.VERIFICADA
+    a['curadoria_documental']['fontes'][0]['ancoras'].append('all whales use bubbles')
+    assert VF.pesquisar([a],ac)[0]['estado_verificacao'] != CE.VERIFICADA

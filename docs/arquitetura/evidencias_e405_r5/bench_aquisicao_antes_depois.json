@@ -1,0 +1,51 @@
+{
+  "schema": "coringa.e405.bench_aquisicao.v1",
+  "publicar": false,
+  "natureza": "FIXTURE_SINTETICA_SEM_REDE",
+  "cenario": {
+    "prazo_s": 1200,
+    "necessidades": 6,
+    "locais_por_necessidade": 120,
+    "custo_local_s": 25,
+    "custo_externo_s": 40,
+    "fonte_indisponivel": "referencias",
+    "adiamento_externo": true,
+    "cache_incompativel_local": "1/3"
+  },
+  "antes": {
+    "inspecoes_no_prazo": 47,
+    "inspecoes_externas_no_prazo": 1,
+    "inspecoes_locais_no_prazo": 46,
+    "segundo_da_primeira_inspecao_externa": 1074.0,
+    "aprovacoes": 0,
+    "necessidades_com_aprovacao": 0,
+    "rejeicoes_contadas": 27,
+    "adiadas_sem_revisao": 693,
+    "parada": "ORCAMENTO_OU_PROVEDOR:ADIADO_ANGULO_COM_NEGATIVAS_REVISADAS",
+    "classes_resultado": null,
+    "telemetria_disponivel": false
+  },
+  "depois": {
+    "inspecoes_no_prazo": 37,
+    "inspecoes_externas_no_prazo": 18,
+    "inspecoes_locais_no_prazo": 19,
+    "segundo_da_primeira_inspecao_externa": 174.0,
+    "aprovacoes": 6,
+    "necessidades_com_aprovacao": 6,
+    "rejeicoes_contadas": 18,
+    "adiadas_sem_revisao": 714,
+    "parada": "PROVEDOR_OU_TEMPO",
+    "classes_resultado": {
+      "APROVADA": 6,
+      "REJEICAO_EDITORIAL": 18,
+      "METADADO_INSUFICIENTE": 0,
+      "CONFLITO_DE_USO": 0,
+      "PENDENTE_ANALISE": 714,
+      "FALHA_TRANSITORIA": 0,
+      "FALHA_AQUISICAO": 0,
+      "FALHA_TECNICA": 0,
+      "ENCERRAMENTO_TEMPO_PROVEDOR": 0
+    },
+    "telemetria_disponivel": true
+  }
+}

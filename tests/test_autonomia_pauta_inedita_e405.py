@@ -131,7 +131,7 @@ def test_pauta_inedita_proposta_verificacao_selecao_e_reconstrucao(tmp_path):
     caso, rel, verif, diag, (_, novo, escolhidas, gate, audit) = _rodar(tmp_path, fora={D2})
     # dynamic needs were created for EVERY sentence (no manual map existed)
     dyn = rel['necessidades_dinamicas']
-    assert {f'dyn-f1-1', 'dyn-f1-2', 'dyn-f2-1', 'dyn-f2-2', 'dyn-f3-1'} <= set(dyn)
+    assert {'dyn-f1-1', 'dyn-f1-2', 'dyn-f2-1', 'dyn-f2-2', 'dyn-f3-1'} <= set(dyn)
     # observation of the eruption video proposed the bubbles sentence for the SAME bytes
     obs = [n for n in caso['necessidades'] if (n.get('proposta_dinamica') or {}).get('origem') == 'OBSERVACAO_DE_MIDIA_REVISADA']
     assert any(n['proposta_dinamica']['unidade'] == 'f2:2' and n['proposta_dinamica']['sha256'] == _sha(('commons', 'v-erupcao')) for n in obs)

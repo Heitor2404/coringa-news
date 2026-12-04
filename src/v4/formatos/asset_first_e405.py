@@ -805,3 +805,75 @@ def run(case,tri,*,local,search,reference,propose,inspect,prepare,can_continue,r
     refine_core()
     retry_transient()
     return snapshot()
+
+
+# ───────── §737 C1 — explanatory gaps: typed, dynamic, never a substitute for real action ─────────
+TIPOS_LACUNA=('mapa_localizacao','mecanismo_conceitual','relacao_causal','dado_quantitativo','comparacao','contexto','acao_real_indispensavel')
+_CAUSAL=re.compile(r'\b(porque|por isso|faz com que|fazem com que|causa|causam|provoca|provocam|empurra|empurram|aciona|acionam|leva a|resulta|depende)\b',re.I)
+_MECANISMO=re.compile(r'\b(transforma|transformam|converte|convertem|circula|circulam|mistura|misturam|bombeia|bombeiam|bombeamento|gira|giram|flui|fluem|desce|descem|sobe|sobem|avan[cç]a|avan[cç]am|retorna|retornam|armazena|armazenada|filtra|filtram|alterna|alternam)\b',re.I)
+_COMPARA=re.compile(r'\b(diferentes|diferente|compar|enquanto|em vez de|ao contr[aá]rio|dois|duas|ambos)\w*',re.I)
+_NUMERO=re.compile(r'\d')
+
+def tipo_lacuna(n,texto):
+    """Classify what an explanatory gap really needs. A specific real action
+    of an animal/person/event filmed in the world is NOT replaceable by a
+    diagram: such gaps are returned as ``acao_real_indispensavel``."""
+    if n.get('necessidade')=='territorio' or n.get('papel_visual')=='localizacao':return 'mapa_localizacao'
+    if n.get('necessidade')=='registro' and n.get('evidencia_visual')=='movimento' and n.get('papel_visual')=='acao':return 'acao_real_indispensavel'
+    if n.get('papel_visual')=='comparacao' or (_COMPARA.search(texto or '') and n.get('papel_visual')!='mecanismo'):return 'comparacao'
+    if _NUMERO.search(texto or ''):return 'dado_quantitativo'
+    if n.get('papel_visual')=='mecanismo' or _MECANISMO.search(texto or ''):return 'mecanismo_conceitual'
+    if _CAUSAL.search(texto or ''):return 'relacao_causal'
+    return 'contexto'
+
+def necessidade_explicativa(case,tri,need):
+    """Route a need the director judged explanatory (mechanism without real
+    footage after real searches) to the EXISTING native compiler, as a new
+    ``lacuna_explicativa`` bound to the same sentence. Refused when the gap is
+    a real action that a diagram would only fake."""
+    p=case['editorial_asset_first'];u=units(case)
+    k=p.get('review_units',{}).get(need['id']) or p.get('complement_units',{}).get(need['id'])
+    if k not in u:return None,'SEM_UNIDADE_VERIFICAVEL'
+    if any(v==k for i,v in p.get('complement_units',{}).items() if i in tri_by(tri)):return None,'COMPLEMENTO_JA_REGISTRADO'
+    tipo=tipo_lacuna(need,u[k]['text'])
+    if tipo=='acao_real_indispensavel':return None,'ACAO_REAL_INDISPENSAVEL'
+    if tipo=='mapa_localizacao':return None,'ROTA_ATLAS'
+    # Only what a diagram genuinely explains; plain context stays a real-media gap.
+    if tipo=='contexto':return None,'CONTEXTO_EXIGE_MIDIA_REAL'
+    n={'id':'dyn-exp-'+re.sub(r'[^a-z0-9]+','-',k.lower()).strip('-'),'necessidade':'lacuna_explicativa','fatos':[u[k]['fact']],
+       'sujeito':need.get('sujeito'),'mostrar':'Demonstrar conceitualmente, sem inventar valores ou geometria: '+u[k]['text'],
+       'evidencia_visual':'movimento' if k in p['motion_units'] else 'contexto','papel_visual':'comparacao' if tipo=='comparacao' else 'mecanismo',
+       'lacuna':'Relação '+tipo.replace('_',' ')+' não demonstrada por mídia real após busca; complemento conceitual verificado necessário.',
+       'tipo_lacuna':tipo,'exigir_evidencia_direta':True,'pesquisa':{'consultas_en':[],'consultas':[],'consultas_precisas':[]},
+       'proposta_dinamica':{'origem':'ENCAMINHAMENTO_EXPLICATIVO_DO_DIRETOR','unidade':k,'necessidade_origem':need['id'],'publicar':False,'credito_cobertura':False}}
+    if n['id'] in tri_by(tri):return None,'COMPLEMENTO_JA_REGISTRADO'
+    p.setdefault('complement_units',{})[n['id']]=k
+    _anexar(case,tri,[n])
+    return n,tipo
+
+# ───────── §737 C2 — gap returned to the director with time and alternatives ─────────
+ACOES_RECUPERACAO={'SEM_NECESSIDADE_VINCULADA':'BUSCAR_COM_NECESSIDADE_DINAMICA','SEM_EVIDENCIA_REVISADA':'BUSCAR_OU_COMPLEMENTO',
+                   'EVIDENCIA_SEM_MOVIMENTO_PARA_ACAO':'BUSCAR_VIDEO_OU_NOVA_JANELA','NAO_SELECIONADA_PELO_PLANO_GLOBAL':'REPLANEJAR_SEM_ORIGINAIS_EM_USO',
+                   'CAPACIDADE_OU_DEPENDENCIA':'AMPLIAR_EVIDENCIA_OU_AJUSTE_TEXTUAL_VERIFICADO'}
+
+def decisao_recuperacao(audit,case,tri,gate=None,*,minimum=60):
+    """What the director must do next for each blocking unit: the need(s),
+    the missing time, the rejected alternatives and the decided action.
+    Nothing here re-runs production or credits coverage."""
+    p=case.get('editorial_asset_first') or {}
+    mp={**p.get('review_units',{}),**p.get('complement_units',{})}
+    diag=dict(audit.get('diagnostico_unidades') or {})
+    for x in audit.get('skipped_units') or []:
+        if x['unit'] not in diag and x['reason'] in ('SEM_EVIDENCIA_REVISADA','SEM_GANCHO_FILMADO','CAPACIDADE_TEMPORAL_INCOMPATIVEL'):
+            diag[x['unit']]={'SEM_GANCHO_FILMADO':'EVIDENCIA_SEM_MOVIMENTO_PARA_ACAO','CAPACIDADE_TEMPORAL_INCOMPATIVEL':'CAPACIDADE_OU_DEPENDENCIA'}.get(x['reason'],x['reason'])
+    cap=audit.get('feasible_capacity_s',audit.get('verified_capacity_s',0)) or 0
+    triag=tri_by(tri)
+    itens=[]
+    for k,motivo in sorted(diag.items()):
+        needs=[i for i,v in mp.items() if v==k and i in triag]
+        itens.append({'unidade':k,'motivo':motivo,'acao':ACOES_RECUPERACAO.get(motivo,'BUSCAR_OU_COMPLEMENTO'),'necessidades':needs,
+                      'central':k in set(p.get('core_units',[])),'alternativas_rejeitadas':[x for x in audit.get('alternative_evaluations') or []]})
+    return {'schema':'coringa.e405.recuperacao_lacunas.v1','publicar':False,'credito_cobertura':False,
+            'tempo_faltante_s':round(max(0,minimum-cap),3),'capacidade_viavel_s':cap,'motivo':audit.get('reason'),
+            'necessidades_prioritarias':list(dict.fromkeys(i for it in itens for i in it['necessidades'])),'itens':itens}
+

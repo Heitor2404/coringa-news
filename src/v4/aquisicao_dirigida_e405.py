@@ -101,7 +101,7 @@ class Ambiente:
 
     def __init__(self, *, local, inspecionar, planejar, pode_continuar, buscar=None, referencias=None, pool=None,
                  catalogos=None, assunto=None, local_por_sha=None, rendimento=None, relogio=None, medidor=None,
-                 narrativa=None, observar=None):
+                 narrativa=None, observar=None, complemento=None):
         self.local, self.inspecionar, self.planejar, self.pode_continuar = local, inspecionar, planejar, pode_continuar
         self.buscar, self.referencias, self.pool, self.catalogos, self.assunto = buscar, referencias, pool, catalogos, assunto
         self.local_por_sha = local_por_sha
@@ -116,6 +116,8 @@ class Ambiente:
         # THIS director; neither approves media nor searches by itself.
         self.narrativa = narrativa
         self.observar = observar
+        # §737 C1: exhausted dynamic need -> (new lacuna_explicativa | None, reason)
+        self.complemento = complemento
 
 
 class DiretorAquisicao:
@@ -139,7 +141,7 @@ class DiretorAquisicao:
         self.prioridade_editorial={i for i,u in mapping.items() if u in priority}
         self.parada = None
         self.chosen, self.gate = {}, {}
-        self.narr, self.prior_narr = {}, set()
+        self.narr, self.prior_narr, self.sementes = {}, set(), set()
         self.mapa_unidades = mapping
         self.prioridade_unidades = priority
         self._indices()
@@ -173,13 +175,34 @@ class DiretorAquisicao:
         for e in self.prog.values():
             if e.get('necessidade_id') != n['id']:
                 continue
-            s['vistos'].add(tuple(e['identidade']))
-            if e.get('estado') != 'PERTINENTE_PRIVADO' and e.get('sha256'):
-                s['shas_rejeitados'].add(e['sha256'])
+            # §737: only CONCLUDED NEGATIVES are skipped. An approval must come
+            # back (from the stored analysis, without vision); marking its
+            # identity as seen lost approvals made on a local copy.
+            if e.get('estado') != 'PERTINENTE_PRIVADO':
+                s['vistos'].add(tuple(e['identidade']))
+                if e.get('sha256'):
+                    s['shas_rejeitados'].add(e['sha256'])
         self.S[n['id']] = s
         for c in candidatos:
             self._admitir(s, copy.deepcopy({k: v for k, v in c.items() if k not in ('decisao', 'classe_resultado')}))
         return s
+
+    def semear_lacunas(self, rec):
+        """§737 C2: the gap the narrative planner returned at the end of the
+        previous attempt (needs, missing time, decided action) becomes the
+        initial priority of this session. Completed reviews stay journaled."""
+        if not isinstance(rec, dict) or rec.get('publicar') is not False or rec.get('credito_cobertura') is not False:
+            raise ValueError('E405-RECUPERACAO-LACUNAS-INVALIDA')
+        self.sementes |= {i for i in rec.get('necessidades_prioritarias') or [] if i in self.S}
+        self.prior_narr |= self.sementes
+        for it in rec.get('itens') or []:
+            if it.get('acao') == 'REPLANEJAR_SEM_ORIGINAIS_EM_USO':
+                for i in it.get('necessidades') or []:
+                    if i in self.S:
+                        self.S[i]['replanejada'] = False
+        self.log.append({'acao': 'LACUNAS_DO_PLANEJAMENTO_ANTERIOR', 'tempo_faltante_s': rec.get('tempo_faltante_s'),
+                         'prioritarias': sorted(self.prior_narr)})
+        return sorted(self.prior_narr)
 
     def adicionar(self, n, candidatos=()):
         """A need created during the session (dynamic proposal). It enters the
@@ -193,7 +216,10 @@ class DiretorAquisicao:
         u = {**policy.get('review_units', {}), **policy.get('complement_units', {})}.get(n['id'])
         if u in self.prioridade_unidades:
             self.prioridade_editorial.add(n['id'])
-        self._estado(n, candidatos)
+        st = self._estado(n, candidatos)
+        if n.get('necessidade') == 'lacuna_explicativa' and (n.get('proposta_dinamica') or {}).get('origem') == 'ENCAMINHAMENTO_EXPLICATIVO_DO_DIRETOR':
+            st['complemento'], st['rotas'] = True, []      # goes to the existing native compiler, no footage search
+            self._inv(n['id'], 'COMPLEMENTO_POTENCIAL', motivo='ENCAMINHAMENTO_DINAMICO', tipo=n.get('tipo_lacuna'))
         self.cont['necessidades_dinamicas'] = self.cont.get('necessidades_dinamicas', 0) + 1
         self._inv(n['id'], 'NECESSIDADE_DINAMICA', origem=(n.get('proposta_dinamica') or {}).get('origem'),
                   unidade=(n.get('proposta_dinamica') or {}).get('unidade'), candidatos=len(candidatos))
@@ -274,6 +300,8 @@ class DiretorAquisicao:
                              'capacidade_viavel_s': self.narr.get('capacidade_viavel_s'),
                              'ganho_s': round((self.narr.get('capacidade_viavel_s') or 0) - antes, 3),
                              'unidades_faltantes': self.narr.get('unidades_faltantes'), 'prioritarias': sorted(self.prior_narr)})
+        # seeds from the previous attempt stay prioritized until approved
+        self.prior_narr |= {i for i in self.sementes if i in self.S and not self.S[i]['aprovados']}
         usados = set()
         for i, ch in self.chosen.items():
             c = ch.get('candidate') or {}
@@ -576,6 +604,17 @@ class DiretorAquisicao:
         if s['nat'] == 'mecanismo' and not s['aprovados']:
             self._encaminhar_complemento(s, 'LACUNA_APOS_BUSCA')
             return 'COMPLEMENTO'
+        if not s['aprovados'] and self.amb.complemento is not None and s['n'].get('proposta_dinamica'):
+            try:
+                novo, motivo = self.amb.complemento(s['n'])
+            except (ValueError, KeyError, TypeError) as e:
+                novo, motivo = None, 'FALHA:' + type(e).__name__
+            self.log.append({'acao': 'AVALIAR_COMPLEMENTO_DINAMICO', 'necessidade': nid, 'resultado': motivo, 'nova': novo and novo['id']})
+            if novo is not None:
+                self.mapa_unidades.update((self.case.get('editorial_asset_first') or {}).get('complement_units', {}))
+                self.adicionar(novo)
+                self.cont['complementos_encaminhados'] += 1
+                return 'COMPLEMENTO'
         self._inv(nid, 'LACUNA_SEM_SOLUCAO', aprovados=len(s['aprovados']), motivo='CAPACIDADE_TEMPORAL_INSUFICIENTE' if nid in self.chosen else 'COBERTURA_INSUFICIENTE')
         return 'ESGOTADA'
 
@@ -753,7 +792,10 @@ class PersistenciaAquisicao:
     antes_descarregar = None  # optional: the executor saves its resumable search state in the same manifest
 
     def descarregar(self):
-        if self.antes_descarregar is not None and self.pendentes:
+        # §737: always (content-addressed: unchanged state is not re-sent). With
+        # ``and self.pendentes`` searches made after the last inspection were
+        # lost and repeated on resume.
+        if self.antes_descarregar is not None:
             self.antes_descarregar()
         if self.obj.confirmar():
             self.cont['descargas'] += 1

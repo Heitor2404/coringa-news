@@ -17,6 +17,27 @@ RULES=('fact','action','labels','composition','quality','conceptual')
 def write(path,x):
     Path(path).write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 
+# §737 C1: the request is adapted to what the gap needs; a real action is
+# never replaced by an illustration (refused before any model call).
+ORIENTACAO_TIPO={
+    'mecanismo_conceitual':'Mostre as etapas do mecanismo em ordem, uma ação por beat, elementos ligados pela relação descrita.',
+    'relacao_causal':'Mostre causa e efeito: primeiro o agente que causa, depois a consequência, na mesma cena.',
+    'comparacao':'Compare lado a lado os casos citados, com os mesmos elementos e rótulos curtos; a diferença deve ser visível, sem valores inventados.',
+    'dado_quantitativo':'Use somente números, unidades e escopo presentes na frase; se faltar número na frase, devolva scene null.',
+    'contexto':'Mostre a relação conceitual mínima que a frase afirma, sem acrescentar contexto não citado.',
+}
+FALHA_CATEGORIAS=(('E405-NATIVE-DECLINED','RECUSA_DO_MODELO'),('E405-NATIVE-PROPOSAL','FORMATO_DA_PROPOSTA'),('E405-NATIVE-SCENE','ESTRUTURA_DA_CENA'),
+    ('E405-NATIVE-FACTS','VINCULO_FACTUAL'),('GEOMETRIA','GEOMETRIA_DO_COMPILADOR'),('E405-NATIVE-FORMAT','FORMATO_TECNICO'),
+    ('E405-NATIVE-LANES','FAIXAS_RESERVADAS'),('E405-NATIVE-EMPTY-OR-STATIC','PALCO_VAZIO_OU_ESTATICO'),('PIXELS','REVISAO_DE_PIXELS'),
+    ('E405-NATIVE-REVIEW-FORMAT','FORMATO_DA_REVISAO'),('PROPOSTA_REPETIDA','PROPOSTA_REPETIDA'),('CalledProcessError','RENDER'),('TimeoutExpired','RENDER'))
+def categoria_falha(texto):
+    t=str(texto or '')
+    if any(x in t.lower() for x in ('429','resource_exhausted','quota','cota','faturamento','e405-pixel-resource','orcamento-reserva-nao-liquidada')):return 'RECURSO_PROVEDOR'
+    return next((c for k,c in FALHA_CATEGORIAS if k in t),'OUTRA')
+
+def _canonica(x):
+    return json.dumps(x,sort_keys=True,ensure_ascii=False)
+
 def obligations(report,packets):
     if report.get('publish') is not False:raise ValueError('E405-NATIVE-PRIVATE')
     case=report['case'];policy=case.get('editorial_asset_first') or {};u=AF.units(case) if policy else {}
@@ -27,6 +48,7 @@ def obligations(report,packets):
         k=policy.get('complement_units',{}).get(n['id'])
         if n['id'] in packets or n['necessidade']!='lacuna_explicativa' or rows[n['id']]['estado']!='LACUNA_PENDENTE' or k not in u:continue
         if n['fatos']!=[u[k]['fact']] or not n.get('lacuna'):raise ValueError('E405-NATIVE-SCOPE')
+        if AF.tipo_lacuna(n,u[k]['text'])=='acao_real_indispensavel':continue
         out.append((n,u[k],k in core))
     return sorted(out,key=lambda x:not x[2])
 
@@ -37,6 +59,7 @@ A cena precisa mostrar a relação e a ação real do modelo, com elementos reco
 Não faça slide, setas isoladas, ícones decorativos, nem invente valores, geometria industrial, anatomia, escala ou dados.
 Crie 1 ou 2 beats; cada beat contém uma ação. Use rótulos curtos e contraste, sem títulos ou legendas no desenho.
 Use o vocabulário E202 e estrutura da cena do contrato. A fonte deve sustentar a demonstração.
+TIPO DE LACUNA: """+AF.tipo_lacuna(n,unit['text'])+'. '+ORIENTACAO_TIPO.get(AF.tipo_lacuna(n,unit['text']),'')+"""
 Retorne exclusivamente um objeto JSON com as chaves scene e reason. reason deve justificar em pelo menos 30 caracteres a relação conceitual. scene tem a estrutura abaixo, não um episódio ou lista de cenas. Use exatamente o id da necessidade e os ids dos fatos fornecidos.
 {"scene":{"id":"ID DA NECESSIDADE","verbo":"DEMONSTRAR","acontecimento":"ação a mostrar","modalidade":"cena_declarativa","justificativa_modalidade":"limite do esquema","atores":[{"id":"a","rotulo":"rótulo curto","papel":"origem","forma":{"tipo":"primitiva","nome":"recipiente","cor":"#3985AF"},"fatos":["ID DO FATO"]}],"relacoes":[],"beats":[{"fala":"frase baseada no fato","etapa":"etapa","fatos":["ID DO FATO"],"acoes":[{"verbo":"fluxo","de":"a","para":"b","item":{"rotulo":"Água","cor":"#55BAEA"},"quantidade":6,"inicio":0.1,"fim":0.9}],"camera":{"foco":"b","enquadramento":"geral","motivo":"mostrar a relação"}}]},"reason":"justificativa concreta"}
 O exemplo de campos não é uma cena pronta: declare todos os atores usados e ajuste forma, ações e relações ao fato.
@@ -106,19 +129,23 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
     run=os.environ['GITHUB_RUN_ID'];case=report['case'];base=json.loads(POLICY.read_text());entries={};results={};audit=[]
     for n,unit,central in obligations(report,packets):
         dest=root/'complementos-autonomos'/n['id'];dest.mkdir(parents=True,exist_ok=True)
-        failure=None;answer=None
+        failure=None;answer=None;previous_scene=None
         for attempt in (1,2):
             try:
                 prompt=request(n,unit)
-                if failure:prompt+='\nCorrija a falha concreta da tentativa anterior, sem alterar o fato: '+failure[:1500]+'\nProposta anterior: '+json.dumps(answer,ensure_ascii=False)[:12000]
+                if failure:prompt+='\nCorrija a falha concreta da tentativa anterior ('+categoria_falha(failure)+'), sem alterar o fato. Uma proposta igual à anterior será recusada sem revisão: '+failure[:1500]+'\nProposta anterior: '+json.dumps(answer,ensure_ascii=False)[:12000]
                 answer=ask(prompt,[])
                 write(dest/f'proposta-resposta-{attempt}.json',{'publish':False,'need':n['id'],'response':answer})
                 p,frames=proposal(n,unit,answer);p['case_id']=case['id']
+                # A directed correction must change something: never spend a
+                # render and a pixel review on the same proposal twice.
+                if previous_scene is not None and _canonica(p['scene'])==previous_scene:raise ValueError('PROPOSTA_REPETIDA sem alteração significativa')
+                previous_scene=_canonica(p['scene'])
                 props,alerts=compile_proposal(case,n,p)
                 if alerts:raise ValueError('GEOMETRIA '+json.dumps(alerts,ensure_ascii=False)[:1000])
                 video=renderer(props,frames,unit,dest);q=technical(video,frames)
                 review=review_pixels(n,unit,video,frames,ask);write(dest/'pixel-review.json',review)
-                if review['status']!='PASS':raise ValueError('PIXELS '+review['observation'][:1000])
+                if review['status']!='PASS':raise ValueError('PIXELS regras_reprovadas='+','.join(k for k,v in review['rules'].items() if v!='PASS')+' '+review['observation'][:1000])
                 key,entry,packet=register(n,unit,video,frames,review,q,run)
                 # Register only the exact verified candidate in this runner.
                 PA.POLICY['external_candidates'][key]=entry
@@ -132,10 +159,11 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
                 break
             except Exception as exc:
                 failure=type(exc).__name__+': '+str(exc)[:1200]
-                audit.append({'id':n['id'],'status':'BLOCKED','attempt':attempt,'reason':failure})
+                audit.append({'id':n['id'],'status':'BLOCKED','attempt':attempt,'reason':failure,'categoria':categoria_falha(failure),'tipo_lacuna':AF.tipo_lacuna(n,unit['text'])})
                 (dest/'portrait.mp4').unlink(missing_ok=True)
                 if any(x in failure.lower() for x in ('429','resource_exhausted','quota','cota','faturamento','e405-pixel-resource','orcamento-reserva-nao-liquidada')):break
-        if n['id'] not in results:write(dest/'blocked.json',{'publish':False,'coverage_credit':False,'reason':failure})
+        if n['id'] not in results:write(dest/'blocked.json',{'publish':False,'coverage_credit':False,'reason':failure,'categoria':categoria_falha(failure),
+                                                            'tipo_lacuna':AF.tipo_lacuna(n,unit['text']),'tentativas':[a for a in audit if a['id']==n['id']]})
     # Local-only policy consumed by the unchanged Python and TS checks.
     # No registered repository change or global approval.
     if entries:

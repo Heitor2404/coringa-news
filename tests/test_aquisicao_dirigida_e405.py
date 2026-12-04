@@ -440,3 +440,39 @@ def test_acervo_longo_nao_impede_rota_externa_e_cache_ausente_nao_reprova():
     assert d.passo('n')=='APROVADA'      # external gets the next turn, not after 40 local items
     assert inspected==['biblioteca_v3','commons']
     assert d.classes['PENDENTE_ANALISE']==1 and d.classes['REJEICAO_EDITORIAL']==0
+
+
+def test_necessidade_dinamica_persistida_e_retomada_sem_repetir_revisoes(tmp_path, stage):
+    """§737 C3 pela rota real (E247 canônico): uma frase sem necessidade registrada
+    ganha necessidade dinâmica; após perda total do diretório local, a retomada
+    restaura do cofre a MESMA necessidade (ID estável) e suas revisões concluídas,
+    sem nova visão para elas."""
+    from src.v4.formatos import asset_first_e405 as AF
+    case, catalogo = caso_geografia()
+    case['fatos'][1]['descricao'] = 'Fato 2. As marismas recebem a maré.'
+    case['editorial_asset_first'] = {
+        'schema': AF.VERSION, 'core_units': ['f1:1', 'f2:1'], 'motion_units': [],
+        'subject_queries': ['salt marsh tidal channel'],
+        'review_units': {'n1': 'f1:1', 'n2': 'f2:1'}, 'complement_units': {'n3': 'f1:1'},
+    }
+    cofre = tmp_path / 'cofre'
+    cfg = _cfg(tmp_path, case, catalogo, saida=str(stage), cofre_dir=str(cofre))
+    r1, c1 = _subprocesso(cfg, tmp_path, 'execucao1')
+    assert r1.returncode == 0, r1.stderr[-3000:]
+    rev1 = json.loads((REPO / stage / 'revisao.json').read_text())
+    est1 = {r['necessidade_id']: r['estado'] for r in rev1['cobertura']}
+    assert 'dyn-f2-2' in est1
+    assert rev1['case']['editorial_asset_first']['review_units']['dyn-f2-2'] == 'f2:2'
+    rel1 = json.loads((REPO / stage / 'diretor-aquisicao-e405.json').read_text())
+    assert 'dyn-f2-2' in rel1['necessidades_dinamicas']
+    assert any(x['acao'] == 'REALIMENTACAO_NARRATIVA' for x in rel1['decisoes'])
+    shutil.rmtree(REPO / stage)
+    r2, c2 = _subprocesso({**cfg, 'tentativa': 'fixture-attempt-2'}, tmp_path, 'execucao2')
+    assert r2.returncode == 0, r2.stderr[-3000:]
+    assert 'E405 AQUISICAO RETOMADA' in r2.stdout
+    rev2 = json.loads((REPO / stage / 'revisao.json').read_text())
+    est2 = {r['necessidade_id']: r['estado'] for r in rev2['cobertura']}
+    assert est2 == est1
+    assert len(c2["visao"]) == 0, "revisões concluídas não podem gastar visão de novo"
+    rel2 = json.loads((REPO / stage / "diretor-aquisicao-e405.json").read_text())
+    assert not set(c2['buscas']) & set(c1['buscas'])

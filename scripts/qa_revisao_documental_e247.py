@@ -487,7 +487,7 @@ def _main(t):
     canonico_dirigido=livre and progressive and integral and discovery is not None and os.getenv('CORINGA_E405_CANONICAL')=='1' and not (replay or revisar_acervo or preview_pending)
     try:
         if canonico_dirigido:
-            narrativa=observar=None
+            narrativa=observar=complemento=None
             if case.get('editorial_asset_first'):
                 from src.v4.formatos import asset_first_e405 as AF
                 AF.bind_director_scope(case,tri)
@@ -498,10 +498,18 @@ def _main(t):
                 if vf_prev and Path(vf_prev).is_file():
                     from src.v4 import verificacao_factual_e405 as VF
                     verificadas=set(VF.unidades_sustentadas(json.loads(Path(vf_prev).read_text())))
+                # §737 C3: dynamic needs created by an interrupted session come back
+                # with their stable ids, so its journaled reviews are not repeated.
+                if retomada_aq and 'estado-necessidades-dinamicas.json' in retomada_aq['estado']:
+                    st=retomada_aq['estado']['estado-necessidades-dinamicas.json']
+                    pol=case['editorial_asset_first']
+                    for k in ('review_units','complement_units'):pol.setdefault(k,{}).update(st.get(k) or {})
+                    AF._anexar(case,tri,[n for n in st.get('necessidades') or [] if n['id'] not in {x['id'] for x in tri}])
                 AF.necessidades_dinamicas(case,tri,verificadas=verificadas)
                 # §737 A1: the narrative selector reports its gaps to THIS director.
                 narrativa=lambda snap:AF.lacunas_narrativas(case,tri,snap['cobertura'],lambda r,c:PF.preparar_cobertura(r,c,minimo_s=0),minimum=60)
                 observar=lambda n,c,cobertas:AF.propostas_por_observacao(case,tri,n,c,cobertas=cobertas)
+                complemento=lambda n:AF.necessidade_explicativa(case,tri,n)
             from src.v4 import acervo_v4 as A
             from src.v4.formatos import cobertura_documental as C
             phase=1;reports=[];attempted_by={};subject_done=set()
@@ -519,8 +527,18 @@ def _main(t):
                         'cache':[[list(k),v] for k,v in discovery.cache.items()],
                         'tentadas':{nid:sorted(list(k) for k in keys) for nid,keys in attempted_by.items()},
                         'assuntos':sorted(subject_done),'pool':list(discovery.pool.values())}
+            def dynamic_state():
+                pol=case.get('editorial_asset_first') or {}
+                dyn=[n for n in tri if n.get('proposta_dinamica')]
+                ids={n['id'] for n in dyn}
+                return {'schema':'coringa.e405.necessidades_dinamicas.v1','publicar':False,'necessidades':dyn,
+                        'review_units':{k:v for k,v in (pol.get('review_units') or {}).items() if k in ids},
+                        'complement_units':{k:v for k,v in (pol.get('complement_units') or {}).items() if k in ids}}
             if persist_aq is not None:
-                persist_aq.antes_descarregar=lambda:persist_aq.estado('estado-descoberta.json',search_state())
+                def _salvar_estados():
+                    persist_aq.estado('estado-descoberta.json',search_state())
+                    if case.get('editorial_asset_first'):persist_aq.estado('estado-necessidades-dinamicas.json',dynamic_state())
+                persist_aq.antes_descarregar=_salvar_estados
             def d_local(n):
                 return RE.candidatos(lib,n,limite=None)
             def d_local_por_sha(h,lead):
@@ -583,8 +601,11 @@ def _main(t):
                 pode_continuar=lambda:fresh_ok() and calls<budget,buscar=d_buscar,referencias=d_referencias,pool=d_pool,
                 catalogos=d_catalogos,assunto=d_assunto,local_por_sha=d_local_por_sha,rendimento=discovery.rendimento,
                 relogio=getattr(t,'clock',None),medidor=lambda:{'http':t.http,'bytes':t.bytes,'visao':calls},
-                narrativa=narrativa,observar=observar)
+                narrativa=narrativa,observar=observar,complemento=complemento)
             director_aq=AQ.DiretorAquisicao(case,tri,amb,persistencia=persist_aq,progresso=(retomada_aq or {}).get('progresso'))
+            lacunas_prev=out/'lacunas-recuperacao-e405.json'
+            if lacunas_prev.is_file():
+                director_aq.semear_lacunas(json.loads(lacunas_prev.read_text()))
             relatorio_diretor=director_aq.executar()
             results=relatorio_diretor['cobertura']
             for n,row in zip(tri,results):row['encaminhamento']=C.encaminhar(n,row)

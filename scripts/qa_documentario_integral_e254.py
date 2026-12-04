@@ -109,6 +109,13 @@ def main():
         return P.preparar_cobertura(r,c,atlas=entregas.get('atlas'),progressao=entregas.get('progressao'),animacoes=entregas.get('animacoes'),complementos_revisados=candidates)
     report,case,chosen,gate,editorial=choose(report,case,bridge)
     write(root/'plano-adaptativo-e405.json',editorial)
+    (root/'lacunas-recuperacao-e405.json').unlink(missing_ok=True)
+    if not gate.get('pronto_para_tts') and report.get('asset_first') is not None:
+        # §737 C2: return the gap to the single director (needs, missing time,
+        # rejected alternatives, decided action) for the next acquisition
+        # session; nothing is re-run here and no coverage is credited.
+        from src.v4.formatos import asset_first_e405 as AFR
+        write(root/'lacunas-recuperacao-e405.json',AFR.decisao_recuperacao(editorial,case,report['triagem'],gate))
     if os.getenv('CORINGA_E405_CANONICAL')=='1' and gate.get('pronto_para_tts'):
         falhas=VF.fala_verificada(case,report,json.loads(vf_path.read_text()))
         write(root/'fala-verificada-e405.json',{'publicar':False,'falhas':falhas,'ok':not falhas})

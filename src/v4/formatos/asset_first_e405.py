@@ -385,7 +385,9 @@ def _choose_one(report,case,prepare,*,minimum=60):
     order=sorted(u,key=lambda k:k not in core)
     init=[{'title':k,'speech':u[k]['text'],'source':u[k]['source'],'needs':by[k]} for k in order if by[k]]
     todos=defaultdict(list)
-    for i,k in mapping.items():todos[k].append(i)
+    # The portfolio contains only admitted evidence. Registered, still
+    # uncovered obligations must survive in the diagnostic, not disappear.
+    for i,k in {**registered_scope(case,list(tri.values())),**mapping}.items():todos[k].append(i)
     def diagnostico(ch):
         out={}
         for k in audit['missing_core_units']:
@@ -869,9 +871,16 @@ def decisao_recuperacao(audit,case,tri,gate=None,*,minimum=60):
             diag[x['unit']]={'SEM_GANCHO_FILMADO':'EVIDENCIA_SEM_MOVIMENTO_PARA_ACAO','CAPACIDADE_TEMPORAL_INCOMPATIVEL':'CAPACIDADE_OU_DEPENDENCIA'}.get(x['reason'],x['reason'])
     cap=audit.get('feasible_capacity_s',audit.get('verified_capacity_s',0)) or 0
     triag=tri_by(tri)
+    # Keep missing cores of the authorized alternative visible too.
+    for alternative in audit.get('alternative_evaluations') or []:
+        if not alternative.get('applied'):
+            for k in alternative.get('missing_core_units') or []:
+                diag.setdefault(k,'SEM_EVIDENCIA_REVISADA')
     itens=[]
     for k,motivo in sorted(diag.items()):
         needs=[i for i,v in mp.items() if v==k and i in triag]
+        if needs and motivo=='SEM_NECESSIDADE_VINCULADA':
+            motivo='SEM_EVIDENCIA_REVISADA'
         itens.append({'unidade':k,'motivo':motivo,'acao':ACOES_RECUPERACAO.get(motivo,'BUSCAR_OU_COMPLEMENTO'),'necessidades':needs,
                       'central':k in set(p.get('core_units',[])),'alternativas_rejeitadas':[x for x in audit.get('alternative_evaluations') or []]})
     return {'schema':'coringa.e405.recuperacao_lacunas.v1','publicar':False,'credito_cobertura':False,

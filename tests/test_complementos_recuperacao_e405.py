@@ -116,3 +116,21 @@ def test_lacuna_do_planejamento_volta_ao_diretor_com_tempo_e_acao():
     assert d.proximo() == rec['necessidades_prioritarias'][0]
     with pytest.raises(ValueError):
         d.semear_lacunas({**rec, 'credito_cobertura': True})
+
+
+def test_lacunas_registradas_nao_desaparecem_do_corte_reduzido():
+    c=_case(DESC)
+    c['editorial_asset_first']['core_units']=['f:1','f:2']
+    c['editorial_asset_first']['review_units']={'n1':'f:1'}
+    rep=_report(c,['f:2'])
+    n={'id':'n1','necessidade':'registro','fatos':['f'],'mostrar':A.units(c)['f:1']['text'],
+       'evidencia_visual':'movimento','papel_visual':'acao','exigir_evidencia_direta':True}
+    rep['triagem'].append(n)
+    rep['cobertura'].append({'necessidade_id':'n1','estado':'LACUNA_PENDENTE'})
+    cut,cut_case,_,gate,audit=A.choose(rep,c,_bridge,minimum=60)
+    assert not gate['pronto_para_tts'] and 'n1' not in {x['id'] for x in cut['triagem']}
+    assert audit['diagnostico_unidades']['f:1']=='SEM_EVIDENCIA_REVISADA'
+    rec=A.decisao_recuperacao(audit,c,rep['triagem'],gate)
+    assert rec['necessidades_prioritarias']==['n1']
+    assert rec['itens'][0]['acao']=='BUSCAR_OU_COMPLEMENTO'
+    assert rec['credito_cobertura'] is False

@@ -463,6 +463,13 @@ def restringir_relatorio(report, verificacao):
     case['chapters'] = [ch for k, ch in enumerate(case['chapters']) if k in keep]
     rep = {**report, 'case': case, 'triagem': [n for n in report['triagem'] if n['id'] in ids],
            'cobertura': [r for r in report['cobertura'] if r['necessidade_id'] in ids]}
+    if report.get('asset_first') is not None:
+        # The portfolio may include registered or dynamically reviewed needs
+        # beyond the fixed draft. Preserve only those tied to verified facts.
+        ids = {n['id'] for n in report['triagem'] if n.get('fatos') and all(est.get(f)==CE.VERIFICADA for f in n['fatos'])}
+        rep.update(triagem=[n for n in report['triagem'] if n['id'] in ids],
+                   cobertura=[r for r in report['cobertura'] if r['necessidade_id'] in ids],
+                   asset_first={**report['asset_first'],'options':[o for o in report['asset_first']['options'] if o['id'] in ids]})
     diag = {'schema': SCHEMA, 'publicar': False, 'tema_preservado': case.get('tema'), 'capitulos_mantidos': mantidos, 'capitulos_removidos': removidos,
             'gancho_preservado': 0 in keep, 'texto_reescrito': False, 'roteiro_vazio': not case['chapters']}
     return rep, case, diag

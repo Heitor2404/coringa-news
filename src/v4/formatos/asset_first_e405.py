@@ -267,6 +267,56 @@ def gap_plan(case,tri,editorial):
         plan.append({'unit':unit,'core':unit in missing,'route':'NATIVE_PROOF_PENDING' if native else 'REAL_MEDIA_PENDING','native_needs':native,'coverage_credit':False,'publish':False})
     return plan
 
+def registered_scope(case, tri):
+    """Bind registered needs to exact source sentences BEFORE inspection.
+    This is not another acquisition loop and does not approve any media."""
+    u=units(case);p=case['editorial_asset_first']
+    mapped={}
+    for n in tri:
+        i=n['id']
+        if n['necessidade']=='registro':
+            k=p.get('review_units',{}).get(i)
+            if k not in u or n['fatos']!=[u[k]['fact']]:continue
+            if n.get('exigir_evidencia_direta') is not True:continue
+            if k in p['motion_units'] and n['evidencia_visual']!='movimento':continue
+            if k in p['core_units'] and (n['evidencia_visual']=='contexto' or n['papel_visual']=='contexto'):continue
+        else:
+            k=p.get('complement_units',{}).get(i)
+            if k not in u or n['fatos']!=[u[k]['fact']]:continue
+            if k in p['motion_units'] and n['evidencia_visual']!='movimento':continue
+        mapped[i]=k
+    return mapped
+
+
+def bind_director_scope(case, tri):
+    mapped=registered_scope(case,tri)
+    u=units(case)
+    for n in tri:
+        if n['id'] in mapped and n['necessidade']=='registro':
+            n['mostrar'] += ' | Frase factual: '+u[mapped[n['id']]]['text']+' | Exigir evidência direta.'
+    return mapped
+
+
+def director_portfolio(case, tri, rows):
+    """Adapt the edit from the single director's completed reviews. Registered
+    needs preserve their identities; no new vision, search or approval here."""
+    mapped=registered_scope(case,tri);u=units(case)
+    needs={n['id']:n for n in tri};options=[]
+    for row in rows:
+        i=row['necessidade_id'];k=mapped.get(i)
+        if k is None:continue
+        n=needs[i];pg=None
+        if n['necessidade']=='registro':
+            if u[k]['text'] not in n['mostrar'] or row['estado']!='CANDIDATO_PRIVADO_REVISADO':continue
+            selected=row.get('selecionado') or []
+            matches=[c for rr in row['rodadas'] for c in rr['pesquisa']['candidatos'] if [c.get('fonte'),c.get('source_id') or c.get('url')]==list(selected)]
+            pages={page(c) for c in matches}
+            if len(pages)!=1 or not all(pages):continue
+            pg=next(iter(pages))
+        options.append({'id':i,'unit':k,'page':pg})
+    return {'schema':VERSION,'publish':False,'authority':'DIRETOR_E405','options':options}
+
+
 def binding(case,report):
     u=units(case);m=report.get('asset_first') or {}
     if m.get('schema')!=VERSION or m.get('publish') is not False:raise ValueError('E405-AF-MAPPING')
@@ -283,6 +333,10 @@ def binding(case,report):
             if row['estado']=='CANDIDATO_PRIVADO_REVISADO':
                 matches=[c for rr in row['rodadas'] for c in rr['pesquisa']['candidatos'] if [c.get('fonte'),c.get('source_id') or c.get('url')]==list(row['selecionado'])]
                 if not matches or any(page(c)!=x['page'] for c in matches):raise ValueError('E405-AF-ASSET')
+        elif n['necessidade']=='registro' and m.get('authority')=='DIRETOR_E405':
+            if registered_scope(case,[n]).get(i)!=k or u[k]['text'] not in n['mostrar'] or row['estado']!='CANDIDATO_PRIVADO_REVISADO':raise ValueError('E405-AF-REGISTERED')
+            matches=[c for rr in row['rodadas'] for c in rr['pesquisa']['candidatos'] if [c.get('fonte'),c.get('source_id') or c.get('url')]==list(row.get('selecionado') or [])]
+            if not matches or not x.get('page') or any(page(c)!=x['page'] for c in matches):raise ValueError('E405-AF-ASSET')
         elif p.get('complement_units',{}).get(i)!=k or n['necessidade'] not in ('territorio','lacuna_explicativa'):raise ValueError('E405-AF-NATIVE')
         if k in p['motion_units'] and n['evidencia_visual']!='movimento':raise ValueError('E405-AF-MOTION')
         if k in p['core_units'] and n['necessidade']=='registro' and (n['evidencia_visual']=='contexto' or n['papel_visual']=='contexto'):raise ValueError('E405-AF-CORE')

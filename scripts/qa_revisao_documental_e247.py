@@ -487,6 +487,9 @@ def _main(t):
     canonico_dirigido=livre and progressive and integral and discovery is not None and os.getenv('CORINGA_E405_CANONICAL')=='1' and not (replay or revisar_acervo or preview_pending)
     try:
         if canonico_dirigido:
+            if case.get('editorial_asset_first'):
+                from src.v4.formatos import asset_first_e405 as AF
+                AF.bind_director_scope(case,tri)
             from src.v4 import acervo_v4 as A
             from src.v4.formatos import cobertura_documental as C
             phase=1;reports=[];attempted_by={};subject_done=set()
@@ -575,6 +578,10 @@ def _main(t):
             aggregate={'cobertura':results,'total':len(results),'resumo':{k:sum(x['estado']==k for x in results) for k in ('CANDIDATO_PRIVADO_REVISADO','LACUNA_PENDENTE','DELEGAR_ATLAS')},
                        'consumo':{'visao':calls,'http':t.http,'bytes':t.bytes,'buscas':total_search},'publicar':False,'pronto_para_render':False,'autoridade':'DIRETOR_E405'}
             Q.write(out/'diretor-aquisicao-e405.json',relatorio_diretor)
+            if case.get('editorial_asset_first'):
+                portfolio=AF.director_portfolio(case,tri,results)
+                asset_first_result={'case':case,'triagem':tri,'cobertura':results,'publish':False,'asset_first':portfolio}
+                Q.write(out/'asset-first-discovery.json',portfolio)
         elif livre and progressive and integral and not (replay or revisar_acervo or preview_pending) and case.get('editorial_asset_first'):
             from src.v4.formatos import asset_first_e405 as AF
             from src.v4 import acervo_v4 as A

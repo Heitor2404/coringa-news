@@ -169,3 +169,32 @@ def test_native_gap_does_not_count_as_footage():
     result=A.gap_plan(c,tri,{'missing_core_units':['f:1','f:2']})
     assert [r['route'] for r in result]==['NATIVE_PROOF_PENDING','REAL_MEDIA_PENDING']
     assert all(r['coverage_credit'] is False for r in result)
+
+
+def test_single_director_registered_portfolio_adapts_without_second_acquisition():
+    c,r=fixture()
+    n=r['triagem'][0];n['id']='old';n['mostrar']='Mostrar o animal emergindo'
+    row=r['cobertura'][0];row['necessidade_id']='old'
+    c['editorial_asset_first']['review_units']={'old':'f:1'}
+    assert A.director_portfolio(c,[n],[row])['options']==[]
+    A.bind_director_scope(c,[n])
+    r['asset_first']=A.director_portfolio(c,[n],[row])
+    assert A.binding(c,r)[3]=={'old':'f:1'}
+    def bridge(r,c):return {'old':{'kind':'video','cap':3.8,'min':1.4}},{'pronto_para_tts':True,'capacidade_s':3.8,'diagnostico_direcao':{}}
+    _,adapted,_,gate,audit=A.choose(r,c,bridge,minimum=2)
+    assert audit['applied'] and gate['pronto_para_tts']
+    assert adapted['chapters'][0]['speech']==c['fatos'][0]['descricao']
+    row['estado']='LACUNA_PENDENTE'
+    r['asset_first']=A.director_portfolio(c,[n],[row])
+    assert not A.choose(r,c,bridge,minimum=2)[3]['pronto_para_tts']
+
+
+def test_single_director_portfolio_cannot_restore_unverified_fact():
+    from src.v4 import verificacao_factual_e405 as VF
+    from src.v4 import contratos_editoriais_e405 as CE
+    c,r=fixture()
+    c['chapters']=[{'title':'A','speech':c['fatos'][0]['descricao'],'needs':['af-test']}]
+    filtered,_,diag=VF.restringir_relatorio(r,{'afirmacoes':[{'id':'f','estado_verificacao':'EVIDENCIA_INSUFICIENTE'}]})
+    assert not filtered['asset_first']['options'] and diag['roteiro_vazio']
+    filtered,_,diag=VF.restringir_relatorio(r,{'afirmacoes':[{'id':'f','estado_verificacao':CE.VERIFICADA}]})
+    assert len(filtered['asset_first']['options'])==1 and not diag['roteiro_vazio']

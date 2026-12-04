@@ -200,10 +200,17 @@ def variante_real(case, report, chosen, tempos, duracao, verificacao):
             continue
         est,txt = max(opts)
         claims = ch.get('claims') or []
-        if claims and (len(claims) != 1 or claims[0].get('text') != original):
-            continue
         if claims:
-            claims[0]['text'] = txt
+            import re
+            sentences = [s for s in re.split(r'(?<=[.!?])\s+',txt.strip()) if s]
+            if len(sentences)!=len(claims) or ' '.join(cl['text'] for cl in claims)!=original:
+                continue
+            # Keep each claim's identity, evidence and position. Never move a
+            # word/condition from one sentence to another.
+            if any(cl['text']!=s and not variante_fiel(cl['text'],s)[0] for cl,s in zip(claims,sentences)):
+                continue
+            for cl,s in zip(claims,sentences):
+                cl['text']=s
         ch['speech'] = txt
         projected += est-fala
         changes.append({'capitulo':k,'afirmacao':f['id'],'original':original,'variante':txt,'estimativa_s':est})

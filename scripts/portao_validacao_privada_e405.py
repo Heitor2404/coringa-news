@@ -9,8 +9,18 @@ FROZEN_CASES=('respiracao',)
 REQUEST='docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json'
 REQUEST_ID='e405-retomada-estuario-20261202'
 REQUEST_CASES=('estuario',)
+CONSOLIDATED_BRANCH='claude-consolidacao-estrutural-e405-20261203'
+CONSOLIDATED_REQUEST='docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204.json'
+CONSOLIDATED_ID='e405-validacao-consolidada-20261204'
+
+def launch_contract(ref):
+    if ref=='refs/heads/'+BRANCH:return REQUEST,REQUEST_ID,REQUEST_CASES
+    if ref=='refs/heads/'+CONSOLIDATED_BRANCH:return CONSOLIDATED_REQUEST,CONSOLIDATED_ID,CASES
+    raise ValueError('E405-VALIDACAO-REF-EVENTO')
 def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
-    if ref!='refs/heads/'+BRANCH or (event!='workflow_dispatch' and not (event=='push' and mode=='private_validation' and launch==REQUEST_ID)):raise ValueError('E405-VALIDACAO-REF-EVENTO')
+    path,request_id,request_cases=launch_contract(ref)
+    consolidated=ref=='refs/heads/'+CONSOLIDATED_BRANCH
+    if (consolidated and (event!='push' or mode!='private_validation')) or (event!='workflow_dispatch' and not (event=='push' and mode=='private_validation' and launch==request_id)):raise ValueError('E405-VALIDACAO-REF-EVENTO')
     if mode=='production':
         if hold.get('production_hold') is not False or hold.get('global_certification') is not True:raise ValueError('E405-PRODUCAO-BLOQUEADA')
         if case in (*CASES,*FROZEN_CASES):raise ValueError('E405-PAUTA-VALIDACAO-EXCLUSIVA')
@@ -19,8 +29,10 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     if hold.get('schema')!='coringa.consolidation.hold.v1' or hold.get('production_hold') is not True or hold.get('publication_allowed') is not False or hold.get('global_certification') is not False:raise ValueError('E405-VALIDACAO-HOLD')
     v=hold.get('private_validation') or {}
     if (v.get('schema')!='coringa.validation.private.exception.v1' or v.get('authorized') is not True or not v.get('authorization_record') or v.get('branch')!=BRANCH or v.get('spec')!=SPEC or v.get('manual_dispatch_only') is not True or v.get('production_release') is not False or v.get('publish') is not False or v.get('paid_api_allowed') is not False or v.get('existing_budget_books_required') is not True):raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
-    if event=='push' and case not in REQUEST_CASES:raise ValueError('E405-VALIDACAO-PILOTO-ESCOPO')
-    if event=='push' and v.get('single_launch_request')!={'id':REQUEST_ID,'path':REQUEST,'initial_attempt_only':True}:raise ValueError('E405-VALIDACAO-PEDIDO')
+    if consolidated:
+        if v.get('consolidated_validation')!={'branch':CONSOLIDATED_BRANCH,'authorization_record':'2026-12-04 owner: Faça isso AGORA!!!','request':{'id':CONSOLIDATED_ID,'path':CONSOLIDATED_REQUEST,'initial_attempt_only':True},'cases':list(CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
+    if event=='push' and case not in request_cases:raise ValueError('E405-VALIDACAO-PILOTO-ESCOPO')
+    if event=='push' and not consolidated and v.get('single_launch_request')!={'id':request_id,'path':path,'initial_attempt_only':True}:raise ValueError('E405-VALIDACAO-PEDIDO')
     books=v.get('cases') or {}
     if set(books)!=set(CASES) or case not in CASES:raise ValueError('E405-VALIDACAO-PAUTA')
     for k in CASES:
@@ -29,11 +41,12 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     if books[case]!={'vision':vision,'tts':tts,'acquisition':acquisition}:raise ValueError('E405-VALIDACAO-LIVROS-ESCOPO')
     return {'mode':mode,'case':case,'spec':SPEC,'publish':False,'production_release':False,'paid_api_allowed':False,'books':books[case],'launch_request':launch,'politica_recursos':v.get('politica_recursos','COTA_LEGADA')}
 def validate_launch(document,*,ref,attempt,event,before,after,parent,changed):
-    if ref!='refs/heads/'+BRANCH or attempt!='1' or event.get('forced') or event.get('created') or event.get('deleted') or event.get('ref')!=ref or event.get('before')!=before or event.get('after')!=after or before!=parent or changed!='A\t'+REQUEST:
+    path,request_id,request_cases=launch_contract(ref)
+    if attempt!='1' or event.get('forced') or event.get('created') or event.get('deleted') or event.get('ref')!=ref or event.get('before')!=before or event.get('after')!=after or before!=parent or changed!='A\t'+path:
         raise ValueError('E405-VALIDACAO-PUSH-NAO-UNITARIO')
-    expected={'schema':'coringa.validation.private.launch.v1','id':REQUEST_ID,'cases':list(REQUEST_CASES),'mode':'private_validation','publish':False,'production_release':False}
+    expected={'schema':'coringa.validation.private.launch.v1','id':request_id,'cases':list(request_cases),'mode':'private_validation','publish':False,'production_release':False}
     if document!=expected:raise ValueError('E405-VALIDACAO-PEDIDO-DIVERGENTE')
-    return REQUEST_ID
+    return request_id
 
 def launch_proof(e):
     if e.get('GITHUB_EVENT_NAME')!='push':return None
@@ -42,7 +55,8 @@ def launch_proof(e):
     event=json.loads(Path(e['GITHUB_EVENT_PATH']).read_text())
     after=git('rev-parse','HEAD');parent=git('rev-parse','HEAD^')
     if after!=e.get('GITHUB_SHA'):raise ValueError('E405-VALIDACAO-CHECKOUT')
-    return validate_launch(json.loads((ROOT/REQUEST).read_text()),ref=e.get('GITHUB_REF'),attempt=e.get('GITHUB_RUN_ATTEMPT'),event=event,before=event.get('before'),after=after,parent=parent,changed=git('diff','--name-status',parent,after))
+    path,_,_=launch_contract(e.get('GITHUB_REF'))
+    return validate_launch(json.loads((ROOT/path).read_text()),ref=e.get('GITHUB_REF'),attempt=e.get('GITHUB_RUN_ATTEMPT'),event=event,before=event.get('before'),after=after,parent=parent,changed=git('diff','--name-status',parent,after))
 
 def current(env=None):
     e=os.environ if env is None else env
@@ -54,7 +68,8 @@ def matrix(env=None):
     if e.get('GITHUB_EVENT_NAME')=='push':
         launch_proof(e)
         rows=[]
-        for case in REQUEST_CASES:
+        _,_,request_cases=launch_contract(e.get('GITHUB_REF'))
+        for case in request_cases:
             base='e405-validacao-'+case.replace('_','-')
             rows.append({'case_id':case,'operation_mode':'private_validation','vision_authorization':base,'tts_authorization':'tts-'+base,'acquisition_scope':base})
     else:

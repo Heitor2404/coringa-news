@@ -349,7 +349,10 @@ def subset(report,case,chapters):
     c=deepcopy(case);c['chapters']=chapters;c['necessidades']=[tri[i] for i in ids]
     c['fatos']=[f for f in case['fatos'] if any(f['id'] in tri[i]['fatos'] for i in ids)]
     c.pop('editorial_optional_needs',None)
-    return {**report,'case':c,'triagem':[tri[i] for i in ids],'cobertura':[rows[i] for i in ids]},c
+    result={**report,'case':c,'triagem':[tri[i] for i in ids],'cobertura':[rows[i] for i in ids]}
+    if report.get('asset_first') is not None:
+        result['asset_first']={**report['asset_first'],'options':[x for x in report['asset_first']['options'] if x['id'] in ids]}
+    return result,c
 
 def combinations(ids,chosen,words,*,opening=False):
     # Optimize authentic frame capacity within a plausible speech interval.

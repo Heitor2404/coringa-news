@@ -127,6 +127,23 @@
     "pixel_observation_record": "2026-12-02 owner: Prossiga. Correct proven false relevance and factual matching across three private cases; no paid API, voice, render or publication.",
     "window_observation_record": "2026-12-02 owner: Prossiga. Validate temporal handoff in existing isolated cases; native proofs remain separate pending, no paid API, voice, render or publication.",
     "integrated_native_record": "2026-12-02 owner: resolve all blockers and proceed. Authorized private end-to-end validation of the same three registered cases; run-local clean native candidates only after pixel QA; no raw lab delivery, no production/main/paid API.",
-    "resume_record": "2026-12-02 owner: correct actual failed estuary job. Resume exact source run 47012025120; no repeat origin acquisition for estuary, no other simultaneous case relaunch, private validation only."
+    "resume_record": "2026-12-02 owner: correct actual failed estuary job. Resume exact source run 47012025120; no repeat origin acquisition for estuary, no other simultaneous case relaunch, private validation only.",
+    "consolidated_validation": {
+      "branch": "claude-consolidacao-estrutural-e405-20261203",
+      "authorization_record": "2026-12-04 owner: Faça isso AGORA!!!",
+      "request": {
+        "id": "e405-validacao-consolidada-20261204",
+        "path": "docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204.json",
+        "initial_attempt_only": true
+      },
+      "cases": [
+        "estuario",
+        "hidro_reversivel",
+        "jubartes"
+      ],
+      "publish": false,
+      "production_release": false,
+      "paid_api_allowed": false
+    }
   }
 }

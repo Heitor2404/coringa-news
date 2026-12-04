@@ -37,3 +37,20 @@ def test_push_pilot_cannot_launch_other_cases():
     from scripts.portao_validacao_privada_e405 import REQUEST_ID
     with pytest.raises(ValueError,match='PILOTO-ESCOPO'):
         authorize(hold(),**{**args('respiracao'),'event':'push','launch':REQUEST_ID})
+
+
+def test_consolidated_one_shot_private_only():
+    from scripts.portao_validacao_privada_e405 import CONSOLIDATED_BRANCH,CONSOLIDATED_REQUEST,CONSOLIDATED_ID,CASES,validate_launch
+    ref='refs/heads/'+CONSOLIDATED_BRANCH
+    d={'schema':'coringa.validation.private.launch.v1','id':CONSOLIDATED_ID,'cases':list(CASES),'mode':'private_validation','publish':False,'production_release':False}
+    kw=dict(ref=ref,attempt='1',event={'ref':ref,'before':'a','after':'b','forced':False,'created':False,'deleted':False},before='a',after='b',parent='a',changed='A\t'+CONSOLIDATED_REQUEST)
+    assert validate_launch(d,**kw)==CONSOLIDATED_ID
+    for case in CASES:
+        q=authorize(hold(),**{**args(case),'ref':ref,'event':'push','launch':CONSOLIDATED_ID})
+        assert not q['publish'] and not q['paid_api_allowed'] and not q['production_release']
+    for patch in ({'event':'workflow_dispatch'},{'mode':'production'},{'launch':'arbitrary'},{'ref':'refs/heads/main'},{'case':'ondas'}):
+        with pytest.raises(ValueError):authorize(hold(),**{**args(),'ref':ref,'event':'push','launch':CONSOLIDATED_ID,**patch})
+    for patch in ({'attempt':'2'},{'changed':'M\t'+CONSOLIDATED_REQUEST},{'changed':'A\t'+CONSOLIDATED_REQUEST+'\nM\tother.py'}):
+        with pytest.raises(ValueError):validate_launch(d,**{**kw,**patch})
+    h=hold();h['private_validation']['consolidated_validation']['paid_api_allowed']=True
+    with pytest.raises(ValueError):authorize(h,**{**args(),'ref':ref,'event':'push','launch':CONSOLIDATED_ID})

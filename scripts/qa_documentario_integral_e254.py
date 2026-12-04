@@ -75,6 +75,10 @@ def main():
     (root/'autocorrecao-documental.json').unlink(missing_ok=True)
     for nome in ('recuperacao-pos-narracao.json','replanejamento-temporal.json','sincronia-afirmacoes.json','fala-verificada-e405.json','narracao48k-original.wav','narracao48k-raw-original.wav','audio-master-original.json'):
         (root/nome).unlink(missing_ok=True)
+    # A new execution must not inherit stale audio from an earlier failed attempt.
+    for nome in ('narracao48k-raw.wav','narracao48k.wav','audio-master.json','narracao.json','sincronia-medida.json','titulo-selecionado.json','plano-adaptativo-e405.json','roteiro-factual-e405.json'):
+        (root/nome).unlink(missing_ok=True)
+    shutil.rmtree(root/'voz-recuperacao',ignore_errors=True)
     case=report['case']
     import os
     # E405 4ª rodada (Tarefa C): the canonical script may only voice VERIFIED
@@ -170,6 +174,8 @@ def main():
         # re-run the canonical bridge (global plan) before giving up. The voice
         # is preserved; nothing is stretched.
         full=json.loads((root/'revisao.json').read_text())
+        if os.getenv('CORINGA_E405_CANONICAL')=='1':
+            full,_,_=VF.restringir_relatorio(full,json.loads(vf_path.read_text()))
         deficit=[k for k,c in enumerate(temporal['capitulos']) if c['deficit_quadros']>RT.MAX_DESVIO_CAPITULO]
         extras=RT.alternativas_revisadas(full,case,deficit)
         temporal['recuperacao']={'alternativas_revisadas':{str(k):[i for i,_ in v] for k,v in extras.items()}}
@@ -178,7 +184,7 @@ def main():
             case2=RT.ampliar_capitulos(case,extras)
             r2,c2=AF.subset(full,case,case2['chapters'])
             chosen2,gate2=bridge(r2,c2)
-            if set(chosen2)>={i for ch in c2['chapters'] for i in ch['needs']}:
+            if set(chosen2)>={i for ch in c2['chapters'] for i in ch['needs']} and (os.getenv('CORINGA_E405_CANONICAL')!='1' or not VF.fala_verificada(c2,r2,json.loads(vf_path.read_text()))):
                 adjusted,t2=RT.fronteiras_capitulos(c2,chosen2,ends)
                 temporal['recuperacao'].update(status=t2['status'],fronteiras_imagem=t2.get('fronteiras_imagem'))
                 if adjusted is not None:case,chosen,report=c2,chosen2,r2

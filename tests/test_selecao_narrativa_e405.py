@@ -41,6 +41,72 @@ def test_frase_anterior_sem_cobertura_nao_bloqueia_frases_independentes():
     assert audit['applied'] and audit['selected_units'] == ['f:2', 'f:3']
     assert new['chapters'][0]['speech'] == 'As baleias sopram bolhas em espiral. Elas fecham o cardume por baixo.'
     assert audit['skipped_units'] == [{'unit': 'f:1', 'reason': 'SEM_EVIDENCIA_REVISADA'}]
+    _assert_integridade(new, audit, gate, ['f:2', 'f:3'])
+    # B2: f:2 já é a primeira frase selecionável; não há reordenação nem capítulo isolado.
+    assert 'opening_unit_reordered' not in audit and len(new['chapters']) == 1
+
+
+def _assert_integridade(new, audit, gate, ordem):
+    """Texto integral, ordem, ausência de duplicação, vínculo visual, fonte, dependência e tempo."""
+    u = A.units(new)
+    claims = [cl for ch in new['chapters'] for cl in ch['claims']]
+    assert [cl['unit'] for cl in claims] == ordem
+    assert ' '.join(ch['speech'] for ch in new['chapters']) == ' '.join(u[k]['text'] for k in ordem)
+    for ch in new['chapters']:
+        assert ch['speech'] == ' '.join(cl['text'] for cl in ch['claims'])
+        assert ch['needs'] == [i for cl in ch['claims'] for i in cl['needs']]
+        assert ch['source'].startswith('https://')
+    ids = [i for cl in claims for i in cl['needs']]
+    assert len(ids) == len(set(ids)) and all(ids)
+    deps, ana = A.dependencias(new), A.anaforicas(new)
+    for a, cl in enumerate(claims):
+        assert all(d in ordem[:a] for d in deps[cl['unit']])
+        if cl['unit'] in ana:
+            assert a > 0 and claims[a - 1]['unit'] == deps[cl['unit']][0]
+            assert any(cl in ch['claims'] and claims[a - 1] in ch['claims'] for ch in new['chapters'])
+    assert gate['pronto_para_tts'] and gate['capacidade_s'] >= audit['feasible_capacity_s'] - 1e-6
+
+
+def _bridge_mixed(r, c):
+    kinds = {'af-f-1': ('atlas_map', 2.5, 2.5)}
+    out = {}
+    for n in r['triagem']:
+        k, cap, mn = kinds.get(n['id'], ('video', 3.8, 1.4))
+        out[n['id']] = {'kind': k, 'cap': cap, 'min': mn}
+    return out, {'pronto_para_tts': True, 'capacidade_s': sum(x['cap'] for x in out.values()), 'diagnostico_direcao': {}}
+
+
+def _mapa_em_f1(c, rep):
+    n = rep['triagem'][0]
+    n.update({'evidencia_visual': 'contexto', 'papel_visual': 'localizacao'})
+    return rep
+
+
+def test_gancho_tardio_leva_a_cadeia_anaforica_para_a_abertura():
+    """f:1 tem só mapa; o gancho filmado f:2 vai à abertura JUNTO com 'Elas…' (f:3).
+    Sem isso f:3 ficaria depois de f:1 e 'Elas' passaria a designar os pesquisadores."""
+    c = _case(DESC)
+    rep = _mapa_em_f1(c, _report(c, ['f:1', 'f:2', 'f:3']))
+    _, new, _, gate, audit = A.choose(rep, c, _bridge_mixed, minimum=2)
+    assert audit['applied'] and audit['opening_unit_reordered'] == 'f:2'
+    assert audit['opening_chain'] == ['f:2', 'f:3']
+    assert new['chapters'][0]['title'] == 'Abertura'
+    assert new['chapters'][0]['speech'] == 'As baleias sopram bolhas em espiral. Elas fecham o cardume por baixo.'
+    _assert_integridade(new, audit, gate, ['f:2', 'f:3', 'f:1'])
+
+
+def test_anafora_nunca_fica_apos_outra_frase():
+    """Se 'Elas…' não acompanha o antecedente, é recusada — nunca colada após outra frase."""
+    c = _case(DESC)
+    rep = _mapa_em_f1(c, _report(c, ['f:1', 'f:2']))
+
+    def bridge(r, cc):
+        out, g = _bridge_mixed(r, cc)
+        return out, g
+    _, new, _, gate, audit = A.choose(rep, c, bridge, minimum=2)
+    assert audit['applied'] and [cl['unit'] for ch in new['chapters'] for cl in ch['claims']] == ['f:2', 'f:1']
+    assert {'unit': 'f:3', 'reason': 'DEPENDENCIA_SEMANTICA_AUSENTE', 'depends_on': ['f:2']} in audit['skipped_units']
+    _assert_integridade(new, audit, gate, ['f:2', 'f:1'])
 
 
 def test_frase_dependente_nao_entra_sem_o_antecedente():

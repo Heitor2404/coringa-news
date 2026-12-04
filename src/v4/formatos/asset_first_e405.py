@@ -43,6 +43,13 @@ _DEPENDENTE=re.compile(r"^(?:ela|ele|elas|eles|isso|isto|esse|essa|esses|essas|e
     r"desse|dessa|desses|dessas|deste|desta|nesse|nessa|nesses|nessas|neste|nesta|nele|nela|neles|nelas|da[íi]|dali|"
     r"o mesmo|a mesma|os mesmos|as mesmas|tal|tais|ainda|al[ée]m disso|em seguida|nesse momento|naquele)\b",re.I)
 
+def anaforicas(case,u=None):
+    """Units whose dependency comes from anaphora/connective (not the brief).
+    Their antecedent must be the immediately preceding spoken sentence: a
+    pronoun placed after a different sentence changes its referent."""
+    u=u or units(case);explicit=(case.get('editorial_asset_first') or {}).get('unit_dependencies') or {}
+    return {k for k,v in dependencias(case,u).items() if v and k not in explicit}
+
 def dependencias(case,u=None):
     u=u or units(case);explicit=(case.get('editorial_asset_first') or {}).get('unit_dependencies') or {}
     if not isinstance(explicit,dict) or any(k not in u or not isinstance(v,list) or not set(v)<=set(u) or k in v for k,v in explicit.items()):
@@ -389,25 +396,32 @@ def _choose_one(report,case,prepare,*,minimum=60):
     audit.update(verified_capacity_s=round(sum(x['cap'] for x in chosen.values()),3),missing_core_units=sorted(missing),reviewed_units=[k for k in u if valid.get(k)])
     if missing:
         audit['reason']='CENTRAL_PROMISE_NOT_DEMONSTRATED';return blocked(r,c,chosen,gate)
-    chapters=[];covered=[];cap=0;words=0;skipped=[];deps=dependencias(case,u)
-    # A valid independent filmed hook may occur later in the source order.
-    # Move just that exact sentence to the opening; do not discard earlier
-    # central facts merely because their evidence is a map or animation.
-    hook=None
-    for k,v in u.items():
-        if deps[k]:continue
+    chapters=[];covered=[];cap=0;words=0;skipped=[];deps=dependencias(case,u);ana=anaforicas(case,u)
+    def option(k,opening=False):
         ids=valid.get(k,[])
-        opt=combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},len(v['text'].split()),opening=True)
-        if opt is not None:
-            hook=(k,opt);break
-    if hook and hook[0]!=next(iter(u)):
+        return combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},len(u[k]['text'].split()),opening=opening) if ids else None
+    # A valid independent filmed hook may occur later in the source order.
+    # Move just that sentence (and the anaphoric chain that needs it as its
+    # immediate antecedent) to the opening; do not discard earlier central
+    # facts merely because their evidence is a map or animation. No move is
+    # needed when the hook already is the first selectable sentence.
+    hook=next(((k,o) for k in u if not deps[k] for o in [option(k,True)] if o is not None),None)
+    first_viable=next((k for k in u if not deps[k] and valid.get(k)),None)
+    if hook and hook[0]!=first_viable:
         k,opt=hook;v=u[k];s=opt[3]
         first=next(i for i in s if chosen[i]['kind']=='video' and tri[i]['evidencia_visual']=='movimento')
         s=[first]+[i for i in s if i!=first]
-        chapters.append({'title':'Abertura','speech':v['text'],'source':v['source'],'needs':s,
-                         'claims':[{'unit':k,'text':v['text'],'needs':list(s)}]})
-        covered.append(k);cap+=opt[0]/30;words+=len(v['text'].split())
+        claims=[{'unit':k,'text':v['text'],'needs':list(s)}];needs=list(s);spoken=[v['text']];frames=opt[0];prev=k
+        order=list(u)
+        for j in order[order.index(k)+1:]:
+            if u[j]['fact']!=v['fact'] or j not in ana or deps[j]!=[prev]:break
+            o=option(j)
+            if o is None:break
+            claims.append({'unit':j,'text':u[j]['text'],'needs':list(o[3])});needs+=o[3];spoken.append(u[j]['text']);frames+=o[0];prev=j
+        chapters.append({'title':'Abertura','speech':' '.join(spoken),'source':v['source'],'needs':needs,'claims':claims})
+        covered+=[c['unit'] for c in claims];cap+=frames/30;words+=sum(len(x.split()) for x in spoken)
         audit['opening_unit_reordered']=k
+        if len(claims)>1:audit['opening_chain']=[c['unit'] for c in claims]
     for f in case['fatos']:
         selected=[];spoken=[];used=[];frames=0;claims=[]
         for k,v in u.items():
@@ -416,6 +430,8 @@ def _choose_one(report,case,prepare,*,minimum=60):
             # with an anaphora/connective needs its antecedent; an independent
             # sentence is usable even if an earlier one has no evidence.
             missing_dep=[d for d in deps[k] if d not in covered and d not in used]
+            # Anaphora binds to the sentence spoken immediately before it.
+            if not missing_dep and k in ana and (not used or used[-1]!=deps[k][0]):missing_dep=list(deps[k])
             if missing_dep:
                 skipped.append({'unit':k,'reason':'DEPENDENCIA_SEMANTICA_AUSENTE','depends_on':missing_dep});continue
             ids=valid.get(k,[])

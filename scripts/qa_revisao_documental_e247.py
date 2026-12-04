@@ -592,20 +592,25 @@ def _main(t):
                     buscas_vistas=attempted_by.setdefault(n['id'],set()),discovery=discovery)
                 reports.append(r)
                 return r['candidatos'],r['buscas']
+            def d_cache_disponivel(c,n):
+                h=c.get('sha_catalogo')
+                if c.get('fonte')!='biblioteca_v3' or not h:return False
+                rec=lib.analise(h,cache_documental(n)) or {}
+                return bool(rec.get('janelas') if c.get('tipo')=='video' else rec.get('revisao'))
             def d_inspect(c,n):
                 # The global planner is the selection authority: do not let a
                 # greedy reservation of the inspector pre-empt a later, more
                 # central claim (same contract as the asset-first wrapper).
                 old=(used_pages.copy(),used_sha.copy(),video_reservations.copy())
                 used_pages.clear();used_sha.clear();video_reservations.clear()
-                try:return inspect(c,n)
+                try:return inspect(c,n,cache_only=not fresh_ok() or calls>=budget)
                 finally:
                     used_pages.clear();used_pages.update(old[0]);used_sha.clear();used_sha.update(old[1]);video_reservations.clear();video_reservations.update(old[2])
             amb=AQ.Ambiente(local=d_local,inspecionar=d_inspect,planejar=lambda rev:PF.preparar_cobertura(rev,case,minimo_s=0,metas_capitulos=director_aq.metas_temporais()),
                 pode_continuar=lambda:fresh_ok() and calls<budget,buscar=d_buscar,referencias=d_referencias,pool=d_pool,
                 catalogos=d_catalogos,assunto=d_assunto,local_por_sha=d_local_por_sha,rendimento=discovery.rendimento,
                 relogio=getattr(t,'clock',None),medidor=lambda:{'http':t.http,'bytes':t.bytes,'visao':calls},
-                narrativa=narrativa,observar=observar,complemento=complemento)
+                narrativa=narrativa,observar=observar,complemento=complemento,cache_disponivel=d_cache_disponivel)
             director_aq=AQ.DiretorAquisicao(case,tri,amb,persistencia=persist_aq,progresso=(retomada_aq or {}).get('progresso'))
             if verificadas is not None:
                 m=AF.registered_scope(case,tri)

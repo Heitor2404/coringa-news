@@ -101,7 +101,7 @@ class Ambiente:
 
     def __init__(self, *, local, inspecionar, planejar, pode_continuar, buscar=None, referencias=None, pool=None,
                  catalogos=None, assunto=None, local_por_sha=None, rendimento=None, relogio=None, medidor=None,
-                 narrativa=None, observar=None, complemento=None):
+                 narrativa=None, observar=None, complemento=None, cache_disponivel=None):
         self.local, self.inspecionar, self.planejar, self.pode_continuar = local, inspecionar, planejar, pode_continuar
         self.buscar, self.referencias, self.pool, self.catalogos, self.assunto = buscar, referencias, pool, catalogos, assunto
         self.local_por_sha = local_por_sha
@@ -118,6 +118,7 @@ class Ambiente:
         self.observar = observar
         # §737 C1: exhausted dynamic need -> (new lacuna_explicativa | None, reason)
         self.complemento = complemento
+        self.cache_disponivel = cache_disponivel  # hint only, never evidence
 
 
 class DiretorAquisicao:
@@ -131,7 +132,7 @@ class DiretorAquisicao:
         self.cont = {'acoes': 0, 'inspecoes': 0, 'aprovacoes': 0, 'rejeicoes': 0, 'buscas_rotas': 0, 'candidatos_descartados_metadados': 0,
                      'candidatos_substituidos_por_original_local': 0, 'replanejamentos': 0, 'avaliacoes_planejador': 0,
                      'retomada_ignorados': 0, 'complementos_encaminhados': 0, 'adiadas_sem_revisao': 0, 'rotas_intercaladas': 0,
-                     'pendentes_sem_revisao': 0, 'descoberta_antes_de_inspecao': 0}
+                     'pendentes_sem_revisao': 0, 'descoberta_antes_de_inspecao': 0, 'duplicatas_fila': 0, 'pendentes_sem_decodificar': 0}
         self.classes = {k: 0 for k in CLASSES}
         self.tel = {}          # (fonte, necessidade) -> métricas
         self.fases = {'descoberta_s': 0.0, 'inspecao_local_s': 0.0, 'inspecao_externa_s': 0.0, 'planejamento_s': 0.0}
@@ -392,6 +393,10 @@ class DiretorAquisicao:
                 c = loc
                 if identidade(c) in s['vistos']:
                     return False
+        # Several routes may offer the same candidate before inspection.
+        if any(identidade(x) == identidade(c) or (c.get('sha_catalogo') and x.get('sha_catalogo') == c['sha_catalogo']) for x in s['fila']):
+            self.cont['duplicatas_fila'] += 1
+            return False
         s['fila'].append(c)
         self._t(c.get('fonte'), n['id'])['pistas_unicas'] += 1
         self._inv(n['id'], 'DESCOBERTA', fonte=c.get('fonte'), ref=str(identidade(c)[1])[:120])
@@ -567,6 +572,9 @@ class DiretorAquisicao:
 
     def passo(self, nid):
         s = self.S[nid]
+        if self.amb.cache_disponivel is not None and not self.amb.pode_continuar():
+            self.parada = self.parada or 'PROVEDOR_OU_TEMPO'
+            return 'PARADA'
         s['acoes'] += 1
         self.cont['acoes'] += 1
         s['fila'] = [c for c in s['fila'] if identidade(c) not in s['vistos'] and (c.get('sha_catalogo') not in s['excluir_uso'])]
@@ -693,10 +701,20 @@ class DiretorAquisicao:
                 # finish what is free (restored local originals with stored analyses)
                 for i in self.lacunas():
                     s = self.S[i]
+                    if self.amb.cache_disponivel is not None and 'local' in s['rotas']:
+                        s['rotas'].remove('local')
+                        self._rota(s, 'local')
                     s['fila'] = [c for c in s['fila'] if c.get('fonte') == 'biblioteca_v3']
                     while s['fila']:
                         c = s['fila'].pop(0)
                         if identidade(c) in s['vistos']:
+                            continue
+                        if self.amb.cache_disponivel is not None and not self.amb.cache_disponivel(c, s['n']):
+                            self.cont['pendentes_sem_decodificar'] += 1
+                            self.cont['pendentes_sem_revisao'] += 1
+                            self._t(c.get('fonte'), i)['pendentes'] += 1
+                            self._inv(i, 'ADIADA_SEM_REVISAO', fonte=c.get('fonte'), motivo='CACHE_EXATO_AUSENTE_SEM_DECODIFICAR', classe='PENDENTE_ANALISE')
+                            s.setdefault('pendentes', []).append({'ref': list(identidade(c)), 'motivo': 'CACHE_EXATO_AUSENTE_SEM_DECODIFICAR'})
                             continue
                         rr = self._inspecionar(s, c)
                         if self.persist is not None:

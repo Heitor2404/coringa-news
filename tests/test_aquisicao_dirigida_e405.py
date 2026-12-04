@@ -476,3 +476,41 @@ def test_necessidade_dinamica_persistida_e_retomada_sem_repetir_revisoes(tmp_pat
     assert len(c2["visao"]) == 0, "revisões concluídas não podem gastar visão de novo"
     rel2 = json.loads((REPO / stage / "diretor-aquisicao-e405.json").read_text())
     assert not set(c2['buscas']) & set(c1['buscas'])
+
+
+
+def test_parada_preserva_cache_exato_sem_decodificar_fila_pendente():
+    from src.v4 import aquisicao_dirigida_e405 as AQ
+    n={'id':'n','fatos':['f'],'mostrar':'river delta aerial','sujeito':'river delta',
+       'necessidade':'registro','evidencia_visual':'estatica','pesquisa':{'consultas_en':['river delta aerial']}}
+    case={'chapters':[{'speech':'Um delta de rio visto do alto.','needs':['n']}]}
+    def c(i):
+        return {'fonte':'biblioteca_v3','source_id':str(i),'sha_catalogo':str(i),'tipo':'foto','titulo':'river delta aerial','descricao':'river delta aerial'}
+    inspected=[]
+    def inspect(item,need):
+        inspected.append(item['source_id'])
+        return {'estado':'INSUFICIENTE','motivo':'SEM_PERTINENCIA'}
+    amb=AQ.Ambiente(local=lambda n:[c(i) for i in range(140)],inspecionar=inspect,
+                    planejar=lambda rev:({},{}),pode_continuar=lambda:False,
+                    cache_disponivel=lambda c,n:c['source_id']=='139')
+    director=AQ.DiretorAquisicao(case,[n],amb)
+    report=director.executar()
+    assert inspected==['139']
+    assert report['contadores']['pendentes_sem_decodificar']==139
+    assert report['contadores']['rejeicoes']==1
+    assert len(report['telemetria']['pendencias_sem_revisao']['n'])==139
+
+
+def test_descobertas_repetidas_na_fila_nao_contam_como_progresso():
+    from src.v4 import aquisicao_dirigida_e405 as AQ
+    n={'id':'n','fatos':['f'],'mostrar':'river delta aerial','sujeito':'river delta',
+       'necessidade':'registro','evidencia_visual':'estatica','pesquisa':{'consultas_en':['river delta aerial']}}
+    case={'chapters':[{'speech':'Um delta de rio visto do alto.','needs':['n']}]}
+    c={'fonte':'biblioteca_v3','source_id':'one','sha_catalogo':'sha-one','tipo':'foto','titulo':'river delta aerial','descricao':'river delta aerial'}
+    amb=AQ.Ambiente(local=lambda n:[dict(c),dict(c)],inspecionar=lambda c,n:{},
+                    planejar=lambda rev:({},{}),pode_continuar=lambda:True)
+    director=AQ.DiretorAquisicao(case,[n],amb)
+    assert director._rota(director.S['n'],'local')==1
+    assert director._rota(director.S['n'],'local')==0
+    assert director.cont['duplicatas_fila']==3
+    assert len(director.S['n']['fila'])==1

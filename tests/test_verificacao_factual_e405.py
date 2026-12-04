@@ -99,6 +99,10 @@ def test_documento_adulterado_nao_e_reutilizado(tmp_path):
 def stage(tmp_path, monkeypatch):
     """The film bridge accepts originals only under stage_documental/ (like E254)."""
     monkeypatch.chdir(REPO)
+    # These files are ignored by git. Generate them here rather than relying
+    # on a different test module having run first in the full suite.
+    from scripts.midia_sintetica_casos_e405 import gerar
+    gerar()
     rel = Path('stage_documental') / ('teste-fatos-' + tmp_path.name)
     shutil.rmtree(REPO / rel, ignore_errors=True)
     yield rel

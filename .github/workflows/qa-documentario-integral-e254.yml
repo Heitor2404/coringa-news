@@ -2,7 +2,7 @@ name: E254 - documentario integral privado
 on:
   push:
     branches: [atlas-direcao-visual-20261118, claude-consolidacao-estrutural-e405-20261203]
-    paths: ['docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json', 'docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_REPARO_PREVOO.json']
+    paths: ['docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json', 'docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_FIXTURE_AUTONOMA.json']
   workflow_dispatch:
     inputs:
       operation_mode:

@@ -132,8 +132,8 @@
       "branch": "claude-consolidacao-estrutural-e405-20261203",
       "authorization_record": "2026-12-04 owner: Faça isso AGORA!!!",
       "request": {
-        "id": "e405-validacao-consolidada-20261204-reparo-prevoo",
-        "path": "docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_REPARO_PREVOO.json",
+        "id": "e405-validacao-consolidada-20261204-fixture-autonoma",
+        "path": "docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_FIXTURE_AUTONOMA.json",
         "initial_attempt_only": true
       },
       "cases": [
@@ -151,6 +151,22 @@
       "run_id": 47259750509,
       "reason": "preflight failed before scope validation, provider calls or documentary jobs",
       "retry_scope": "same three previously authorized cases only"
-    }
+    },
+    "consolidated_validation_failed_requests": [
+      {
+        "id": "e405-validacao-consolidada-20261204",
+        "path": "docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204.json",
+        "run_id": 47259750509,
+        "reason": "preflight failed before scope validation, provider calls or documentary jobs",
+        "retry_scope": "same three previously authorized cases only"
+      },
+      {
+        "id": "e405-validacao-consolidada-20261204-reparo-prevoo",
+        "path": "docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_REPARO_PREVOO.json",
+        "run_id": 47260237276,
+        "reason": "preflight failed before scope validation, provider calls or documentary jobs: missing generated synthetic test fixtures",
+        "retry_scope": "same three previously authorized cases only"
+      }
+    ]
   }
 }

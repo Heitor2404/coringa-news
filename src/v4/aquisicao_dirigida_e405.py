@@ -62,8 +62,8 @@ def concluida(d):
 CLASSES = ('APROVADA', 'REJEICAO_EDITORIAL', 'METADADO_INSUFICIENTE', 'CONFLITO_DE_USO', 'PENDENTE_ANALISE',
            'FALHA_TRANSITORIA', 'FALHA_AQUISICAO', 'FALHA_TECNICA', 'ENCERRAMENTO_TEMPO_PROVEDOR')
 MOTIVOS_PARADA = {'CACHE_ONLY_SEM_REDE', 'REPLAY_SEM_REDE', 'VISAO_ESGOTADA'}
-MOTIVOS_METADADO = {'PROCEDENCIA_OU_VARIANTE_PENDENTE'}
-MOTIVOS_CONFLITO = {'FONTE_JA_SELECIONADA_NO_FILME'}
+MOTIVOS_METADADO = {'PROCEDENCIA_OU_VARIANTE_PENDENTE', 'PROCEDENCIA_PENDENTE_COMPATIBILIDADE_FILME'}
+MOTIVOS_CONFLITO = {'FONTE_JA_SELECIONADA_NO_FILME', 'BYTES_JA_SELECIONADOS_NO_FILME', 'BYTES_JA_INSPECIONADOS'}
 
 
 def classificar(d, need_id=None):
@@ -89,6 +89,17 @@ def classificar(d, need_id=None):
             return 'CONFLITO_DE_USO'
         return 'REJEICAO_EDITORIAL'
     return 'FALHA_TECNICA'
+
+
+def revisao_reabrivel(e):
+    """Legacy sampled-window negatives are not proof the whole clip failed.
+    New entries explicitly record whether another batch remains promising.
+    Metadata and edit conflicts are not semantic negatives in any journal.
+    """
+    if e.get('estado') != 'INSUFICIENTE':return False
+    if classificar(e) in ('METADADO_INSUFICIENTE','CONFLITO_DE_USO'):return True
+    if 'revisao_adicional_possivel' in e:return e['revisao_adicional_possivel'] is True
+    return e.get('motivo') == 'SEM_JANELA_PERTINENTE_NAS_AMOSTRAS'
 
 
 def _palavras(t):
@@ -179,7 +190,7 @@ class DiretorAquisicao:
             # §737: only CONCLUDED NEGATIVES are skipped. An approval must come
             # back (from the stored analysis, without vision); marking its
             # identity as seen lost approvals made on a local copy.
-            if e.get('estado') != 'PERTINENTE_PRIVADO':
+            if e.get('estado') != 'PERTINENTE_PRIVADO' and not revisao_reabrivel(e):
                 s['vistos'].add(tuple(e['identidade']))
                 if e.get('sha256'):
                     s['shas_rejeitados'].add(e['sha256'])
@@ -808,6 +819,7 @@ class PersistenciaAquisicao:
         chave = f"{n['id']}|{k[0]}|{k[1]}|{h}"
         self.progresso['concluidas'][chave] = {'necessidade_id': n['id'], 'identidade': list(k), 'sha256': h, 'estado': d['estado'],
                                               'motivo': d.get('motivo'), 'revisao_id': d.get('revisao_id'),
+                                              'revisao_adicional_possivel': c.get('revisao_adicional_possivel') is True,
                                               'janela': c.get('selecao_janela'), 'biblioteca_id': c.get('biblioteca_id'),
                                               'publicar': False, 'direitos_aprovados': False}
         escrever_atomico(self.p_prog, self.progresso)

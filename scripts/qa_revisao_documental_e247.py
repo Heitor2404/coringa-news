@@ -558,10 +558,14 @@ def _main(t):
                 out_refs=[]
                 for key,provider,resolver in (('referencias_video_commons','commons_video_referencia',A.referencias_video_commons),('referencias_commons','commons_referencia',A.referencias_commons_documentadas)):
                     if not n.get(key):continue
-                    try:refs=resolver(n);state='OK' if refs else 'SEM_NOVOS_CANDIDATOS'
-                    except (ValueError,RuntimeError,OSError):refs=[];state='FALHA'
-                    discovery.record('video' if key=='referencias_video_commons' else 'foto',provider,' | '.join(n[key]),refs,error=state=='FALHA')
-                    discovery.yield_result(provider,len(refs))
+                    kind='video' if key=='referencias_video_commons' else 'foto';query=' | '.join(n[key])
+                    refs=discovery.get(kind,provider,query)
+                    if refs is None:
+                        try:refs=resolver(n);state='OK' if refs else 'SEM_NOVOS_CANDIDATOS'
+                        except (ValueError,RuntimeError,OSError):refs=[];state='FALHA'
+                        discovery.record(kind,provider,query,refs,error=state=='FALHA')
+                        discovery.yield_result(provider,len(refs))
+                    else:state='CACHE_METADADOS'
                     for c in refs:discovery.add(c,n['id'])
                     reports.append({'id':n['id'],'buscas':[{'fonte':provider,'consulta':' | '.join(n[key]),'estado':state,'novos':len(refs),'retidos':len(refs)}],'candidatos':[],'publicar':False})
                     out_refs.extend(refs)
@@ -570,7 +574,11 @@ def _main(t):
                 return discovery.candidates(n,video_only=n.get('evidencia_visual')=='movimento')
             def d_catalogos():
                 nonlocal catalog_report
-                if catalog_report is not None:return
+                from src import midia
+                if fresh_ok():
+                    row=discovery.discover_category(case,lambda query:midia.candidatos_arquivo(query,estrito=True,preferir_vertical=True,discovery_pool=True),A._candidato_documental)
+                    if row:reports.append({'id':'catalogo-compartilhado','buscas':[row],'candidatos':[],'publicar':False})
+                if catalog_report is not None or not fresh_ok():return
                 from src.v4.fontes_catalogos_e405 import discover as discover_catalogs,acquisition_leads
                 queries=list(dict.fromkeys(q for item in tri for q in (item.get('pesquisa') or {}).get('consultas_en',[])))
                 catalog_report=discover_catalogs(queries,t)
@@ -627,7 +635,8 @@ def _main(t):
             total_search=discovery.report()['provider_calls']
             aggregate={'cobertura':results,'total':len(results),'resumo':{k:sum(x['estado']==k for x in results) for k in ('CANDIDATO_PRIVADO_REVISADO','LACUNA_PENDENTE','DELEGAR_ATLAS')},
                        'consumo':{'visao':calls,'http':t.http,'bytes':t.bytes,'buscas':total_search},'publicar':False,'pronto_para_render':False,'autoridade':'DIRETOR_E405'}
-            Q.write(out/'diretor-aquisicao-e405.json',relatorio_diretor)
+            from scripts.relatorio_documental_e405 import write_standard
+            write_standard(out/'diretor-aquisicao-e405.json',relatorio_diretor)
             if case.get('editorial_asset_first'):
                 portfolio=AF.director_portfolio(case,tri,results)
                 asset_first_result={'case':case,'triagem':tri,'cobertura':results,'publish':False,'asset_first':portfolio}

@@ -136,6 +136,33 @@ class Discovery:
             # by the parallel-wave scheduler; the shared director orders eligible routes.
             return (*base,*(-x for x in rank),-min(strength,3),-min(yield_rate,3))
         return (*base,-min(strength,3),-min(yield_rate,3))
+    def discover_category(self,case,search,normalize):
+        """One new licensed-catalogue metadata query, with the existing pool
+        and cache as authority; a recovered cache prevents another request.
+        Never returns coverage or approves the discovered bytes.
+        """
+        from src.v4.formatos.asset_first_e405 import category_queries
+        if not case.get('editorial_asset_first'):return None
+        provider='commons_video_categoria'
+        for query in category_queries(case,self.pool.values()):
+            if self.key('video',provider,query) in self.cache or query in self.seeded:continue
+            self.seeded.add(query)
+            row={'fonte':provider,'consulta':query,'tipo':'video','publicar':False}
+            try:
+                raw=search(query) or []
+                self.record('video',provider,query,raw)
+                count=0
+                for item in raw:
+                    c=normalize(item,'commons_video','video')
+                    if c:
+                        c['consulta_origem']=query;count+=int(self.add(c))
+                self.yield_result(provider,count)
+                return {**row,'estado':'OK','novos':count}
+            except Exception as exc:
+                self.record('video',provider,query,[],error=True)
+                return {**row,'estado':'FALHA','tipo_erro':type(exc).__name__,'novos':0}
+        return None
+
     def scan(self,sha,producer):
         if sha in self.scans:self.scan_hits+=1
         else:self.scans[sha]=producer()

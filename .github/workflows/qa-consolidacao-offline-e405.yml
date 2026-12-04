@@ -50,7 +50,7 @@ jobs:
       - name: Testes focais das fronteiras e regressoes antes da suite longa
         if: github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204'
         run: |
-          python -m pytest -q -p no:cacheprovider tests/test_direcao_short_e306.py tests/test_documentario_integral_e254.py tests/test_rota_canonica_e405.py tests/test_verificacao_factual_e405.py tests/test_fronteiras_integracao_e405.py tests/test_aquisicao_dirigida_e405.py tests/test_narrativa_dinamica_e405.py tests/test_complementos_recuperacao_e405.py tests/test_persistencia_objetos_e405.py tests/test_indice_append_only_e405.py tests/test_recursos_sem_cota_e405.py tests/test_portao_validacao_privada_e405.py
+          python -m pytest -q -p no:cacheprovider tests/test_direcao_short_e306.py tests/test_documentario_integral_e254.py tests/test_rota_canonica_e405.py tests/test_verificacao_factual_e405.py tests/test_fronteiras_integracao_e405.py tests/test_aquisicao_dirigida_e405.py tests/test_descoberta_compartilhada_e405.py tests/test_narrativa_dinamica_e405.py tests/test_complementos_recuperacao_e405.py tests/test_persistencia_objetos_e405.py tests/test_indice_append_only_e405.py tests/test_recursos_sem_cota_e405.py tests/test_portao_validacao_privada_e405.py
       - name: Linha de base no MESMO ambiente (SHA de referencia 753eccc)
         if: ${{ github.event_name != 'push' || github.ref != 'refs/heads/claude-fechamento-macrobloco1-20261204' || !contains(github.event.head_commit.message, '[e405-foco]') }}
         run: |

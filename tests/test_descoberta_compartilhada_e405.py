@@ -227,3 +227,23 @@ def test_noaa_audit_does_not_release_download_without_slate():
         def get(self,*a):return b'<p>B-roll packages are in the public domain</p><a href="https://media.fisheries.noaa.gov/whale.mp4">Download</a>'
     result=audit_marine_downloads({'leads':[{'source':'noaa_fisheries_broll','title':'Humpback whale behavior','page':'https://videos.fisheries.noaa.gov/detail/video/123/b-roll-whale'}]},['humpback whale'],T())
     assert result[0]['receipt']['status']=='SLATE_REVIEW_REQUIRED' and not result[0]['coverage_credit']
+
+
+def test_categoria_compartilhada_no_diretor_reaproveita_cache_sem_credito_visual():
+    d=Discovery(diretor=True)
+    case={'editorial_asset_first':{'subject_queries':['river delta'],'commons_video_categories':['Videos of River delta']}}
+    queries=[]
+    def search(q):
+        queries.append(q)
+        return [{'source_id':'clip'}]
+    def normalize(item,source,kind):
+        return {**item,'fonte':source,'tipo':kind,'titulo':'river delta aerial','publicar':False}
+    row=d.discover_category(case,search,normalize)
+    assert row['novos']==1 and row['publicar'] is False
+    assert d.discover_category(case,search,normalize) is None
+    restored=Discovery(diretor=True)
+    restored.cache.update(d.cache)
+    for c in d.pool.values():restored.add(c)
+    assert restored.discover_category(case,search,normalize) is None
+    assert queries==['incategory:"Videos of River delta"']
+    assert restored.report()['leads_are_evidence'] is False

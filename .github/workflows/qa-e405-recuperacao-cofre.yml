@@ -28,7 +28,7 @@ jobs:
       - name: Recuperar apenas dados privados ja armazenados e conferir SHA
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-        run: python -m scripts.qa_recuperar_cofre_e405
+        run: python -m scripts.qa_recuperar_cofre_e405 --latest-jubartes
       - uses: actions/upload-artifact@v4
         if: always()
         with:

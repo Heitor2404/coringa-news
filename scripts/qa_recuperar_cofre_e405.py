@@ -1,7 +1,7 @@
 """Read-only recovery proof for interrupted private validation 47411428965.
 No origin media, provider calls, settlement, release creation or production.
 """
-import hashlib, json, os, re
+import hashlib, json, os, re, sys
 from pathlib import Path
 from urllib.parse import urlsplit
 import requests
@@ -88,9 +88,13 @@ class TransporteHistorico:
     def enviar(self,*args):raise ValueError('COFRE_SOMENTE_LEITURA')
 
 def main():
+    args=sys.argv[1:]
+    if args not in ([],['--latest-jubartes']):raise ValueError('E405-RECUPERACAO-ESCOPO')
+    latest=bool(args)
+    source_run,source_sha,releases=(47424519815,'5c79aed3c693',{'jubartes':469718786}) if latest else (SOURCE_RUN,SOURCE_SHA,RELEASES)
     root=Path('qa_e405_cofre_recuperado').resolve()
     root.mkdir(parents=True,exist_ok=True)
-    result={'publish':False,'production_release':False,'source_run':SOURCE_RUN,'cases':[]}
+    result={'publish':False,'production_release':False,'source_run':source_run,'cases':[]}
     def save():
         (root/'diagnostico.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
     client=LeituraExata()
@@ -101,15 +105,15 @@ def main():
         result['status']='PARADA_SEGURA_LIMITE_GITHUB';result['http']=exc.status;result['limite']=exc.headers
         save();print(json.dumps({'status':result['status'],'http':exc.status,'limite':exc.headers}),flush=True)
         raise SystemExit(1)
-    for case,rid in RELEASES.items():
+    for case,rid in releases.items():
         slug=case.replace('_','-')
-        tag=f'review-objetos-e405-rota-{slug}-{SOURCE_RUN}-{SOURCE_SHA}'
+        tag=f'review-objetos-e405-rota-{slug}-{source_run}-{source_sha}'
         row={'case':case,'release_id':rid,'tag':tag,'status':'PENDENTE'}
         result['cases'].append(row);save()
         try:
             limit=client.get('/rate_limit')['resources']['core']
             row['rate_remaining_before']=limit['remaining'];row['rate_reset']=limit['reset']
-            if limit['remaining']<400:
+            if limit['remaining']<(800 if latest else 400):
                 row['status']='PARADA_SEGURA_LIMITE_GITHUB';save();break
             rel=client.get(f'/repos/{C.REPO}/releases/{rid}')
             if rel.get('id')!=rid or rel.get('draft') is not True or rel.get('tag_name')!=tag:
@@ -143,7 +147,7 @@ def main():
             row['status']='BLOQUEADO';row['erro']=type(exc).__name__+': '+(str(exc)[:200] if isinstance(exc,ValueError) else 'Falha de leitura')
         save()
         print(json.dumps(row,ensure_ascii=False),flush=True)
-    if len(result['cases'])!=len(RELEASES) or any(x['status']!='RECUPERADO' for x in result['cases']):
+    if len(result['cases'])!=len(releases) or any(x['status']!='RECUPERADO' for x in result['cases']):
         raise SystemExit(1)
 
 if __name__=='__main__':main()

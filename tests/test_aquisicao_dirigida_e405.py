@@ -514,3 +514,21 @@ def test_descobertas_repetidas_na_fila_nao_contam_como_progresso():
     assert director._rota(director.S['n'],'local')==0
     assert director.cont['duplicatas_fila']==3
     assert len(director.S['n']['fila'])==1
+
+
+def test_retomada_video_parcial_nao_bloqueia_sha_mas_preserva_negativa_final():
+    from src.v4 import aquisicao_dirigida_e405 as AQ
+    n={'id':'n','fatos':['f'],'mostrar':'river delta aerial','sujeito':'river delta',
+       'necessidade':'registro','evidencia_visual':'movimento','pesquisa':{'consultas_en':['river delta aerial']}}
+    case={'chapters':[{'speech':'Um delta de rio visto do alto.','needs':['n']}]}
+    amb=AQ.Ambiente(local=lambda n:[],inspecionar=lambda c,n:{},planejar=lambda rev:({},{}),pode_continuar=lambda:True)
+    def entry(i,**kw):
+        return {'necessidade_id':'n','identidade':['biblioteca_v3',i],'sha256':i,'estado':'INSUFICIENTE',
+                'motivo':'SEM_JANELA_PERTINENTE_NAS_AMOSTRAS',**kw}
+    prog={'concluidas':{'old':entry('old'),'partial':entry('partial',revisao_adicional_possivel=True),
+                       'final':entry('final',revisao_adicional_possivel=False)}}
+    d=AQ.DiretorAquisicao(case,[n],amb,progresso=prog)
+    assert d.S['n']['shas_rejeitados']=={'final'}
+    assert d.S['n']['vistos']=={('biblioteca_v3','final')}
+    assert AQ.revisao_reabrivel({'estado':'INSUFICIENTE','motivo':'PROCEDENCIA_PENDENTE_COMPATIBILIDADE_FILME'})
+    assert not AQ.revisao_reabrivel({'estado':'INSUFICIENTE','motivo':'SEM_PERTINENCIA'})

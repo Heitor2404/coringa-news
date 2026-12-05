@@ -199,6 +199,21 @@
       "publish": false,
       "production_release": false,
       "paid_api_allowed": false
+    },
+    "latest_pilot_validation": {
+      "branch": "claude-fechamento-macrobloco1-20261204",
+      "authorization_record": "2026-12-04 owner: Prossiga (após proposta de retomada efetiva das jubartes com progresso mais recente, após duas validações aprovadas)",
+      "request": {
+        "id": "e405-retomada-jubartes-recente-20261204",
+        "path": "docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_RECENTE_20261204.json",
+        "initial_attempt_only": true
+      },
+      "cases": [
+        "jubartes"
+      ],
+      "publish": false,
+      "production_release": false,
+      "paid_api_allowed": false
     }
   }
 }

@@ -22,11 +22,20 @@ PILOT_REQUEST="docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_20261204.json"
 PILOT_ID="e405-retomada-jubartes-20261204"
 PILOT_AUTHORIZATION="2026-12-04 owner: prossiga (após recuperação aprovada e proposta de regularizar registros e retomar somente jubartes)"
 PILOT_CASES=('jubartes',)
+LATEST_REQUEST="docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_RECENTE_20261204.json"
+LATEST_ID="e405-retomada-jubartes-recente-20261204"
+LATEST_AUTHORIZATION="2026-12-04 owner: Prossiga (após proposta de retomada efetiva das jubartes com progresso mais recente, após duas validações aprovadas)"
+
+def _launch_from_change(changed):
+    if changed=='A\t'+LATEST_REQUEST:return LATEST_ID
+    if changed=='A\t'+PILOT_REQUEST:return PILOT_ID
+    return None
 
 def launch_contract(ref,launch=None):
     if ref=='refs/heads/'+BRANCH:return REQUEST,REQUEST_ID,REQUEST_CASES
     if ref=='refs/heads/'+CONSOLIDATED_BRANCH:return CONSOLIDATED_REQUEST,CONSOLIDATED_ID,CASES
     if ref=='refs/heads/'+FINAL_BRANCH:
+        if launch==LATEST_ID:return LATEST_REQUEST,LATEST_ID,PILOT_CASES
         if launch==PILOT_ID:return PILOT_REQUEST,PILOT_ID,PILOT_CASES
         return FINAL_REQUEST,FINAL_ID,CASES
     raise ValueError('E405-VALIDACAO-REF-EVENTO')
@@ -49,6 +58,8 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
         if v.get('final_validation')!={'branch':FINAL_BRANCH,'authorization_record':FINAL_AUTHORIZATION,'request':{'id':FINAL_ID,'path':FINAL_REQUEST,'initial_attempt_only':True},'cases':list(CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if final and launch==PILOT_ID:
         if v.get('pilot_validation')!={'branch':FINAL_BRANCH,'authorization_record':PILOT_AUTHORIZATION,'request':{'id':PILOT_ID,'path':PILOT_REQUEST,'initial_attempt_only':True},'cases':list(PILOT_CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
+    if final and launch==LATEST_ID:
+        if v.get('latest_pilot_validation')!={'branch':FINAL_BRANCH,'authorization_record':LATEST_AUTHORIZATION,'request':{'id':LATEST_ID,'path':LATEST_REQUEST,'initial_attempt_only':True},'cases':list(PILOT_CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if event=='push' and case not in request_cases:raise ValueError('E405-VALIDACAO-PILOTO-ESCOPO')
     if event=='push' and not (consolidated or final) and v.get('single_launch_request')!={'id':request_id,'path':path,'initial_attempt_only':True}:raise ValueError('E405-VALIDACAO-PEDIDO')
     books=v.get('cases') or {}
@@ -59,7 +70,7 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     if books[case]!={'vision':vision,'tts':tts,'acquisition':acquisition}:raise ValueError('E405-VALIDACAO-LIVROS-ESCOPO')
     return {'mode':mode,'case':case,'spec':SPEC,'publish':False,'production_release':False,'paid_api_allowed':False,'books':books[case],'launch_request':launch,'politica_recursos':v.get('politica_recursos','COTA_LEGADA')}
 def validate_launch(document,*,ref,attempt,event,before,after,parent,changed):
-    launch=PILOT_ID if changed=='A\t'+PILOT_REQUEST else None
+    launch=_launch_from_change(changed)
     path,request_id,request_cases=launch_contract(ref,launch)
     if attempt!='1' or event.get('forced') or event.get('created') or event.get('deleted') or event.get('ref')!=ref or event.get('before')!=before or event.get('after')!=after or before!=parent or changed!='A\t'+path:
         raise ValueError('E405-VALIDACAO-PUSH-NAO-UNITARIO')
@@ -75,7 +86,7 @@ def launch_proof(e):
     after=git('rev-parse','HEAD');parent=git('rev-parse','HEAD^')
     if after!=e.get('GITHUB_SHA'):raise ValueError('E405-VALIDACAO-CHECKOUT')
     changed=git('diff','--name-status',parent,after)
-    path,_,_=launch_contract(e.get('GITHUB_REF'),PILOT_ID if changed=='A\t'+PILOT_REQUEST else None)
+    path,_,_=launch_contract(e.get('GITHUB_REF'),_launch_from_change(changed))
     return validate_launch(json.loads((ROOT/path).read_text()),ref=e.get('GITHUB_REF'),attempt=e.get('GITHUB_RUN_ATTEMPT'),event=event,before=event.get('before'),after=after,parent=parent,changed=git('diff','--name-status',parent,after))
 
 def current(env=None):

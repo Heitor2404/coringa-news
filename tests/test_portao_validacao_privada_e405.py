@@ -84,3 +84,22 @@ def test_pilot_retomada_jubartes_um_unico_pedido():
         with pytest.raises(ValueError):authorize(hold(),**{**args(case),'ref':ref,'event':'push','launch':PILOT_ID})
     for patch in ({'attempt':'2'},{'changed':'M\t'+PILOT_REQUEST}):
         with pytest.raises(ValueError):validate_launch(d,**{**kw,**patch})
+
+
+def test_latest_pilot_retomada_jubartes_um_unico_pedido():
+    from scripts.portao_validacao_privada_e405 import FINAL_BRANCH,LATEST_REQUEST,LATEST_ID,validate_launch
+    from scripts.retomar_aquisicao_preservada_e405 import source_for_launch
+    ref='refs/heads/'+FINAL_BRANCH
+    d={'schema':'coringa.validation.private.launch.v1','id':LATEST_ID,'cases':['jubartes'],'mode':'private_validation','publish':False,'production_release':False}
+    kw=dict(ref=ref,attempt='1',event={'ref':ref,'before':'a','after':'b','forced':False,'created':False,'deleted':False},before='a',after='b',parent='a',changed='A\t'+LATEST_REQUEST)
+    assert validate_launch(d,**kw)==LATEST_ID
+    assert source_for_launch(LATEST_ID)==(47424519815,'5c79aed3c693',469718786)
+    a={**args('jubartes'),'ref':ref,'event':'push','launch':LATEST_ID}
+    q=authorize(hold(),**a)
+    assert q['case']=='jubartes' and not q['publish'] and not q['paid_api_allowed'] and not q['production_release']
+    for case in ('estuario','hidro_reversivel'):
+        with pytest.raises(ValueError):authorize(hold(),**{**a, 'case':case})
+    for patch in ({'attempt':'2'},{'changed':'M\t'+LATEST_REQUEST},{'changed':'A\t'+LATEST_REQUEST+'\nM\tother.py'}):
+        with pytest.raises(ValueError):validate_launch(d,**{**kw,**patch})
+    h=hold();h['private_validation']['latest_pilot_validation']['paid_api_allowed']=True
+    with pytest.raises(ValueError):authorize(h,**a)

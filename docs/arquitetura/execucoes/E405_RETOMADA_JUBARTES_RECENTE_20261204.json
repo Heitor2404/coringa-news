@@ -1,0 +1,10 @@
+{
+  "schema": "coringa.validation.private.launch.v1",
+  "id": "e405-retomada-jubartes-recente-20261204",
+  "cases": [
+    "jubartes"
+  ],
+  "mode": "private_validation",
+  "publish": false,
+  "production_release": false
+}

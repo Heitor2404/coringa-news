@@ -210,3 +210,17 @@ def test_cofre_reutiliza_recibo_sha_sem_rebaixar_objeto_apos_upload(tmp_path):
     assert not any(a[:2]==['release','download'] for a in gh.chamadas)
     assert sum(a[:2]==['release','view'] for a in gh.chamadas)<10
     assert all(t.digest_verificado(e['objeto'],e['sha256']) for e in o.mapa.values())
+
+
+
+def test_relatorio_e_dependencias_confirmados_em_um_manifesto(tmp_path):
+    raiz=tmp_path/'stage'; t=TransporteLocal(tmp_path/'cofre')
+    _w(raiz/'a.bin',b'A');_w(raiz/'b.bin',b'B')
+    o=ObjetosPersistentes(t,raiz=raiz)
+    o.put(_w(raiz/'relatorio.json',json.dumps({'a':'a.bin','b':'b.bin'})))
+    mans=[n for n in t.listar() if n.startswith('manifesto-')]
+    assert len(mans)==1
+    assert set(o.mapa)=={'relatorio.json','a.bin','b.bin'}
+    destino=tmp_path/'recuperado'
+    ObjetosPersistentes(t,raiz=destino).restaurar(destino)
+    assert (destino/'a.bin').read_bytes()==b'A' and (destino/'b.bin').read_bytes()==b'B'

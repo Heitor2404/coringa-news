@@ -247,3 +247,18 @@ def test_categoria_compartilhada_no_diretor_reaproveita_cache_sem_credito_visual
     assert restored.discover_category(case,search,normalize) is None
     assert queries==['incategory:"Videos of River delta"']
     assert restored.report()['leads_are_evidence'] is False
+
+
+
+def test_marine_catalogue_follows_advertised_specialty_gallery():
+    from src.v4.fontes_catalogos_e405 import discover_marine,NOAA
+    gallery='https://videos.fisheries.noaa.gov/category/videos/b-roll-whales'
+    item='https://videos.fisheries.noaa.gov/detail/video/123/b-roll-whale-behavior'
+    class T:
+        def __init__(self):self.calls=[]
+        def get(self,url,hosts,cap):
+            self.calls.append(url)
+            return ('<a href="'+gallery+'">B-Roll Whales</a>' if url==NOAA else '<a href="'+item+'">B-Roll Whales Behavior</a>').encode()
+    t=T();r=discover_marine(['whales behavior'],t)
+    assert t.calls==[NOAA,gallery]
+    assert any(x['page']==item and not x['coverage_credit'] for x in r['leads'])

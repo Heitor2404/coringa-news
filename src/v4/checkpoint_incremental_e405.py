@@ -292,11 +292,13 @@ class ObjetosPersistentes:
         if not (atual and atual['sha256'] == h):
             self.mapa[rel] = {'sha256': h, 'bytes': tam, **self._enviar(path, h, tam)}
             self._pendente = True
-            if manifestar:
-                self.confirmar()
         if dependencias and path.suffix == '.json' and self.raiz is not None:
             for dep in self._referencias(path):
-                self.put(dep, dependencias=False, manifestar=manifestar)
+                self.put(dep, dependencias=False, manifestar=False)
+        # Commit the report and its dependencies in a single manifest, only
+        # after all objects are verified. Never expose a partial report.
+        if manifestar:
+            self.confirmar()
         return h
 
     def confirmar(self):

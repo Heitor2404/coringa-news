@@ -232,3 +232,29 @@ def test_ponte_opcional_sem_recurso_nao_bloqueia_e_central_vence(tmp_path, monke
     chosen, gate = P.preparar_cobertura(report, {'chapters': [{'needs': ['O', 'C']}]}, minimo_s=1.4)
     assert list(chosen) == ['C'] and gate['pronto_para_tts']
     assert gate['lacunas_opcionais'][0]['id'] == 'O' and gate['lacunas_opcionais'][0]['motivo'] == 'REPETICAO_SEMANTICA'
+
+
+
+def test_ponte_expande_janelas_aprovadas_e_recusa_vinculos_divergentes(monkeypatch):
+    from src.v4.formatos import direcao_eventos as DE,revisao_documental as R
+    need={'id':'A','mostrar':'acao','fatos':['f']}
+    h='a'*64
+    def row(rid,start,**changes):
+        pk={'revisao_id':rid,'necessidade':'acao','fato_id':'f','sha256_origem':h,'inicio_s':start,'duracao_s':3.8,
+            'revisao_assistida':{'revisao_id':rid,'necessidade_id':'A'}}
+        pk.update(changes)
+        return {'pacote':pk,'decisao':{'estado':'PERTINENTE_PRIVADO','revisao_id':rid}}
+    c={'tipo':'video','aquisicao':{'sha256':h,'duration_s':20,'width':1280,'height':720},
+       'decisao':{'revisao_id':'r0'},'selecao_janela':{'source_in_seconds':0},
+       'janelas':[row('r0',0),row('r1',8),row('r2',12,necessidade='outra acao'),row('r3',16,sha256_origem='b'*64)]}
+    monkeypatch.setattr(R,'decidir',lambda n,c,q,**kw:{'estado':'PERTINENTE_PRIVADO','revisao_id':q['revisao_id']})
+    monkeypatch.setattr(DE,'candidato_revisado',lambda pk,m,**kw:{'estado':'CANDIDATO_PERTINENTE','revisao_id':pk['revisao_id'],'source_in_seconds':pk['inicio_s'],'duracao_s':pk['duracao_s']})
+    vs=list(P.variantes_janelas_revisadas(need,c))
+    assert [v['decisao']['revisao_id'] for v in vs]==['r0','r1']
+    assert vs[1]['alternativa_janela_revisada'] and vs[1]['selecao_janela']['source_in_seconds']==8
+    assert c['selecao_janela']['source_in_seconds']==0
+    a0=_o('A0',h,rng=(0,3.8,['f'],None),mod='video')
+    a1=_o('A1',h,rng=(8,11.8,['f'],None),mod='video')
+    b=_o('B0',h,rng=(0,3.8,['g'],None),mod='video')
+    chosen,_=PG.resolver({'A':{},'B':{}},{'A':[a0,a1],'B':[b]},_conf,_ok,minimo_s=0)
+    assert chosen['A']['chave']=='A1' and chosen['B']['chave']=='B0'

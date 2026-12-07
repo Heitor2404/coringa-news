@@ -823,7 +823,8 @@ class PersistenciaAquisicao:
                                               'janela': c.get('selecao_janela'), 'biblioteca_id': c.get('biblioteca_id'),
                                               'publicar': False, 'direitos_aprovados': False}
         escrever_atomico(self.p_prog, self.progresso)
-        self.obj.put(self.p_prog, dependencias=False, manifestar=False)
+        # Intermediate journal revisions need not be uploaded before the
+        # matching manifest: persist only the newest atomic state at flush.
         self.pendentes += 1
         self.cont['inspecoes_registradas'] += 1
         if urgente or self.pendentes >= self.lote or self.relogio() - self.ultimo >= self.intervalo_s:
@@ -843,6 +844,8 @@ class PersistenciaAquisicao:
         # §737: always (content-addressed: unchanged state is not re-sent). With
         # ``and self.pendentes`` searches made after the last inspection were
         # lost and repeated on resume.
+        if self.pendentes and self.p_prog.is_file():
+            self.obj.put(self.p_prog, dependencias=False, manifestar=False)
         if self.antes_descarregar is not None:
             self.antes_descarregar()
         if self.obj.confirmar():

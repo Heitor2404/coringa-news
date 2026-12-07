@@ -347,6 +347,32 @@ def planejar_global(ordem,elegiveis,*,max_nos=20000):
     return best['pick'],{'nos':nodes[0],'exato':nodes[0]<=max_nos,'necessidades_planejadas':len(ids),'cobertas_no_plano':best['score'][0]}
 
 
+def variantes_janelas_revisadas(n,c):
+    """Expose every independently approved window to the global planner.
+    Metadata, unreviewed intervals and cross-need observations remain excluded.
+    Primary selection keeps its existing validation path; each alternative
+    is rebuilt from its own source-bound observation and revalidated.
+    """
+    yield c
+    if c.get('tipo')!='video':return
+    from . import direcao_eventos as DE,revisao_documental as R
+    a=c.get('aquisicao') or {}
+    seen={(c.get('decisao') or {}).get('revisao_id')}
+    for row in c.get('janelas') or []:
+        pk=row.get('pacote') or {};q=pk.get('revisao_assistida') or {};d=row.get('decisao') or {}
+        rid=pk.get('revisao_id')
+        if not rid or rid in seen or d.get('estado')!='PERTINENTE_PRIVADO' or d.get('revisao_id')!=rid:continue
+        if pk.get('necessidade')!=n['mostrar'] or pk.get('fato_id')!=n['fatos'][0] or pk.get('sha256_origem')!=a.get('sha256') or q.get('revisao_id')!=rid:continue
+        try:
+            fresh=R.decidir(n,c,q,tipo='video')
+            if fresh['estado']!='PERTINENTE_PRIVADO' or fresh['revisao_id']!=rid:continue
+            window=DE.candidato_revisado(pk,{'expected_sha256':a['sha256'],'duration_s':a['duration_s'],'width':a['width'],'height':a['height']},fato_id=n['fatos'][0])
+            if window['estado']!='CANDIDATO_PERTINENTE':continue
+        except (KeyError,TypeError,ValueError,AttributeError):continue
+        seen.add(rid)
+        yield {**c,'decisao':fresh,'selecao_janela':window,'alternativa_janela_revisada':True}
+
+
 def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60,orcamento_capitulos=None,metas_capitulos=None):
     if report.get('publish') is not False:raise ValueError('E254-PRIVADO')
     tri={n['id']:n for n in report['triagem']}
@@ -421,7 +447,14 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
         pool=[c for round_ in r['rodadas'] for c in round_['pesquisa']['candidatos'] if (c.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO']
         primary=[c for c in pool if [c.get('fonte'),c.get('source_id') or c.get('url')]==list(selected)]
         if not primary:continue
-        cands=list(reversed(primary))+[c for c in reversed(pool) if c not in primary];ordered[i]=cands
+        originals=list(reversed(primary))+[c for c in reversed(pool) if c not in primary]
+        cands=[];seen=set()
+        for original in originals:
+            for c in variantes_janelas_revisadas(n,original):
+                key=((c.get('aquisicao') or {}).get('sha256'),c.get('pagina'),(c.get('decisao') or {}).get('revisao_id'))
+                if key in seen:continue
+                seen.add(key);cands.append(c)
+        ordered[i]=cands
         for ci,c in enumerate(cands):
             try:entry,extra=_tentar(i,n,c,vazio(),progressao=progressao)
             except (KeyError,TypeError,ValueError,OSError,StopIteration,AttributeError) as exc:
@@ -433,7 +466,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             d=c.get('decisao') or {}
             q=d.get('qualidade_explicativa',d.get('relevancia'))
             opcoes.setdefault(i,[]).append({'chave':f'{i}#{ci}','reserva':{**extra,'_c':c,'_w':entry['window']},'cap':entry['cap'],'min':entry['min'],
-                                            'qualidade':float(q) if isinstance(q,(int,float)) else .5,'modalidade':entry['kind'],'entry':entry,'candidato':c,'primario':ci==0})
+                                            'qualidade':float(q) if isinstance(q,(int,float)) else .5,'modalidade':entry['kind'],'entry':entry,'candidato':c,'primario':ci==0 and not c.get('alternativa_janela_revisada')})
     sigs={}
     def assin(res):
         k=id(res['_c']),str(res.get('range'))

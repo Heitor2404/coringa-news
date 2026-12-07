@@ -41,5 +41,30 @@ def test_md5_integrity_before_decoder(tmp_path):
     import pytest
     c=A._candidato_documental(F.candidatos('movement','video',session=Session([[{'id':7}],article()]))[0],'figshare','video')
     class T:
-        def get(self,*a):return b'x'*100
+        def get(self,*a,**kw):return b'x'*100
     with pytest.raises(ValueError,match='FIGSHARE_INTEGRIDADE'):sample(c,tmp_path,T())
+
+
+def test_verified_storage_redirect_is_bound_to_exact_file():
+    assert F.file_redirect(8,'https://s3-eu-west-1.amazonaws.com/pfigshare-u-files/8/movie.mp4?signature=x')
+    assert not F.file_redirect(8,'https://s3-eu-west-1.amazonaws.com/pfigshare-u-files/9/movie.mp4')
+    assert not F.file_redirect(8,'https://s3-eu-west-1.amazonaws.com/another-bucket/8/movie.mp4')
+    assert not F.file_redirect(8,'https://evil.example/files/8')
+    assert not F.file_url(8,'https://ndownloader.figshare.com/files/9')
+
+def test_canonical_transport_receives_verified_redirect_and_exact_size(tmp_path):
+    from scripts.qa_pesquisa_documental_e246 import sample
+    import pytest
+    c=A._candidato_documental(F.candidatos('movement','video',session=Session([[{'id':7}],article()]))[0],'figshare','video')
+    class T:
+        def get_file(self,url,hosts,cap,dest,*,redirect_policy):
+            assert cap==100
+            assert 's3-eu-west-1.amazonaws.com' in hosts
+            assert redirect_policy(url,'https://s3-eu-west-1.amazonaws.com/pfigshare-u-files/8/movie.mp4')
+            assert not redirect_policy(url,'https://s3-eu-west-1.amazonaws.com/pfigshare-u-files/9/movie.mp4')
+            dest.write_bytes(b'x'*100)
+            return {'bytes':100,'sha256':hashlib.sha256(b'x'*100).hexdigest(),'md5':hashlib.md5(b'x'*100).hexdigest()}
+    with pytest.raises(ValueError,match='FIGSHARE_INTEGRIDADE'):sample(c,tmp_path,T())
+    assert not list(tmp_path.iterdir())
+    c['recibo_cientifico']['file_id']=9
+    with pytest.raises(ValueError,match='FIGSHARE_RECIBO'):sample(c,tmp_path,T())

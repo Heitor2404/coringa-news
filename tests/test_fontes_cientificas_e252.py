@@ -85,3 +85,19 @@ def test_collection_shared_discovery_uses_individual_rights(monkeypatch):
     candidates=list(C.acquisition_leads({'leads':leads}))
     assert len(candidates)==1 and candidates[0]['fonte']=='figshare'
     assert candidates[0]['source_id']=='7:8' and not candidates[0]['publicar']
+
+
+def test_scientific_receipt_survives_canonical_bridge():
+    from src.v4.formatos import ponte_cobertura_filme as P,filme_editorial as E
+    c=A._candidato_documental(F.candidatos('movement','video',session=Session([[{'id':7}],article()]))[0],'figshare','video')
+    acquisition={'sha256':'f'*64,'bytes':100,'url_adquirida':c['url']}
+    asset=P.licenca_documental(c,acquisition)
+    assert asset and E.recibo_documental_valido(asset)
+    assert asset['rights_status']=='REVIEW_PENDING'
+    rec={'publicar':False,'direitos_aprovados':False,'aquisicao':acquisition,'fonte':'figshare','pagina':c['pagina'],'recibos':{'recibo_cientifico':c['recibo_cientifico']}}
+    local={**c,'fonte':'biblioteca_v3','recibo_restaurado':rec}
+    assert E.recibo_documental_valido(P.licenca_documental(local,acquisition))
+    assert P.licenca_documental(c,{**acquisition,'bytes':101}) is None
+    assert P.licenca_documental(c,{**acquisition,'url_adquirida':'https://ndownloader.figshare.com/files/9'}) is None
+    assert P.licenca_documental({**c,'pagina':'https://evil.example/7'},acquisition) is None
+    assert P.licenca_documental({**c,'credito':'Unrelated author'},acquisition) is None

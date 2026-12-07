@@ -51,7 +51,7 @@ def candidatos(consulta,tipo,*,session=None):
         for f in (d.get('files') or [])[:15]:
             if not isinstance(f,dict):continue
             name=f.get('name','');fid=f.get('id');url=f.get('download_url');size=f.get('size')
-            if not isinstance(name,str) or not name.lower().endswith(EXT[tipo]) or type(fid) is not int or fid<=0 or f.get('is_link_only') or type(size) is not int or not 0<size<=(80_000_000 if tipo=='video' else 26_000_000) or not safe_url(url,HOSTS):continue
+            if not isinstance(name,str) or not name.lower().endswith(EXT[tipo]) or type(fid) is not int or fid<=0 or f.get('is_link_only') or type(size) is not int or not 0<size<=(80_000_000 if tipo=='video' else 26_000_000) or not file_url(fid,url):continue
             md5=f.get('computed_md5') or f.get('supplied_md5')
             if not isinstance(md5,str) or not re.fullmatch('[0-9a-fA-F]{32}',md5):continue
             out.append({'titulo':str(d.get('title') or name),'descricao':str(d.get('description') or '')[:8000],
@@ -63,3 +63,29 @@ def candidatos(consulta,tipo,*,session=None):
                 'direitos':'PENDENTE_AUDITORIA_INDIVIDUAL'}})
             if len(out)>=4:return out
     return out
+
+
+# Download transport verified in real proof 47918062168. Bind both the
+# repository URL and its declared storage redirect to the same file ID.
+DOWNLOAD_HOSTS=HOSTS|{'s3-eu-west-1.amazonaws.com','pfigshare-u-files.s3.eu-west-1.amazonaws.com'}
+def file_url(fid,url):
+    if type(fid) is not int or fid<=0 or not safe_url(url,HOSTS):return False
+    p=urlsplit(url)
+    return not p.fragment and bool(re.fullmatch(r'/(?:ndownloader/)?files/'+str(fid)+r'|/v2/file/download/'+str(fid),p.path))
+
+def file_redirect(fid,url):
+    if file_url(fid,url):return True
+    if type(fid) is not int or fid<=0 or not safe_url(url,DOWNLOAD_HOSTS-HOSTS):return False
+    p=urlsplit(url)
+    if p.fragment:return False
+    if p.hostname=='s3-eu-west-1.amazonaws.com':
+        return bool(re.match(r'/(?:pfigshare-u-files|pstorage-[a-z0-9-]+)/'+str(fid)+r'/',p.path))
+    return p.path.startswith('/'+str(fid)+'/')
+
+def receipt_choices(c):
+    rec=c.get('recibo_cientifico') or {}
+    fid=rec.get('file_id');aid=rec.get('article_id');size=rec.get('bytes')
+    lic=rec.get('licenca_url')
+    if c.get('direitos')!='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA' or rec.get('provedor')!='figshare' or not file_url(fid,c.get('url')) or type(aid) is not int or aid<=0 or c.get('source_id')!=f'{aid}:{fid}' or type(size) is not int or size<=0 or lic not in LICENSES or c.get('licenca')!=LICENSES[lic] or not re.fullmatch(r'[0-9a-f]{32}',str(rec.get('md5_declarado',''))):
+        raise ValueError('FIGSHARE_RECIBO')
+    return [{'url':c['url'],'size':size}],DOWNLOAD_HOSTS

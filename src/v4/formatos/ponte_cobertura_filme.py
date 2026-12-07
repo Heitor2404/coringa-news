@@ -451,7 +451,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
         cands=[];seen=set()
         for original in originals:
             for c in variantes_janelas_revisadas(n,original):
-                key=((c.get('aquisicao') or {}).get('sha256'),c.get('pagina'),(c.get('decisao') or {}).get('revisao_id'))
+                key=((c.get('aquisicao') or {}).get('sha256'),c.get('pagina'),(c.get('decisao') or {}).get('revisao_id'),c.get('local_source'),c.get('fonte'),c.get('source_id') or c.get('url'))
                 if key in seen:continue
                 seen.add(key);cands.append(c)
         ordered[i]=cands

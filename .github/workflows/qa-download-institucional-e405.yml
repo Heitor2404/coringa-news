@@ -24,7 +24,14 @@ jobs:
         run: |
           python -m pip install -q requests beautifulsoup4 pytest
           python -m pytest -q tests/test_download_institucional_e405.py
-          command -v ffmpeg || sudo apt-get install -y ffmpeg
+      - name: Preparar ferramentas de video com indice atualizado
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+          fi
+          ffmpeg -version | sed -n '1p'
+          ffprobe -version | sed -n '1p'
       - name: Provar aquisicao real por colecao cientifica publicada sem IA
         run: python -m scripts.qa_download_institucional_e405 --scientific
       - name: Arquivar bytes e comprovantes somente no cofre privado

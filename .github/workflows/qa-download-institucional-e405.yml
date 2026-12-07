@@ -20,6 +20,8 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: '3.13'}
+      - name: Verificar sintaxe antes das dependencias ou do cofre
+        run: python -m py_compile src/v4/formatos/filme_editorial.py src/v4/formatos/ponte_cobertura_filme.py src/v4/fontes_cientificas.py scripts/qa_reuso_cientifico_e405.py
       - name: Dependencias gratuitas e teste de fronteiras
         run: |
           python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
@@ -41,9 +43,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
+          root=qa_cientifico_reuso
+          if [[ ! -s "$root/summary.json" ]]; then echo "Prova incompleta; nenhum pacote enviado"; exit 0; fi
           shopt -s nullglob
-          files=(qa_cientifico_reuso/*.zip qa_cientifico_reuso/*.json qa_cientifico_reuso/manifesto-revisoes.jsonl)
-          if (( ${#files[@]} )); then bash scripts/arquivar_cofre_review.sh "review-cientifico-reuso-e405-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
+          files=("$root"/cm-*.zip "$root/amostras.zip" "$root/summary.json" "$root/manifesto-revisoes.jsonl")
+          [[ ${#files[@]} == 4 ]] || exit 1
+          for f in "${files[@]}"; do [[ -s "$f" ]] || exit 1; done
+          bash scripts/arquivar_cofre_review.sh "review-cientifico-reuso-e405-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
       - name: Resultado sem URL assinada ou midia
         if: always()
         run: |

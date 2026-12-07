@@ -68,3 +68,20 @@ def test_canonical_transport_receives_verified_redirect_and_exact_size(tmp_path)
     assert not list(tmp_path.iterdir())
     c['recibo_cientifico']['file_id']=9
     with pytest.raises(ValueError,match='FIGSHARE_RECIBO'):sample(c,tmp_path,T())
+
+
+def test_collection_shared_discovery_uses_individual_rights(monkeypatch):
+    from src.v4 import fontes_catalogos_e405 as C
+    monkeypatch.setattr(F.time,'sleep',lambda _:None)
+    class T:
+        def __init__(self):self.urls=[]
+        def get(self,url,*args):
+            self.urls.append(url)
+            return json.dumps([{'id':7}] if '/collections/' in url else article()).encode()
+    t=T()
+    assert C.discover_scientific(['hydroelectric dam turbine'],t)==([],[]) and not t.urls
+    leads,errors=C.discover_scientific(['humpback whale foraging'],t)
+    assert not errors and len(leads)==1 and len(t.urls)==2
+    candidates=list(C.acquisition_leads({'leads':leads}))
+    assert len(candidates)==1 and candidates[0]['fonte']=='figshare'
+    assert candidates[0]['source_id']=='7:8' and not candidates[0]['publicar']

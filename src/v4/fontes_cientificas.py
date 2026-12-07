@@ -33,11 +33,14 @@ def candidatos(consulta,tipo,*,session=None):
     if tipo not in EXT or not isinstance(consulta,str) or not 3<=len(consulta.strip())<=180:raise ValueError('FIGSHARE_QUERY')
     s=session or requests.Session()
     rows,_=_json(s,'POST',API+'/search',json={'search_for':consulta,'limit':5})
+    return _items(rows[:5],tipo,lambda aid:_json(s,'GET',API+'/'+str(aid)))
+
+def _items(rows,tipo,fetch):
     out=[]
-    for row in rows[:5]:
+    for row in rows:
         aid=row.get('id')
         if type(aid) is not int or aid<=0:continue
-        d,receipt=_json(s,'GET',API+'/'+str(aid))
+        d,receipt=fetch(aid)
         if d.get('id')!=aid or d.get('is_embargoed') or d.get('is_confidential') or d.get('is_metadata_record'):continue
         lic=((d.get('license') or {}).get('url') or '').rstrip('/')
         # The license URI is explicit, not inferred from the repository name.
@@ -89,3 +92,16 @@ def receipt_choices(c):
     if c.get('direitos')!='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA' or rec.get('provedor')!='figshare' or not file_url(fid,c.get('url')) or type(aid) is not int or aid<=0 or c.get('source_id')!=f'{aid}:{fid}' or type(size) is not int or size<=0 or lic not in LICENSES or c.get('licenca')!=LICENSES[lic] or not re.fullmatch(r'[0-9a-f]{32}',str(rec.get('md5_declarado',''))):
         raise ValueError('FIGSHARE_RECIBO')
     return [{'url':c['url'],'size':size}],DOWNLOAD_HOSTS
+
+
+def collection_candidates(collection_id,tipo,transport):
+    """Resolve public collection item IDs, then reuse the same individual
+    rights and file contract as the ordinary scientific search."""
+    if type(collection_id) is not int or collection_id<=0 or tipo not in EXT:raise ValueError('FIGSHARE_COLLECTION')
+    def get(url):
+        time.sleep(1.05)
+        raw=transport.get(url,{'api.figshare.com'},3_000_000)
+        return json.loads(raw),hashlib.sha256(raw).hexdigest()
+    rows,_=get('https://api.figshare.com/v2/collections/'+str(collection_id)+'/articles?page_size=100')
+    if not isinstance(rows,list):raise ValueError('FIGSHARE_COLLECTION_FORMAT')
+    return _items(rows,tipo,lambda aid:get(API+'/'+str(aid)))

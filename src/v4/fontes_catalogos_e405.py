@@ -156,9 +156,29 @@ def marine_receipt(page,transport):
     return {'pagina':page,'page_sha256':hashlib.sha256(raw).hexdigest(),'variantes':variants,'status':'SLATE_REVIEW_REQUIRED' if variants else 'PLAYER_DOWNLOAD_NOT_EXPOSED','publicar':False,'coverage_credit':False}
 
 
+# Published collection records are source seeds, not scene or topic templates.
+# Match the actual documentary query before resolving any collection.
+SCIENTIFIC_COLLECTIONS={4687511:'humpback whale pectoral herding foraging bubble net feeding aerial footage'}
+def discover_scientific(queries,transport):
+    from src.v4.fontes_cientificas import collection_candidates
+    terms=[set(termos_consulta(q)) for q in queries]
+    leads=[];errors=[]
+    for ident,description in SCIENTIFIC_COLLECTIONS.items():
+        words=set(termos_consulta(description))
+        if not any(len(q&words)>=2 and len(q&words)/max(1,len(q))>=.5 for q in terms):continue
+        try:
+            for item in collection_candidates(ident,'video',transport):
+                leads.append({'page':item['pagina'],'title':item['titulo'],'source':'figshare_collection','collection_id':ident,'candidate':item,'status':'INDIVIDUAL_REVIEW_REQUIRED','publish':False,'coverage_credit':False})
+        except Exception as exc:
+            errors.append({'collection_id':ident,'error':type(exc).__name__})
+    return leads,errors
+
 def discover(queries,transport):
     report=discover_marine(queries,transport)
     report['leads'].extend(nps_candidates(queries))
+    scientific,errors=discover_scientific(queries,transport)
+    report['leads'].extend(scientific)
+    if errors:report.setdefault('errors',[]).extend(errors)
     terms=set(termos_consulta(' '.join(queries)))
     if terms&{'bird','birds','eagle','hawk','falcon','owl','heron','pelican','fish','underwater','salmon','trout','aquatic'}:
         for page in FWS_LOGS:
@@ -190,6 +210,10 @@ def acquisition_leads(report):
     """Only providers with a verified acquisition path enter the shared pool."""
     from src.v4.acervo_v4 import _candidato_documental
     for row in report['leads']:
+        if row.get('source')=='figshare_collection':
+            c=_candidato_documental(row['candidate'],'figshare','video')
+            if c:yield c
+            continue
         if row.get('source')!='nps_gallery':continue
         page=row['page']
         c=_candidato_documental({'titulo':row['title'],'descricao':row['title'],'url':page,'pagina':page,'source_id':page},'nps_gallery','video')

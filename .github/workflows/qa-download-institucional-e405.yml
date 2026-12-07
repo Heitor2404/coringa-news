@@ -25,7 +25,7 @@ jobs:
           python -m playwright install --with-deps chromium
           python -m pytest -q tests/test_download_institucional_e405.py
           command -v ffmpeg || sudo apt-get install -y ffmpeg
-      - name: Provar aquisicao real sem usar provedores de IA
+      - name: Provar aquisicao real por controle publico explicito sem IA
         run: python -m scripts.qa_download_institucional_e405
       - name: Arquivar bytes e comprovantes somente no cofre privado
         if: always()

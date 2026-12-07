@@ -16,7 +16,8 @@ def main():
     for page in PAGES:
         row={'page':page};report['results'].append(row)
         try:
-            receipt=D.resolve(page,transport,browser=D.public_browser_links)
+            row['browser_diagnostics']={}
+            receipt=D.resolve(page,transport,browser=lambda url:D.public_browser_links(url,row['browser_diagnostics']))
             # Do not leak signed variant URLs in public diagnostics or logs.
             row.update(status=receipt['status'],mode=receipt['mode'],page_sha256=receipt['page_sha256'],variant_count=len(receipt['variants']))
             if not receipt['variants']:continue

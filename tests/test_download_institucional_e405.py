@@ -18,3 +18,10 @@ def test_resolve_dynamic_only_after_policy():
     r=D.resolve(PAGE,T(),browser=browser)
     assert calls==[PAGE] and r['mode']=='CONTROLE_PUBLICO_RENDERIZADO'
     assert len(r['variants'])==1 and not r['coverage_credit'] and not r['publish']
+
+@pytest.mark.parametrize('label',['Download video','Download this video','Download original video','download'])
+def test_explicit_public_control(label):
+    assert D.explicit_download_label(label)
+@pytest.mark.parametrize('label',['Watch video','Download transcript','Download image','Share',''])
+def test_other_controls_are_not_video_downloads(label):
+    assert not D.explicit_download_label(label)

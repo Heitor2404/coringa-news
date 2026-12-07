@@ -35,25 +35,40 @@ def eligible_downloads(page,html):
         if permitted_variant(url) and url not in out:out.append(url)
     return out
 
-def public_browser_links(page):
-    """Render a public official page and read actual visible download anchors.
-    No logins, cookies exported, API keys, hidden manifests or guessed endpoints.
-    Prevent playback and media prefetch; download through accounted transport.
+def explicit_download_label(label):
+    """The public control must actually offer a video download."""
+    label=' '.join(str(label or '').casefold().split())
+    return bool(re.fullmatch(r'download(?: (?:this |the )?(?:original )?video| original)?',label))
+
+def public_browser_links(page,diagnostics=None):
+    """Activate only an explicit, visible download control on the B-roll page.
+    A normal playback request is never taken as authorization to download.
+    No browser cookies/credentials are exported; file transfer remains in the
+    accounted transport. Capture a public direct media link, never HLS/DRM.
     """
     if not broll_page(page):raise ValueError('INSTITUCIONAL_PAGINA')
     from playwright.sync_api import sync_playwright
+    info=diagnostics if diagnostics is not None else {}
+    info.update(visible_controls=0,activated_controls=0,direct_links=0,media_requests_before_control=0,media_requests_after_control=0,blocked_hosts=[],status='BROWSER_PENDING')
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=['--autoplay-policy=user-gesture-required'])
         try:
-            context=browser.new_context(accept_downloads=False)
+            context=browser.new_context(accept_downloads=False,service_workers='block')
+            links=[];active=False
             def route(r):
-                u=urlsplit(r.request.url)
-                # Public page scripts and styles may be needed to render the control;
-                # forbid all media loads and non-HTTPS/local network targets.
-                host=u.hostname or ''
+                u=urlsplit(r.request.url);host=u.hostname or ''
                 allowed=(host in NOAA_HOSTS or media_host(host) or host.endswith('.brightcove.net') or host.endswith('.boltdns.net'))
-                if u.scheme!='https' or not allowed or r.request.resource_type in ('media','image','font') or permitted_variant(r.request.url):
+                if u.scheme!='https' or u.username or u.password or u.port not in (None,443) or not allowed:
+                    if host and host not in info['blocked_hosts'] and len(info['blocked_hosts'])<20:info['blocked_hosts'].append(host)
                     return r.abort()
+                if permitted_variant(r.request.url):
+                    key='media_requests_after_control' if active else 'media_requests_before_control'
+                    info[key]+=1
+                    # Only capture a navigation/download induced by the clicked
+                    # control, not background player playback or preload.
+                    if active and r.request.is_navigation_request() and r.request.method=='GET' and r.request.url not in links:links.append(r.request.url)
+                    return r.abort()
+                if r.request.resource_type in ('media','image','font'):return r.abort()
                 return r.continue_()
             context.route('**/*',route)
             tab=context.new_page()
@@ -61,13 +76,33 @@ def public_browser_links(page):
             if response is None or response.status!=200 or not broll_page(tab.url):raise ValueError('INSTITUCIONAL_BROWSER_HTTP')
             tab.wait_for_timeout(6500)
             if not re.search(r'B-roll packages are in the public domain',tab.locator('body').inner_text(),re.I):raise ValueError('INSTITUCIONAL_POLITICA')
-            links=[]
-            for a in tab.locator('a[href]').all():
+            # The Gallery download control can be an anchor without a media
+            # href, a button, or an element with an accessibility label.
+            controls=[]
+            for a in tab.locator('a,button,[role="button"]').all():
                 if not a.is_visible():continue
-                label=' '.join([a.inner_text(),a.get_attribute('aria-label') or '',a.get_attribute('title') or ''])
-                if not (re.search(r'\bdownload\b',label,re.I) or a.get_attribute('download') is not None):continue
-                url=urljoin(tab.url,a.get_attribute('href'))
-                if permitted_variant(url) and url not in links:links.append(url)
+                labels=[a.inner_text(),a.get_attribute('aria-label'),a.get_attribute('title')]
+                if not any(explicit_download_label(x) for x in labels):continue
+                info['visible_controls']+=1
+                href=a.get_attribute('href')
+                url=urljoin(tab.url,href) if href else ''
+                if permitted_variant(url):
+                    if url not in links:links.append(url)
+                    continue
+                controls.append(a)
+            info['direct_links']=len(links)
+            if not links and controls:
+                # One public click per distinct page. Do not repeat when a
+                # control fails; diagnostics must preserve the failure.
+                active=True
+                info['activated_controls']+=1
+                try:
+                    controls[0].click(timeout=5000,no_wait_after=True)
+                except Exception as exc:
+                    info['click_error_type']=type(exc).__name__
+                tab.wait_for_timeout(3500)
+                active=False
+            info['status']='EXPLICIT_DOWNLOAD_RESOLVED' if links else ('VISIBLE_CONTROL_NO_DIRECT_FILE' if info['visible_controls'] else 'NO_VISIBLE_DOWNLOAD_CONTROL')
             return links
         finally:browser.close()
 

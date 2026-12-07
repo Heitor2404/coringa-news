@@ -26,7 +26,12 @@ LATEST_REQUEST="docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_RECENTE_202612
 LATEST_ID="e405-retomada-jubartes-recente-20261204"
 LATEST_AUTHORIZATION="2026-12-04 owner: Prossiga (após proposta de retomada efetiva das jubartes com progresso mais recente, após duas validações aprovadas)"
 
+SCIENTIFIC_REQUEST="docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_CIENTIFICA_20261207.json"
+SCIENTIFIC_ID="e405-retomada-jubartes-cientifica-20261207"
+SCIENTIFIC_AUTHORIZATION="2026-12-07 owner: Prossiga (após aquisição científica e reutilização aprovadas; continuar somente jubartes, com progresso preservado, validação privada e custo zero)"
+
 def _launch_from_change(changed):
+    if changed=='A\t'+SCIENTIFIC_REQUEST:return SCIENTIFIC_ID
     if changed=='A\t'+LATEST_REQUEST:return LATEST_ID
     if changed=='A\t'+PILOT_REQUEST:return PILOT_ID
     return None
@@ -35,6 +40,7 @@ def launch_contract(ref,launch=None):
     if ref=='refs/heads/'+BRANCH:return REQUEST,REQUEST_ID,REQUEST_CASES
     if ref=='refs/heads/'+CONSOLIDATED_BRANCH:return CONSOLIDATED_REQUEST,CONSOLIDATED_ID,CASES
     if ref=='refs/heads/'+FINAL_BRANCH:
+        if launch==SCIENTIFIC_ID:return SCIENTIFIC_REQUEST,SCIENTIFIC_ID,PILOT_CASES
         if launch==LATEST_ID:return LATEST_REQUEST,LATEST_ID,PILOT_CASES
         if launch==PILOT_ID:return PILOT_REQUEST,PILOT_ID,PILOT_CASES
         return FINAL_REQUEST,FINAL_ID,CASES
@@ -58,6 +64,8 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
         if v.get('final_validation')!={'branch':FINAL_BRANCH,'authorization_record':FINAL_AUTHORIZATION,'request':{'id':FINAL_ID,'path':FINAL_REQUEST,'initial_attempt_only':True},'cases':list(CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if final and launch==PILOT_ID:
         if v.get('pilot_validation')!={'branch':FINAL_BRANCH,'authorization_record':PILOT_AUTHORIZATION,'request':{'id':PILOT_ID,'path':PILOT_REQUEST,'initial_attempt_only':True},'cases':list(PILOT_CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
+    if final and launch==SCIENTIFIC_ID:
+        if v.get('scientific_resume_validation')!={'branch':FINAL_BRANCH,'authorization_record':SCIENTIFIC_AUTHORIZATION,'request':{'id':SCIENTIFIC_ID,'path':SCIENTIFIC_REQUEST,'initial_attempt_only':True},'cases':list(PILOT_CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if final and launch==LATEST_ID:
         if v.get('latest_pilot_validation')!={'branch':FINAL_BRANCH,'authorization_record':LATEST_AUTHORIZATION,'request':{'id':LATEST_ID,'path':LATEST_REQUEST,'initial_attempt_only':True},'cases':list(PILOT_CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if event=='push' and case not in request_cases:raise ValueError('E405-VALIDACAO-PILOTO-ESCOPO')

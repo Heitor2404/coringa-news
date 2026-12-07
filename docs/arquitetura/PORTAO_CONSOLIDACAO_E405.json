@@ -214,6 +214,21 @@
       "publish": false,
       "production_release": false,
       "paid_api_allowed": false
+    },
+    "scientific_resume_validation": {
+      "branch": "claude-fechamento-macrobloco1-20261204",
+      "authorization_record": "2026-12-07 owner: Prossiga (após aquisição científica e reutilização aprovadas; continuar somente jubartes, com progresso preservado, validação privada e custo zero)",
+      "request": {
+        "id": "e405-retomada-jubartes-cientifica-20261207",
+        "path": "docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_CIENTIFICA_20261207.json",
+        "initial_attempt_only": true
+      },
+      "cases": [
+        "jubartes"
+      ],
+      "publish": false,
+      "production_release": false,
+      "paid_api_allowed": false
     }
   }
 }

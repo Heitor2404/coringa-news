@@ -2,7 +2,7 @@ name: E254 - documentario integral privado
 on:
   push:
     branches: [atlas-direcao-visual-20261118, claude-consolidacao-estrutural-e405-20261203, claude-fechamento-macrobloco1-20261204]
-    paths: ['docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json', 'docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_FIXTURE_AUTONOMA.json', 'docs/arquitetura/execucoes/E405_HOMOLOGACAO_FECHAMENTO_20261204.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_20261204.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_RECENTE_20261204.json']
+    paths: ['docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json', 'docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_FIXTURE_AUTONOMA.json', 'docs/arquitetura/execucoes/E405_HOMOLOGACAO_FECHAMENTO_20261204.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_20261204.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_RECENTE_20261204.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_CIENTIFICA_20261207.json']
   workflow_dispatch:
     inputs:
       operation_mode:
@@ -147,7 +147,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
-          if [[ "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_20261204.json' || "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_RECENTE_20261204.json' ]]; then
+          if [[ "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_20261204.json' || "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_RECENTE_20261204.json' || "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_CIENTIFICA_20261207.json' ]]; then
             python -m scripts.retomar_aquisicao_preservada_e405
           fi
       - name: Recuperar biblioteca privada pertinente antes da pesquisa
@@ -155,6 +155,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
+          if [[ "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_CIENTIFICA_20261207.json' && "$E405_CASE" == jubartes ]]; then
+            test -s stage_documental/e254/aquisicao-persistente/progresso.json
+            test -s stage_documental/e254/aquisicao-persistente/pacotes/cm-eae9bbea4656/index.json
+            echo "Retomada exata e novo pacote ja restaurados; sem nova varredura do cofre"
+            exit 0
+          fi
           if python -m scripts.recuperar_checkpoints_documentais "$E405_SPEC" "$E405_CASE" qa_e254_checkpoints; then
             echo "CORINGA_CHECKPOINTS_DESCOBERTOS=qa_e254_checkpoints/descoberta.json" >> "$GITHUB_ENV"
             # P17: append-only index delta of newly read manifests (no overwrite).

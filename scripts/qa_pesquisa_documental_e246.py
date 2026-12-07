@@ -235,10 +235,8 @@ def sample(c,out,t,*,progressivo=False,max_variantes=None,min_video_px=360,max_v
         from src.v4.fontes_publicas_e354 import receipt_choices
         choices,hosts=receipt_choices(c)
     elif c.get('fonte')=='figshare':
-        from src.v4.fontes_cientificas import HOSTS,safe_url
-        rec=c.get('recibo_cientifico') or {}
-        if c.get('direitos')!='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA' or rec.get('provedor')!='figshare' or not safe_url(c['url'],HOSTS):raise ValueError('FIGSHARE_RECIBO')
-        choices=[{'url':c['url']}];hosts=HOSTS
+        from src.v4.fontes_cientificas import receipt_choices
+        choices,hosts=receipt_choices(c)
     elif c['direitos']=='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA':
         choices=list(variants(c));hosts={'upload.wikimedia.org'}
         if c['fonte']=='commons' and c['tipo']=='foto':
@@ -271,6 +269,11 @@ def sample(c,out,t,*,progressivo=False,max_variantes=None,min_video_px=360,max_v
             if c.get('fonte')=='smithsonian':
                 from src.v4.fontes_culturais_e366 import smithsonian_redirect
                 kw['redirect_policy']=smithsonian_redirect
+            elif c.get('fonte')=='figshare':
+                from src.v4.fontes_cientificas import file_redirect
+                rec=c['recibo_cientifico']
+                cap=min(cap,rec['bytes'])
+                kw['redirect_policy']=lambda a,b:file_redirect(rec['file_id'],b)
             out.mkdir(parents=True,exist_ok=True)
             fd,tempname=tempfile.mkstemp(prefix='.media-',dir=out);os.close(fd)
             temp=Path(tempname);temp.unlink()

@@ -1,0 +1,19 @@
+{
+  "schema": "coringa.validation.private.launch.v2",
+  "id": "e406-homologacao-jubartes-20261208",
+  "cases": ["jubartes"],
+  "mode": "private_validation",
+  "publish": false,
+  "production_release": false,
+  "progresso": {
+    "jubartes": {"run_id": 47990271255, "commit": "87d98323af07", "release_id": 473257643}
+  },
+  "originais": {
+    "jubartes": [
+      {"release_id": 474081737, "tag": "review-frontiers-e405-48117311977-1", "video_asset_id": 851488801,
+       "video_sha256": "3d76ebea6388080c077602840ebd804b3f8de20bed309be00ed4b97a94fde0fa",
+       "receipt_asset_id": 851488806, "receipt_sha256": "00fe94a041148734acb8c555aa91e58ae7434c2c77a44bf7243f714dc9100dfa",
+       "provider": "figshare"}
+    ]
+  }
+}

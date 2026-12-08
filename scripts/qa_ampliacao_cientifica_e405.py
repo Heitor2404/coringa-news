@@ -13,7 +13,7 @@ from src.v3 import pacote_biblioteca as PB
 def main():
     root=Path('qa_cientifico_ampliacao');root.mkdir(exist_ok=False)
     t=Transporte(max_http=60,max_bytes=650_000_000,max_elapsed=600,max_wait=15)
-    report={'publish':False,'coverage_credit':False,'rights_approved':False,'collection_id':4687511,'results':[],'excluded_file_ids':[17889131]}
+    report={'publish':False,'coverage_credit':False,'rights_approved':False,'collection_id':4687511,'results':[],'excluded_file_ids':[17889131,17889128]}
     lib=Biblioteca(db=root/'catalogo.sqlite3',armazem=root/'biblioteca')
     saved_ids=set()
     try:
@@ -25,7 +25,7 @@ def main():
             try:
                 a=scientific_download(r,t,p)
                 h=a['sha256']
-                if h=='eae9bbea46565956148ce219ca8e139381471163b553f229cc4a2f4552f5318c' or h in saved_ids:raise ValueError('ORIGINAL_REPETIDO')
+                if h in ('eae9bbea46565956148ce219ca8e139381471163b553f229cc4a2f4552f5318c','1018a9c1e3a208b23b501b7075966edad69a93cffe42550be984ce0002bfa854') or h in saved_ids:raise ValueError('ORIGINAL_REPETIDO')
                 lic=FC.LICENSES[r['license_url']];page='https://doi.org/'+r['doi'];credit=', '.join(r['authors'])+' ('+lic+')'
                 receipt={'provedor':'figshare','article_id':r['article_id'],'file_id':r['file_id'],'doi':r['doi'],'file_name':r['name'],'authors':r['authors'],'licenca_url':r['license_url'],'metadata_sha256':r['metadata_sha256'],'md5_declarado':r['md5'],'bytes':r['bytes'],'direitos':'PENDENTE_AUDITORIA_INDIVIDUAL'}
                 c={'fonte':'figshare','source_id':f"{r['article_id']}:{r['file_id']}",'tipo':'video','titulo':r['title'],'descricao':r['description'],'pagina':page,'url':r['url'],'licenca':lic,'credito':credit,'direitos':'DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA','recibo_cientifico':receipt,'publicar':False}

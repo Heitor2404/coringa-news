@@ -1,0 +1,38 @@
+name: E406 - replay do planejamento (somente leitura, sem busca, visao, voz ou render)
+on:
+  push:
+    branches: [claude-motor-assetfirst-20261208]
+    paths: ['docs/arquitetura/execucoes/E406_REPLAY_*.json']
+permissions:
+  contents: read
+concurrency:
+  group: e406-replay
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CAIXA_TETO_USD: '0'
+      USAR_CLAUDE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 2}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - name: Pedido unico de replay (um arquivo adicionado no commit)
+        id: pedido
+        run: |
+          changed="$(git diff --name-status HEAD^ HEAD)"
+          [[ "$changed" =~ ^A[[:space:]]+(docs/arquitetura/execucoes/E406_REPLAY_[A-Z0-9_]+\.json)$ ]] || { echo "commit deve adicionar somente um pedido de replay"; exit 1; }
+          echo "path=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+      - name: Dependencias e FFmpeg sem apt
+        run: |
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
+          bash scripts/preparar_ffmpeg_ci.sh
+      - name: Testes do replay antes do cofre
+        run: python -m pytest -q tests/test_narrativa_evidencia_e406.py tests/test_reuso_nativos_e406.py tests/test_tabela_planejamento_e406.py
+      - name: Replay somente leitura
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.replay_planejamento_e406 "${{ steps.pedido.outputs.path }}"

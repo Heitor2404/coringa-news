@@ -1,0 +1,106 @@
+"""E406: replay the editorial planning of a finished private run, read-only.
+
+Restores EVERY persisted object of the run (reviews, originals, verified
+facts, ATLAS and native deliveries) by exact tag, re-registers only native
+clips whose private proof passed the pixel review, then runs the canonical
+planner and the pre-voice preflight. No provider search, no vision, no TTS,
+no render, no vault write, no Telegram. Prints a sanitized planning table
+(ids, capacities, kinds, short hashes, conflicts) so the planning can be
+reproduced offline exactly.
+
+    python -m scripts.replay_planejamento_e406 <pedido-replay.json>
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from scripts.qa_recuperar_cofre_e405 import LeituraExata, TransporteHistorico, C
+from scripts.portao_validacao_privada_e405 import ROOT, STRUCT_BRANCH
+from scripts.retomar_lancamento_e406 import localizar_por_tag, coletar_nativos, _slug
+from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes
+
+SCHEMA = 'coringa.e406.replay.v1'
+
+
+def validar(doc):
+    if (not isinstance(doc, dict) or set(doc) != {'schema', 'id', 'case', 'run_id', 'commit', 'publish'} or doc['schema'] != SCHEMA
+            or doc['publish'] is not False or doc['case'] not in ('jubartes', 'estuario', 'hidro_reversivel')
+            or type(doc['run_id']) is not int or not isinstance(doc['commit'], str) or len(doc['commit']) != 12):
+        raise ValueError('E406-REPLAY-PEDIDO')
+    return doc
+
+
+def restaurar(client, doc):
+    case = doc['case']
+    tag = f"review-objetos-e405-rota-{_slug(case)}-{doc['run_id']}-{doc['commit']}"
+    rel = localizar_por_tag(client, tag, paginas=10)
+    t = TransporteHistorico(client, rel, tag)
+    stage = (ROOT / 'stage_documental/e254').resolve()
+    public = ROOT / 'motor4/remotion/public'
+    limites = [stage, ROOT / 'stage_atlas/e405-integral' / case, *[public / d for d in ('film_editorial', 'e202', 'animation_e213')]]
+    obj = ObjetosPersistentes(t, raiz=ROOT.resolve(), limites=limites, bases_referencias=[public])
+    obj.restaurar(ROOT.resolve(), preservar_existentes=True)
+    if obj.invalidos:
+        raise ValueError('E406-REPLAY-MANIFESTO')
+    return stage, len(obj.mapa)
+
+
+def tabela(stage):
+    """Sanitized option table of the full (expanded) portfolio."""
+    from src.v4.formatos import narrativa_evidencia_e406 as NE, ponte_cobertura_filme as P
+    from src.v4 import verificacao_factual_e405 as VF
+    report = NE.aplicar_derivados(json.loads((stage / 'revisao.json').read_text()), NE.ler_derivados(stage))
+    report, case, _ = VF.restringir_relatorio(report, json.loads((stage / 'verificacao-factual.json').read_text()))
+    report, case, slots = NE.expandir_slots(report, case)
+    ent = json.loads((stage / 'entregas_verificadas.json').read_text())
+    aud = {}
+    chosen, gate = P.preparar_cobertura(report, case, atlas=ent.get('atlas'), progressao=ent.get('progressao'), animacoes=ent.get('animacoes'),
+                                        complementos_revisados=ent.get('complementos_revisados'), minimo_s=0, auditoria=aud)
+    from src.v4.formatos import asset_first_e405 as AF
+    u = AF.units(case)
+    mapped = {**case['editorial_asset_first'].get('review_units', {}), **case['editorial_asset_first'].get('complement_units', {})}
+    tri = {n['id']: n for n in report['triagem']}
+    needs = {i: {'unit': mapped.get(aud['base'].get(i, i)) or mapped.get(i), 'kind_need': n['necessidade'], 'evidencia': n.get('evidencia_visual'),
+                 'papel': n.get('papel_visual'), 'reconstrucao': bool(n.get('reconstrucao_explicativa')), 'slot_de': n.get('slot_de'),
+                 'estado': next((r['estado'] for r in report['cobertura'] if r['necessidade_id'] == i), None)} for i, n in tri.items()}
+    return {'schema': 'coringa.e406.tabela_planejamento.v1', 'publicar': False, 'unidades': {k: {'fato': v['fact'], 'palavras': len(v['text'].split())} for k, v in u.items()},
+            'core': case['editorial_asset_first']['core_units'], 'motion': case['editorial_asset_first']['motion_units'],
+            'dependencias': AF.dependencias(case, u), 'anaforicas': sorted(AF.anaforicas(case, u)), 'ordem_fatos': [f['id'] for f in case['fatos']],
+            'necessidades': needs, 'opcoes': aud['opcoes'], 'conflitos': aud['conflitos'], 'nativos': aud['nativos'],
+            'rejeicoes': aud['rejeicoes'], 'slots': slots.get('slots'), 'lacunas_opcionais': gate.get('lacunas_opcionais'),
+            'capacidade_total_s': gate.get('capacidade_s')}
+
+
+def main(a=None):
+    a = list(sys.argv[1:] if a is None else a)
+    if os.environ.get('GITHUB_REF') != 'refs/heads/' + STRUCT_BRANCH:
+        raise ValueError('E406-REPLAY-REF')
+    doc = validar(json.loads(Path(a[0]).read_text()))
+    client = LeituraExata()
+    meta = client.get('/repos/' + C.REPO)
+    if meta.get('private') is not True or meta.get('id') != 1454059520:
+        raise ValueError('COFRE_PRIVADO_NAO_CONFIRMADO')
+    stage, n = restaurar(client, doc)
+    print('E406 REPLAY RESTAURADOS', n, flush=True)
+    nat = coletar_nativos(client, doc['case'], {'run_id': doc['run_id']}, stage, stage)
+    from src.v4 import reuso_nativos_e406 as NR
+    reuso = NR.ler(stage)
+    if reuso:
+        NR.registrar(reuso)
+    print('E406 REPLAY NATIVOS REVISADOS REUTILIZAVEIS', nat, flush=True)
+    t = tabela(stage)
+    (stage / 'tabela-planejamento-e406.json').write_text(json.dumps(t, ensure_ascii=False))
+    print('E406 TABELA ' + json.dumps(t, ensure_ascii=False, separators=(',', ':')), flush=True)
+    env = {**os.environ, 'CORINGA_E405_CANONICAL': '1', 'CORINGA_SEM_COTA_DOCUMENTAL': '1', 'CAIXA_TETO_USD': '0'}
+    subprocess.run([sys.executable, '-m', 'scripts.qa_documentario_integral_e254', str(stage), '--somente-preflight'], cwd=ROOT, env=env, check=False)
+    plano = json.loads((stage / 'plano-adaptativo-e405.json').read_text()) if (stage / 'plano-adaptativo-e405.json').is_file() else {}
+    integ = json.loads((stage / 'integral.json').read_text()) if (stage / 'integral.json').is_file() else {}
+    print('E406 REPLAY PLANO ' + json.dumps({k: plano.get(k) for k in ('applied', 'reason', 'feasible_capacity_s', 'verified_capacity_s', 'selected_units', 'skipped_units',
+                                                                    'missing_core_units', 'reconstrucoes_explicativas', 'fracao_reconstrucao', 'speech_words')}, ensure_ascii=False), flush=True)
+    print('E406 REPLAY INTEGRAL ' + json.dumps({k: integ.get(k) for k in ('pronto_para_tts', 'motivo', 'somente_preflight', 'tempo_provisorio_s', 'capacidade_s', 'bloqueios')}, ensure_ascii=False, default=str), flush=True)
+
+
+if __name__ == '__main__':
+    main()

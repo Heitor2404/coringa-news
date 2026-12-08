@@ -227,7 +227,11 @@ def main():
         packets={p['necessidade_id']:p for p in deliveries['complementos_revisados']}
         rows={r['necessidade_id']:r for r in report['cobertura']}
         needs={n['id']:n for n in report['triagem']}
-        for p in previous.get('complementos_revisados',[]):
+        # E406: reviewed natives of the resumed run are reused, never regenerated.
+        from src.v4 import reuso_nativos_e406 as NR
+        reuso=NR.ler(root)
+        reutilizados=NR.registrar(reuso) if reuso else []
+        for p in [*reutilizados,*previous.get('complementos_revisados',[])]:
             i=p.get('necessidade_id')
             if i in packets or i not in needs or rows[i].get('bloqueio_factual'):continue
             try:E.entrega(needs[i],rows[i],p,canonical=True)

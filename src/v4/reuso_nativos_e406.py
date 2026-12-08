@@ -1,0 +1,73 @@
+"""E406 — reuse of native complements already produced AND pixel-reviewed.
+
+A native explanatory clip is registered only inside the runner that produced
+it (run-local policy). The next run regenerated it (Gemini proposal, render,
+pixel review: ~8 min and new model calls) even when the same obligation had
+already passed. Here a clip from an earlier run is accepted again only when:
+
+* its private proof says the independent pixel review PASSED every rule;
+* the clip bytes restored from the vault hash to the reviewed SHA;
+* the packet is bound to the same need id, facts, action text and gap text
+  (re-derived from the current brief), which E314 re-checks before use.
+
+Nothing is approved by reuse; the canonical bridge and final film gates run as
+always. A failed or blocked earlier attempt is never reused.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+SCHEMA = 'coringa.e406.nativos_reutilizaveis.v1'
+RULES = ('fact', 'action', 'labels', 'composition', 'quality', 'conceptual')
+
+
+def _sha(p):
+    with open(p, 'rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def validar_prova(proof, packet, clip):
+    rev = (proof or {}).get('visual_review') or {}
+    entry = (proof or {}).get('entry') or {}
+    if proof.get('publish') is not False or rev.get('status') != 'PASS' or rev.get('publish') is not False:
+        raise ValueError('E406-NATIVO-REVISAO-NAO-APROVADA')
+    if set(rev.get('rules') or {}) != set(RULES) or any(v != 'PASS' for v in rev['rules'].values()):
+        raise ValueError('E406-NATIVO-REGRAS')
+    digest = packet.get('sha256')
+    if not Path(clip).is_file() or _sha(clip) != digest or rev.get('sha256') != digest or entry.get('reference_sha256') != digest:
+        raise ValueError('E406-NATIVO-BYTES')
+    if proof.get('packet') != packet or rev.get('need_id') != packet.get('necessidade_id'):
+        raise ValueError('E406-NATIVO-VINCULO')
+    if entry.get('status') != 'CANDIDATO' or packet.get('acao') not in (entry.get('allowed_actions') or []):
+        raise ValueError('E406-NATIVO-ENTRADA')
+    return entry
+
+
+def registrar(reutilizaveis):
+    """Register verified entries in the run-local policy (same file the native
+    producer writes); returns the packets that may be offered to E314."""
+    from src.v4.formatos import politica_animacao as PA
+    pol = PA.ROOT / 'motor4/remotion/src/formatos/animation-policy.json'
+    base = json.loads(pol.read_text(encoding='utf8'))
+    out = []
+    for x in (reutilizaveis or {}).get('itens') or []:
+        PA.POLICY['external_candidates'][x['packet']['renderer']] = x['entry']
+        base['external_candidates'][x['packet']['renderer']] = x['entry']
+        out.append(x['packet'])
+    if out:
+        pol.write_text(json.dumps(base, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
+    return out
+
+
+def ler(root):
+    p = Path(root) / 'nativos-reutilizaveis-e406.json'
+    if not p.is_file():
+        return None
+    d = json.loads(p.read_text(encoding='utf8'))
+    if d.get('schema') != SCHEMA or d.get('publicar') is not False:
+        raise ValueError('E406-NATIVOS-REUTILIZAVEIS')
+    for x in d.get('itens') or []:
+        validar_prova(x['proof'], x['packet'], x['packet']['local_source'])
+    return d

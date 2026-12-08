@@ -385,7 +385,7 @@ def variantes_janelas_revisadas(n,c):
         yield {**c,'decisao':fresh,'selecao_janela':window,'alternativa_janela_revisada':True}
 
 
-def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60,orcamento_capitulos=None,metas_capitulos=None):
+def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60,orcamento_capitulos=None,metas_capitulos=None,auditoria=None):
     if report.get('publish') is not False:raise ValueError('E254-PRIVADO')
     tri={n['id']:n for n in report['triagem']}
     rows={r['necessidade_id']:r for r in report['cobertura']}
@@ -502,6 +502,19 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
         nb=tri[i] if slot_base(tri[i],i)==i else {**tri[i],'id':slot_base(tri[i],i)}
         if o['primario'] or revalidar_reserva(nb,o['candidato']):return True,None
         return False,'RESERVA_SEM_REVISAO_REVALIDADA'
+    if auditoria is not None:
+        # E406: sanitized planning table (no URLs, no media): every validated
+        # option, its revalidation and pairwise exclusivity, for an exact replay.
+        tab={}
+        for i,os_ in opcoes.items():
+            tab[i]=[{'chave':o['chave'],'cap':o['cap'],'min':o['min'],'kind':o['modalidade'],'sha12':(o['reserva'].get('sha') or '')[:12],
+                     'range':[round(x,3) for x in (o['reserva'].get('range') or [])[:2]] or None,'primario':o['primario'],
+                     'valida':bool(validar(i,o)[0])} for o in os_]
+        todos=[(i,o) for i,os_ in opcoes.items() for o in os_]
+        pares=[[a['chave'],b['chave']] for k,(i,a) in enumerate(todos) for (j,b) in todos[k+1:] if i!=j and conflito(a['reserva'],b['reserva'])]
+        auditoria.update(opcoes=tab,conflitos=pares,rejeicoes={i:[{k:v for k,v in r.items() if k!='source_id'} for r in rs] for i,rs in rejeicoes.items()},
+                         nativos={i:{'kind':x['kind'],'cap':x['cap'],'min':x['min']} for i,x in chosen.items()},
+                         base={i:(slot_base(tri[i],i)) for i in tri},pendentes=list(pendentes))
     needs_pg={i:{'central':not tri[i].get('opcional'),'depende_de':[d for d in tri[i].get('depende_de') or [] if d in tri],'capitulo':capitulo_de.get(i)} for i in pendentes}
     metas_restantes={k:max(0.0,v-sum(x['cap'] for i,x in chosen.items() if capitulo_de.get(i)==k)) for k,v in (metas_capitulos or {}).items()}
     escolha,global_audit=PG.resolver(needs_pg,opcoes,conflito,validar,minimo_s=max(0.0,minimo_s-sum(x['cap'] for x in chosen.values())),orcamento_capitulos=orcamento_capitulos,metas_capitulos=metas_restantes)

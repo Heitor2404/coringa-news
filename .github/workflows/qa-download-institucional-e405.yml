@@ -25,15 +25,30 @@ jobs:
       - name: Instalar dependencias Python
         run: |
           python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
-      - name: Preparar ferramentas de video com indice atualizado
+      - name: Preparar FFmpeg e FFprobe sem espelho apt
         timeout-minutes: 8
         run: |
-          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            sudo timeout 180 apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update -qq
-            sudo timeout 240 apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y -qq --no-install-recommends ffmpeg
+          set -euo pipefail
+          if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then
+            ffmpeg -version | sed -n '1p'
+            ffprobe -version | sed -n '1p'
+            exit 0
           fi
-          ffmpeg -version | sed -n '1p'
-          ffprobe -version | sed -n '1p'
+          test "$(uname -m)" = x86_64
+          dir="$RUNNER_TEMP/e405-video-bin"
+          mkdir -p "$dir"
+          base=https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 120 --retry 1 --retry-max-time 150 -o "$dir/ffmpeg.gz" "$base/ffmpeg-linux-x64.gz"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 120 --retry 1 --retry-max-time 150 -o "$dir/ffprobe.gz" "$base/ffprobe-linux-x64.gz"
+          cd "$dir"
+          printf '%s  %s\n' bfe8a8fc511530457b528c48d77b5737527b504a3797a9bc4866aeca69c2dffa ffmpeg.gz 25d9b6ccb05e3d9de9e04e31e2506d8dd7f9f0418981965ac6df12e8d3afd067 ffprobe.gz | sha256sum -c -
+          gzip -dc ffmpeg.gz > ffmpeg
+          gzip -dc ffprobe.gz > ffprobe
+          chmod 0755 ffmpeg ffprobe
+          ./ffmpeg -version | sed -n '1p'
+          ./ffprobe -version | sed -n '1p'
+          rm ffmpeg.gz ffprobe.gz
+          echo "$dir" >> "$GITHUB_PATH"
       - name: Testar fronteiras com ferramentas de video instaladas
         run: python -m pytest -q tests/test_download_institucional_e405.py tests/test_fontes_cientificas_e252.py tests/test_qa_frontiers_e405.py
       - name: Confirmar duplicidade no cofre e tentar suplemento de outra publicacao

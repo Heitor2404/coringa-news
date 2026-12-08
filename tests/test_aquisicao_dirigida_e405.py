@@ -532,3 +532,48 @@ def test_retomada_video_parcial_nao_bloqueia_sha_mas_preserva_negativa_final():
     assert d.S['n']['vistos']=={('biblioteca_v3','final')}
     assert AQ.revisao_reabrivel({'estado':'INSUFICIENTE','motivo':'PROCEDENCIA_PENDENTE_COMPATIBILIDADE_FILME'})
     assert not AQ.revisao_reabrivel({'estado':'INSUFICIENTE','motivo':'SEM_PERTINENCIA'})
+
+
+def test_promessa_original_precede_contexto_e_conflito_nao_perde_prioridade():
+    from src.v4 import aquisicao_dirigida_e405 as AQ
+    def n(i):
+        return {'id':i,'fatos':['f'],'mostrar':'humpback whale feeding','sujeito':'humpback whale',
+                'necessidade':'registro','evidencia_visual':'movimento','pesquisa':{'consultas_en':['humpback whale feeding']}}
+    tri=[n(i) for i in ('contexto','rede','subida','alternativa')]
+    case={'chapters':[{'speech':'Uma baleia se alimenta no oceano.','needs':[x['id'] for x in tri]}],
+          'editorial_asset_first':{'core_units':['f:rede','f:subida'],'review_units':{'contexto':'f:contexto','rede':'f:rede','subida':'f:subida','alternativa':'f:alternativa'},'authorized_angles':[{'core_units':['f:alternativa']}]}}
+    chosen={'rede':{'cap':3.8}}
+    a=AQ.Ambiente(local=lambda n:[],inspecionar=lambda c,n:{},planejar=lambda rep:(chosen,{}),pode_continuar=lambda:True,narrativa=lambda rep:{'necessidades_prioritarias':['contexto','alternativa']})
+    d=AQ.DiretorAquisicao(case,tri,a)
+    d.semear_lacunas({'publicar':False,'credito_cobertura':False,'necessidades_prioritarias':['subida']})
+    d.S['subida']['aprovados']=[{'candidate':'intervalo-em-conflito'}]
+    d.S['subida']['acoes']=12
+    d.avaliar()
+    assert 'subida' in d.prior_narr
+    assert d.proximo()=='subida'
+    d.S['subida']['esgotada']=True
+    assert d.proximo() in ('contexto','alternativa','rede')
+    # The same unit already covered via another need need not displace context.
+    d.S['subida']['esgotada']=False
+    chosen['subida']={'cap':3.8}
+    d.avaliar()
+    assert 'subida' not in d.prior_narr
+    assert d.proximo()!='subida'
+
+
+def test_alias_remoto_nao_reinspeciona_sha_negativo_da_mesma_necessidade():
+    from src.v4 import aquisicao_dirigida_e405 as AQ
+    n={'id':'n','fatos':['f'],'mostrar':'whale feeding','sujeito':'whale','necessidade':'registro','evidencia_visual':'movimento','pesquisa':{'consultas_en':['whale feeding']}}
+    h='a'*64
+    local={'fonte':'biblioteca_v3','source_id':'cm-a','sha_catalogo':h,'tipo':'video'}
+    a=AQ.Ambiente(local=lambda n:[],inspecionar=lambda c,n:{},planejar=lambda rep:({},{}),pode_continuar=lambda:True,local_por_sha=lambda h,c:dict(local))
+    d=AQ.DiretorAquisicao({'chapters':[]},[n],a)
+    d.prog_identidades[('figshare','1:2')]=h
+    d.S['n']['shas_rejeitados'].add(h)
+    assert not d._admitir(d.S['n'],{'fonte':'figshare','source_id':'1:2','tipo':'video','titulo':'whale feeding'})
+    assert not d.S['n']['fila']
+    # Negatives remain scoped to the need; they never reject the original globally.
+    n2={**n,'id':'outra'}
+    d.adicionar(n2)
+    assert d._admitir(d.S['outra'],{'fonte':'figshare','source_id':'1:2','tipo':'video','titulo':'whale feeding'})
+    assert d.S['outra']['fila'][0]['fonte']=='biblioteca_v3'

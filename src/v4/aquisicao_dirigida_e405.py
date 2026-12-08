@@ -156,6 +156,7 @@ class DiretorAquisicao:
         self.narr, self.prior_narr, self.sementes = {}, set(), set()
         self.mapa_unidades = mapping
         self.prioridade_unidades = priority
+        self.unidades_centrais = set(policy.get('core_units', []))
         self._indices()
         prog = (progresso or {}).get('concluidas') or {}
         self.prog = prog
@@ -315,8 +316,8 @@ class DiretorAquisicao:
                              'capacidade_viavel_s': self.narr.get('capacidade_viavel_s'),
                              'ganho_s': round((self.narr.get('capacidade_viavel_s') or 0) - antes, 3),
                              'unidades_faltantes': self.narr.get('unidades_faltantes'), 'prioritarias': sorted(self.prior_narr)})
-        # seeds from the previous attempt stay prioritized until approved
-        self.prior_narr |= {i for i in self.sementes if i in self.S and not self.S[i]['aprovados']}
+        # A private individual approval does not resolve a global edit conflict.
+        self.prior_narr |= {i for i in self.sementes if i in self.S and i not in self.chosen}
         usados = set()
         for i, ch in self.chosen.items():
             c = ch.get('candidate') or {}
@@ -402,7 +403,7 @@ class DiretorAquisicao:
                 self.cont['candidatos_substituidos_por_original_local'] += 1
                 s['vistos'].add(k)
                 c = loc
-                if identidade(c) in s['vistos']:
+                if identidade(c) in s['vistos'] or h in s['shas_rejeitados'] or h in s['excluir_uso']:
                     return False
         # Several routes may offer the same candidate before inspection.
         if any(identidade(x) == identidade(c) or (c.get('sha_catalogo') and x.get('sha_catalogo') == c['sha_catalogo']) for x in s['fila']):
@@ -448,6 +449,11 @@ class DiretorAquisicao:
         classe = classificar(d, n['id'])
         self.classes[classe] += 1
         c['decisao'] = d
+        # Remember the actual acquired bytes for subsequent routes in this session.
+        # No editorial approval transfers between needs or source aliases.
+        h = (c.get('aquisicao') or {}).get('sha256')
+        if h:
+            self.prog_identidades[k] = h
         c['classe_resultado'] = classe
         s['inspecionados'].append(c)
         s['trilha'].append({'key': list(k), 'decisao': d})
@@ -691,9 +697,21 @@ class DiretorAquisicao:
         cand = [i for i in self.lacunas() if not self.S[i]['esgotada']]
         if not cand:
             return None
-        return min(cand, key=lambda i: (bool(self.S[i]['aprovados']) and i not in self.prior_narr, i not in self.prior_narr,
-                                        self.S[i]['acoes'], i not in self.prioridade_editorial, -self.deficit_capitulo(self.cap_de.get(i, -1)),
-                                        self.ordem.get(i, 1 << 20)))
+        def prioridade(i):
+            # Reuse earlier exact-scope approvals before spending fresh vision.
+            # Afterwards resolve the original promise's missing units before
+            # alternatives/context. Individual approvals do not count if the
+            # global planner cannot actually use their interval.
+            st = self.S[i]
+            unit = self.mapa_unidades.get(i)
+            unidades_cobertas = {self.mapa_unidades.get(j) for j in self.chosen}
+            exact = bool(self.prog_aprovados.get(i)) and not st['aprovados'] and ('local' in st['rotas'] or any(c.get('sha_catalogo') in self.prog_aprovados.get(i, ()) for c in st['fila']))
+            central = unit in self.unidades_centrais and unit not in unidades_cobertas
+            return (not exact, not central, i not in self.prior_narr,
+                    bool(st['aprovados']) and i in self.chosen,
+                    st['acoes'], i not in self.prioridade_editorial,
+                    -self.deficit_capitulo(self.cap_de.get(i, -1)), self.ordem.get(i, 1 << 20))
+        return min(cand, key=prioridade)
 
     # ───────── main ─────────
     def executar(self):

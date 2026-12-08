@@ -77,3 +77,15 @@ def test_plano_continuo_mesclado_carrega_progressao_das_revisoes_das_componentes
     assert P.progressao_mesclada({}, comps, 2.567, 7.933) is None
     # exactly 114 frames is not "longer than 3.8 s"
     assert TN.validar_progressao_video({'type': 'video'}, 114 / 30) == []
+
+
+def test_corte_do_plano_mesclado_mantem_somente_eventos_dentro_do_corte_e_duas_acoes():
+    from src.v4.formatos import tempo_natural as TN
+    prog = {'tipo': 'acao_observada', 'sha256_origem': 'a' * 64, 'inspecao': 'duas ações revisadas na mesma tomada', 'origem': 'JANELAS_REVISADAS_CONTIGUAS_E406',
+            'eventos': [{'at': t, 'fonte_s': 2.567 + t, 'acao_visivel': a} for t, a in ((0.0, 'baleia emerge e gira o corpo'), (1.9, 'baleia emerge e gira o corpo'),
+                                                                               (3.42, 'baleia emerge e gira o corpo'), (4.158, 'baleia cai e bate a nadadeira'),
+                                                                               (6.058, 'baleia cai e bate a nadadeira'), (7.578, 'baleia cai e bate a nadadeira'))]}
+    span = 5.5
+    eventos = [e for e in prog['eventos'] if e['at'] < span]
+    cena = {'type': 'video', 'source_in_seconds': 2.567, 'progressao_visual': {**prog, 'eventos': eventos}}
+    assert TN.validar_progressao_video(cena, span, {'expected_sha256': 'a' * 64}) == []

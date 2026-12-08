@@ -576,7 +576,12 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             prog=progressao_mesclada(n,m['componentes_opcoes'],m['reserva']['range'][0],m['cap'])
             trial={'type':'video','source_in_seconds':m['reserva']['range'][0],'progressao_visual':prog}
             if prog is None or T.validar_progressao_video(trial,m['cap'],{'expected_sha256':(c.get('aquisicao') or {}).get('sha256')}):return False
-            m['entry']={**m['entry'],'progressao':prog}
+            # The cut must reach the second observed action: shorter, it would
+            # be a single-action shot longer than 3.8 s (not proven progression).
+            segunda=min(e['at'] for e in prog['eventos'] if e['acao_visivel']!=prog['eventos'][0]['acao_visivel'])
+            m['min']=max(m['min'],math.ceil(segunda*30+1)/30)
+            if m['min']>m['cap']:return False
+            m['entry']={**m['entry'],'progressao':prog,'min':m['min']}
             return True
         opcoes[i]=mesclar_janelas_continuas(i,opcoes[i],admissivel)
     sigs={}
@@ -625,7 +630,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
                 if any(max(rng[0],b)<min(rng[1],e)-.001 for b,e,*_ in state['video_ranges'].get(sha_m,[])):
                     entry,extra=None,[{'id':i,'motivo':'JANELA_REPETIDA_OU_MESMO_FATO_SEM_ACAO_DISTINTA'}]
                 else:
-                    entry={**entry,'cap':o['cap'],'window':o['reserva']['_w'],'progressao':o['entry'].get('progressao'),'framing':None};extra={**extra,'range':rng}
+                    entry={**entry,'cap':o['cap'],'min':o['min'],'window':o['reserva']['_w'],'progressao':o['entry'].get('progressao'),'framing':None};extra={**extra,'range':rng}
             if entry is None:
                 issues.append({'id':i,'motivo':'PLANO_GLOBAL_INCONSISTENTE','detalhe':extra});continue
             _reservar(state,extra);chosen[i]=entry
@@ -734,7 +739,12 @@ def plano(case,chosen,tempos,subdivisoes=None):
                 if observed:shot['observacao_temporal_candidata']=observed
             if x.get('framing') and (x['framing'].get('modo')=='fonte_integral' or all(p['at']<span for p in x['framing']['pontos'])):
                 shot['video_framing']=x['framing']
-            if x.get('progressao'):shot['progressao_visual']=x['progressao']
+            if x.get('progressao'):
+                pv=x['progressao']
+                if pv.get('origem')=='JANELAS_REVISADAS_CONTIGUAS_E406':
+                    # only the observed events inside the actual cut
+                    pv={**pv,'eventos':[e for e in pv['eventos'] if e['at']<span]}
+                shot['progressao_visual']=pv
             from .revisao_documental import extrair_ancoragem
             review=extrair_ancoragem(n,c,x.get('window'))
             if review and (x['kind']=='photo' or (review['source_in']==shot.get('source_in_seconds') and isinstance(review['reviewed_span'],(int,float)) and review['reviewed_span']>=span)):

@@ -59,6 +59,8 @@ def obligations(report,packets):
 def request(n,unit):
     return """Diretor visual: crie uma única cena declarativa conceitual, não uma reconstrução de uma instalação ou local.
 Use só a frase e fonte verificadas abaixo. Se o fato não pode ser demonstrado sem inventar, devolva {"scene":null,"reason":"..."}.
+Um esquema conceitual NÃO exige dados numéricos, geometria real ou planta da instalação: formas primitivas genéricas e rotuladas com os nomes que a própria frase usa (por exemplo, dois recipientes rotulados com os nomes citados, um fluxo entre eles e o agente citado) não são invenção. Recuse somente se a frase não nomear entidades ou relações visualizáveis.
+Represente TODAS as entidades nomeadas na frase como atores distintos, com rótulos exatamente da frase, e oriente cada fluxo de acordo com a frase (de onde para onde, e qual agente o causa); não troque nem duplique entidades.
 A cena precisa mostrar a relação e a ação real do modelo, com elementos reconhecíveis, legíveis, ocupando a área útil.
 Não faça slide, setas isoladas, ícones decorativos, nem invente valores, geometria industrial, anatomia, escala ou dados.
 Crie 1 ou 2 beats; cada beat contém uma ação. Use rótulos curtos e contraste, sem títulos ou legendas no desenho.

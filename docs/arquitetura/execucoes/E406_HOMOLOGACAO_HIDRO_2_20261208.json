@@ -1,0 +1,12 @@
+{
+  "schema": "coringa.validation.private.launch.v2",
+  "id": "e406-homologacao-hidro-2-20261208",
+  "cases": ["hidro_reversivel"],
+  "mode": "private_validation",
+  "publish": false,
+  "production_release": false,
+  "progresso": {
+    "hidro_reversivel": {"run_id": 48175163018, "commit": "1c3a13b8040c", "release_id": 0}
+  },
+  "originais": {}
+}

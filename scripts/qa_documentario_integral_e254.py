@@ -187,9 +187,11 @@ def main():
         # Recovery step 2-3: reuse reviewed alternatives of the same claims and
         # re-run the canonical bridge (global plan) before giving up. The voice
         # is preserved; nothing is stretched.
-        full=json.loads((root/'revisao.json').read_text())
+        full=NE.aplicar_derivados(json.loads((root/'revisao.json').read_text()),NE.ler_derivados(root))
         if os.getenv('CORINGA_E405_CANONICAL')=='1':
             full,_,_=VF.restringir_relatorio(full,json.loads(vf_path.read_text()))
+        # E406: the recovery sees the same shot slots as the chosen cut.
+        full,_,_=NE.expandir_slots(full,full['case'])
         deficit=[k for k,c in enumerate(temporal['capitulos']) if c['deficit_quadros']>RT.MAX_DESVIO_CAPITULO]
         extras=RT.alternativas_revisadas(full,case,deficit)
         temporal['recuperacao']={'alternativas_revisadas':{str(k):[i for i,_ in v] for k,v in extras.items()}}

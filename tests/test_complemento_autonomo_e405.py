@@ -39,3 +39,26 @@ def test_native_prompt_one_envelope_and_legacy_single_scene():
     assert p['scene']==scene
     with pytest.raises(ValueError,match='ENVELOPE'):A.proposal(n,u,{'cenas':[scene,scene]})
     with pytest.raises(ValueError,match='DECLINED'):A.proposal(n,u,{'scene':None,'reason':'Não há base para demonstrar.'})
+
+
+def test_e406_reconstrucao_de_comportamento_real_e_esquema_rotulado_nunca_registro(tmp_path):
+    """A real behaviour may be explained by a labelled schematic (planner adds
+    the real-footage anchor and the share limit); the request and the pixel
+    review demand an explicit scheme that cannot be mistaken for footage."""
+    r,n,u=fixture()
+    n.update(reconstrucao_explicativa=True,tipo_lacuna='mecanismo_comportamento',lacuna='Comportamento real sem registro filmado utilizável.')
+    assert A.obligations(r,{})==[(n,u,True)]
+    q=A.request(n,u)
+    assert 'mecanismo_comportamento' in q and 'sem aparência de filmagem' in q
+    seen={}
+    def ask(prompt,images):
+        seen['p']=prompt
+        return {k:'PASS' for k in A.RULES}|{'observation':'Esquema com círculos de bolhas e seta de subida, rótulo ESQUEMA CONCEITUAL visível no rodapé.'}
+    import subprocess
+    v=tmp_path/'v.mp4'
+    subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','color=c=black:s=1080x1920:r=30:d=4','-c:v','libx264','-pix_fmt','yuv420p',str(v)],check=True)
+    rev=A.review_pixels(n,u,v,120,ask)
+    assert rev['status']=='PASS' and A.CONCEITUAL_RECONSTRUCAO in seen['p'] and A.CONCEITUAL_PADRAO not in seen['p']
+    n2=dict(n);n2.pop('reconstrucao_explicativa')
+    A.review_pixels(n2,u,v,120,ask)
+    assert A.CONCEITUAL_PADRAO in seen['p']

@@ -227,7 +227,7 @@ def _tentar(i,n,c,state,*,progressao):
     direct=n.get('exigir_evidencia_direta') is True
     # E406: an additional shot slot of a registered need keeps the review
     # identity of its base need (reviews are never transferred between needs).
-    base=slot_base(n,i)
+    base=slot_base(n,i);n0=n
     if base!=i:n={**n,'id':base}
     if d.get('necessidade_id')!=base or not d.get('revisao_id') or not direct or d.get('publicar') is not False or d.get('direitos_aprovados') is not False or not p.is_file() or p.parts[:1]!=('stage_documental',) or sha(p)!=a.get('sha256'):
         return None,[{'id':i,'motivo':'REVISAO_OU_BYTES_SEM_VINCULO'}]
@@ -313,7 +313,7 @@ def _tentar(i,n,c,state,*,progressao):
             return None,[{'id':i,'motivo':'JANELA_REPETIDA_OU_MESMO_FATO_SEM_ACAO_DISTINTA'}]
         reserva={'kind':kind,'page':c['pagina'],'sha':a['sha256'],'range':(ini,ini+cap,n['fatos'],action)}
     else:reserva={'kind':kind,'page':c['pagina'],'sha':a['sha256'],'range':None}
-    return {'need':n,'candidate':c,'kind':kind,'cap':cap,'min':minimum,'window':window,'progressao':progression,'framing':framing,'rights':rights},reserva
+    return {'need':n0,'candidate':c,'kind':kind,'cap':cap,'min':minimum,'window':window,'progressao':progression,'framing':framing,'rights':rights},reserva
 
 
 def _reservar(state,reserva):
@@ -452,7 +452,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
     # gates becomes an OPTION; the global planner (planejador_global_e405) is
     # the selection authority, with semantic repetition (P26) as a conflict.
     from src.v4 import planejador_global_e405 as PG,repeticao_semantica_e405 as RS
-    ordered={};opcoes={};rejeicoes={};vazio=lambda:{'pages':set(),'hashes':set(),'video_ranges':{},'video_pages':{}}
+    ordered={};opcoes={};rejeicoes={};tentativas_cache={};vazio=lambda:{'pages':set(),'hashes':set(),'video_ranges':{},'video_pages':{}}
     for i in pendentes:
         n=tri[i];r=rows.get(i) or {};selected=r.get('selecionado')
         if r.get('estado')!='CANDIDATO_PRIVADO_REVISADO' or not selected:continue
@@ -468,7 +468,13 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
                 seen.add(key);cands.append(c)
         ordered[i]=cands
         for ci,c in enumerate(cands):
-            try:entry,extra=_tentar(i,n,c,vazio(),progressao=progressao)
+            # E406: a slot re-evaluates exactly the candidates of its base need;
+            # the per-candidate trial is pure, so compute it once per call.
+            ck=(slot_base(n,i),c.get('fonte'),c.get('source_id') or c.get('url'),(c.get('decisao') or {}).get('revisao_id'),json.dumps(c.get('selecao_janela') or {},sort_keys=True,default=str))
+            try:
+                if ck in tentativas_cache:entry,extra=tentativas_cache[ck]
+                else:entry,extra=tentativas_cache.setdefault(ck,_tentar(i,n,c,vazio(),progressao=progressao))
+                if entry is not None and entry['need'] is not n:entry={**entry,'need':n}
             except (KeyError,TypeError,ValueError,OSError,StopIteration,AttributeError) as exc:
                 rejeicoes.setdefault(i,[]).append({'source_id':c.get('source_id'),'motivo':type(exc).__name__});continue
             if entry is None:

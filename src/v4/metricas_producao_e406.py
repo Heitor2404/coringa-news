@@ -80,9 +80,14 @@ def main(a=None):
     a = list(sys.argv[1:] if a is None else a)
     if len(a) != 1:
         raise SystemExit(__doc__)
-    m = medir(a[0])
+    try:
+        from src.v4 import registro_fontes_e406 as RF
+        fontes = RF.diagnosticar_raiz(a[0])['fontes']
+    except Exception as exc:  # noqa: BLE001 - diagnosis must never hide the measurement
+        fontes = {'erro': type(exc).__name__}
+    m = medir(a[0]); m['fontes'] = fontes
     Path(a[0], 'metricas-producao-e406.json').write_text(json.dumps(m, ensure_ascii=False, indent=2), encoding='utf8')
-    print('E406 METRICAS ' + json.dumps({k: m[k] for k in ('cobertura', 'aquisicao', 'recuperacao_prevoz', 'resultado', 'eficiencia')}, ensure_ascii=False), flush=True)
+    print('E406 METRICAS ' + json.dumps({k: m[k] for k in ('cobertura', 'aquisicao', 'recuperacao_prevoz', 'resultado', 'eficiencia', 'fontes')}, ensure_ascii=False), flush=True)
 
 
 if __name__ == '__main__':

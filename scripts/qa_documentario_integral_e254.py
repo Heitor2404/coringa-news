@@ -32,6 +32,15 @@ def prever_tempos(case,chosen,*,minimo_s=60):
     return ends
 
 
+# E406: documentary narration at NATURAL speed. The default Coringa voice is
+# tuned for 45 s social spots (agile delivery + 1.1x tempo). For the >=60 s
+# documentary format the measured voice ran 51.3 s for 141 words (run
+# 48188664750): the acceleration, not the content, made it short. Same voice
+# (Charon), same text; no pauses inserted, no text added, no picture stretched.
+VOZ_DOCUMENTAL={'velocidade_gemini':1.0,'_estilo_separado':True,
+    'estilo_gemini':'tom sério e envolvente de narrador de documentário de natureza brasileiro, ritmo natural e claro, sem pressa e sem pausas longas'}
+
+
 def gate_sincronia(root,gate,sync,duration):
     """A failed or missing measured result cannot authorize any private render."""
     write(root/'sincronia-medida.json',sync)
@@ -167,7 +176,7 @@ def main():
     from src.v3 import previa_telegram
     previa_telegram.chat_autorizado()
     from src import voz
-    wav,tempos,caps,dur=voz.narrar([{'fala':ch['speech']} for ch in case['chapters']],root/'voz',exigir_gemini=True)
+    wav,tempos,caps,dur=voz.narrar([{'fala':ch['speech']} for ch in case['chapters']],root/'voz',exigir_gemini=True,cfg=VOZ_DOCUMENTAL)
     raw_audio=root/'narracao48k-raw.wav'
     audio=root/'narracao48k.wav'
     subprocess.run(['ffmpeg','-v','error','-y','-i',str(wav),'-ar','48000','-ac','1',str(raw_audio)],check=True)
@@ -216,7 +225,7 @@ def main():
                 saldo=OV.saldo(tts)
                 if (livre and saldo.get('reservas_nao_liquidadas')) or (not livre and min(saldo['saldo_logico'],saldo['saldo_operacoes'])<1):
                     raise ValueError('AUTORIZACAO_TTS_INDISPONIVEL')
-                wav2,tempos2,caps2,dur2=voz.narrar([{'fala':ch['speech']} for ch in alternativa['chapters']],retry,exigir_gemini=True)
+                wav2,tempos2,caps2,dur2=voz.narrar([{'fala':ch['speech']} for ch in alternativa['chapters']],retry,exigir_gemini=True,cfg=VOZ_DOCUMENTAL)
                 raw2=retry/'narracao48k-raw.wav';audio2=retry/'narracao48k.wav'
                 subprocess.run(['ffmpeg','-v','error','-y','-i',str(wav2),'-ar','48000','-ac','1',str(raw2)],check=True)
                 master(raw2,audio2,retry/'audio-master.json')

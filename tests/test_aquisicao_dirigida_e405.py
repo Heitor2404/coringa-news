@@ -613,3 +613,25 @@ def test_video_usado_em_outra_necessidade_nao_bloqueia_original():
     d.S['n']['excluir_uso']={h}
     assert d._admitir(d.S['n'],c)
     assert d.S['n']['fila']==[c]
+
+
+def test_e406_retomada_do_diario_ignora_objetos_de_etapas_posteriores(tmp_path):
+    """hidro 48175163018: the run's object store also holds ATLAS proofs outside
+    the acquisition scope; the journal resume must restore its own objects and
+    never abort on the others."""
+    from src.v4.checkpoint_incremental_e405 import TransporteLocal, ObjetosPersistentes
+    from src.v4.aquisicao_dirigida_e405 import PersistenciaAquisicao
+    raiz = tmp_path / 'repo'; out = raiz / 'stage_documental' / 'e254'
+    t = TransporteLocal(tmp_path / 'cofre')
+    escritor = ObjetosPersistentes(t, raiz=raiz, limites=[out, raiz / 'stage_atlas'])
+    (out / 'aquisicao-persistente').mkdir(parents=True)
+    prog = out / 'aquisicao-persistente' / 'progresso.json'
+    prog.write_text('{"schema": "' + PersistenciaAquisicao.SCHEMA + '", "publicar": false, "concluidas": {}}')
+    atlas = raiz / 'stage_atlas' / 'e405-integral' / 'caso' / 'n1' / 'comprovante_atlas.json'
+    atlas.parent.mkdir(parents=True); atlas.write_text('{"x": 1}')
+    escritor.put(prog); escritor.put(atlas); escritor.confirmar()
+    import shutil
+    shutil.rmtree(raiz)
+    p = PersistenciaAquisicao(t, out, raiz=raiz)
+    r = p.restaurar()
+    assert prog.is_file() and not atlas.exists() and r['progresso']['publicar'] is False

@@ -907,6 +907,13 @@ class PersistenciaAquisicao:
     def restaurar(self):
         """Rebuild the journal, packages and auxiliary state from the vault
         BEFORE acquisition resumes. Every object is SHA-verified on download."""
+        # E406: the run's object store also holds later-stage outputs (ATLAS
+        # proofs, natives) outside this journal's scope; they are not the
+        # acquisition journal and must not abort a resume (hidro 48175163018).
+        mapa = self.obj._carregar()
+        dentro = {k: v for k, v in mapa.items() if self.obj._permitido(self.raiz / k)}
+        self.obj._carregar = lambda: dentro
+        self.obj.mapa = dentro
         self.obj.restaurar(self.raiz, preservar_existentes=True)
         if self.p_prog.is_file():
             p = json.loads(self.p_prog.read_text(encoding='utf8'))

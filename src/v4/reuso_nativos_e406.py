@@ -69,5 +69,33 @@ def ler(root):
     if d.get('schema') != SCHEMA or d.get('publicar') is not False:
         raise ValueError('E406-NATIVOS-REUTILIZAVEIS')
     for x in d.get('itens') or []:
-        validar_prova(x['proof'], x['packet'], x['packet']['local_source'])
+        if x.get('proof') is not None:
+            validar_prova(x['proof'], x['packet'], x['packet']['local_source'])
+        elif entrada_de_pacote(x['packet'], x['packet']['local_source'], x['entry']['reference_run']) != x['entry']:
+            raise ValueError('E406-NATIVO-ENTRADA')
     return d
+
+
+def entrada_de_pacote(packet, clip, run):
+    """A native packet recorded in the canonical stage output of an earlier run
+    (entregas_verificadas.json, written only after the pixel review PASSED and
+    E314 accepted it) whose private proof file was not archived (natives made
+    during the pre-voice recovery pass). The policy entry is rebuilt from the
+    exact bytes; E314/E213 re-check scope, hash and format before any use."""
+    import re
+    import subprocess
+    from fractions import Fraction
+    if (not str(packet.get('renderer', '')).startswith('native_e405_') or packet.get('origem') != 'INSPECAO_ASSISTIDA_PRIVADA'
+            or packet.get('publicar') is not False or packet.get('direitos_aprovados') is not False or packet.get('midia_adequada') is not False
+            or not re.fullmatch('[0-9a-f]{64}', str(packet.get('revisao_id') or '')) or len(str(packet.get('justificativa') or '').strip()) < 40
+            or packet.get('motivo_lacuna') != 'IMPOSSIVEL_FILMAR' or packet['renderer'] != 'native_e405_' + str(packet.get('sha256', ''))[:24]):
+        raise ValueError('E406-NATIVO-PACOTE')
+    if not Path(clip).is_file() or _sha(clip) != packet['sha256']:
+        raise ValueError('E406-NATIVO-BYTES')
+    s = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-count_frames', '-show_streams', '-of', 'json', str(clip)]))['streams']
+    if len(s) != 1 or s[0]['codec_type'] != 'video' or [s[0]['width'], s[0]['height']] != [1080, 1920] or Fraction(s[0]['avg_frame_rate']) != 30:
+        raise ValueError('E406-NATIVO-FORMATO')
+    src = packet['referencia']
+    return {'status': 'CANDIDATO', 'reference_sha256': packet['sha256'], 'reference_run': int(run), 'frames': int(s[0]['nb_read_frames']), 'fps': 30,
+            'dimensions': [1080, 1920], 'clean_layout': 'E402_EXPANDED_TAIWAN_PRIVATE', 'source': src, 'credit': 'Esquema conceitual próprio · ' + src,
+            'allowed_actions': [packet['acao']], 'routing_actions': [packet['acao']]}

@@ -73,6 +73,36 @@ def tabela(stage):
             'capacidade_total_s': gate.get('capacidade_s')}
 
 
+def auditoria_nativos(client, doc):
+    """Sanitized status of every native attempt of the run (PASS or the
+    blocking category and short reason), from the private archives."""
+    import re, tempfile
+    pat = re.compile(r'review-e405-native-' + re.escape(_slug(doc['case'])) + r'-(.+)-' + str(doc['run_id']) + r'-(\d+)')
+    out = []
+    for page in range(1, 11):
+        rows = client.get(f'/repos/{C.REPO}/releases?per_page=100&page={page}')
+        if not isinstance(rows, list):
+            break
+        for r in rows:
+            m = pat.fullmatch(str(r.get('tag_name') or ''))
+            if not m or r.get('draft') is not True:
+                continue
+            t = TransporteHistorico(client, r, r['tag_name'])
+            nome = 'proof.json' if 'proof.json' in t.assets else 'blocked.json' if 'blocked.json' in t.assets else None
+            if nome is None:
+                out.append({'need': m.group(1), 'estado': 'SEM_REGISTRO'}); continue
+            with tempfile.TemporaryDirectory() as d:
+                x = json.loads(t.baixar(nome, Path(d) / nome).read_text())
+            if nome == 'proof.json':
+                out.append({'need': m.group(1), 'estado': 'PASS'})
+            else:
+                out.append({'need': m.group(1), 'estado': 'BLOQUEADO', 'categoria': x.get('categoria'), 'tipo': x.get('tipo_lacuna'),
+                            'motivo': str(x.get('reason') or '')[:400]})
+        if len(rows) < 100:
+            break
+    return out
+
+
 def main(a=None):
     a = list(sys.argv[1:] if a is None else a)
     if os.environ.get('GITHUB_REF') != 'refs/heads/' + STRUCT_BRANCH:
@@ -90,6 +120,7 @@ def main(a=None):
     if reuso:
         NR.registrar(reuso)
     print('E406 REPLAY NATIVOS REVISADOS REUTILIZAVEIS', nat, flush=True)
+    print('E406 AUDITORIA NATIVOS ' + json.dumps(auditoria_nativos(client, doc), ensure_ascii=False), flush=True)
     t = tabela(stage)
     (stage / 'tabela-planejamento-e406.json').write_text(json.dumps(t, ensure_ascii=False))
     print('E406 TABELA ' + json.dumps(t, ensure_ascii=False, separators=(',', ':')), flush=True)

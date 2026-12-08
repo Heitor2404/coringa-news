@@ -12,6 +12,7 @@ any origin; nothing is approved. A sanitized summary is printed.
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -75,6 +76,27 @@ def coletar_nativos(client, case, prog, old, stage, attempt=1):
     for pr in sorted(base.glob('*/proof.json')) if base.is_dir() else []:
         clip = pr.parent / 'portrait.mp4'
         aceitar(json.loads(pr.read_text()), lambda dst, clip=clip: shutil.copyfile(clip, dst) if clip.is_file() and clip.resolve() != dst.resolve() else None)
+    # 1b) packets in the run's canonical stage output whose proof was not archived
+    ev = Path(old) / 'entregas_verificadas.json'
+    if ev.is_file():
+        for p in json.loads(ev.read_text()).get('complementos_revisados') or []:
+            need = p.get('necessidade_id')
+            if not str(p.get('renderer', '')).startswith('native_e405_') or need in vistos:
+                continue
+            dst = Path(str(p.get('local_source') or ''))
+            src = Path(old).parents[1] / dst
+            if dst.is_absolute() or not dst.as_posix().startswith('stage_documental/e254/complementos-autonomos/'):
+                continue
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if src.is_file() and not dst.is_file():
+                shutil.copyfile(src, dst)
+            try:
+                entry = NR.entrada_de_pacote(p, dst, prog['run_id'])
+            except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                print('E406 NATIVO NAO REUTILIZAVEL', need, str(exc), flush=True)
+                continue
+            vistos.add(need)
+            itens.append({'packet': p, 'entry': entry, 'proof': None, 'origem': 'ENTREGA_CANONICA_PERSISTIDA'})
     # 2) private native archives of every earlier run of this case
     pat = re.compile(r'review-e405-native-' + re.escape(_slug(case)) + r'-(.+)-(\d+)-(\d+)')
     rels = []

@@ -260,6 +260,21 @@
       "production_release": false,
       "paid_api_allowed": false,
       "acquisition_only": true
+    },
+    "structural_validation": {
+      "branch": "claude-motor-assetfirst-20261208",
+      "authorization_record": "2026-12-08 owner: resolução estrutural conjunta dos cinco problemas do motor (asset-first, eficiência, multifontes, complementação visual, metodologia) e validação final com os três documentários de homologação; validação privada, sem API paga, sem publicação, sem alterar main; não solicitar autorização por etapa",
+      "request_schema": "coringa.validation.private.launch.v2",
+      "request_dir": "docs/arquitetura/execucoes/",
+      "initial_attempt_only": true,
+      "cases": [
+        "estuario",
+        "hidro_reversivel",
+        "jubartes"
+      ],
+      "publish": false,
+      "production_release": false,
+      "paid_api_allowed": false
     }
   }
 }

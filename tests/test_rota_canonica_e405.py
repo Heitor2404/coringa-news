@@ -185,7 +185,10 @@ def test_rota_real_autorizada_avanca_todas_etapas_sem_liberar_producao(tmp_path,
     for etapa in R.ETAPAS_REAIS:
         o = R.executar_real(tmp_path, etapa, env=env)
         assert o.aut == {'operacoes_externas': True, 'producao': False, 'publicacao': False}
-        assert o.execucoes == [(etapa, 'EXECUTADA')]
+        # E406: the native stage is preceded by the planner-derived complements
+        # (local dry run, no executor call, no external operation).
+        esperado = [('complementos_derivados', 'EXECUTADA')] if etapa == 'entregas_nativas' else []
+        assert o.execucoes == esperado + [(etapa, 'EXECUTADA')]
     assert len(chamados) == 4
 
 

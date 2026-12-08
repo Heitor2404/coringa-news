@@ -204,6 +204,10 @@ def main():
     from src.v4.formatos.asset_first_e405 import validar_derivacao
     original=next(c for c in json.loads(Path(chosen['spec']).read_text())['cases'] if c['id']==op['case_id'])
     validar_derivacao(original,report)
+    # E406: merge the planner-derived explanatory obligations (re-derived and
+    # checked against the brief; revisao.json itself stays unchanged).
+    from src.v4.formatos import narrativa_evidencia_e406 as NE
+    report=NE.aplicar_derivados(report,NE.ler_derivados(root))
     if gh('api','repos/'+COFRE,'--jq','.private and (.id == 1454059520)')!='true':raise ValueError('E405-ENTREGAS-COFRE')
     map_producer=reserved_map
     if (root/'retomada-integral.json').is_file():

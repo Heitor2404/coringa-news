@@ -770,6 +770,28 @@ def _progresso_recuperacao(report):
     return aprovadas,nativas
 
 
+def recuperacao_promissora(revisao,lacunas,raiz=None):
+    """E406: a second full acquisition pass is worth its cost only when the
+    first one stopped with relevant work still pending. It is skipped when the
+    first pass explored everything it found, when it inspected a meaningful
+    sample without any approval, or when every prioritized gap is already
+    routed to a planner-derived explanatory complement."""
+    d=revisao.get('diretor_aquisicao') or {}
+    cont=d.get('contadores') or {}
+    pend=(cont.get('pendentes_sem_revisao') or 0)+(cont.get('pendentes_sem_decodificar') or 0)
+    if d.get('parada')!='PROVEDOR_OU_TEMPO' or pend<=0:
+        return False,'PRIMEIRA_PASSAGEM_SEM_PENDENCIAS_RELEVANTES'
+    if (cont.get('inspecoes') or 0)>=20 and not (cont.get('aprovacoes') or 0):
+        return False,'ESTRATEGIA_IMPRODUTIVA_SEM_APROVACOES'
+    if raiz is not None:
+        der=Path(raiz)/'complementos-derivados-e406.json'
+        if der.is_file():
+            cobertas={x.get('necessidade_origem') for x in (_r(der).get('necessidades') or [])}
+            if set(lacunas.get('necessidades_prioritarias') or [])<=cobertas:
+                return False,'LACUNAS_ENCAMINHADAS_A_COMPLEMENTO_EXPLICATIVO'
+    return True,'PENDENCIAS_RELEVANTES'
+
+
 def recuperar_prevoz_real(raiz,e,*,rodar,persistir=None):
     """One directed pre-TTS recovery with the same director and book.
     Stop on no gain; never repeat voice or restart an interrupted attempt blindly.
@@ -786,6 +808,12 @@ def recuperar_prevoz_real(raiz,e,*,rodar,persistir=None):
     if not lac.get('necessidades_prioritarias'):return None
     before=_r(raiz/'revisao.json')
     if before.get('provedor_interrompido') is True:return None
+    promissora,motivo=recuperacao_promissora(before,lac,raiz)
+    if not promissora:
+        # E406: an unproductive strategy is not repeated (no quota: a decision).
+        _w(marker,{'publish':False,'status':'SEM_PERSPECTIVA_DE_GANHO','motivo':motivo,'tempo_faltante_s':lac.get('tempo_faltante_s')})
+        if persistir:persistir(marker)
+        return None
     prior=_progresso_recuperacao(before)
     entrada=raiz/'lacunas-recuperacao-entrada.json';_w(entrada,lac)
     state={'publish':False,'status':'INICIADA','gap_sha256':_sha(entrada),'tempo_faltante_s':lac.get('tempo_faltante_s')}
@@ -913,16 +941,22 @@ def executar_real(raiz, etapa, *, env=None, transporte=None, obter_documento=Non
                 saidas=saidas_diretor, externa=True, contrato='verificacao_factual_e405.v3')
     elif etapa == 'entregas_nativas':
         dec = _r(raiz / 'decisao-diretor.json')
-        if not dec['complementos_necessarios']:
+        # E406: gaps found by the canonical planner itself (after acquisition)
+        # become labelled explanatory obligations for the existing native lane.
+        from src.v4.formatos import narrativa_evidencia_e406 as NE
+        o.etapa('complementos_derivados', lambda: NE.derivar_para_raiz(raiz), insumos=('revisao.json',) + (('verificacao-factual.json',) if (raiz / 'verificacao-factual.json').is_file() else ()),
+                saidas=('complementos-derivados-e406.json',))
+        derivados = (_r(raiz / 'complementos-derivados-e406.json').get('necessidades') or [])
+        if not dec['complementos_necessarios'] and not derivados:
             _w(raiz / 'entregas_verificadas.json', {'publish': False, 'atlas': {}, 'animacoes': {}, 'complementos_revisados': [], 'motivo': 'DIRETOR_SEM_COMPLEMENTO_NECESSARIO'})
             o.etapa(etapa, lambda: None, insumos=('decisao-diretor.json',), saidas=('entregas_verificadas.json',))
         else:
             o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.entregas_integral_e405', str(raiz), '--autonomo'], e),
-                    insumos=('revisao.json', 'decisao-diretor.json'), saidas=('entregas_verificadas.json',), externa=True)
+                    insumos=('revisao.json', 'decisao-diretor.json', 'complementos-derivados-e406.json'), saidas=('entregas_verificadas.json',), externa=True)
     elif etapa == 'roteiro_e_voz':
         # the script only voices verified facts (E254 reads verificacao-factual.json)
         o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.qa_documentario_integral_e254', str(raiz)], e),
-                insumos=('revisao.json', 'entregas_verificadas.json', 'verificacao-factual.json'), saidas=saidas_voz, externa=True)
+                insumos=('revisao.json', 'entregas_verificadas.json', 'verificacao-factual.json') + (('complementos-derivados-e406.json',) if (raiz / 'complementos-derivados-e406.json').is_file() else ()), saidas=saidas_voz, externa=True)
         if not e.get('CORINGA_E405_RECUPERACAO') and persist is not None:
             def rodar(nome,amb):
                 return executar_real(raiz,nome,env=amb,transporte=transporte,obter_documento=obter_documento)

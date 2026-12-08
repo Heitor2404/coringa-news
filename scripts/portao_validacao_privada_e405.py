@@ -1,5 +1,5 @@
 """Separate owner-authorized private validation, never production certification."""
-import json,os,subprocess,sys
+import json,os,re,subprocess,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 BRANCH='atlas-direcao-visual-20261118'
@@ -38,7 +38,48 @@ WINDOW_REQUEST="docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_JANELAS_202612
 WINDOW_ID="e405-retomada-jubartes-janelas-20261208"
 WINDOW_AUTHORIZATION="2026-12-08 owner: Prossiga (apos 224 testes aprovados; prova de cobertura privada das jubartes, sem voz, render, publicacao ou API paga)"
 
+# E406: one generic, declarative launch contract for the isolated structural
+# branch. A request names its cases, the exact vault progress to resume and the
+# already acquired originals to seed; no per-launch code is written any more.
+STRUCT_BRANCH='claude-motor-assetfirst-20261208'
+STRUCT_AUTHORIZATION=('2026-12-08 owner: resolução estrutural conjunta dos cinco problemas do motor (asset-first, eficiência, multifontes, '
+    'complementação visual, metodologia) e validação final com os três documentários de homologação; validação privada, '
+    'sem API paga, sem publicação, sem alterar main; não solicitar autorização por etapa')
+STRUCT_SCHEMA='coringa.validation.private.launch.v2'
+STRUCT_DIR='docs/arquitetura/execucoes/'
+
+def struct_path(request_id):
+    if not isinstance(request_id,str) or not re.fullmatch(r'e406-[a-z0-9-]{4,80}',request_id):raise ValueError('E406-PEDIDO-ID')
+    return STRUCT_DIR+request_id.upper().replace('-','_')+'.json'
+
+def validar_pedido_v2(doc):
+    """Declarative launch: only registered cases, exact vault identities."""
+    base={'schema','id','cases','mode','publish','production_release','progresso','originais'}
+    if not isinstance(doc,dict) or set(doc)!=base or doc['schema']!=STRUCT_SCHEMA or doc['mode']!='private_validation' or doc['publish'] is not False or doc['production_release'] is not False:
+        raise ValueError('E406-PEDIDO-ESCOPO')
+    struct_path(doc['id'])
+    cases=doc['cases']
+    if not isinstance(cases,list) or not cases or len(set(cases))!=len(cases) or not set(cases)<=set(CASES):raise ValueError('E406-PEDIDO-CASOS')
+    prog,orig=doc['progresso'],doc['originais']
+    if not isinstance(prog,dict) or not isinstance(orig,dict) or not set(prog)<=set(cases) or not set(orig)<=set(prog):raise ValueError('E406-PEDIDO-FONTES')
+    for case,x in prog.items():
+        if set(x)!={'run_id','commit','release_id'} or type(x['run_id']) is not int or type(x['release_id']) is not int or not re.fullmatch('[0-9a-f]{12}',str(x['commit'])):
+            raise ValueError('E406-PEDIDO-PROGRESSO')
+    for case,rows in orig.items():
+        if not isinstance(rows,list) or not rows:raise ValueError('E406-PEDIDO-ORIGINAIS')
+        for x in rows:
+            if (set(x)!={'release_id','tag','video_asset_id','video_sha256','receipt_asset_id','receipt_sha256','provider'} or x['provider']!='figshare'
+                or any(type(x[k]) is not int for k in ('release_id','video_asset_id','receipt_asset_id'))
+                or not all(re.fullmatch('[0-9a-f]{64}',str(x[k])) for k in ('video_sha256','receipt_sha256')) or not re.fullmatch(r'review-[a-z0-9-]{4,100}',str(x['tag']))):
+                raise ValueError('E406-PEDIDO-ORIGINAL')
+    return doc
+
 def _launch_from_change(changed):
+    m=re.fullmatch('A\t('+re.escape(STRUCT_DIR)+r'E406_[A-Z0-9_]{4,80}\.json)',changed or '')
+    if m:
+        doc=json.loads((ROOT/m.group(1)).read_text())
+        if struct_path(doc.get('id'))!=m.group(1):raise ValueError('E406-PEDIDO-NOME')
+        return doc['id']
     if changed=='A\t'+WINDOW_REQUEST:return WINDOW_ID
     if changed=='A\t'+PROMISE_REQUEST:return PROMISE_ID
     if changed=='A\t'+SCIENTIFIC_REQUEST:return SCIENTIFIC_ID
@@ -47,6 +88,11 @@ def _launch_from_change(changed):
     return None
 
 def launch_contract(ref,launch=None):
+    if ref=='refs/heads/'+STRUCT_BRANCH:
+        path=struct_path(launch)
+        doc=validar_pedido_v2(json.loads((ROOT/path).read_text()))
+        if doc['id']!=launch:raise ValueError('E406-PEDIDO-NOME')
+        return path,launch,tuple(doc['cases'])
     if ref=='refs/heads/'+BRANCH:return REQUEST,REQUEST_ID,REQUEST_CASES
     if ref=='refs/heads/'+CONSOLIDATED_BRANCH:return CONSOLIDATED_REQUEST,CONSOLIDATED_ID,CASES
     if ref=='refs/heads/'+FINAL_BRANCH:
@@ -61,6 +107,8 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     path,request_id,request_cases=launch_contract(ref,launch)
     consolidated=ref=='refs/heads/'+CONSOLIDATED_BRANCH
     final=ref=='refs/heads/'+FINAL_BRANCH
+    structural=ref=='refs/heads/'+STRUCT_BRANCH
+    if structural and (event!='push' or mode!='private_validation' or launch!=request_id):raise ValueError('E405-VALIDACAO-REF-EVENTO')
     if ((consolidated or final) and (event!='push' or mode!='private_validation')) or (event!='workflow_dispatch' and not (event=='push' and mode=='private_validation' and launch==request_id)):raise ValueError('E405-VALIDACAO-REF-EVENTO')
     if mode=='production':
         if hold.get('production_hold') is not False or hold.get('global_certification') is not True:raise ValueError('E405-PRODUCAO-BLOQUEADA')
@@ -74,6 +122,8 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
         if v.get('consolidated_validation')!={'branch':CONSOLIDATED_BRANCH,'authorization_record':'2026-12-04 owner: Faça isso AGORA!!!','request':{'id':CONSOLIDATED_ID,'path':CONSOLIDATED_REQUEST,'initial_attempt_only':True},'cases':list(CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if final:
         if v.get('final_validation')!={'branch':FINAL_BRANCH,'authorization_record':FINAL_AUTHORIZATION,'request':{'id':FINAL_ID,'path':FINAL_REQUEST,'initial_attempt_only':True},'cases':list(CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
+    if structural:
+        if v.get('structural_validation')!={'branch':STRUCT_BRANCH,'authorization_record':STRUCT_AUTHORIZATION,'request_schema':STRUCT_SCHEMA,'request_dir':STRUCT_DIR,'initial_attempt_only':True,'cases':list(CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if final and launch==PILOT_ID:
         if v.get('pilot_validation')!={'branch':FINAL_BRANCH,'authorization_record':PILOT_AUTHORIZATION,'request':{'id':PILOT_ID,'path':PILOT_REQUEST,'initial_attempt_only':True},'cases':list(PILOT_CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if final and launch==WINDOW_ID:
@@ -85,7 +135,7 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     if final and launch==LATEST_ID:
         if v.get('latest_pilot_validation')!={'branch':FINAL_BRANCH,'authorization_record':LATEST_AUTHORIZATION,'request':{'id':LATEST_ID,'path':LATEST_REQUEST,'initial_attempt_only':True},'cases':list(PILOT_CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if event=='push' and case not in request_cases:raise ValueError('E405-VALIDACAO-PILOTO-ESCOPO')
-    if event=='push' and not (consolidated or final) and v.get('single_launch_request')!={'id':request_id,'path':path,'initial_attempt_only':True}:raise ValueError('E405-VALIDACAO-PEDIDO')
+    if event=='push' and not (consolidated or final or structural) and v.get('single_launch_request')!={'id':request_id,'path':path,'initial_attempt_only':True}:raise ValueError('E405-VALIDACAO-PEDIDO')
     books=v.get('cases') or {}
     if set(books)!=set(CASES) or case not in CASES:raise ValueError('E405-VALIDACAO-PAUTA')
     for k in CASES:
@@ -98,6 +148,9 @@ def validate_launch(document,*,ref,attempt,event,before,after,parent,changed):
     path,request_id,request_cases=launch_contract(ref,launch)
     if attempt!='1' or event.get('forced') or event.get('created') or event.get('deleted') or event.get('ref')!=ref or event.get('before')!=before or event.get('after')!=after or before!=parent or changed!='A\t'+path:
         raise ValueError('E405-VALIDACAO-PUSH-NAO-UNITARIO')
+    if ref=='refs/heads/'+STRUCT_BRANCH:
+        if validar_pedido_v2(document)['id']!=request_id or tuple(document['cases'])!=tuple(request_cases):raise ValueError('E405-VALIDACAO-PEDIDO-DIVERGENTE')
+        return request_id
     expected={'schema':'coringa.validation.private.launch.v1','id':request_id,'cases':list(request_cases),'mode':'private_validation','publish':False,'production_release':False}
     if document!=expected:raise ValueError('E405-VALIDACAO-PEDIDO-DIVERGENTE')
     return request_id

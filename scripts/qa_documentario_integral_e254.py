@@ -80,6 +80,9 @@ def main():
     for nome in ('narracao48k-raw.wav','narracao48k.wav','audio-master.json','narracao.json','sincronia-medida.json','titulo-selecionado.json','plano-adaptativo-e405.json','roteiro-factual-e405.json'):
         (root/nome).unlink(missing_ok=True)
     shutil.rmtree(root/'voz-recuperacao',ignore_errors=True)
+    # E406: planner-derived explanatory obligations (validated against the brief).
+    from src.v4.formatos import narrativa_evidencia_e406 as NE
+    report=NE.aplicar_derivados(report,NE.ler_derivados(root))
     case=report['case']
     import os
     # E405 4ª rodada (Tarefa C): the canonical script may only voice VERIFIED

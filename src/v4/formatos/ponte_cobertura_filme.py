@@ -208,6 +208,14 @@ def revalidar_reserva(n,c):
     except (KeyError,TypeError,ValueError,OSError,StopIteration,AttributeError):return False
 
 
+def slot_base(n,i=None):
+    """E406 shot slot -> its registered base need (identity, not a new claim)."""
+    b=n.get('slot_de')
+    if b is None:return n.get('id') if i is None else i
+    if not isinstance(b,str) or not b or (i if i is not None else n.get('id'))==b:raise ValueError('E406-SLOT-BASE')
+    return b
+
+
 def _tentar(i,n,c,state,*,progressao):
     """Every final bridge gate for one reviewed candidate (P11 refactor).
     Returns (entry, reservation) or (None, issues). Reads, never mutates, the
@@ -217,7 +225,11 @@ def _tentar(i,n,c,state,*,progressao):
     a=c.get('aquisicao') or {};d=c['decisao']
     p=Path(c.get('local_source') or '.')
     direct=n.get('exigir_evidencia_direta') is True
-    if d.get('necessidade_id')!=i or not d.get('revisao_id') or not direct or d.get('publicar') is not False or d.get('direitos_aprovados') is not False or not p.is_file() or p.parts[:1]!=('stage_documental',) or sha(p)!=a.get('sha256'):
+    # E406: an additional shot slot of a registered need keeps the review
+    # identity of its base need (reviews are never transferred between needs).
+    base=slot_base(n,i)
+    if base!=i:n={**n,'id':base}
+    if d.get('necessidade_id')!=base or not d.get('revisao_id') or not direct or d.get('publicar') is not False or d.get('direitos_aprovados') is not False or not p.is_file() or p.parts[:1]!=('stage_documental',) or sha(p)!=a.get('sha256'):
         return None,[{'id':i,'motivo':'REVISAO_OU_BYTES_SEM_VINCULO'}]
     if d.get('representacao_documentada') is True:
         from . import revisao_documental as R
@@ -450,7 +462,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
         originals=list(reversed(primary))+[c for c in reversed(pool) if c not in primary]
         cands=[];seen=set()
         for original in originals:
-            for c in variantes_janelas_revisadas(n,original):
+            for c in variantes_janelas_revisadas(n if slot_base(n,i)==i else {**n,'id':slot_base(n,i)},original):
                 key=((c.get('aquisicao') or {}).get('sha256'),c.get('pagina'),(c.get('decisao') or {}).get('revisao_id'),c.get('local_source'),c.get('fonte'),c.get('source_id') or c.get('url'))
                 if key in seen:continue
                 seen.add(key);cands.append(c)
@@ -465,8 +477,10 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
                 rejeicoes.setdefault(i,[]).append({'source_id':c.get('source_id'),'reasons':[{'id':i,'motivo':'REPETICAO'}]});continue
             d=c.get('decisao') or {}
             q=d.get('qualidade_explicativa',d.get('relevancia'))
+            # A slot never inherits the base need's primary status: its option
+            # must be rebuilt and revalidated from its own source-bound review.
             opcoes.setdefault(i,[]).append({'chave':f'{i}#{ci}','reserva':{**extra,'_c':c,'_w':entry['window']},'cap':entry['cap'],'min':entry['min'],
-                                            'qualidade':float(q) if isinstance(q,(int,float)) else .5,'modalidade':entry['kind'],'entry':entry,'candidato':c,'primario':ci==0 and not c.get('alternativa_janela_revisada')})
+                                            'qualidade':float(q) if isinstance(q,(int,float)) else .5,'modalidade':entry['kind'],'entry':entry,'candidato':c,'primario':ci==0 and not c.get('alternativa_janela_revisada') and slot_base(n,i)==i})
     sigs={}
     def assin(res):
         k=id(res['_c']),str(res.get('range'))
@@ -479,7 +493,8 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
         return RS.comparar(assin(x),assin(y))['repeticao']
     def validar(i,o):
         # Records other than the originally selected one need a revalidated reservation.
-        if o['primario'] or revalidar_reserva(tri[i],o['candidato']):return True,None
+        nb=tri[i] if slot_base(tri[i],i)==i else {**tri[i],'id':slot_base(tri[i],i)}
+        if o['primario'] or revalidar_reserva(nb,o['candidato']):return True,None
         return False,'RESERVA_SEM_REVISAO_REVALIDADA'
     needs_pg={i:{'central':not tri[i].get('opcional'),'depende_de':[d for d in tri[i].get('depende_de') or [] if d in tri],'capitulo':capitulo_de.get(i)} for i in pendentes}
     metas_restantes={k:max(0.0,v-sum(x['cap'] for i,x in chosen.items() if capitulo_de.get(i)==k)) for k,v in (metas_capitulos or {}).items()}

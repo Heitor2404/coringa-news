@@ -57,7 +57,7 @@ def test_recuperacao_prevoz_real_retorna_uma_vez_sem_repetir_voz(tmp_path):
     put('operacao.json',{'spec_sha256':'a'*64})
     put('integral.json',{'pronto_para_tts':False,'pronto_para_render_privado':False})
     put('lacunas-recuperacao-e405.json',{'schema':'coringa.e405.recuperacao_lacunas.v1','publicar':False,'credito_cobertura':False,'necessidades_prioritarias':['n'],'tempo_faltante_s':40})
-    put('revisao.json',{'triagem':[],'cobertura':[]})
+    put('revisao.json',{'triagem':[],'cobertura':[],'diretor_aquisicao':{'parada':'PROVEDOR_OU_TEMPO','contadores':{'pendentes_sem_revisao':5,'inspecoes':10,'aprovacoes':1}}})
     chamadas=[]
     def rodar(nome,e):
         chamadas.append(nome)
@@ -78,8 +78,30 @@ def test_recuperacao_sem_ganho_nao_repete_complementos_ou_voz(tmp_path):
     R._w(tmp_path/'operacao.json',{'spec_sha256':'a'*64})
     R._w(tmp_path/'integral.json',{'pronto_para_tts':False,'pronto_para_render_privado':False})
     R._w(tmp_path/'lacunas-recuperacao-e405.json',{'schema':'coringa.e405.recuperacao_lacunas.v1','publicar':False,'credito_cobertura':False,'necessidades_prioritarias':['n']})
-    R._w(tmp_path/'revisao.json',{'triagem':[],'cobertura':[]})
+    R._w(tmp_path/'revisao.json',{'triagem':[],'cobertura':[],'diretor_aquisicao':{'parada':'PROVEDOR_OU_TEMPO','contadores':{'pendentes_sem_revisao':5,'inspecoes':10,'aprovacoes':1}}})
     chamadas=[]
     R.recuperar_prevoz_real(tmp_path,{'E405_CASE':'x','GITHUB_RUN_ID':'123','GITHUB_RUN_ATTEMPT':'1'},rodar=lambda nome,e:chamadas.append(nome))
     assert chamadas==['cobertura_midia']
     assert R._r(tmp_path/'recuperacao-prevoz-e405.json')['status']=='SEM_GANHO_NOVO'
+
+
+def test_e406_recuperacao_improdutiva_nao_e_repetida(tmp_path):
+    """E406: a second full acquisition pass needs relevant pending work.
+    Exhausted first pass, inspections without approvals, or gaps already routed
+    to explanatory complements -> no second pass (no bytes, no vision)."""
+    from src.v4 import rota_canonica_e405 as R
+    base={'schema':'coringa.e405.recuperacao_lacunas.v1','publicar':False,'credito_cobertura':False,'necessidades_prioritarias':['n4_1'],'tempo_faltante_s':12}
+    casos=[({'parada':None,'contadores':{'pendentes_sem_revisao':9}},None,'PRIMEIRA_PASSAGEM_SEM_PENDENCIAS_RELEVANTES'),
+           ({'parada':'PROVEDOR_OU_TEMPO','contadores':{'pendentes_sem_revisao':0,'pendentes_sem_decodificar':0}},None,'PRIMEIRA_PASSAGEM_SEM_PENDENCIAS_RELEVANTES'),
+           ({'parada':'PROVEDOR_OU_TEMPO','contadores':{'pendentes_sem_revisao':40,'inspecoes':84,'aprovacoes':0}},None,'ESTRATEGIA_IMPRODUTIVA_SEM_APROVACOES'),
+           ({'parada':'PROVEDOR_OU_TEMPO','contadores':{'pendentes_sem_revisao':40,'inspecoes':30,'aprovacoes':3}},{'schema':'coringa.e406.complementos_derivados.v1','publicar':False,'credito_cobertura':False,'necessidades':[{'necessidade_origem':'n4_1'}]},'LACUNAS_ENCAMINHADAS_A_COMPLEMENTO_EXPLICATIVO')]
+    for k,(diretor,derivados,motivo) in enumerate(casos):
+        d=tmp_path/str(k);d.mkdir()
+        R._w(d/'operacao.json',{'spec_sha256':'a'*64})
+        R._w(d/'integral.json',{'pronto_para_tts':False,'pronto_para_render_privado':False})
+        R._w(d/'lacunas-recuperacao-e405.json',base)
+        R._w(d/'revisao.json',{'triagem':[],'cobertura':[],'diretor_aquisicao':diretor})
+        if derivados:R._w(d/'complementos-derivados-e406.json',derivados)
+        assert R.recuperar_prevoz_real(d,{'E405_CASE':'x','GITHUB_RUN_ID':'1','GITHUB_RUN_ATTEMPT':'1'},rodar=lambda *a:pytest.fail('passagem repetida'))is None
+        m=R._r(d/'recuperacao-prevoz-e405.json')
+        assert m['status']=='SEM_PERSPECTIVA_DE_GANHO' and m['motivo']==motivo

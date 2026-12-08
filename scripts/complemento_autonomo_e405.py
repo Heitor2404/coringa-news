@@ -25,7 +25,11 @@ ORIENTACAO_TIPO={
     'comparacao':'Compare lado a lado os casos citados, com os mesmos elementos e rótulos curtos; a diferença deve ser visível, sem valores inventados.',
     'dado_quantitativo':'Use somente números, unidades e escopo presentes na frase; se faltar número na frase, devolva scene null.',
     'contexto':'Mostre a relação conceitual mínima que a frase afirma, sem acrescentar contexto não citado.',
+    # E406: a real behaviour explained (never imitated) next to real footage.
+    'mecanismo_comportamento':'Explique o processo da frase como esquema conceitual simplificado (formas geométricas simples, sem realismo, sem aparência de filmagem), uma etapa por beat, na ordem descrita. Não invente quantidades, profundidades, velocidades, escala ou anatomia; use rótulos curtos com os termos da frase.',
 }
+def _tipo(n,unit):
+    return n.get('tipo_lacuna') if n.get('reconstrucao_explicativa') else AF.tipo_lacuna(n,unit['text'])
 FALHA_CATEGORIAS=(('E405-NATIVE-DECLINED','RECUSA_DO_MODELO'),('E405-NATIVE-PROPOSAL','FORMATO_DA_PROPOSTA'),('E405-NATIVE-SCENE','ESTRUTURA_DA_CENA'),
     ('E405-NATIVE-FACTS','VINCULO_FACTUAL'),('GEOMETRIA','GEOMETRIA_DO_COMPILADOR'),('E405-NATIVE-FORMAT','FORMATO_TECNICO'),
     ('E405-NATIVE-LANES','FAIXAS_RESERVADAS'),('E405-NATIVE-EMPTY-OR-STATIC','PALCO_VAZIO_OU_ESTATICO'),('PIXELS','REVISAO_DE_PIXELS'),
@@ -59,7 +63,7 @@ A cena precisa mostrar a relação e a ação real do modelo, com elementos reco
 Não faça slide, setas isoladas, ícones decorativos, nem invente valores, geometria industrial, anatomia, escala ou dados.
 Crie 1 ou 2 beats; cada beat contém uma ação. Use rótulos curtos e contraste, sem títulos ou legendas no desenho.
 Use o vocabulário E202 e estrutura da cena do contrato. A fonte deve sustentar a demonstração.
-TIPO DE LACUNA: """+AF.tipo_lacuna(n,unit['text'])+'. '+ORIENTACAO_TIPO.get(AF.tipo_lacuna(n,unit['text']),'')+"""
+TIPO DE LACUNA: """+_tipo(n,unit)+'. '+ORIENTACAO_TIPO.get(_tipo(n,unit),'')+"""
 Retorne exclusivamente um objeto JSON com as chaves scene e reason. reason deve justificar em pelo menos 30 caracteres a relação conceitual. scene tem a estrutura abaixo, não um episódio ou lista de cenas. Use exatamente o id da necessidade e os ids dos fatos fornecidos.
 {"scene":{"id":"ID DA NECESSIDADE","verbo":"DEMONSTRAR","acontecimento":"ação a mostrar","modalidade":"cena_declarativa","justificativa_modalidade":"limite do esquema","atores":[{"id":"a","rotulo":"rótulo curto","papel":"origem","forma":{"tipo":"primitiva","nome":"recipiente","cor":"#3985AF"},"fatos":["ID DO FATO"]}],"relacoes":[],"beats":[{"fala":"frase baseada no fato","etapa":"etapa","fatos":["ID DO FATO"],"acoes":[{"verbo":"fluxo","de":"a","para":"b","item":{"rotulo":"Água","cor":"#55BAEA"},"quantidade":6,"inicio":0.1,"fim":0.9}],"camera":{"foco":"b","enquadramento":"geral","motivo":"mostrar a relação"}}]},"reason":"justificativa concreta"}
 O exemplo de campos não é uma cena pronta: declare todos os atores usados e ajuste forma, ações e relações ao fato.
@@ -84,13 +88,19 @@ def proposal(n,unit,answer):
     duration=[(frames//len(beats)+(i<frames%len(beats)))/30 for i in range(len(beats))]
     return {'case_id':None,'need_id':n['id'],'acao':n['mostrar'],'fatos':n['fatos'],'fonte':unit['source'],'scope':answer['reason'],'origin':'PROPOSTA_ASSISTIDA_NAO_REVISADA','publish':False,'durations':duration,'scene':scene},frames
 
+CONCEITUAL_PADRAO='Verifique se o fato é uma relação conceitual que filmagem externa não demonstra diretamente, não um comportamento animal ou evento real que faltou encontrar.'
+# E406: a real behaviour may be EXPLAINED by a schematic, never imitated.
+CONCEITUAL_RECONSTRUCAO=('Este candidato explica um comportamento real que aparecerá em filmagem real ao lado. "conceptual" só é PASS se o desenho for '
+    'claramente um esquema (formas simplificadas, sem aparência fotográfica, rótulo ESQUEMA CONCEITUAL visível) que não pode ser confundido com registro real, '
+    'e se mostrar somente o processo afirmado na frase, sem números, escala, anatomia ou etapas não citadas.')
+
 def review_pixels(n,unit,video,frames,ask):
     times=[(frames-1)/30*f for f in (.03,.16,.30,.46,.62,.78,.96)]
     images=[extract(video,t) for t in times]
     prompt="""Você é um fiscal independente do candidato visual. Veja os sete quadros reais em ordem.
 REPROVE se o desenho for rudimentar, tiver aparência de slide, áreas vazias evitáveis, texto pequeno/cortado, sobreposição, elementos fora do palco, ou se a ação/mecanismo não for claro. Não aceite só porque há movimento.
 Exija fidelidade à frase fornecida; não invente escalas, fluxos, geometria, valores, contexto ou funcionamento específico. Exija rótulo de esquema conceitual, sem marca/título/legenda editorial incorporados. Não trate como filmagem.
-Verifique se o fato é uma relação conceitual que filmagem externa não demonstra diretamente, não um comportamento animal ou evento real que faltou encontrar.
+"""+(CONCEITUAL_RECONSTRUCAO if n.get('reconstrucao_explicativa') else CONCEITUAL_PADRAO)+"""
 JSON exato {"fact":"PASS|FAIL","action":"PASS|FAIL","labels":"PASS|FAIL","composition":"PASS|FAIL","quality":"PASS|FAIL","conceptual":"PASS|FAIL","observation":"descrição concreta da ação, elementos e falhas observadas"}.
 """ + json.dumps({'need':n['mostrar'],'fact':unit['text'],'source':unit['source']},ensure_ascii=False)
     a=ask(prompt,images)
@@ -159,11 +169,11 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
                 break
             except Exception as exc:
                 failure=type(exc).__name__+': '+str(exc)[:1200]
-                audit.append({'id':n['id'],'status':'BLOCKED','attempt':attempt,'reason':failure,'categoria':categoria_falha(failure),'tipo_lacuna':AF.tipo_lacuna(n,unit['text'])})
+                audit.append({'id':n['id'],'status':'BLOCKED','attempt':attempt,'reason':failure,'categoria':categoria_falha(failure),'tipo_lacuna':_tipo(n,unit)})
                 (dest/'portrait.mp4').unlink(missing_ok=True)
                 if any(x in failure.lower() for x in ('429','resource_exhausted','quota','cota','faturamento','e405-pixel-resource','orcamento-reserva-nao-liquidada')):break
         if n['id'] not in results:write(dest/'blocked.json',{'publish':False,'coverage_credit':False,'reason':failure,'categoria':categoria_falha(failure),
-                                                            'tipo_lacuna':AF.tipo_lacuna(n,unit['text']),'tentativas':[a for a in audit if a['id']==n['id']]})
+                                                            'tipo_lacuna':_tipo(n,unit),'tentativas':[a for a in audit if a['id']==n['id']]})
     # Local-only policy consumed by the unchanged Python and TS checks.
     # No registered repository change or global approval.
     if entries:

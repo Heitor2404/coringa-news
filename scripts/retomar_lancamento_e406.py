@@ -1,0 +1,110 @@
+"""E406: resume the declared vault progress and seed declared originals.
+
+Driven only by the authorized declarative launch request (v2). For the case of
+this job it (1) restores the acquisition journal, its packages and auxiliary
+states from the EXACT release/tag of the declared run (never old stages,
+authorizations or receipts), checking the brief identity; (2) downloads each
+declared original and its receipt by exact asset id and digest from the
+private vault, re-verifies bytes and the individual licence receipt, and
+inserts it into the journal unless its SHA is already there. Zero requests to
+any origin; nothing is approved. A sanitized summary is printed.
+"""
+import json
+import os
+import shutil
+import tempfile
+from pathlib import Path
+
+from scripts.qa_recuperar_cofre_e405 import LeituraExata, TransporteHistorico, read, C
+from scripts.portao_validacao_privada_e405 import launch_proof, struct_path, validar_pedido_v2, STRUCT_BRANCH, ROOT
+from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes
+from src.v4.aquisicao_dirigida_e405 import PersistenciaAquisicao
+from src.v4 import semeadura_originais_e406 as S
+
+
+def _slug(case):
+    return case.replace('_', '-')
+
+
+def restaurar_diario(client, case, prog, stage, op):
+    tag = f"review-objetos-e405-rota-{_slug(case)}-{prog['run_id']}-{prog['commit']}"
+    rel = client.get(f"/repos/{C.REPO}/releases/{prog['release_id']}")
+    if rel.get('id') != prog['release_id']:
+        raise ValueError('E406-RETOMADA-RELEASE')
+    transport = TransporteHistorico(client, rel, tag)
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d); old = root / 'stage_documental/e254'
+        obj = ObjetosPersistentes(transport, raiz=root, limites=[old])
+        selected = {k: v for k, v in obj.mapa.items() if k == 'stage_documental/e254/operacao.json'
+                    or k.startswith('stage_documental/e254/' + PersistenciaAquisicao.DIR + '/')}
+        obj._carregar = lambda: selected
+        obj.mapa = selected
+        obj.restaurar(root)
+        if obj.invalidos:
+            raise ValueError('E406-RETOMADA-MANIFESTO')
+        prior = read(old / 'operacao.json')
+        if any(prior.get(k) != op.get(k) for k in ('case_id', 'spec', 'spec_sha256', 'publish')):
+            raise ValueError('E406-RETOMADA-BRIEF')
+        src = old / PersistenciaAquisicao.DIR; dst = stage / PersistenciaAquisicao.DIR
+        journal = read(src / 'progresso.json')
+        if journal.get('schema') != PersistenciaAquisicao.SCHEMA or journal.get('publicar') is not False or dst.exists():
+            raise ValueError('E406-RETOMADA-DIARIO')
+        shutil.copytree(src, dst)
+        return {'tag': tag, 'revisoes': len(journal.get('concluidas') or []),
+                'pacotes': sum((p / 'index.json').is_file() for p in (dst / 'pacotes').glob('*'))}
+
+
+def semear(client, rows, stage):
+    dst = stage / PersistenciaAquisicao.DIR
+    out = []
+    for x in rows:
+        rel = client.get(f"/repos/{C.REPO}/releases/{x['release_id']}")
+        if rel.get('id') != x['release_id']:
+            raise ValueError('E406-SEMEADURA-RELEASE')
+        t = TransporteHistorico(client, rel, x['tag'])
+        byid = {a['id']: (n, a) for n, a in t.assets.items()}
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d)
+            files = {}
+            for k in ('video', 'receipt'):
+                name, a = byid.get(x[k + '_asset_id'], (None, None))
+                if a is None or a.get('digest') != 'sha256:' + x[k + '_sha256']:
+                    raise ValueError('E406-SEMEADURA-IDENTIDADE')
+                files[k] = t.baixar(name, work / ('original.mp4' if k == 'video' else 'recibo.json'))
+            receipt = json.loads(files['receipt'].read_text())
+            if receipt.get('sha256') != x['video_sha256']:
+                raise ValueError('E406-SEMEADURA-RECIBO')
+            # Scratch library outside the stage; only the verified package enters the journal.
+            r = S.inserir_no_diario(dst, files['video'], receipt, work / 'pacote')
+        out.append({**r, 'release_id': x['release_id'], 'video_asset_id': x['video_asset_id']})
+    return out
+
+
+def main():
+    if os.environ.get('GITHUB_REF') != 'refs/heads/' + STRUCT_BRANCH:
+        raise ValueError('E406-RETOMADA-REF')
+    launch = launch_proof(os.environ)
+    doc = validar_pedido_v2(json.loads((ROOT / struct_path(launch)).read_text()))
+    case = os.environ['E405_CASE']
+    stage = Path('stage_documental/e254').resolve()
+    op = read(stage / 'operacao.json')
+    if op.get('case_id') != case or op.get('publish') is not False:
+        raise ValueError('E406-RETOMADA-OPERACAO')
+    summary = {'schema': 'coringa.e406.retomada.v1', 'case': case, 'request': launch, 'publish': False, 'origin_requests': 0}
+    prog = doc['progresso'].get(case)
+    if prog is None:
+        summary['status'] = 'SEM_PROGRESSO_DECLARADO'
+    else:
+        client = LeituraExata()
+        meta = client.get('/repos/' + C.REPO)
+        if meta.get('private') is not True or meta.get('id') != 1454059520:
+            raise ValueError('COFRE_PRIVADO_NAO_CONFIRMADO')
+        summary['diario'] = restaurar_diario(client, case, prog, stage, op)
+        summary['originais'] = semear(client, doc['originais'].get(case, []), stage)
+        summary['status'] = 'RETOMADA_COM_DIARIO'
+    (stage / 'retomada-e406.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding='utf8')
+    print('E406 RETOMADA ' + json.dumps(summary, ensure_ascii=False), flush=True)
+
+
+if __name__ == '__main__':
+    main()

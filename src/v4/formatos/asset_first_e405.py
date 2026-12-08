@@ -15,6 +15,9 @@ def _falha_transitoria(d):
     cat=d.get('categoria_falha') or PV.classificar({'motivo':d.get('motivo')})
     return cat in PV.TRANSITORIAS
 DYNAMIC={'video','atlas_map','animation_clip'}
+# E406: share of the film that labelled schematics of REAL behaviours may
+# occupy. Real footage stays the backbone; schematics explain, never replace.
+MAX_FRACAO_RECONSTRUCAO=.35
 ROLES={'acao','estrutura','detalhe','comparacao','consequencia','mecanismo','contexto'}
 
 def units(case):
@@ -406,7 +409,14 @@ def _choose_one(report,case,prepare,*,minimum=60):
         return r,c,ch,g,audit
     if not init:return blocked(report,case,{},None)
     r,c=subset(report,case,init);chosen,gate=prepare(r,c)
-    valid={k:[i for i in ids if i in chosen and (k not in motion or chosen[i]['kind'] in DYNAMIC)] for k,ids in by.items()}
+    fact_order=[f['id'] for f in case['fatos']]
+    def anchored(i,pick):
+        # E406: a labelled schematic of a real behaviour never stands alone.
+        if not tri[i].get('reconstrucao_explicativa'):return True
+        real={tri[j]['fatos'][0] for j in pick if j in chosen and chosen[j]['kind']=='video' and not tri[j].get('reconstrucao_explicativa')}
+        f=tri[i]['fatos'][0];pos=fact_order.index(f) if f in fact_order else -1
+        return f in real or (pos>0 and fact_order[pos-1] in real)
+    valid={k:[i for i in ids if i in chosen and anchored(i,chosen) and (k not in motion or chosen[i]['kind'] in DYNAMIC)] for k,ids in by.items()}
     missing=core-{k for k,v in valid.items() if v}
     audit.update(verified_capacity_s=round(sum(x['cap'] for x in chosen.values()),3),missing_core_units=sorted(missing),reviewed_units=[k for k in u if valid.get(k)])
     if missing:
@@ -474,6 +484,15 @@ def _choose_one(report,case,prepare,*,minimum=60):
     rr,cc=subset(report,case,chapters);final,g=prepare(rr,cc)
     if not g['pronto_para_tts'] or g['capacidade_s']<minimum or set(final)!={i for ch in chapters for i in ch['needs']}:
         audit['reason']='CANONICAL_BRIDGE_REJECTED';return blocked(rr,cc,final,g)
+    rec=[i for i in final if tri[i].get('reconstrucao_explicativa')]
+    if rec:
+        total=sum(x['cap'] for x in final.values()) or 1
+        share=sum(final[i]['cap'] for i in rec)/total
+        audit.update(reconstrucoes_explicativas=rec,fracao_reconstrucao=round(share,3))
+        if any(not anchored(i,final) for i in rec):
+            audit['reason']='RECONSTRUCAO_SEM_ANCORA_REAL';return blocked(rr,cc,final,g)
+        if share>MAX_FRACAO_RECONSTRUCAO+1e-9:
+            audit['reason']='EXCESSO_DE_RECONSTRUCAO_EXPLICATIVA';return blocked(rr,cc,final,g)
     audit.update(applied=True,script_changed=True,reason='EVIDENCE_FIRST_FEASIBLE',after_capacity=g['capacidade_s'],title_preserved=True)
     return rr,cc,final,g,audit
 
@@ -482,7 +501,14 @@ def choose(report,case,prepare,*,minimum=60,allow_alternative=True):
     The original report and source brief remain immutable. Fixed-title briefs
     have no alternatives. Every alternative independently passes the same gate.
     """
+    # E406: every independently approved window becomes an optional shot slot
+    # of its own registered need (capacity from evidence, not from the brief).
+    if (case.get('editorial_asset_first') or {}).get('slots_por_evidencia') is not False:
+        from .narrativa_evidencia_e406 import expandir_slots
+        report,case,slots=expandir_slots(report,case)
+    else:slots={'aplicado':False,'motivo':'DESATIVADO_NA_PAUTA'}
     original=_choose_one(report,case,prepare,minimum=minimum)
+    original[4]['slots_e406']=slots
     policy=case['editorial_asset_first']
     fixed=policy.get('pauta')=='fixa'
     original[4]['pauta']='FIXA' if fixed else 'ABERTA'
@@ -829,17 +855,23 @@ def tipo_lacuna(n,texto):
     if _CAUSAL.search(texto or ''):return 'relacao_causal'
     return 'contexto'
 
-def necessidade_explicativa(case,tri,need):
+def necessidade_explicativa(case,tri,need,reconstrucao=False):
     """Route a need the director judged explanatory (mechanism without real
     footage after real searches) to the EXISTING native compiler, as a new
-    ``lacuna_explicativa`` bound to the same sentence. Refused when the gap is
-    a real action that a diagram would only fake."""
+    ``lacuna_explicativa`` bound to the same sentence. A real action (animal
+    behaviour, natural event) is refused unless ``reconstrucao`` (E406): then
+    the schematic only EXPLAINS the process, is labelled as a conceptual
+    scheme, and the planner credits it only next to real footage of the same
+    subject (anchor) and within a bounded share of the film."""
     p=case['editorial_asset_first'];u=units(case)
     k=p.get('review_units',{}).get(need['id']) or p.get('complement_units',{}).get(need['id'])
     if k not in u:return None,'SEM_UNIDADE_VERIFICAVEL'
     if any(v==k for i,v in p.get('complement_units',{}).items() if i in tri_by(tri)):return None,'COMPLEMENTO_JA_REGISTRADO'
     tipo=tipo_lacuna(need,u[k]['text'])
-    if tipo=='acao_real_indispensavel':return None,'ACAO_REAL_INDISPENSAVEL'
+    reconstruir=False
+    if tipo=='acao_real_indispensavel':
+        if not reconstrucao or p.get('reconstrucao_explicativa') is False:return None,'ACAO_REAL_INDISPENSAVEL'
+        tipo='mecanismo_comportamento';reconstruir=True
     if tipo=='mapa_localizacao':return None,'ROTA_ATLAS'
     # Only what a diagram genuinely explains; plain context stays a real-media gap.
     if tipo=='contexto':return None,'CONTEXTO_EXIGE_MIDIA_REAL'
@@ -849,6 +881,10 @@ def necessidade_explicativa(case,tri,need):
        'lacuna':'Relação '+tipo.replace('_',' ')+' não demonstrada por mídia real após busca; complemento conceitual verificado necessário.',
        'tipo_lacuna':tipo,'exigir_evidencia_direta':True,'pesquisa':{'consultas_en':[],'consultas':[],'consultas_precisas':[]},
        'proposta_dinamica':{'origem':'ENCAMINHAMENTO_EXPLICATIVO_DO_DIRETOR','unidade':k,'necessidade_origem':need['id'],'publicar':False,'credito_cobertura':False}}
+    if reconstruir:
+        n['mostrar']='Explicar em esquema conceitual identificado (não é filmagem nem reconstrução realista), sem inventar valores, escala ou geometria: '+u[k]['text']
+        n['lacuna']='Comportamento real sem registro filmado utilizável; o esquema conceitual explica o processo ao lado de filmagem real do mesmo sujeito.'
+        n['reconstrucao_explicativa']=True
     if n['id'] in tri_by(tri):return None,'COMPLEMENTO_JA_REGISTRADO'
     p.setdefault('complement_units',{})[n['id']]=k
     _anexar(case,tri,[n])

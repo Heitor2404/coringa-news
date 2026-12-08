@@ -262,3 +262,20 @@ def test_marine_catalogue_follows_advertised_specialty_gallery():
     t=T();r=discover_marine(['whales behavior'],t)
     assert t.calls==[NOAA,gallery]
     assert any(x['page']==item and not x['coverage_credit'] for x in r['leads'])
+
+
+def test_e406_rendimento_aprendido_persiste_entre_execucoes():
+    """The search state carries the learned yield; a restored session keeps an
+    unproductive source deprioritized (not banned) instead of starting blind."""
+    from src.v4.descoberta_compartilhada_e405 import Discovery
+    a=Discovery(diretor=True)
+    a.rendimento.registrar('archive_video','registro',consultas=12,aprovados=0)
+    a.rendimento.registrar('commons_video','registro',consultas=3,aprovados=2,segundos_uteis=7.6)
+    estado={'rendimento':a.rendimento.resumo()}
+    b=Discovery(diretor=True)
+    for fonte,nats in estado['rendimento'].items():
+        for nat,m in nats.items():b.rendimento.registrar(fonte,nat,**{k:v for k,v in m.items() if k in b.rendimento.CAMPOS})
+    class P:
+        def __init__(s,n):s.nome=n;s.especialidades=()
+    assert b.rendimento.prioridade(P('commons_video'),'registro',20)>b.rendimento.prioridade(P('archive_video'),'registro',20)
+    assert b.rendimento.prioridade(P('figshare'),'registro',20)[1]==1.0   # unexplored source keeps exploration

@@ -87,7 +87,9 @@ jobs:
       max-parallel: 1
       matrix: ${{ fromJSON(needs.request.outputs.matrix) }}
     concurrency:
-      group: e405-acquisition-private-${{ matrix.case_id }}
+      # E406: one vault writer at a time on the structural branch (two parallel
+      # jobs exhausted the vault credential's hourly limit in 48141124239/48141200450).
+      group: e405-acquisition-private-${{ github.ref == 'refs/heads/claude-motor-assetfirst-20261208' && 'cofre-unico' || matrix.case_id }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 85

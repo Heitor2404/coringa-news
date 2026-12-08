@@ -528,13 +528,18 @@ def _main(t):
                 # leads are metadata, never evidence; restored so a skipped (already
                 # attempted) query does not lose what it found
                 for c in st.get('pool') or []:discovery.add(c)
+                # E406: yield learned in earlier runs keeps steering the source
+                # order (an unproductive source is deprioritized, never banned).
+                for fonte,nats in (st.get('rendimento') or {}).items():
+                    for nat,m in (nats or {}).items():
+                        if isinstance(m,dict):discovery.rendimento.registrar(fonte,nat,**{k:v for k,v in m.items() if k in discovery.rendimento.CAMPOS and isinstance(v,(int,float))})
             if retomada_aq and 'estado-descoberta.json' in retomada_aq['estado']:
                 restore_search_state(retomada_aq['estado']['estado-descoberta.json'])
             def search_state():
                 return {'schema':'coringa.e405.descoberta_retomavel.v1','publicar':False,
                         'cache':[[list(k),v] for k,v in discovery.cache.items()],
                         'tentadas':{nid:sorted(list(k) for k in keys) for nid,keys in attempted_by.items()},
-                        'assuntos':sorted(subject_done),'pool':list(discovery.pool.values())}
+                        'assuntos':sorted(subject_done),'pool':list(discovery.pool.values()),'rendimento':discovery.rendimento.resumo()}
             def dynamic_state():
                 pol=case.get('editorial_asset_first') or {}
                 dyn=[n for n in tri if n.get('proposta_dinamica')]

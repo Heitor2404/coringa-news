@@ -110,10 +110,47 @@ def missing_files(rel,expected,*,append_only=None):
         names.add(name)
     return [str(x[0]) for n,x in expected.items() if n not in names]
 
-def archive(tag,paths,*,run=invoke,pause=time.sleep,known_release=None):
-    if not re.fullmatch(r'review-[a-z0-9-]+',tag):raise ValueError('COFRE_TAG')
+_COFRE_CONFIRMADO=set()
+
+def confirmar_cofre(run,pause):
+    """E406: the vault identity is constant within a process; checking it
+    once per run instead of once per persisted object saves one API call per
+    object (runs 48141124239/48141200450 exhausted the hourly core limit)."""
+    key=run   # the callable itself (kept alive): never an id() reused later
+    if key in _COFRE_CONFIRMADO:return
     meta=json.loads(retry_read(['api','repos/'+REPO],run,pause))
     if meta.get('private') is not True or meta.get('id')!=1454059520:raise ValueError('COFRE_PRIVADO_NAO_CONFIRMADO')
+    _COFRE_CONFIRMADO.add(key)
+
+def enviar_direto(rel,expected,run,pause):
+    """E406: append-only object upload addressed by the authenticated release
+    ID (one request) and verified from the API's own asset receipt (name,
+    size, sha256 digest). Avoids gh's tag lookup over every release page and a
+    full asset re-listing per object. Returns the updated release, or None when
+    the receipt is not conclusive (caller falls back to the verified path)."""
+    from urllib.parse import quote
+    files=missing_files(rel,expected,append_only=append_only(rel['tag_name']))
+    assets=list(rel['assets'])
+    for f in files:
+        name=Path(f).name;_,size,sha=expected[name]
+        url=f"https://uploads.github.com/repos/{REPO}/releases/{rel['id']}/assets?name={quote(name)}"
+        for attempt in range(4):
+            r=run(['api','--method','POST','-H','Content-Type: application/octet-stream',url,'--input',str(f)])
+            if success(r) or not transient(r):break
+            pause(espera(r,attempt))
+        if not success(r):return None
+        try:a=json.loads(r.stdout)
+        except ValueError:return None
+        if a.get('name')!=name or a.get('size')!=size or a.get('digest')!='sha256:'+sha or type(a.get('id')) is not int:return None
+        assets.append(a)
+    rel={**rel,'assets':assets}
+    if missing_files(rel,expected,append_only=append_only(rel['tag_name'])):return None
+    print('COFRE_RELEASE_VERIFICADA',rel['tag_name'],flush=True)
+    return rel
+
+def archive(tag,paths,*,run=invoke,pause=time.sleep,known_release=None):
+    if not re.fullmatch(r'review-[a-z0-9-]+',tag):raise ValueError('COFRE_TAG')
+    confirmar_cofre(run,pause)
     expected={}
     for p in map(Path,paths):
         if not p.is_file() or p.is_symlink() or not p.stat().st_size or p.name in expected:raise ValueError('COFRE_ARQUIVO_INVALIDO')
@@ -126,6 +163,11 @@ def archive(tag,paths,*,run=invoke,pause=time.sleep,known_release=None):
     if known_release is not None:
         if known_release.get('tag_name')!=tag or known_release.get('draft') is not True or type(known_release.get('id')) is not int:raise ValueError('COFRE_CACHE_ESCOPO')
         rel=known_release
+        if isinstance(rel.get('assets'),list):
+            direto=enviar_direto(rel,expected,run,pause)
+            if direto is not None:return direto
+            # Inconclusive receipt: refresh by ID and continue on the verified path.
+            rel=inventory(rel,run,pause)
     else:
         rel=None
     view=None if known_release is not None else run(['release','view',tag,'--repo',REPO,'--json','isDraft,tagName,apiUrl'])

@@ -34,6 +34,19 @@ class FakeGh:
         self.rels[tag]['assets'].append({'name': Path(path).name, 'size': len(data), 'digest': 'sha256:' + hashlib.sha256(data).hexdigest()})
 
     def __call__(self, args):
+        if args[:3] == ['api', '--method', 'POST']:
+            # E406 direct upload by release ID; GitHub answers with the asset receipt.
+            m = re.fullmatch(r'https://uploads\.github\.com/repos/.+/releases/(\d+)/assets\?name=(.+)', args[5])
+            tag = next(t for t, r in self.rels.items() if r['id'] == int(m[1]))
+            if self.fail_upload_after is not None:
+                self.fail_upload_after = None
+                return R_(1, '', 'HTTP 502: bad gateway')
+            src = Path(args[args.index('--input') + 1])
+            data = src.read_bytes()
+            self.blobs[(tag, m[2])] = data
+            a = {'id': 1000 + len(self.blobs), 'name': m[2], 'size': len(data), 'digest': 'sha256:' + hashlib.sha256(data).hexdigest()}
+            self.rels[tag]['assets'].append({k: a[k] for k in ('name', 'size', 'digest')})
+            return R_(0, json.dumps(a))
         if args[:2] == ['api', 'repos/' + C.REPO]:
             return R_(0, json.dumps({'private': True, 'id': 1454059520}))
         if args[0] == 'release' and args[1] == 'view':

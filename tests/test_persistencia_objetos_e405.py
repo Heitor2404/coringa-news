@@ -194,6 +194,7 @@ def test_restauracao_rejeita_caminho_fora_da_raiz(tmp_path):
 def test_cofre_reutiliza_recibo_sha_sem_rebaixar_objeto_apos_upload(tmp_path):
     from tests.test_indice_append_only_e405 import FakeGh
     from src.v4.checkpoint_incremental_e405 import TransporteCofre
+    from scripts import cofre_release_resiliente as C
     class Contagem(FakeGh):
         def __init__(self):
             super().__init__();self.chamadas=[]
@@ -210,6 +211,13 @@ def test_cofre_reutiliza_recibo_sha_sem_rebaixar_objeto_apos_upload(tmp_path):
     assert not any(a[:2]==['release','download'] for a in gh.chamadas)
     assert sum(a[:2]==['release','view'] for a in gh.chamadas)<10
     assert all(t.digest_verificado(e['objeto'],e['sha256']) for e in o.mapa.values())
+    # E406: after the release exists, each object costs one direct upload
+    # verified from the API receipt; vault identity is checked once per run.
+    antes=len(gh.chamadas)
+    o.put(_w(raiz/'extra.bin','mais um original'))
+    novas=gh.chamadas[antes:]
+    assert [a[:3] for a in novas if a[:3]==['api','--method','POST']] and not any(a[:2]==['release','upload'] for a in novas)
+    assert len(novas)<=4 and not any(a[:2]==['api','repos/'+C.REPO] for a in novas)
 
 
 

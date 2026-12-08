@@ -38,8 +38,11 @@ from pathlib import Path
 
 SCHEMA = 'coringa.e406.complementos_derivados.v1'
 SLOT_SEP = '_s'
-MAX_SLOTS = 3
-MAX_DERIVADOS = 4
+# E406: no operational quota. Every independently approved window may become
+# a shot slot, and every eligible uncovered unit may receive a complement;
+# quality gates (repetition, continuity, anchor, share) decide, not counts.
+MAX_SLOTS = None
+MAX_DERIVADOS = None
 # Gap types the existing native compiler can explain without inventing data.
 TIPOS_EXPLICAVEIS = ('mecanismo_conceitual', 'relacao_causal', 'comparacao', 'dado_quantitativo', 'mecanismo_comportamento')
 
@@ -87,7 +90,7 @@ def expandir_slots(report, case, *, max_slots=MAX_SLOTS):
         row = rows.get(i) or {}
         if row.get('estado') != 'CANDIDATO_PRIVADO_REVISADO':
             continue
-        extra = min(max_slots, len(_aprovados(row)) - 1)
+        extra = len(_aprovados(row)) - 1 if max_slots is None else min(max_slots, len(_aprovados(row)) - 1)
         if extra <= 0 or slot_id(i, 1) in tri:   # already expanded: idempotent
             continue
         novos = []
@@ -154,7 +157,7 @@ def derivar_complementos(report, case, prepare, *, verificadas=None, maximo=MAX_
     for k in ordem:
         if verificadas is not None and k not in verificadas:
             decisoes.append({'unidade': k, 'resultado': 'UNIDADE_NAO_VERIFICADA'}); continue
-        if len(out) >= maximo:
+        if maximo is not None and len(out) >= maximo:
             decisoes.append({'unidade': k, 'resultado': 'LIMITE_DE_COMPLEMENTOS_POR_EXECUCAO'}); continue
         fonte = next((n for n in tri if mapped.get(n['id']) == k and n.get('necessidade') == 'registro' and not n.get('slot_de')), None)
         if fonte is None:

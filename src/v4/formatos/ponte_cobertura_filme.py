@@ -316,6 +316,47 @@ def _tentar(i,n,c,state,*,progressao):
     return {'need':n0,'candidate':c,'kind':kind,'cap':cap,'min':minimum,'window':window,'progressao':progression,'framing':framing,'rights':rights},reserva
 
 
+
+# E406: windows are review SAMPLES (~3.8 s), not the length of an action. Two or
+# more independently approved windows of the same original that touch or
+# overlap (gap <= GAP_CONTINUIDADE) show ONE continuous action: offer them as a
+# single longer shot instead of rejecting the second as a repetition. Every
+# component keeps its own revalidation; the local continuity scan must confirm
+# there is no cut inside the merged span (checked by the caller).
+GAP_CONTINUIDADE=0.5
+
+def mesclar_janelas_continuas(i,opcoes,admissivel=None):
+    vids={}
+    for o in opcoes:
+        r=(o.get('reserva') or {}).get('range')
+        if o.get('modalidade','video')=='video' and r and not o.get('componentes'):
+            vids.setdefault(o['reserva']['sha'],[]).append(o)
+    novas=[];k=0
+    for sha,os_ in vids.items():
+        os_=sorted(os_,key=lambda o:o['reserva']['range'][0])
+        cadeia=[os_[0]]
+        def fechar(c):
+            nonlocal k
+            if len(c)<2:return
+            a=c[0]['reserva']['range'][0];b=max(x['reserva']['range'][1] for x in c)
+            cap=math.floor((b-a)*30+1e-6)/30
+            r0=c[0]['reserva']['range']
+            m={**c[0],'chave':f'{i}#m{k}','cap':cap,'min':c[0]['min'],'primario':False,'componentes':[x['chave'] for x in c],
+               'componentes_opcoes':c,'valida':all(x.get('valida',True) for x in c),
+               'reserva':{**c[0]['reserva'],'range':(a,a+cap,*r0[2:]) if isinstance(r0,tuple) else [a,a+cap]}}
+            if '_w' in c[0]['reserva']:
+                m['reserva']['_w']={**c[0]['reserva']['_w'],'source_in_seconds':a,'duracao_s':cap}
+            if 'entry' in c[0]:
+                m['entry']={**c[0]['entry'],'cap':cap,'window':m['reserva']['_w']}
+            if admissivel is None or admissivel(m):
+                novas.append(m);k+=1
+        for o in os_[1:]:
+            if o['reserva']['range'][0]<=max(x['reserva']['range'][1] for x in cadeia)+GAP_CONTINUIDADE:cadeia.append(o)
+            else:fechar(cadeia);cadeia=[o]
+        fechar(cadeia)
+    # longer continuous shots first: they carry more evidence per sentence
+    return sorted(novas,key=lambda o:-o['cap'])+list(opcoes)
+
 def _reservar(state,reserva):
     state['pages'].add(reserva['page']);state['hashes'].add(reserva['sha'])
     if reserva['range'] is not None:
@@ -487,6 +528,15 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             # must be rebuilt and revalidated from its own source-bound review.
             opcoes.setdefault(i,[]).append({'chave':f'{i}#{ci}','reserva':{**extra,'_c':c,'_w':entry['window']},'cap':entry['cap'],'min':entry['min'],
                                             'qualidade':float(q) if isinstance(q,(int,float)) else .5,'modalidade':entry['kind'],'entry':entry,'candidato':c,'primario':ci==0 and not c.get('alternativa_janela_revisada') and slot_base(n,i)==i})
+    for i in list(opcoes):
+        n=tri[i]
+        def admissivel(m,n=n):
+            from . import amostragem_documental as AD
+            c=m['candidato'];temporal=c.get('exploracao_temporal') or {}
+            if not temporal.get('varredura_local'):return False
+            if n.get('progressao') or m['entry'].get('progressao'):return False
+            return AD.janela_acao_admissivel(temporal,m['reserva']['range'][0],m['cap'])
+        opcoes[i]=mesclar_janelas_continuas(i,opcoes[i],admissivel)
     sigs={}
     def assin(res):
         k=id(res['_c']),str(res.get('range'))
@@ -500,6 +550,9 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
     def validar(i,o):
         # Records other than the originally selected one need a revalidated reservation.
         nb=tri[i] if slot_base(tri[i],i)==i else {**tri[i],'id':slot_base(tri[i],i)}
+        if o.get('componentes_opcoes'):
+            ok=all(x['primario'] or revalidar_reserva(nb,x['candidato']) for x in o['componentes_opcoes'])
+            return (True,None) if ok else (False,'RESERVA_SEM_REVISAO_REVALIDADA')
         if o['primario'] or revalidar_reserva(nb,o['candidato']):return True,None
         return False,'RESERVA_SEM_REVISAO_REVALIDADA'
     if auditoria is not None:
@@ -524,6 +577,13 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
         attempts=[{'source_id':x.get('source_id'),'sha256':x.get('sha256'),'status':'REJECTED','reasons':x.get('reasons') or [{'id':i,'motivo':x.get('motivo')}]} for x in rejeicoes.get(i,[])]
         if i in escolha:
             o=escolha[i];entry,extra=_tentar(i,n,o['candidato'],state,progressao=progressao)
+            if entry is not None and o.get('componentes'):
+                # merged continuous shot: same first review, longer reviewed span
+                rng=o['reserva']['range'];sha_m=extra['sha']
+                if any(max(rng[0],b)<min(rng[1],e)-.001 for b,e,*_ in state['video_ranges'].get(sha_m,[])):
+                    entry,extra=None,[{'id':i,'motivo':'JANELA_REPETIDA_OU_MESMO_FATO_SEM_ACAO_DISTINTA'}]
+                else:
+                    entry={**entry,'cap':o['cap'],'window':o['reserva']['_w']};extra={**extra,'range':rng}
             if entry is None:
                 issues.append({'id':i,'motivo':'PLANO_GLOBAL_INCONSISTENTE','detalhe':extra});continue
             _reservar(state,extra);chosen[i]=entry

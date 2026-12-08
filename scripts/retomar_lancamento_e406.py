@@ -43,45 +43,55 @@ def localizar_por_tag(client, tag, paginas=5):
 
 
 def coletar_nativos(client, case, prog, old, stage, attempt=1):
-    """Native clips of the declared run that PASSED the pixel review, with
-    their private proofs; written as nativos-reutilizaveis-e406.json."""
+    """E406: every native clip of this case that PASSED the independent pixel
+    review in ANY earlier run (newest first), from its private archive or the
+    run's persisted objects, re-verified by bytes; written as
+    nativos-reutilizaveis-e406.json. Failed/blocked attempts are never reused."""
+    import re
     from src.v4 import reuso_nativos_e406 as NR
-    ev = old / 'entregas_verificadas.json'
-    if not ev.is_file():
-        return 0
-    packets = [p for p in json.loads(ev.read_text()).get('complementos_revisados') or [] if str(p.get('renderer', '')).startswith('native_e405_')]
-    if not packets:
-        return 0
-    tags = {}
+    itens, vistos = [], set()
+
+    def aceitar(proof, fonte_clip):
+        p = (proof or {}).get('packet') or {}
+        need = p.get('necessidade_id')
+        if not need or need in vistos or ((proof.get('visual_review') or {}).get('status') != 'PASS'):
+            return
+        dst = Path(str(p.get('local_source') or ''))
+        if dst.is_absolute() or not dst.as_posix().startswith('stage_documental/e254/complementos-autonomos/'):
+            return
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if not dst.is_file():
+            fonte_clip(dst)
+        try:
+            entry = NR.validar_prova(proof, p, dst)
+        except (ValueError, OSError) as exc:
+            print('E406 NATIVO NAO REUTILIZAVEL', need, str(exc), flush=True)
+            return
+        vistos.add(need)
+        itens.append({'packet': p, 'entry': entry, 'proof': proof})
+
+    # 1) persisted objects of the resumed run (includes recovery-pass natives)
+    base = Path(old) / 'complementos-autonomos'
+    for pr in sorted(base.glob('*/proof.json')) if base.is_dir() else []:
+        clip = pr.parent / 'portrait.mp4'
+        aceitar(json.loads(pr.read_text()), lambda dst, clip=clip: shutil.copyfile(clip, dst) if clip.is_file() and clip.resolve() != dst.resolve() else None)
+    # 2) private native archives of every earlier run of this case
+    pat = re.compile(r'review-e405-native-' + re.escape(_slug(case)) + r'-(.+)-(\d+)-(\d+)')
+    rels = []
     for page in range(1, 11):
         rows = client.get(f'/repos/{C.REPO}/releases?per_page=100&page={page}')
-        for r in rows if isinstance(rows, list) else []:
-            tags.setdefault(r.get('tag_name'), []).append(r)
-        if not isinstance(rows, list) or len(rows) < 100:
+        if not isinstance(rows, list):
             break
-    itens = []
-    for p in packets:
-        need = p['necessidade_id']
-        tag = f"review-e405-native-{_slug(case)}-{need.replace('_', '-')}-{prog['run_id']}-{attempt}"
-        rels = tags.get(tag) or []
-        if len(rels) != 1 or rels[0].get('draft') is not True:
-            continue
-        t = TransporteHistorico(client, rels[0], tag)
-        if 'proof.json' not in t.assets:
+        rels += [(int(m.group(2)), r) for r in rows if r.get('draft') is True and (m := pat.fullmatch(str(r.get('tag_name') or '')))]
+        if len(rows) < 100:
+            break
+    for _, rel in sorted(rels, key=lambda x: -x[0]):
+        t = TransporteHistorico(client, rel, rel['tag_name'])
+        if 'proof.json' not in t.assets or 'portrait.mp4' not in t.assets:
             continue
         with tempfile.TemporaryDirectory() as d:
             proof = json.loads(t.baixar('proof.json', Path(d) / 'proof.json').read_text())
-        src = old.parents[1] / p['local_source'] if not Path(p['local_source']).is_absolute() else Path(p['local_source'])
-        dst = Path(p['local_source'])
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        if src.is_file() and not dst.is_file():
-            shutil.copyfile(src, dst)
-        try:
-            entry = NR.validar_prova(proof, p, dst)
-        except ValueError as exc:
-            print('E406 NATIVO NAO REUTILIZAVEL', need, str(exc), flush=True)
-            continue
-        itens.append({'packet': p, 'entry': entry, 'proof': proof, 'origem_run': prog['run_id']})
+        aceitar(proof, lambda dst, t=t: t.baixar('portrait.mp4', dst))
     (stage / 'nativos-reutilizaveis-e406.json').write_text(json.dumps({'schema': NR.SCHEMA, 'publicar': False, 'itens': itens}, ensure_ascii=False, indent=2))
     return len(itens)
 

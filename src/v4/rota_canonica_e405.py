@@ -951,8 +951,13 @@ def executar_real(raiz, etapa, *, env=None, transporte=None, obter_documento=Non
             _w(raiz / 'entregas_verificadas.json', {'publish': False, 'atlas': {}, 'animacoes': {}, 'complementos_revisados': [], 'motivo': 'DIRETOR_SEM_COMPLEMENTO_NECESSARIO'})
             o.etapa(etapa, lambda: None, insumos=('decisao-diretor.json',), saidas=('entregas_verificadas.json',))
         else:
+            def saidas_nativas():
+                # E406: reviewed native proofs travel with the run objects so a
+                # later run (or replay) reuses them instead of regenerating.
+                pasta = raiz / 'complementos-autonomos'
+                return ['entregas_verificadas.json'] + ([q.relative_to(raiz).as_posix() for q in sorted(pasta.glob('*/proof.json'))] if pasta.is_dir() else [])
             o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.entregas_integral_e405', str(raiz), '--autonomo'], e),
-                    insumos=('revisao.json', 'decisao-diretor.json', 'complementos-derivados-e406.json'), saidas=('entregas_verificadas.json',), externa=True)
+                    insumos=('revisao.json', 'decisao-diretor.json', 'complementos-derivados-e406.json'), saidas=saidas_nativas, externa=True)
     elif etapa == 'roteiro_e_voz':
         # the script only voices verified facts (E254 reads verificacao-factual.json)
         o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.qa_documentario_integral_e254', str(raiz)], e),

@@ -15,6 +15,8 @@ def _falha_transitoria(d):
     cat=d.get('categoria_falha') or PV.classificar({'motivo':d.get('motivo')})
     return cat in PV.TRANSITORIAS
 DYNAMIC={'video','atlas_map','animation_clip'}
+def slot_base(n):
+    return n.get('slot_de') or n['id']
 # E406: share of the film that labelled schematics of REAL behaviours may
 # occupy. Real footage stays the backbone; schematics explain, never replace.
 MAX_FRACAO_RECONSTRUCAO=.35
@@ -378,8 +380,9 @@ def combinations(ids,chosen,words,*,opening=False):
     good=[(min(c,high),d,-m,s) for (m,hook),(c,d,s) in dp.items() if s and c>=low and (not opening or hook)]
     return max(good,key=lambda x:x[:3]) if good else None
 
-def _choose_one(report,case,prepare,*,minimum=60):
+def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     u,tri,rows,mapping=binding(case,report);p=case['editorial_asset_first'];core=set(p['core_units']);motion=set(p['motion_units'])
+    mapping={i:k for i,k in mapping.items() if i not in set(excluir) and slot_base(tri[i]) not in set(excluir)}
     audit={'schema':VERSION,'publish':False,'applied':False,'script_changed':False,'required_units':sorted(core),'missing_core_units':sorted(core),'verified_capacity_s':0,'reason':'NO_REVIEWED_EVIDENCE','visual_approval':'PENDING'}
     by=defaultdict(list)
     for i,k in mapping.items():
@@ -447,23 +450,47 @@ def _choose_one(report,case,prepare,*,minimum=60):
         covered+=[c['unit'] for c in claims];cap+=frames/30;words+=sum(len(x.split()) for x in spoken)
         audit['opening_unit_reordered']=k
         if len(claims)>1:audit['opening_chain']=[c['unit'] for c in claims]
+    # E406: a sentence that is neither central nor an action, and has no
+    # reviewed picture of its own, may be voiced as a lead-in/lead-out over the
+    # reviewed picture of the adjacent sentence of the SAME fact, when that
+    # picture's capacity fits both sentences. Text and facts are unchanged; the
+    # claim records every unit it voices. Central and action sentences still
+    # require their own evidence.
+    def apoio_elegivel(k):
+        return p.get('apoio_narrativo') is not False and k not in core and k not in motion and not valid.get(k)
+    def wcount(ks):return sum(len(u[x]['text'].split()) for x in ks)
     for f in case['fatos']:
-        selected=[];spoken=[];used=[];frames=0;claims=[]
+        selected=[];spoken=[];used=[];frames=0;claims=[];apoio=[];cf=[]
         for k,v in u.items():
             if v['fact']!=f['id'] or k in covered:continue
             # P02: semantic dependencies instead of mandatory prefixes. A sentence
             # with an anaphora/connective needs its antecedent; an independent
             # sentence is usable even if an earlier one has no evidence.
-            missing_dep=[d for d in deps[k] if d not in covered and d not in used]
+            falado=used+apoio
+            missing_dep=[d for d in deps[k] if d not in covered and d not in falado]
             # Anaphora binds to the sentence spoken immediately before it.
-            if not missing_dep and k in ana and (not used or used[-1]!=deps[k][0]):missing_dep=list(deps[k])
+            if not missing_dep and k in ana and (not falado or falado[-1]!=deps[k][0]):missing_dep=list(deps[k])
             if missing_dep:
                 skipped.append({'unit':k,'reason':'DEPENDENCIA_SEMANTICA_AUSENTE','depends_on':missing_dep});continue
             ids=valid.get(k,[])
             if not ids:
-                skipped.append({'unit':k,'reason':'SEM_EVIDENCIA_REVISADA'});continue
+                if apoio_elegivel(k):
+                    apoio.append(k);continue
+                skipped.append({'unit':k,'reason':'SEM_EVIDENCIA_REVISADA'})
+                skipped+=[{'unit':x,'reason':'APOIO_SEM_EVIDENCIA_VIZINHA'} for x in apoio];apoio=[]
+                continue
             opening=not chapters and not selected
-            opt=combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},len(v['text'].split()),opening=opening)
+            chosen_ids={i:{**chosen[i],'need':tri[i]} for i in ids}
+            opt=combinations(ids,chosen_ids,wcount(apoio+[k]),opening=opening) if apoio else None
+            usados=list(apoio) if opt is not None else []
+            if opt is None:
+                if apoio:
+                    # the sentence may itself depend on the dropped support
+                    if any(d in apoio for d in deps[k]):
+                        skipped+=[{'unit':x,'reason':'CAPACIDADE_TEMPORAL_INCOMPATIVEL_APOIO'} for x in apoio]
+                        skipped.append({'unit':k,'reason':'DEPENDENCIA_SEMANTICA_AUSENTE','depends_on':list(deps[k])});apoio=[];continue
+                    skipped+=[{'unit':x,'reason':'CAPACIDADE_TEMPORAL_INCOMPATIVEL_APOIO'} for x in apoio];apoio=[]
+                opt=combinations(ids,chosen_ids,len(v['text'].split()),opening=opening)
             if opt is None:
                 skipped.append({'unit':k,'reason':'SEM_GANCHO_FILMADO' if opening else 'CAPACIDADE_TEMPORAL_INCOMPATIVEL'});continue
             s=opt[3]
@@ -472,7 +499,28 @@ def _choose_one(report,case,prepare,*,minimum=60):
                 if first is None:
                     skipped.append({'unit':k,'reason':'SEM_GANCHO_FILMADO'});continue
                 s=[first]+[i for i in s if i!=first]
-            selected+=s;spoken.append(v['text']);used.append(k);frames+=opt[0];claims.append({'unit':k,'text':v['text'],'needs':list(s)})
+            texts=[u[x]['text'] for x in usados]+[v['text']]
+            selected+=s;spoken+=texts;used+=usados+[k];frames+=opt[0];cf.append(opt[0])
+            claims.append({'unit':k,'text':' '.join(texts),'needs':list(s),**({'units':usados+[k],'apoio':usados} if usados else {})})
+            apoio=[]
+        if apoio and claims:
+            # lead-out: support sentences after the last evidenced claim of the fact
+            last=claims[-1];k=last['unit'];ids=valid.get(k,[])
+            nunits=last.get('units',[k])+apoio
+            if all(not deps[x] or deps[x][0] in nunits[:nunits.index(x)] for x in apoio):
+                opt=combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},wcount(nunits),opening=len(chapters)==0 and len(claims)==1)
+            else:opt=None
+            if opt is not None:
+                selected=selected[:len(selected)-len(last['needs'])]+list(opt[3])
+                frames+=opt[0]-cf[-1];cf[-1]=opt[0]
+                extra=[u[x]['text'] for x in apoio]
+                last.update(text=last['text']+' '+' '.join(extra),needs=list(opt[3]),units=nunits,apoio=last.get('apoio',[])+apoio)
+                spoken+=extra;used+=apoio
+            else:
+                skipped+=[{'unit':x,'reason':'CAPACIDADE_TEMPORAL_INCOMPATIVEL_APOIO'} for x in apoio]
+            apoio=[]
+        elif apoio:
+            skipped+=[{'unit':x,'reason':'APOIO_SEM_EVIDENCIA_VIZINHA'} for x in apoio]
         if not selected:continue
         title=next((ch['title'] for ch in case['chapters'] if any(n['id'] in ch['needs'] and f['id'] in n['fatos'] for n in case['necessidades'])),f['id'])
         # P13: per-claim grouping lets the timeline bind evidence to the sentence it shows.
@@ -496,6 +544,33 @@ def _choose_one(report,case,prepare,*,minimum=60):
     audit.update(applied=True,script_changed=True,reason='EVIDENCE_FIRST_FEASIBLE',after_capacity=g['capacidade_s'],title_preserved=True)
     return rr,cc,final,g,audit
 
+def _realocar_evidencia(report,case,prepare,original,*,minimum=60,rodadas=3):
+    """E406: the global planner shares scarce media between needs without
+    knowing the narrative. When a non-central, non-action sentence holds a
+    picture that another sentence needs (and could itself be voiced as support
+    over its neighbour's picture), free that picture and replan. Accept only
+    strict gains (applied, voiced words, feasible capacity); bounded by the
+    number of such needs, never by a quota of media or complements."""
+    u,tri,rows,mapping=binding(case,report);p=case['editorial_asset_first']
+    core=set(p['core_units']);motion=set(p['motion_units'])
+    cand=[i for i,k in mapping.items() if k not in core and k not in motion and not tri[i].get('slot_de')
+          and rows[i]['estado']=='CANDIDATO_PRIVADO_REVISADO']
+    def chave(res):
+        a=res[4];return (bool(a['applied']),a.get('speech_words',0),a.get('feasible_capacity_s',0))
+    best=original;excl=[];tentativas=[]
+    for _ in range(rodadas):
+        melhor=None
+        for i in cand:
+            if i in excl:continue
+            res=_choose_one(report,case,prepare,minimum=minimum,excluir=excl+[i])
+            tentativas.append({'excluir':excl+[i],'applied':res[4]['applied'],'palavras':res[4].get('speech_words'),'capacidade_s':res[4].get('feasible_capacity_s')})
+            if chave(res)>chave(best) and (melhor is None or chave(res)>chave(melhor[1])):melhor=(i,res)
+        if melhor is None:break
+        excl.append(melhor[0]);best=melhor[1]
+        if best[4]['applied']:break
+    best[4]['realocacao_evidencia']={'liberadas':excl,'tentativas':tentativas}
+    return best
+
 def choose(report,case,prepare,*,minimum=60,allow_alternative=True):
     """Select a viable pre-authorized angle, not a substitute for missing evidence.
     The original report and source brief remain immutable. Fixed-title briefs
@@ -508,6 +583,8 @@ def choose(report,case,prepare,*,minimum=60,allow_alternative=True):
         report,case,slots=expandir_slots(report,case)
     else:slots={'aplicado':False,'motivo':'DESATIVADO_NA_PAUTA'}
     original=_choose_one(report,case,prepare,minimum=minimum)
+    if not original[4]['applied'] and (case.get('editorial_asset_first') or {}).get('apoio_narrativo') is not False:
+        original=_realocar_evidencia(report,case,prepare,original,minimum=minimum)
     original[4]['slots_e406']=slots
     policy=case['editorial_asset_first']
     fixed=policy.get('pauta')=='fixa'

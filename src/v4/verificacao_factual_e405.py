@@ -513,10 +513,18 @@ def fala_verificada(case, report, verificacao):
                 unit = cl.get('unit')
                 fid, s = units.get(unit, (None, None))
                 cn = cl.get('needs') or []
-                ok = ok and bool(cn) and fid is not None and s == cl.get('text') and all(needs.get(n) == [fid] for n in cn)
-                if unit in spoken:
+                # E406: a claim may voice support sentences of the SAME fact over
+                # its picture; every voiced sentence must still be verified and
+                # the text must be exactly those sentences in source order.
+                grupo = cl.get('units') or [unit]
+                vals = [units.get(x, (None, None)) for x in grupo]
+                ordem = [int(x.rsplit(':', 1)[1]) for x in grupo if ':' in x]
+                texto = ' '.join(t or '' for _, t in vals)
+                ok = (ok and bool(cn) and fid is not None and unit in grupo and all(f == fid for f, _ in vals) and ordem == sorted(ordem)
+                      and texto == cl.get('text') and all(needs.get(n) == [fid] for n in cn) and (len(grupo) == 1 or s in texto))
+                if any(x in spoken for x in grupo):
                     ok = False
-                spoken.add(unit)
+                spoken.update(grupo)
                 seen.extend(cn)
             ok = ok and seen == ch.get('needs') and ch.get('speech') == ' '.join(cl.get('text', '') for cl in claims)
         else:

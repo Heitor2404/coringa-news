@@ -92,7 +92,9 @@ jobs:
       group: e405-acquisition-private-${{ github.ref == 'refs/heads/claude-motor-assetfirst-20261208' && 'cofre-unico' || matrix.case_id }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
-    timeout-minutes: 85
+    # E406: coverage (~30 min) + natives (~8) + voice with selective recovery
+    # (~30) + render/QA exceeded 85 min in 48158497866 (cancelled before render).
+    timeout-minutes: ${{ github.ref == 'refs/heads/claude-motor-assetfirst-20261208' && 150 || 85 }}
     if: github.ref == 'refs/heads/atlas-direcao-visual-20261118' || ((github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203' || github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204' || github.ref == 'refs/heads/claude-motor-assetfirst-20261208') && github.event_name == 'push')
     steps:
       - uses: actions/checkout@v4

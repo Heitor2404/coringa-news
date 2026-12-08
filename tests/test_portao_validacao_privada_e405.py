@@ -139,3 +139,19 @@ def test_promise_resume_one_shot_private_only():
     with pytest.raises(ValueError):validate_launch(d,**{**kw,'attempt':'2'})
     h=hold();h['private_validation']['promise_resume_validation']['paid_api_allowed']=True
     with pytest.raises(ValueError):authorize(h,**a)
+
+
+def test_window_resume_acquisition_only():
+    from scripts.portao_validacao_privada_e405 import FINAL_BRANCH,WINDOW_REQUEST,WINDOW_ID,validate_launch
+    from scripts.retomar_aquisicao_preservada_e405 import source_for_launch
+    ref='refs/heads/'+FINAL_BRANCH
+    d={'schema':'coringa.validation.private.launch.v1','id':WINDOW_ID,'cases':['jubartes'],'mode':'private_validation','publish':False,'production_release':False}
+    kw=dict(ref=ref,attempt='1',event={'ref':ref,'before':'a','after':'b','forced':False,'created':False,'deleted':False},before='a',after='b',parent='a',changed='A\t'+WINDOW_REQUEST)
+    assert validate_launch(d,**kw)==WINDOW_ID
+    assert source_for_launch(WINDOW_ID)==(47976298466,'254fc86315ed',473184806)
+    a={**args('jubartes'),'ref':ref,'event':'push','launch':WINDOW_ID}
+    q=authorize(hold(),**a)
+    assert q['acquisition_only'] and not q['publish'] and not q['paid_api_allowed']
+    with pytest.raises(ValueError):authorize(hold(),**{**a,'case':'estuario'})
+    h=hold();h['private_validation']['window_resume_validation']['acquisition_only']=False
+    with pytest.raises(ValueError):authorize(h,**a)

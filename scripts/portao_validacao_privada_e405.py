@@ -34,7 +34,12 @@ PROMISE_REQUEST="docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_PROMESSA_2026
 PROMISE_ID="e405-retomada-jubartes-promessa-20261208"
 PROMISE_AUTHORIZATION="2026-12-08 owner: Prossiga (apos 221 testes aprovados, retomar somente jubartes com foco na promessa central, acervo preservado, validacao privada, nenhuma API paga)"
 
+WINDOW_REQUEST="docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_JANELAS_20261208.json"
+WINDOW_ID="e405-retomada-jubartes-janelas-20261208"
+WINDOW_AUTHORIZATION="2026-12-08 owner: Prossiga (apos 224 testes aprovados; prova de cobertura privada das jubartes, sem voz, render, publicacao ou API paga)"
+
 def _launch_from_change(changed):
+    if changed=='A\t'+WINDOW_REQUEST:return WINDOW_ID
     if changed=='A\t'+PROMISE_REQUEST:return PROMISE_ID
     if changed=='A\t'+SCIENTIFIC_REQUEST:return SCIENTIFIC_ID
     if changed=='A\t'+LATEST_REQUEST:return LATEST_ID
@@ -45,6 +50,7 @@ def launch_contract(ref,launch=None):
     if ref=='refs/heads/'+BRANCH:return REQUEST,REQUEST_ID,REQUEST_CASES
     if ref=='refs/heads/'+CONSOLIDATED_BRANCH:return CONSOLIDATED_REQUEST,CONSOLIDATED_ID,CASES
     if ref=='refs/heads/'+FINAL_BRANCH:
+        if launch==WINDOW_ID:return WINDOW_REQUEST,WINDOW_ID,PILOT_CASES
         if launch==PROMISE_ID:return PROMISE_REQUEST,PROMISE_ID,PILOT_CASES
         if launch==SCIENTIFIC_ID:return SCIENTIFIC_REQUEST,SCIENTIFIC_ID,PILOT_CASES
         if launch==LATEST_ID:return LATEST_REQUEST,LATEST_ID,PILOT_CASES
@@ -70,6 +76,8 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
         if v.get('final_validation')!={'branch':FINAL_BRANCH,'authorization_record':FINAL_AUTHORIZATION,'request':{'id':FINAL_ID,'path':FINAL_REQUEST,'initial_attempt_only':True},'cases':list(CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if final and launch==PILOT_ID:
         if v.get('pilot_validation')!={'branch':FINAL_BRANCH,'authorization_record':PILOT_AUTHORIZATION,'request':{'id':PILOT_ID,'path':PILOT_REQUEST,'initial_attempt_only':True},'cases':list(PILOT_CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
+    if final and launch==WINDOW_ID:
+        if v.get('window_resume_validation')!={'branch':FINAL_BRANCH,'authorization_record':WINDOW_AUTHORIZATION,'request':{'id':WINDOW_ID,'path':WINDOW_REQUEST,'initial_attempt_only':True},'cases':list(PILOT_CASES),'publish':False,'production_release':False,'paid_api_allowed':False,'acquisition_only':True}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if final and launch==PROMISE_ID:
         if v.get('promise_resume_validation')!={'branch':FINAL_BRANCH,'authorization_record':PROMISE_AUTHORIZATION,'request':{'id':PROMISE_ID,'path':PROMISE_REQUEST,'initial_attempt_only':True},'cases':list(PILOT_CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if final and launch==SCIENTIFIC_ID:
@@ -84,7 +92,7 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
         base='e405-validacao-'+k.replace('_','-')
         if books[k]!={'vision':base,'tts':'tts-'+base,'acquisition':base}:raise ValueError('E405-VALIDACAO-LIVROS-CONTRATO')
     if books[case]!={'vision':vision,'tts':tts,'acquisition':acquisition}:raise ValueError('E405-VALIDACAO-LIVROS-ESCOPO')
-    return {'mode':mode,'case':case,'spec':SPEC,'publish':False,'production_release':False,'paid_api_allowed':False,'books':books[case],'launch_request':launch,'politica_recursos':v.get('politica_recursos','COTA_LEGADA')}
+    return {'mode':mode,'case':case,'spec':SPEC,'publish':False,'production_release':False,'paid_api_allowed':False,'books':books[case],'launch_request':launch,'acquisition_only':launch==WINDOW_ID,'politica_recursos':v.get('politica_recursos','COTA_LEGADA')}
 def validate_launch(document,*,ref,attempt,event,before,after,parent,changed):
     launch=_launch_from_change(changed)
     path,request_id,request_cases=launch_contract(ref,launch)

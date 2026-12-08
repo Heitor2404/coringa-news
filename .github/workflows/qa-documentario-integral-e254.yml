@@ -2,7 +2,7 @@ name: E254 - documentario integral privado
 on:
   push:
     branches: [atlas-direcao-visual-20261118, claude-consolidacao-estrutural-e405-20261203, claude-fechamento-macrobloco1-20261204]
-    paths: ['docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json', 'docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_FIXTURE_AUTONOMA.json', 'docs/arquitetura/execucoes/E405_HOMOLOGACAO_FECHAMENTO_20261204.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_20261204.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_RECENTE_20261204.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_CIENTIFICA_20261207.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_PROMESSA_20261208.json']
+    paths: ['docs/arquitetura/execucoes/E405_RETOMADA_ESTUARIO_20261202.json', 'docs/arquitetura/execucoes/E405_VALIDACAO_CONSOLIDADA_20261204_FIXTURE_AUTONOMA.json', 'docs/arquitetura/execucoes/E405_HOMOLOGACAO_FECHAMENTO_20261204.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_20261204.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_RECENTE_20261204.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_CIENTIFICA_20261207.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_PROMESSA_20261208.json', 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_JANELAS_20261208.json']
   workflow_dispatch:
     inputs:
       operation_mode:
@@ -132,6 +132,15 @@ jobs:
           # R08: read-only Actions status of the run/attempt that owns a pending reservation.
           GH_TOKEN: ${{ github.token }}
         run: python -m scripts.operacao_integral_e405
+      - name: Confirmar escopo de cobertura isolada
+        id: coverage_scope
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          op=json.loads(Path('stage_documental/e254/operacao.json').read_text())
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('only='+str(op['authorization'].get('acquisition_only') is True).lower()+'\n')
+          PY
       - name: Confirmar destino privado
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -147,7 +156,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
-          if [[ "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_20261204.json' || "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_RECENTE_20261204.json' || "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_CIENTIFICA_20261207.json' || "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_PROMESSA_20261208.json' ]]; then
+          if [[ "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_20261204.json' || "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_RECENTE_20261204.json' || "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_CIENTIFICA_20261207.json' || "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_PROMESSA_20261208.json' || "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_JANELAS_20261208.json' ]]; then
             python -m scripts.retomar_aquisicao_preservada_e405
           fi
       - name: Recuperar biblioteca privada pertinente antes da pesquisa
@@ -155,7 +164,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
-          if [[ "$E405_CASE" == jubartes && ( "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_CIENTIFICA_20261207.json' || "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_PROMESSA_20261208.json' ) ]]; then
+          if [[ "$E405_CASE" == jubartes && ( "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_CIENTIFICA_20261207.json' || "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_PROMESSA_20261208.json' || "$(git diff --name-only HEAD^ HEAD)" == 'docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_JANELAS_20261208.json' ) ]]; then
             test -s stage_documental/e254/aquisicao-persistente/progresso.json
             test -s stage_documental/e254/aquisicao-persistente/pacotes/cm-eae9bbea4656/index.json
             echo "Retomada exata e novo pacote ja restaurados; sem nova varredura do cofre"
@@ -216,8 +225,15 @@ jobs:
             if [[ -s qa_e254_checkpoints/descoberta.json ]]; then files+=(qa_e254_checkpoints/descoberta.json); fi
             bash scripts/arquivar_cofre_review.sh "review-e254-coverage-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
           fi
+      - name: Medir cobertura real sem voz ou render
+        if: ${{ success() && steps.coverage_scope.outputs.only == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          python -m scripts.qa_cobertura_isolada_e405
+          bash scripts/arquivar_cofre_review.sh "review-e405-cobertura-isolada-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" stage_documental/e254/cobertura-isolada.json
       - name: Produzir entregas ATLAS e complementos verificados antes da voz
-        if: ${{ success() && matrix.operation_mode == 'private_validation' }}
+        if: ${{ steps.coverage_scope.outputs.only != 'true' && (success() && matrix.operation_mode == 'private_validation') }}
         env:
           E405_OPERATION_MODE: ${{ matrix.operation_mode }}
           E405_CASE_REQUEST: ${{ matrix.case_id }}
@@ -232,7 +248,7 @@ jobs:
           python -m scripts.rota_canonica_e405 real stage_documental/e254 inventario_diretor --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
           python -m scripts.rota_canonica_e405 real stage_documental/e254 entregas_nativas --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
       - name: Arquivar entregas nativas intermediarias por pauta e necessidade
-        if: ${{ !cancelled() && matrix.operation_mode == 'private_validation' }}
+        if: ${{ steps.coverage_scope.outputs.only != 'true' && (!cancelled() && matrix.operation_mode == 'private_validation') }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
@@ -247,7 +263,7 @@ jobs:
             fi
           done
       - name: Arquivar comprovantes nativos aprovados ou bloqueados no cofre
-        if: ${{ !cancelled() && matrix.operation_mode == 'private_validation' }}
+        if: ${{ steps.coverage_scope.outputs.only != 'true' && (!cancelled() && matrix.operation_mode == 'private_validation') }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
@@ -263,7 +279,7 @@ jobs:
             fi
           done
       - name: Registrar lacunas explicativas sem render de laboratorio nem envio
-        if: ${{ success() && matrix.operation_mode == 'private_validation' }}
+        if: ${{ steps.coverage_scope.outputs.only != 'true' && (success() && matrix.operation_mode == 'private_validation') }}
         run: |
           python - <<'PY'
           import json
@@ -277,6 +293,7 @@ jobs:
           (root/'prova-complementos-novos.json').write_text(json.dumps({'publish':False,'coverage_credit':False,'cases':rows},indent=2))
           PY
       - name: Preflight e voz somente se houver cobertura
+        if: ${{ steps.coverage_scope.outputs.only != 'true' }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
           E405_OPERATION_MODE: ${{ matrix.operation_mode }}
@@ -292,6 +309,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -m scripts.rota_canonica_e405 real stage_documental/e254 roteiro_e_voz --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
       - name: Render condicional e QA do video
+        if: ${{ steps.coverage_scope.outputs.only != 'true' }}
         id: render
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
@@ -309,7 +327,7 @@ jobs:
           # Mesmo corpo de antes, extraído verbatim para scripts/render_integral_e254.sh e executado como etapa da rota canônica.
           python -m scripts.rota_canonica_e405 real stage_documental/e254 render_fiscal --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
       - name: Espelhar cobertura, diagnosticos e quadros
-        if: ${{ !cancelled() }}
+        if: ${{ steps.coverage_scope.outputs.only != 'true' && (!cancelled()) }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
@@ -319,7 +337,7 @@ jobs:
           if [[ "${{ steps.render.outputs.verificado }}" == true ]]; then files+=("$root/filme.mp4"); fi
           if (( ${#files[@]} > 0 )); then python scripts/espelhar_revisao_cofre.py "e254-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
       - name: Entregar filme ou relatorio privado
-        if: ${{ !cancelled() }}
+        if: ${{ steps.coverage_scope.outputs.only != 'true' && (!cancelled()) }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -343,7 +361,7 @@ jobs:
           PY
           fi
       - name: Arquivar MP4 privado se validado
-        if: ${{ !cancelled() }}
+        if: ${{ steps.coverage_scope.outputs.only != 'true' && (!cancelled()) }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
@@ -358,7 +376,7 @@ jobs:
       - name: Quarentena privada de filme reprovado
         # P20: a rendered film that failed QA is evidence for correction. It is
         # archived privately (never delivered as approved, never published).
-        if: ${{ always() && steps.render.outputs.verificado != 'true' }}
+        if: ${{ steps.coverage_scope.outputs.only != 'true' && (always() && steps.render.outputs.verificado != 'true') }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
@@ -373,7 +391,7 @@ jobs:
             bash scripts/arquivar_cofre_review.sh "review-quarentena-e254-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
           fi
       - name: Portao final exige filme verificado e recibo
-        if: ${{ !cancelled() }}
+        if: ${{ steps.coverage_scope.outputs.only != 'true' && (!cancelled()) }}
         env:
           RENDER_VERIFIED: ${{ steps.render.outputs.verificado }}
         run: |

@@ -244,6 +244,22 @@
       "publish": false,
       "production_release": false,
       "paid_api_allowed": false
+    },
+    "window_resume_validation": {
+      "branch": "claude-fechamento-macrobloco1-20261204",
+      "authorization_record": "2026-12-08 owner: Prossiga (apos 224 testes aprovados; prova de cobertura privada das jubartes, sem voz, render, publicacao ou API paga)",
+      "request": {
+        "id": "e405-retomada-jubartes-janelas-20261208",
+        "path": "docs/arquitetura/execucoes/E405_RETOMADA_JUBARTES_JANELAS_20261208.json",
+        "initial_attempt_only": true
+      },
+      "cases": [
+        "jubartes"
+      ],
+      "publish": false,
+      "production_release": false,
+      "paid_api_allowed": false,
+      "acquisition_only": true
     }
   }
 }

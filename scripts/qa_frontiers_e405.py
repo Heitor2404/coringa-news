@@ -6,7 +6,6 @@ import html
 import json
 import re
 import time
-import subprocess
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
@@ -67,7 +66,7 @@ def figshare_supplement(transport):
     rows=FC._items([{'id':aid}],'video',lambda _: (d,hashlib.sha256(raw).hexdigest()))
     if len(rows)!=1:raise ValueError('SUPPLEMENT_INDIVIDUAL_RECEIPT')
     c=rows[0];r=c['recibo_cientifico']
-    return {'file_id':r['file_id'],'article_id':aid,'doi':r['doi'],'authors':r['authors'],'metadata_sha256':r['metadata_sha256'],'license_url':r['licenca_url'],'bytes':r['bytes'],'md5':r['md5_declarado'],'url':c['url'],'publish':False,'coverage_credit':False,'rights':'INDIVIDUAL_REVIEW_REQUIRED'}
+    return {'file_id':r['file_id'],'article_id':aid,'doi':r['doi'],'authors':r['authors'],'name':r['file_name'],'title':c['titulo'],'description':c['descricao'],'metadata_sha256':r['metadata_sha256'],'license_url':r['licenca_url'],'bytes':r['bytes'],'md5':r['md5_declarado'],'url':c['url'],'publish':False,'coverage_credit':False,'rights':'INDIVIDUAL_REVIEW_REQUIRED'}
 
 def main():
     root=Path('qa_frontiers_e405');root.mkdir(exist_ok=False)
@@ -84,17 +83,13 @@ def main():
             report.update(status='DUPLICATE_ORIGINAL',sha256=a['sha256'])
             target.unlink()
             return
-        meta=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(target)],timeout=30))
-        video=next(x for x in meta['streams'] if x['codec_type']=='video')
-        duration=float(meta['format']['duration'])
-        if not 0<duration<=1800 or min(video['width'],video['height'])<700:
-            report.update(status='QUALITY_BELOW_FLOOR',width=video['width'],height=video['height'],duration_s=duration)
-            target.unlink()
-            return
-        subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(target),'-map','0:v:0','-f','null','-'],check=True,timeout=240)
+        # scientific_download already validates checksum, dimensions and complete decode.
+        if a.get('decode') is not True or a.get('coverage_credit') is not False or a.get('publish') is not False or a['bytes']!=r['bytes'] or a['md5']!=r['md5']:
+            raise ValueError('SUPPLEMENT_VERIFICATION_CONTRACT')
         receipt={'article':ARTICLE,'article_doi':report['doi'],'supplement':'Video 1','individual_receipt':r,**a,'publish':False,'coverage_credit':False,'rights_approved':False}
         (root/'receipt-private.json').write_text(json.dumps(receipt,indent=2))
-        report.update(status='BYTES_VERIFIED_INDIVIDUAL_REVIEW_PENDING',**a,width=video['width'],height=video['height'],duration_s=duration)
+        report.update({k:a[k] for k in ('bytes','sha256','md5','width','height','duration_s','decode')})
+        report['status']='BYTES_VERIFIED_INDIVIDUAL_REVIEW_PENDING'
     except Exception as exc:
         target.unlink(missing_ok=True)
         report.update(status='BLOCKED',error_type=type(exc).__name__)

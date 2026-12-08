@@ -51,7 +51,7 @@ jobs:
           echo "$dir" >> "$GITHUB_PATH"
       - name: Testar fronteiras com ferramentas de video instaladas
         run: python -m pytest -q tests/test_download_institucional_e405.py tests/test_fontes_cientificas_e252.py tests/test_qa_frontiers_e405.py
-      - name: Confirmar duplicidade no cofre e tentar suplemento de outra publicacao
+      - name: Adquirir suplemento individual e registrar original verificado
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: python -m scripts.qa_frontiers_e405
@@ -63,7 +63,10 @@ jobs:
           root=qa_frontiers_e405
           if [[ ! -s "$root/summary.json" ]]; then exit 0; fi
           files=("$root/summary.json")
-          if [[ -s "$root/receipt-private.json" && -s "$root/supplement-1.mp4" ]]; then
+          if jq -e '.status == "BYTES_VERIFIED_INDIVIDUAL_REVIEW_PENDING"' "$root/summary.json" >/dev/null; then
+            test -s "$root/receipt-private.json" && test -s "$root/supplement-1.mp4"
+            jq -er '.sha256' "$root/summary.json" | grep -Ex '[0-9a-f]{64}' > "$root/expected-sha"
+            printf '%s  %s\n' "$(cat "$root/expected-sha")" "$root/supplement-1.mp4" | sha256sum -c -
             files+=("$root/receipt-private.json" "$root/supplement-1.mp4")
           fi
           bash scripts/arquivar_cofre_review.sh "review-frontiers-e405-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"

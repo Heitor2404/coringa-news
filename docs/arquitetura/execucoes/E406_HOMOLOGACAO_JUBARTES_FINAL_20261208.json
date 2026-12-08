@@ -1,0 +1,12 @@
+{
+  "schema": "coringa.validation.private.launch.v2",
+  "id": "e406-homologacao-jubartes-final-20261208",
+  "cases": ["jubartes"],
+  "mode": "private_validation",
+  "publish": false,
+  "production_release": false,
+  "progresso": {
+    "jubartes": {"run_id": 48158497866, "commit": "41247dd32a89", "release_id": 0}
+  },
+  "originais": {}
+}

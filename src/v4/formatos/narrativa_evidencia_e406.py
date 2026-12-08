@@ -234,3 +234,31 @@ def derivar_para_raiz(raiz):
         art = {'schema': SCHEMA, 'publicar': False, 'credito_cobertura': False, 'necessidades': [], 'erro': type(exc).__name__ + ':' + str(exc)[:300]}
     (raiz / 'complementos-derivados-e406.json').write_text(json.dumps(art, ensure_ascii=False, indent=2, default=str), encoding='utf8')
     return art
+
+
+_REGISTRADOS = set()
+
+
+def lacunas_narrativas_com_complementos(case, tri, rows, root, *, minimum=60):
+    """Narrative feedback for the acquisition director that also sees what is
+    ALREADY verified outside footage: reviewed native clips reusable from an
+    earlier run and the planner-derived obligations they serve. Lets the
+    director stop as soon as a valid edit exists instead of searching blindly."""
+    from . import asset_first_e405 as AF, ponte_cobertura_filme as PF
+    from src.v4 import reuso_nativos_e406 as NR
+    d = NR.ler(root)
+    pacotes = []
+    if d and d.get('itens'):
+        chave = str(Path(root).resolve())
+        if chave not in _REGISTRADOS:
+            NR.registrar(d); _REGISTRADOS.add(chave)
+        pacotes = [x['packet'] for x in d['itens']]
+    rep = {'publish': False, 'case': case, 'triagem': tri, 'cobertura': rows, 'asset_first': AF.director_portfolio(case, tri, rows)}
+    art = ler_derivados(root)
+    if art and art.get('necessidades'):
+        try:
+            rep = aplicar_derivados(rep, art)
+        except ValueError:
+            pass   # a derivation that no longer matches the brief is ignored, never forced
+    prep = lambda r, c: PF.preparar_cobertura(r, c, minimo_s=0, complementos_revisados=pacotes or None)
+    return AF.lacunas_narrativas(rep['case'], rep['triagem'], rep['cobertura'], prep, minimum=minimum)

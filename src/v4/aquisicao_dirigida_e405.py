@@ -747,6 +747,13 @@ class DiretorAquisicao:
                 self._inv(n['id'], 'COMPLEMENTO_POTENCIAL', modalidade='atlas_map', motivo='HIERARQUIA_NATUREZA')
         self.avaliar()
         while True:
+            # E406: acquisition is a means, not a quota. Once the narrative
+            # selector already composes a valid >= minimum edit from reviewed
+            # evidence, further searches/vision only cost time and bytes.
+            if (self.narr or {}).get('aplicado') is True:
+                self.parada = self.parada or 'PLANO_EDITORIAL_VIAVEL'
+                self.log.append({'acao': 'ENCERRAR_AQUISICAO', 'motivo': 'PLANO_EDITORIAL_VIAVEL', 'capacidade_viavel_s': self.narr.get('capacidade_viavel_s')})
+                break
             nid = self.proximo()
             if nid is None:
                 break

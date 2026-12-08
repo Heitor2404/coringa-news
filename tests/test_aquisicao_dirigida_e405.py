@@ -635,3 +635,14 @@ def test_e406_retomada_do_diario_ignora_objetos_de_etapas_posteriores(tmp_path):
     p = PersistenciaAquisicao(t, out, raiz=raiz)
     r = p.restaurar()
     assert prog.is_file() and not atlas.exists() and r['progresso']['publicar'] is False
+
+
+def test_e406_aquisicao_encerra_quando_o_plano_editorial_ja_e_viavel():
+    from src.v4 import aquisicao_dirigida_e405 as AQ
+    n={'id':'n','necessidade':'registro','fatos':['f'],'sujeito':'x','mostrar':'m','evidencia_visual':'estatica'}
+    case={'chapters':[{'speech':'x','needs':['n']}]}
+    amb=AQ.Ambiente(local=lambda n:pytest.fail('busca apos plano viavel'),inspecionar=lambda c,n:pytest.fail('visao apos plano viavel'),
+                   planejar=lambda s:({},{}),pode_continuar=lambda:True,narrativa=lambda snap:{'aplicado':True,'capacidade_viavel_s':61.8})
+    d=AQ.DiretorAquisicao(case,[n],amb)
+    r=d.executar()
+    assert r['parada']=='PLANO_EDITORIAL_VIAVEL' and d.cont['inspecoes']==0

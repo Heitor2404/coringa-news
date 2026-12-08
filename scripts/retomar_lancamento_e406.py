@@ -134,6 +134,7 @@ def restaurar_diario(client, case, prog, stage, op):
                     or k.startswith('stage_documental/e254/' + PersistenciaAquisicao.DIR + '/')
                     # E406: reviewed native complements of that run (reused, not regenerated)
                     or k == 'stage_documental/e254/entregas_verificadas.json'
+                    or k == 'stage_documental/e254/complementos-derivados-e406.json'
                     or k.startswith('stage_documental/e254/complementos-autonomos/')}
         obj._carregar = lambda: selected
         obj.mapa = selected
@@ -149,6 +150,10 @@ def restaurar_diario(client, case, prog, stage, op):
             raise ValueError('E406-RETOMADA-DIARIO')
         shutil.copytree(src, dst)
         nativos = coletar_nativos(client, case, prog, old, stage)
+        der = old / 'complementos-derivados-e406.json'
+        if der.is_file():
+            # obligations derived by the previous run's planner (re-validated on use)
+            shutil.copyfile(der, stage / 'complementos-derivados-e406.json')
         return {'nativos_reutilizaveis': nativos, 'tag': tag, 'release_id': rel['id'], 'revisoes': len(journal.get('concluidas') or []),
                 'pacotes': sum((p / 'index.json').is_file() for p in (dst / 'pacotes').glob('*'))}
 

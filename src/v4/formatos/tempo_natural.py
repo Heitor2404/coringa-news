@@ -82,7 +82,7 @@ def validar_progressao_video(cena: dict, duracao: float, fonte: dict | None = No
     Sem teto arbitrário de duração: exigir novo evento a cada até 4 segundos.
     O contrato final continua exigindo bytes, SHA, direitos e inspeção humana.
     """
-    if duracao<=3.8:
+    if duracao<=3.8+1e-6:   # E406: 114 frames / 30 is 3.8000000000000003
         return []
     problemas=[]
     if cena.get('type')!='video':

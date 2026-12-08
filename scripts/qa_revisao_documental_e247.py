@@ -515,7 +515,9 @@ def _main(t):
                     AF._anexar(case,tri,[n for n in st.get('necessidades') or [] if n['id'] not in {x['id'] for x in tri}])
                 AF.necessidades_dinamicas(case,tri,verificadas=verificadas)
                 # §737 A1: the narrative selector reports its gaps to THIS director.
-                narrativa=lambda snap:AF.lacunas_narrativas(case,tri,snap['cobertura'],lambda r,c:PF.preparar_cobertura(r,c,minimo_s=0),minimum=60)
+                # E406: the feedback also sees reusable reviewed natives and derived obligations.
+                from src.v4.formatos import narrativa_evidencia_e406 as NE
+                narrativa=lambda snap:NE.lacunas_narrativas_com_complementos(case,tri,snap['cobertura'],out,minimum=60)
                 observar=lambda n,c,cobertas:AF.propostas_por_observacao(case,tri,n,c,cobertas=cobertas,registrar=False,verificadas=verificadas)
                 complemento=lambda n:AF.necessidade_explicativa(case,tri,n)
             from src.v4 import acervo_v4 as A

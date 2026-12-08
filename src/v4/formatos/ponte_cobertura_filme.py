@@ -325,6 +325,42 @@ def _tentar(i,n,c,state,*,progressao):
 # there is no cut inside the merged span (checked by the caller).
 GAP_CONTINUIDADE=0.5
 
+def observacoes_janela(need,c,window):
+    """Reviewed sample instants (relative to the window) and the observed
+    change description of one approved window; None without a bound review."""
+    from . import direcao_eventos as DE
+    d=c.get('decisao') or {};sha=(c.get('aquisicao') or {}).get('sha256');rid=d.get('revisao_id')
+    if d.get('estado')!='PERTINENTE_PRIVADO' or not rid or window.get('revisao_id')!=rid:return None
+    for j in c.get('janelas',[]):
+        pk=j.get('pacote') or {};q=pk.get('revisao_assistida') or {}
+        if pk.get('revisao_id')!=rid or pk.get('sha256_origem')!=sha or pk.get('inicio_s')!=window.get('source_in_seconds'):continue
+        try:
+            raw=q['resposta_observada'];ob=DE.aceitar_observacao(pk,raw)
+            acao=' '.join(str(raw.get('descricao_mudanca') or '').split())
+            tempos=[float(a['at']) for a in pk['amostras']]
+            if ob['veredito']=='pertinente' and len(acao)>=12 and tempos:return {'tempos':sorted(tempos),'acao':acao}
+        except (ValueError,KeyError,TypeError,AttributeError):continue
+    return None
+
+
+def progressao_mesclada(need,componentes,inicio,duracao):
+    """E406: the existing 'acao_observada' progression contract for a merged
+    continuous shot, built ONLY from the components' own reviewed samples."""
+    eventos=[];acoes=[]
+    for o in componentes:
+        w=o['reserva']['_w'];ob=observacoes_janela(need,o['candidato'],w)
+        if ob is None:return None
+        acoes.append(ob['acao'])
+        for t in ob['tempos']:
+            at=round(w['source_in_seconds']-inicio+t,3)
+            if 0<=at<duracao and all(abs(at-e['at'])>1e-3 for e in eventos):
+                eventos.append({'at':at,'fonte_s':round(inicio+at,3),'acao_visivel':ob['acao']})
+    eventos.sort(key=lambda e:e['at'])
+    sha=(componentes[0]['candidato'].get('aquisicao') or {}).get('sha256')
+    return {'tipo':'acao_observada','sha256_origem':sha,'inspecao':' | '.join(dict.fromkeys(acoes)),'eventos':eventos,
+            'origem':'JANELAS_REVISADAS_CONTIGUAS_E406','publicar':False}
+
+
 def mesclar_janelas_continuas(i,opcoes,admissivel=None):
     vids={}
     for o in opcoes:
@@ -535,7 +571,13 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             c=m['candidato'];temporal=c.get('exploracao_temporal') or {}
             if not temporal.get('varredura_local'):return False
             if n.get('progressao') or m['entry'].get('progressao'):return False
-            return AD.janela_acao_admissivel(temporal,m['reserva']['range'][0],m['cap'])
+            if not AD.janela_acao_admissivel(temporal,m['reserva']['range'][0],m['cap']):return False
+            # a shot longer than 3.8 s needs proven progression (existing film rule)
+            prog=progressao_mesclada(n,m['componentes_opcoes'],m['reserva']['range'][0],m['cap'])
+            trial={'type':'video','source_in_seconds':m['reserva']['range'][0],'progressao_visual':prog}
+            if prog is None or T.validar_progressao_video(trial,m['cap'],{'expected_sha256':(c.get('aquisicao') or {}).get('sha256')}):return False
+            m['entry']={**m['entry'],'progressao':prog}
+            return True
         opcoes[i]=mesclar_janelas_continuas(i,opcoes[i],admissivel)
     sigs={}
     def assin(res):
@@ -583,7 +625,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
                 if any(max(rng[0],b)<min(rng[1],e)-.001 for b,e,*_ in state['video_ranges'].get(sha_m,[])):
                     entry,extra=None,[{'id':i,'motivo':'JANELA_REPETIDA_OU_MESMO_FATO_SEM_ACAO_DISTINTA'}]
                 else:
-                    entry={**entry,'cap':o['cap'],'window':o['reserva']['_w']};extra={**extra,'range':rng}
+                    entry={**entry,'cap':o['cap'],'window':o['reserva']['_w'],'progressao':o['entry'].get('progressao'),'framing':None};extra={**extra,'range':rng}
             if entry is None:
                 issues.append({'id':i,'motivo':'PLANO_GLOBAL_INCONSISTENTE','detalhe':extra});continue
             _reservar(state,extra);chosen[i]=entry

@@ -646,7 +646,8 @@ def avaliar(plano: dict, *, fragmento_misto=False) -> dict:
                           'vídeo horizontal final exige região essencial e inspeção do recorte vertical')
         if isinstance(cena.get('progressao_visual'),dict) and cena['progressao_visual'].get('tipo')=='sequencia_amostrada_privada' and not (privado and plano.get('publicar') is False):
             falha('F-SEQUENCIA-PRIVADA',cid,'amostras não homologam continuidade nem filme final')
-        if tipo == 'video' and span > 3.8:
+        # E406: same frame-epsilon rule as above (114/30 = 3.8000000000000003).
+        if tipo == 'video' and span > 3.8+1e-6:
             # Usa o MESMO contrato temporal do áudio natural; não forçar
             # corte a cada 3,8s quando uma ação genuína continua.
             # Declarações são apenas pré-direção: revisão dos quadros reais

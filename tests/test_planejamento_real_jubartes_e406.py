@@ -60,3 +60,20 @@ def test_fala_com_frases_de_apoio_continua_vinculada_a_fatos_verificados():
     cl = next(cl for cl in ch['claims'] if cl.get('apoio'))
     cl['text'] = cl['text'].replace('.', ' em todo o planeta.', 1); ch['speech'] = ' '.join(x['text'] for x in ch['claims'])
     assert VF.fala_verificada(novo, rep, vf)
+
+
+def test_plano_continuo_mesclado_carrega_progressao_das_revisoes_das_componentes(monkeypatch):
+    from src.v4.formatos import tempo_natural as TN
+    obs = {2.567: {'tempos': [0.0, 1.9, 3.42], 'acao': 'baleia emerge e gira o corpo para fora da água'},
+           6.725: {'tempos': [0.0, 1.9, 3.42], 'acao': 'baleia cai de lado e bate a nadadeira na superfície'}}
+    monkeypatch.setattr(P, 'observacoes_janela', lambda n, c, w: obs.get(w['source_in_seconds']))
+    comps = [{'candidato': {'aquisicao': {'sha256': 'a' * 64}}, 'reserva': {'_w': {'source_in_seconds': s}}} for s in (2.567, 6.725)]
+    prog = P.progressao_mesclada({}, comps, 2.567, 7.933)
+    cena = {'type': 'video', 'source_in_seconds': 2.567, 'progressao_visual': prog}
+    assert TN.validar_progressao_video(cena, 7.933, {'expected_sha256': 'a' * 64}) == []
+    assert len({e['acao_visivel'] for e in prog['eventos']}) == 2 and prog['eventos'][-1]['fonte_s'] < 2.567 + 7.933
+    # without a bound review for one component there is no merged shot
+    obs.pop(6.725)
+    assert P.progressao_mesclada({}, comps, 2.567, 7.933) is None
+    # exactly 114 frames is not "longer than 3.8 s"
+    assert TN.validar_progressao_video({'type': 'video'}, 114 / 30) == []

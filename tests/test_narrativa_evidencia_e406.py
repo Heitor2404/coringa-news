@@ -202,3 +202,17 @@ def test_ponte_real_slot_usa_janela_aprovada_distinta_e_nunca_revisao_de_outra_n
     assert gate['pronto_para_tts'] and any(x['id'] == 'A_s2' for x in gate['lacunas_opcionais'])
     with pytest.raises(ValueError, match='E406-SLOT-BASE'):
         P.slot_base({'id': 'X', 'slot_de': 'X'})
+
+
+def test_realimentacao_do_diretor_ve_complementos_derivados_sem_inventar(tmp_path):
+    import json
+    case = _case()
+    r = _sem_registro_da_subida(case)
+    art = NE.derivar_complementos(r, case, _bridge())
+    (tmp_path / 'complementos-derivados-e406.json').write_text(json.dumps(art))
+    out = NE.lacunas_narrativas_com_complementos(r['case'], r['triagem'], r['cobertura'], tmp_path)
+    # fixture candidates have no bytes: the real bridge credits nothing
+    assert out['aplicado'] is False and 'erro' not in out
+    tampered = dict(art); tampered['necessidades'] = [dict(art['necessidades'][0], unidade='f1:1')]
+    (tmp_path / 'complementos-derivados-e406.json').write_text(json.dumps(tampered))
+    assert NE.lacunas_narrativas_com_complementos(r['case'], r['triagem'], r['cobertura'], tmp_path)['aplicado'] is False

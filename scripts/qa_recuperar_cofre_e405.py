@@ -87,8 +87,67 @@ class TransporteHistorico:
         return Path(destino)
     def enviar(self,*args):raise ValueError('COFRE_SOMENTE_LEITURA')
 
+
+def diagnostico_central():
+    """Read only the exact report objects; no video, providers or production."""
+    root=Path('qa_e405_cofre_recuperado').resolve()
+    root.mkdir(parents=True,exist_ok=True)
+    client=LeituraExata()
+    meta=client.get('/repos/'+C.REPO)
+    if meta.get('private') is not True or meta.get('id')!=1454059520:
+        raise ValueError('COFRE_PRIVADO_NAO_CONFIRMADO')
+    rid=472959262
+    tag='review-objetos-e405-rota-jubartes-47930527034-0f61f1e1d3e4'
+    rel=client.get(f'/repos/{C.REPO}/releases/{rid}')
+    if rel.get('id')!=rid:raise ValueError('COFRE_RECUPERACAO_ESCOPO')
+    t=TransporteHistorico(client,rel,tag)
+    # Resolve latest versions by scanning manifests only. Do not restore their media.
+    o=ObjetosPersistentes(t,raiz=root,limites=[root/'stage_documental/e254'])
+    if o.invalidos:raise ValueError('MANIFESTOS_INVALIDOS')
+    names={'revisao.json','diretor-aquisicao-e405.json','diagnostico-editorial-e405.json','operacao.json','reserva-aquisicao-medicao.json','progresso.json'}
+    selected={k:v for k,v in o.mapa.items() if Path(k).name in names and k.startswith('stage_documental/e254/')}
+    if not any(Path(k).name=='revisao.json' for k in selected):
+        raise ValueError('RELATORIO_FINAL_AUSENTE')
+    o._carregar=lambda: selected
+    o.mapa=selected
+    o.restaurar(root)
+    docs={Path(k).name:read(root/k) for k in selected}
+    report=docs['revisao.json']
+    if report.get('publish') is not False or docs.get('operacao.json',{}).get('case_id')!='jubartes':
+        raise ValueError('RELATORIO_ESCOPO')
+    science='eae9bbea4656'
+    def compact(c):
+        a=c.get('aquisicao') or {};d=c.get('decisao') or {};w=c.get('selecao_janela') or {}
+        return {'id':c.get('source_id'),'sha':str(a.get('sha256') or c.get('sha256') or '')[:16],
+                'estado':d.get('estado'),'motivo':str(d.get('motivo') or '')[:240],
+                'janela':{k:v for k,v in w.items() if k in ('inicio_s','fim_s','duracao_s','estado','revisao_id')},
+                'janelas':[{'inicio':(j.get('pacote') or {}).get('inicio_s'),'estado':(j.get('decisao') or {}).get('estado'),
+                            'motivo':str((j.get('decisao') or {}).get('motivo') or '')[:180]}
+                           for j in (c.get('janelas') or []) if isinstance(j,dict)][:24]}
+    rows=[];scientific=[]
+    for row in report.get('cobertura',[]):
+        nid=row.get('necessidade_id');cands=[c for r in row.get('rodadas',[]) for c in r.get('pesquisa',{}).get('candidatos',[]) if isinstance(c,dict)]
+        opts=[compact(c) for c in cands if (c.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO']
+        hits=[compact(c) for c in cands if science in str(c.get('source_id','')) or science in str((c.get('aquisicao') or {}).get('sha256','')) or science in str(c.get('sha_catalogo','')) or '17889131' in str(c.get('source_id',''))]
+        if hits:scientific.append({'need':nid,'candidatos':hits})
+        rows.append({'need':nid,'estado':row.get('estado'),'total':len(cands),'pertinentes':len(opts),'opcoes':opts[:12] if nid in ('n3_1','n3_2','n4_1') else []})
+    director=report.get('diretor_aquisicao') or {}
+    full=docs.get('diretor-aquisicao-e405.json') or {}
+    result={'status':'DIAGNOSTICO_PRIVADO','publish':False,'source_run':47930527034,
+            'relatorios':list(selected),'cobertura':rows,'cientifico':scientific,
+            'parada':director.get('parada'),'contadores':director.get('contadores'),
+            'plano_global':director.get('plano_global'),'deficit_temporal':director.get('deficit_temporal_estimado_s'),
+            'consumo':(report.get('cobertura_documentario') or {}).get('consumo'),
+            'visao':report.get('visao_chamadas_logicas'),'provedor_interrompido':report.get('provedor_interrompido'),
+            'medicao':docs.get('reserva-aquisicao-medicao.json'),
+            'diretor_campos':list(full),'editorial_campos':list(docs.get('diagnostico-editorial-e405.json') or {})}
+    (root/'diagnostico.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+    print('DIAGNOSTICO_CENTRAL',json.dumps(result,ensure_ascii=False),flush=True)
+
 def main():
     args=sys.argv[1:]
+    if args==['--diagnostico-central']:
+        return diagnostico_central()
     if args not in ([],['--latest-jubartes']):raise ValueError('E405-RECUPERACAO-ESCOPO')
     latest=bool(args)
     source_run,source_sha,releases=(47424519815,'5c79aed3c693',{'jubartes':469718786}) if latest else (SOURCE_RUN,SOURCE_SHA,RELEASES)

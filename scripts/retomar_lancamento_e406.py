@@ -26,11 +26,30 @@ def _slug(case):
     return case.replace('_', '-')
 
 
+def localizar_por_tag(client, tag, paginas=5):
+    """Release id not known when the request was written (produced by the
+    previous run): exactly one private draft with that exact tag, else stop."""
+    achados = []
+    for page in range(1, paginas + 1):
+        rows = client.get(f'/repos/{C.REPO}/releases?per_page=100&page={page}')
+        if not isinstance(rows, list):
+            raise ValueError('E406-RETOMADA-LISTA')
+        achados += [r for r in rows if r.get('tag_name') == tag]
+        if len(rows) < 100:
+            break
+    if len(achados) != 1 or achados[0].get('draft') is not True:
+        raise ValueError('E406-RETOMADA-TAG-NAO-UNICA')
+    return achados[0]
+
+
 def restaurar_diario(client, case, prog, stage, op):
     tag = f"review-objetos-e405-rota-{_slug(case)}-{prog['run_id']}-{prog['commit']}"
-    rel = client.get(f"/repos/{C.REPO}/releases/{prog['release_id']}")
-    if rel.get('id') != prog['release_id']:
-        raise ValueError('E406-RETOMADA-RELEASE')
+    if prog['release_id']:
+        rel = client.get(f"/repos/{C.REPO}/releases/{prog['release_id']}")
+        if rel.get('id') != prog['release_id']:
+            raise ValueError('E406-RETOMADA-RELEASE')
+    else:
+        rel = localizar_por_tag(client, tag)
     transport = TransporteHistorico(client, rel, tag)
     with tempfile.TemporaryDirectory() as d:
         root = Path(d); old = root / 'stage_documental/e254'
@@ -50,7 +69,7 @@ def restaurar_diario(client, case, prog, stage, op):
         if journal.get('schema') != PersistenciaAquisicao.SCHEMA or journal.get('publicar') is not False or dst.exists():
             raise ValueError('E406-RETOMADA-DIARIO')
         shutil.copytree(src, dst)
-        return {'tag': tag, 'revisoes': len(journal.get('concluidas') or []),
+        return {'tag': tag, 'release_id': rel['id'], 'revisoes': len(journal.get('concluidas') or []),
                 'pacotes': sum((p / 'index.json').is_file() for p in (dst / 'pacotes').glob('*'))}
 
 

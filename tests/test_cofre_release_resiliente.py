@@ -105,3 +105,31 @@ def test_exact_release_id_reconciles_when_catalogue_is_stale(tmp_path):
     assert sum(a[:2]==['release','create'] for a in calls)==1
     assert sum(a[0]=='api' and a[1].endswith('/releases/42') for a in calls)==1
     assert not any(a[:2]==['release','upload'] for a in calls)
+
+
+def test_e406_limite_secundario_espera_e_envia_em_lotes(tmp_path,monkeypatch):
+    """Secondary (content-creation) limit is temporary: wait longer, keep the
+    already uploaded batches, never re-send or clobber; many files go in batches."""
+    from scripts import cofre_release_resiliente as C
+    monkeypatch.setattr(C,'LOTE',2)
+    paths=[]
+    for k in range(5):
+        p=tmp_path/f'f{k}.json';p.write_bytes(b'x'*(k+1));paths.append(p)
+    def asset(p):return {'name':p.name,'size':p.stat().st_size,'digest':'sha256:'+hashlib.sha256(p.read_bytes()).hexdigest()}
+    def r(code=0,out=None,err=''):return SimpleNamespace(returncode=code,stdout=json.dumps(out) if out is not None else '',stderr=err)
+    assets=[];calls=[];pausas=[]
+    def run(args):
+        calls.append(args)
+        if args[:2]==['api','repos/Heitor2404/coringa-cofre']:return r(out={'private':True,'id':1454059520})
+        if args[:2]==['release','view']:return r(1,err='release not found')
+        if args[0]=='api' and '/releases/42/assets?' in args[1]:return r(out=assets.copy())
+        if args[0]=='api':return r(out=[{'id':42,'tag_name':'review-lote','draft':True}] if assets else [])
+        files=[a for a in args[2:] if a.endswith('.json')]
+        assert len(files)<=2 and '--clobber' not in args
+        if args[:2]==['release','upload'] and sum(x[:2]==['release','upload'] for x in calls)==1:
+            return r(1,err='HTTP 403: You have exceeded a secondary rate limit. Please wait a few minutes')
+        assets.extend(asset(Path(f)) for f in files);return r()
+    from pathlib import Path
+    archive('review-lote',paths,run=run,pause=pausas.append)
+    assert sorted(a['name'] for a in assets)==[p.name for p in paths]
+    assert 75 in pausas and sum(x[:2]==['release','create'] for x in calls)==1

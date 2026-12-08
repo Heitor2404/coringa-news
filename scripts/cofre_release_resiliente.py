@@ -4,6 +4,10 @@ from pathlib import Path
 
 REPO='Heitor2404/coringa-cofre'
 TRANSIENT=re.compile(r'\bHTTP\s+(?:500|502|503|504)\b',re.I)
+# E406: GitHub's secondary (content-creation) limit is temporary by definition
+# ("wait a few minutes"); run 48127877449 lost a whole production to it.
+SECONDARY=re.compile(r'secondary rate limit|abuse detection',re.I)
+LOTE=20
 
 def invoke(args):
     return subprocess.run(['gh',*args],capture_output=True,text=True,timeout=300)
@@ -12,7 +16,10 @@ def success(r):
     return r.returncode==0
 
 def transient(r):
-    return bool(TRANSIENT.search(r.stderr or ''))
+    return bool(TRANSIENT.search(r.stderr or '') or SECONDARY.search(r.stderr or ''))
+
+def espera(r,attempt):
+    return 75*(attempt+1) if SECONDARY.search(r.stderr or '') else 2**(attempt+1)
 
 def checked(r):
     if not success(r):raise RuntimeError('COFRE_GH '+(r.stderr or '')[:500])
@@ -135,15 +142,22 @@ def archive(tag,paths,*,run=invoke,pause=time.sleep,known_release=None):
         checked(view)
     # Retry only transient HTTP errors. Reconcile remote state before every
     # retry. Existing bytes must match exactly; never delete or overwrite.
-    for attempt in range(3):
+    # E406: bounded batches (content-creation limit) and progress-aware retries:
+    # a successful batch never counts as a failed attempt.
+    failures=0;batches=0;limit=4+len(expected)//LOTE
+    while failures<4 and batches<=limit:
+        batch=[]
         if rel is not None:
             if rel.get('tag_name')!=tag:raise ValueError('COFRE_TAG_DIVERGENTE')
             files=missing_files(rel,expected,append_only=append)
             if not files:
                 print('COFRE_RELEASE_VERIFICADA',tag,flush=True);return rel
-            args=['release','upload',tag,*files,'--repo',REPO]
+            batch=files[:LOTE]
+            args=['release','upload',tag,*batch,'--repo',REPO]
         else:
-            args=['release','create',tag,*[str(x[0]) for x in expected.values()],'--repo',REPO,'--draft','--title','Revisão documental privada '+tag,'--notes','Arquivos de trabalho para revisão humana. Não publicados em redes.']
+            batch=[str(x[0]) for x in expected.values()][:LOTE]
+            args=['release','create',tag,*batch,'--repo',REPO,'--draft','--title','Revisão documental privada '+tag,'--notes','Arquivos de trabalho para revisão humana. Não publicados em redes.']
+        attempt=failures
         r=run(args)
         if not success(r) and not transient(r) and rel is None:
             # A concurrent writer may have created the release first: adopt it
@@ -152,8 +166,10 @@ def archive(tag,paths,*,run=invoke,pause=time.sleep,known_release=None):
             if rel is not None:continue
         if not success(r) and not transient(r):checked(r)
         if not success(r):
-            print('COFRE_HTTP_TRANSITORIO tentativa',attempt+1,flush=True)
-            pause(2**(attempt+1))
+            failures+=1
+            print('COFRE_HTTP_TRANSITORIO tentativa',failures,flush=True)
+            pause(espera(r,attempt))
+        else:batches+=1
         # A successful upload can precede API visibility. Read-only
         # reconciliation; never issue a second write after ambiguous success.
         for check in range(4 if success(r) else 1):
@@ -165,8 +181,11 @@ def archive(tag,paths,*,run=invoke,pause=time.sleep,known_release=None):
                 if not missing:
                     print('COFRE_RELEASE_VERIFICADA',tag,flush=True);return rel
                 print('COFRE_RECIBO_PENDENTE',len(expected)-len(missing),'/',len(expected),flush=True)
+                # The batch just sent is visible: continue with the next one.
+                if success(r) and not set(batch)&set(missing):break
             if success(r) and check<3:pause(2**(check+1))
-        if success(r):raise ValueError('COFRE_RECIBO_INCOMPLETO_APOS_SUCESSO')
+        else:
+            if success(r):raise ValueError('COFRE_RECIBO_INCOMPLETO_APOS_SUCESSO')
     raise RuntimeError('COFRE_TENTATIVAS_ESGOTADAS')
 
 if __name__=='__main__':archive(sys.argv[1],sys.argv[2:])

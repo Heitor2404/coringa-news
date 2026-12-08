@@ -54,6 +54,12 @@ def medir(raiz):
             'slots_por_evidencia': (plano.get('slots_e406') or {}).get('slots_total'),
             'reconstrucoes_explicativas': plano.get('reconstrucoes_explicativas') or [],
             'complementos_derivados': len(der.get('necessidades') or []),
+            # Sanitized editorial diagnosis (unit ids and reasons only).
+            'unidades_selecionadas': plano.get('selected_units'),
+            'unidades_omitidas': [(x.get('unit'), x.get('reason')) for x in plano.get('skipped_units') or []],
+            'diagnostico_unidades': plano.get('diagnostico_unidades'),
+            'decisoes_derivacao': [(d.get('unidade'), d.get('resultado')) for d in der.get('decisoes') or []],
+            'fracao_reconstrucao': plano.get('fracao_reconstrucao'),
         },
         'aquisicao': {
             'inspecoes': cont.get('inspecoes'), 'aprovacoes': cont.get('aprovacoes'), 'rejeicoes': cont.get('rejeicoes'),

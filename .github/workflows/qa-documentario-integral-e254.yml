@@ -214,6 +214,9 @@ jobs:
       - name: Preservar relatorio original no cofre antes do espelho
         # P16: always(), so a failed or timed-out review still archives the
         # checkpoints it already verified; revisao.json is no longer required.
+        # E406: a failure to ARCHIVE a report never discards the production
+        # (originals/reviews are already persisted incrementally).
+        continue-on-error: true
         if: ${{ always() && (github.event_name != 'push' || github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203' || github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204' || github.ref == 'refs/heads/claude-motor-assetfirst-20261208') }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
@@ -254,6 +257,7 @@ jobs:
           python -m scripts.rota_canonica_e405 real stage_documental/e254 inventario_diretor --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
           python -m scripts.rota_canonica_e405 real stage_documental/e254 entregas_nativas --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
       - name: Arquivar entregas nativas intermediarias por pauta e necessidade
+        continue-on-error: true
         if: ${{ steps.coverage_scope.outputs.only != 'true' && (!cancelled() && matrix.operation_mode == 'private_validation') }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
@@ -269,6 +273,7 @@ jobs:
             fi
           done
       - name: Arquivar comprovantes nativos aprovados ou bloqueados no cofre
+        continue-on-error: true
         if: ${{ steps.coverage_scope.outputs.only != 'true' && (!cancelled() && matrix.operation_mode == 'private_validation') }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
@@ -333,6 +338,7 @@ jobs:
           # Mesmo corpo de antes, extraído verbatim para scripts/render_integral_e254.sh e executado como etapa da rota canônica.
           python -m scripts.rota_canonica_e405 real stage_documental/e254 render_fiscal --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
       - name: Espelhar cobertura, diagnosticos e quadros
+        continue-on-error: true
         if: ${{ steps.coverage_scope.outputs.only != 'true' && (!cancelled()) }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}

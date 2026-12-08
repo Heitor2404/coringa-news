@@ -63,7 +63,8 @@ def validar_pedido_v2(doc):
     prog,orig=doc['progresso'],doc['originais']
     if not isinstance(prog,dict) or not isinstance(orig,dict) or not set(prog)<=set(cases) or not set(orig)<=set(prog):raise ValueError('E406-PEDIDO-FONTES')
     for case,x in prog.items():
-        if set(x)!={'run_id','commit','release_id'} or type(x['run_id']) is not int or type(x['release_id']) is not int or not re.fullmatch('[0-9a-f]{12}',str(x['commit'])):
+        # release_id 0: produced by the previous run, resolved by its exact tag.
+        if set(x)!={'run_id','commit','release_id'} or type(x['run_id']) is not int or type(x['release_id']) is not int or x['release_id']<0 or not re.fullmatch('[0-9a-f]{12}',str(x['commit'])):
             raise ValueError('E406-PEDIDO-PROGRESSO')
     for case,rows in orig.items():
         if not isinstance(rows,list) or not rows:raise ValueError('E406-PEDIDO-ORIGINAIS')

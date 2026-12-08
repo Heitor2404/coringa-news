@@ -546,7 +546,7 @@ def test_promessa_original_precede_contexto_e_conflito_nao_perde_prioridade():
     a=AQ.Ambiente(local=lambda n:[],inspecionar=lambda c,n:{},planejar=lambda rep:(chosen,{}),pode_continuar=lambda:True,narrativa=lambda rep:{'necessidades_prioritarias':['contexto','alternativa']})
     d=AQ.DiretorAquisicao(case,tri,a)
     d.semear_lacunas({'publicar':False,'credito_cobertura':False,'necessidades_prioritarias':['subida']})
-    d.S['subida']['aprovados']=[{'candidate':'intervalo-em-conflito'}]
+    d.S['subida']['aprovados']=[{'fonte':'biblioteca_v3','source_id':'intervalo-em-conflito','aquisicao':{'sha256':'b'*64}}]
     d.S['subida']['acoes']=12
     d.avaliar()
     assert 'subida' in d.prior_narr

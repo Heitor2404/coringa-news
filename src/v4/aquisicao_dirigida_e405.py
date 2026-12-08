@@ -328,9 +328,12 @@ class DiretorAquisicao:
             if nid in self.chosen or not s['aprovados']:
                 s['excluir_uso'] = set()
                 continue
-            # approved but not chosen: the planner found a conflict -> alternatives
-            # must not share originals already used by the chosen plan.
+            # A still image is indivisible, but a video can contain different
+            # independently reviewed actions. Do not blacklist the whole video.
             s['excluir_uso'] = usados
+            for c in s['aprovados']:
+                if c.get('tipo')=='video' and c.get('revisao_adicional_possivel') is True:
+                    self._reabrir_video(s,c)
             if not s.get('replanejada'):
                 s['replanejada'] = True
                 self.cont['replanejamentos'] += 1
@@ -372,6 +375,27 @@ class DiretorAquisicao:
         return out
 
     # ───────── candidates ─────────
+    @staticmethod
+    def _excluido_uso(s,c):
+        return c.get('tipo')!='video' and c.get('sha_catalogo') in s['excluir_uso']
+
+    def _reabrir_video(self,s,c):
+        """Only another batch with evidence of temporal progress. Preserve all
+        earlier approved records; the global planner still rejects overlap."""
+        k=identidade(c)
+        if any(identidade(x)==k for x in s['fila']):return False
+        vistas=sum(1 for j in c.get('janelas') or [] if 'decisao' in j)
+        if not vistas or vistas<=s['reaberturas'].get(k,-1):return False
+        s['reaberturas'][k]=vistas
+        s['vistos'].discard(k)
+        s['shas_rejeitados'].discard((c.get('aquisicao') or {}).get('sha256'))
+        nova=copy.deepcopy(c)
+        nova.pop('decisao',None);nova.pop('selecao_janela',None)
+        nova['explorar_intervalos_distintos']=True
+        s['fila'].insert(0,nova);s['esgotada']=False
+        self.log.append({'acao':'REABRIR_JANELAS_PROMISSORAS','necessidade':s['n']['id'],'janelas_revisadas':vistas})
+        return True
+
     def _admitir(self, s, c):
         n = s['n']
         from src.v4.formatos.revisao_documental import incompatibilidade_metadados
@@ -379,8 +403,9 @@ class DiretorAquisicao:
         if not k[1] or k in s['vistos']:
             return False
         sha_local = c.get('sha_catalogo')
-        if sha_local and (sha_local in s['shas_rejeitados'] or sha_local in s['excluir_uso']):
+        if sha_local and sha_local in s['shas_rejeitados']:
             s['vistos'].add(k); return False
+        if self._excluido_uso(s,c):return False
         motivo = None
         if (s['nat'] == 'acao_especifica' or n.get('evidencia_visual') == 'movimento') and c.get('tipo') != 'video':
             motivo = 'FOTO_NAO_DEMONSTRA_ACAO'
@@ -403,7 +428,7 @@ class DiretorAquisicao:
                 self.cont['candidatos_substituidos_por_original_local'] += 1
                 s['vistos'].add(k)
                 c = loc
-                if identidade(c) in s['vistos'] or h in s['shas_rejeitados'] or h in s['excluir_uso']:
+                if identidade(c) in s['vistos'] or h in s['shas_rejeitados'] or self._excluido_uso(s,c):
                     return False
         # Several routes may offer the same candidate before inspection.
         if any(identidade(x) == identidade(c) or (c.get('sha_catalogo') and x.get('sha_catalogo') == c['sha_catalogo']) for x in s['fila']):
@@ -503,16 +528,11 @@ class DiretorAquisicao:
         tel['rejeicoes_editoriais'] += 1
         self._inv(n['id'], 'REJEITADA', fonte=c.get('fonte'), motivo=d.get('motivo'), sha256=(c.get('aquisicao') or {}).get('sha256'))
         h = (c.get('aquisicao') or {}).get('sha256')
-        if h:
+        prior_positive=any((x.get('aquisicao') or {}).get('sha256')==h for x in s['aprovados']) if h else False
+        if h and not prior_positive:
             s['shas_rejeitados'].add(h)
-        if c.get('revisao_adicional_possivel') is True:
-            # reopen the SAME file only while its reviews still progress (new
-            # windows were actually reviewed in this inspection); no fixed cap
-            vistas = sum(1 for j in c.get('janelas') or [] if 'decisao' in j)
-            if vistas > s['reaberturas'].get(k, -1):
-                s['reaberturas'][k] = vistas
-                s['vistos'].discard(k); s['shas_rejeitados'].discard(h); s['fila'].append(c)
-                self.log.append({'acao': 'REABRIR_JANELAS_PROMISSORAS', 'necessidade': n['id'], 'janelas_revisadas': vistas})
+        if c.get('tipo')=='video' and c.get('revisao_adicional_possivel') is True:
+            self._reabrir_video(s,c)
         return 'REJEITADA'
 
     def _rota(self, s, rota):
@@ -594,7 +614,7 @@ class DiretorAquisicao:
             return 'PARADA'
         s['acoes'] += 1
         self.cont['acoes'] += 1
-        s['fila'] = [c for c in s['fila'] if identidade(c) not in s['vistos'] and (c.get('sha_catalogo') not in s['excluir_uso'])]
+        s['fila'] = [c for c in s['fila'] if identidade(c) not in s['vistos'] and not self._excluido_uso(s,c)]
         known = self.prog_aprovados.get(nid, set())
         exato = any(c.get('fonte') == 'biblioteca_v3' and (c.get('sha_catalogo') in known or c.get('pista_revisao_mesmo_escopo')) for c in s['fila'])
         externos = any(c.get('fonte') != 'biblioteca_v3' for c in s['fila'])
@@ -835,6 +855,15 @@ class PersistenciaAquisicao:
         h = (c.get('aquisicao') or {}).get('sha256')
         k = identidade(c)
         chave = f"{n['id']}|{k[0]}|{k[1]}|{h}"
+        anterior=self.progresso['concluidas'].get(chave)
+        if anterior and anterior.get('estado')=='PERTINENTE_PRIVADO' and d['estado']!='PERTINENTE_PRIVADO':
+            # The package contains the new negative windows. Do not destroy
+            # the earlier independently approved interval in the resume index.
+            anterior['revisao_adicional_possivel']=c.get('revisao_adicional_possivel') is True
+            escrever_atomico(self.p_prog,self.progresso)
+            self.pendentes+=1
+            if urgente:self.descarregar()
+            return True
         self.progresso['concluidas'][chave] = {'necessidade_id': n['id'], 'identidade': list(k), 'sha256': h, 'estado': d['estado'],
                                               'motivo': d.get('motivo'), 'revisao_id': d.get('revisao_id'),
                                               'revisao_adicional_possivel': c.get('revisao_adicional_possivel') is True,

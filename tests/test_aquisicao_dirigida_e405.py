@@ -577,3 +577,39 @@ def test_alias_remoto_nao_reinspeciona_sha_negativo_da_mesma_necessidade():
     d.adicionar(n2)
     assert d._admitir(d.S['outra'],{'fonte':'figshare','source_id':'1:2','tipo':'video','titulo':'whale feeding'})
     assert d.S['outra']['fila'][0]['fonte']=='biblioteca_v3'
+
+
+def test_conflito_video_reabre_intervalo_sem_apagar_aprovacao():
+    from src.v4 import aquisicao_dirigida_e405 as AQ
+    n={'id':'acao','fatos':['f'],'mostrar':'whale feeding','sujeito':'whale','necessidade':'registro','evidencia_visual':'movimento','pesquisa':{'consultas_en':['whale feeding']}}
+    other={**n,'id':'rede'}
+    h='a'*64
+    c={'fonte':'biblioteca_v3','source_id':'cm-a','tipo':'video','sha_catalogo':h,'aquisicao':{'sha256':h},'janelas':[{'decisao':{'estado':'PERTINENTE_PRIVADO'}}],'revisao_adicional_possivel':True,'decisao':{'revisao_id':'primeira'},'selecao_janela':{'source_in_seconds':2}}
+    a=AQ.Ambiente(local=lambda n:[],inspecionar=lambda c,n:{'estado':'INSUFICIENTE','motivo':'SEM_JANELAS_NOVAS'},planejar=lambda r:({'rede':{'candidate':c,'cap':3.8}},{}),pode_continuar=lambda:True)
+    d=AQ.DiretorAquisicao({'chapters':[]},[n,other],a)
+    st=d.S['acao'];st['aprovados']=[c];st['inspecionados']=[c];st['vistos'].add(AQ.identidade(c))
+    d.avaliar()
+    assert len(st['fila'])==1 and st['fila'][0]['explorar_intervalos_distintos']
+    assert not d._excluido_uso(st,c)
+    assert d._excluido_uso(st,{**c,'tipo':'foto'})
+    assert c['selecao_janela']['source_in_seconds']==2
+    d.avaliar()
+    assert len(st['fila'])==1
+    nova=st['fila'].pop()
+    nova['revisao_adicional_possivel']=False
+    d._inspecionar(st,nova)
+    d.avaliar()
+    assert not st['fila'] and h not in st['shas_rejeitados']
+    assert st['aprovados']==[c] and c['decisao']['revisao_id']=='primeira'
+
+
+def test_video_usado_em_outra_necessidade_nao_bloqueia_original():
+    from src.v4 import aquisicao_dirigida_e405 as AQ
+    n={'id':'n','fatos':['f'],'mostrar':'whale feeding','sujeito':'whale','necessidade':'registro','evidencia_visual':'movimento','pesquisa':{'consultas_en':['whale feeding']}}
+    h='a'*64
+    c={'fonte':'biblioteca_v3','source_id':'cm-a','tipo':'video','sha_catalogo':h,'titulo':'whale feeding'}
+    a=AQ.Ambiente(local=lambda n:[],inspecionar=lambda c,n:{},planejar=lambda r:({},{}),pode_continuar=lambda:True)
+    d=AQ.DiretorAquisicao({'chapters':[]},[n],a)
+    d.S['n']['excluir_uso']={h}
+    assert d._admitir(d.S['n'],c)
+    assert d.S['n']['fila']==[c]

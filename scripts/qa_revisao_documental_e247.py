@@ -318,8 +318,9 @@ def _main(t):
                     deferred_angles.append({'necessidade_id':n['id'],'sha256':meta['sha256'],'negativas':negs,'fonte':c.get('fonte')})
                     return {'estado':'ORCAMENTO','motivo':'ADIADO_ANGULO_COM_NEGATIVAS_REVISADAS'}
             cached_starts=set();cached_exact={}
-            if progressive and (cache_only or calls>=budget):
+            if progressive:
                 for old_row in (cached or {}).get('janelas',[]):
+                    if not (cache_only or calls>=budget) and (old_row.get('decisao') or {}).get('estado')!='PERTINENTE_PRIVADO':continue
                     pk=old_row.get('pacote') or {};old_review=pk.get('revisao_assistida') or {}
                     start=pk.get('inicio_s')
                     if (type(start) in (int,float) and pk.get('sha256_origem')==meta['sha256']
@@ -416,6 +417,9 @@ def _main(t):
                         if integral:
                             used_sha.add(meta['sha256'])
                             if c.get('pagina'):used_pages.add(c['pagina'])
+                        # A positive sample is not the end of a long original:
+                        # expose whether other events remain to the director.
+                        c['revisao_adicional_possivel']=bool(progressive and AD.ha_janelas_promissoras(exploration,history['vistos'],priorizar_movimento=n.get('evidencia_visual')=='movimento',gratuitas=cached_starts))
                         return eligible[k][2]
                     c['janelas_pertinentes_incompativeis_com_montagem']=True
             if progressive and AD.ha_janelas_promissoras(exploration,history['vistos'],priorizar_movimento=n.get('evidencia_visual')=='movimento',gratuitas=cached_starts) and any('revisao' in row for row in batch['janelas']):

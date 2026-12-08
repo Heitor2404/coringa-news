@@ -1,0 +1,10 @@
+{
+  "schema": "coringa.validation.private.launch.v1",
+  "id": "e405-retomada-jubartes-janelas-20261208",
+  "cases": [
+    "jubartes"
+  ],
+  "mode": "private_validation",
+  "publish": false,
+  "production_release": false
+}

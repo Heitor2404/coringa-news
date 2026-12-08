@@ -531,8 +531,13 @@ class DiretorAquisicao:
         prior_positive=any((x.get('aquisicao') or {}).get('sha256')==h for x in s['aprovados']) if h else False
         if h and not prior_positive:
             s['shas_rejeitados'].add(h)
-        if c.get('tipo')=='video' and c.get('revisao_adicional_possivel') is True:
-            self._reabrir_video(s,c)
+        if c.get('revisao_adicional_possivel') is True:
+            if c.get('tipo')=='video':
+                self._reabrir_video(s,c)
+            elif k not in s['reaberturas']:
+                # Preserve the existing one-time still-image format/refinement retry.
+                s['reaberturas'][k]=0
+                s['vistos'].discard(k);s['shas_rejeitados'].discard(h);s['fila'].append(copy.deepcopy(c))
         return 'REJEITADA'
 
     def _rota(self, s, rota):

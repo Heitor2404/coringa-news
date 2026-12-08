@@ -5,12 +5,15 @@ import hashlib
 import html
 import json
 import re
+import time
 import subprocess
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
 from scripts.qa_recuperar_cofre_e405 import LeituraExata, TransporteHistorico, C
 from src.v4.aquisicao_documental import Transporte
+from src.v4 import fontes_cientificas as FC
+from scripts.qa_download_institucional_e405 import scientific_download
 
 ARTICLE='https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2022.747788/full'
 HOSTS={'www.frontiersin.org','frontiersin.org','public-pages-files-2025.frontiersin.org','public-pages-files-2024.frontiersin.org','public-pages-files-2023.frontiersin.org'}
@@ -53,6 +56,19 @@ def existing():
     if KNOWN_DUP not in hashes:raise ValueError('COFRE_DUPLICADO_NAO_CONFIRMADO')
     return hashes
 
+def figshare_supplement(transport):
+    # Published supplement indexed as Figshare article 19095035; verify identity and rights from live metadata.
+    aid=19095035
+    time.sleep(1.05)
+    raw=transport.get('https://api.figshare.com/v2/articles/'+str(aid),{'api.figshare.com'},3_000_000)
+    d=json.loads(raw)
+    title=str(d.get('title','')).lower()
+    if d.get('id')!=aid or 'evidence for size-selective predation by antarctic humpback whales' not in title or not re.search(r'video[_ -]*1',title):raise ValueError('SUPPLEMENT_IDENTITY')
+    rows=FC._items([{'id':aid}],'video',lambda _: (d,hashlib.sha256(raw).hexdigest()))
+    if len(rows)!=1:raise ValueError('SUPPLEMENT_INDIVIDUAL_RECEIPT')
+    c=rows[0];r=c['recibo_cientifico']
+    return {'file_id':r['file_id'],'article_id':aid,'doi':r['doi'],'authors':r['authors'],'metadata_sha256':r['metadata_sha256'],'license_url':r['licenca_url'],'bytes':r['bytes'],'md5':r['md5_declarado'],'url':c['url'],'publish':False,'coverage_credit':False,'rights':'INDIVIDUAL_REVIEW_REQUIRED'}
+
 def main():
     root=Path('qa_frontiers_e405');root.mkdir(exist_ok=False)
     report={'publish':False,'coverage_credit':False,'rights_approved':False,'doi':'10.3389/fmars.2022.747788','source_release':SOURCE_RELEASE,'status':'PENDING'}
@@ -61,16 +77,9 @@ def main():
     try:
         hashes=existing()
         report.update(previous_objects=len(hashes),previous_duplicate_confirmed=True)
-        raw=t.get(ARTICLE,HOSTS,15_000_000,redirect_policy=lambda a,b:urlsplit(b).path==urlsplit(ARTICLE).path)
-        report['article_sha256']=hashlib.sha256(raw).hexdigest()
-        candidates=links(raw)
-        report['explicit_video_links']=len(candidates)
-        if not candidates:
-            report['status']='NO_EXPLICIT_PUBLIC_VIDEO_LINK'
-            return
-        # Same supplement, not one download per equivalent URL.
-        u=candidates[0]
-        a=t.get_file(u,HOSTS,300_000_000,target,redirect_policy=lambda old,new:supplement_url(new))
+        r=figshare_supplement(t)
+        report.update(article_id=r['article_id'],file_id=r['file_id'],supplement_doi=r['doi'],individual_license_url=r['license_url'])
+        a=scientific_download(r,t,target)
         if a['sha256'] in hashes:
             report.update(status='DUPLICATE_ORIGINAL',sha256=a['sha256'])
             target.unlink()
@@ -83,7 +92,7 @@ def main():
             target.unlink()
             return
         subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(target),'-map','0:v:0','-f','null','-'],check=True,timeout=240)
-        receipt={'article':ARTICLE,'doi':report['doi'],'supplement':'Video 1','authors':['Cade','Kahane-Rapport','Wallis','Goldbogen','Friedlaender'],'publisher_article_license':'CC BY; individual supplement and third-party rights pending','source_url':u,'article_sha256':report['article_sha256'],**a,'publish':False,'coverage_credit':False,'rights_approved':False}
+        receipt={'article':ARTICLE,'article_doi':report['doi'],'supplement':'Video 1','individual_receipt':r,**a,'publish':False,'coverage_credit':False,'rights_approved':False}
         (root/'receipt-private.json').write_text(json.dumps(receipt,indent=2))
         report.update(status='BYTES_VERIFIED_INDIVIDUAL_REVIEW_PENDING',**a,width=video['width'],height=video['height'],duration_s=duration)
     except Exception as exc:

@@ -3,11 +3,12 @@ Never copy the old authorization or operation receipt."""
 import os, tempfile, shutil
 from pathlib import Path
 from scripts.qa_recuperar_cofre_e405 import LeituraExata,TransporteHistorico,read,C,SOURCE_RUN,SOURCE_SHA,RELEASES
-from scripts.portao_validacao_privada_e405 import launch_proof,PILOT_ID,LATEST_ID,SCIENTIFIC_ID
+from scripts.portao_validacao_privada_e405 import launch_proof,PILOT_ID,LATEST_ID,SCIENTIFIC_ID,PROMISE_ID
 from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes
 from src.v4.aquisicao_dirigida_e405 import PersistenciaAquisicao
 
 def source_for_launch(launch):
+    if launch==PROMISE_ID:return 47930527034,'0f61f1e1d3e4',472959262
     if launch==SCIENTIFIC_ID:return 47460819647,'97ad4112d731',469919528
     if launch==LATEST_ID:return 47424519815,'5c79aed3c693',469718786
     if launch==PILOT_ID:return SOURCE_RUN,SOURCE_SHA,RELEASES['jubartes']
@@ -39,7 +40,7 @@ def seed_scientific(client,dst,root):
 
 def main():
     launch=launch_proof(os.environ)
-    if launch not in (PILOT_ID,LATEST_ID,SCIENTIFIC_ID) or os.environ.get('E405_CASE')!='jubartes':raise ValueError('E405-RETOMADA-ESCOPO')
+    if launch not in (PILOT_ID,LATEST_ID,SCIENTIFIC_ID,PROMISE_ID) or os.environ.get('E405_CASE')!='jubartes':raise ValueError('E405-RETOMADA-ESCOPO')
     stage=Path('stage_documental/e254').resolve();op=read(stage/'operacao.json')
     if op.get('case_id')!='jubartes' or op.get('publish') is not False:raise ValueError('E405-RETOMADA-OPERACAO')
     client=LeituraExata()
@@ -53,6 +54,12 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         root=Path(d);old=root/'stage_documental/e254'
         obj=ObjetosPersistentes(transport,raiz=root,limites=[old])
+        if launch==PROMISE_ID:
+            # Restore only the acquisition journal, its packages and auxiliary
+            # states, plus the brief for identity checking. Never replay old stages.
+            selected={k:v for k,v in obj.mapa.items() if k=='stage_documental/e254/operacao.json' or k.startswith('stage_documental/e254/'+PersistenciaAquisicao.DIR+'/')}
+            obj._carregar=lambda: selected
+            obj.mapa=selected
         obj.restaurar(root)
         if obj.invalidos:raise ValueError('E405-RETOMADA-MANIFESTO')
         prior=read(old/'operacao.json')
@@ -61,6 +68,13 @@ def main():
         journal=read(src/'progresso.json')
         if journal.get('schema')!=PersistenciaAquisicao.SCHEMA or journal.get('publicar') is not False or dst.exists():raise ValueError('E405-RETOMADA-DIARIO')
         shutil.copytree(src,dst)
+        if launch==PROMISE_ID:
+            # Preserve the most recent version of this package with its
+            # completed reviews; use the verified seed only if absent.
+            if not (dst/'pacotes/cm-eae9bbea4656/index.json').is_file():
+                seed_scientific(client,dst,root)
+            import json
+            (stage/'lacunas-recuperacao-e405.json').write_text(json.dumps({'schema':'coringa.e405.recuperacao_lacunas.v1','publicar':False,'credito_cobertura':False,'tempo_faltante_s':33.4,'necessidades_prioritarias':['n4_1'],'itens':[{'acao':'REPLANEJAR_SEM_ORIGINAIS_EM_USO','necessidades':['n4_1']}]},ensure_ascii=False),encoding='utf-8')
         if launch==SCIENTIFIC_ID:
             seed_scientific(client,dst,root)
             import json

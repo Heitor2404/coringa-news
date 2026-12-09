@@ -270,6 +270,24 @@ def planejar_enquadramento_video(cena: dict, midia: dict, dimensoes: tuple[int,i
 
 
 
+def resolver_roi_video_canonico(cena,midia,dimensoes):
+    """Largest reviewed viewport for an ordinary ROI, same as a relation.
+    Only geometric fit errors permit trying a different aspect. Invalid
+    source, timing, annotation or extra zoom never become crop permission.
+    """
+    last=None
+    for viewport,ratio in (((1080,1920),None),((1080,1350),'4:5'),((1080,1080),'1:1')):
+        try:
+            pos=planejar_enquadramento_video(cena,midia,dimensoes,viewport=viewport)
+            result={'layout':'recorte_relacional_seguro','framing_positions':pos}
+            if ratio:result['documentary_viewport']=ratio
+            return result
+        except ValueError as exc:
+            if not str(exc).startswith('F-ROI-NAO-CABE:'):raise
+            last=exc
+    raise last
+
+
 def resolver_relacao_video(cena:dict, midia:dict, dimensoes:tuple[int,int], *, adaptativo:bool=False)->dict:
     """Determina apresentação de um clipe REAL com 1+ referentes observados.
 
@@ -632,6 +650,8 @@ def avaliar(plano: dict, *, fragmento_misto=False) -> dict:
                             adaptativo=privado and plano.get('publicar') is False and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1')
                     elif contrato_roi.get('modo')=='fonte_integral':
                         proteger_fonte_integral(cena,origem_enquadramento,(largura,altura))
+                    elif privado and plano.get('publicar') is False and plano.get('documentary_identity')=='TAIWAN_CURRENT_PRIVATE' and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1':
+                        resolver_roi_video_canonico(cena,origem_enquadramento,(largura,altura))
                     else:
                         planejar_enquadramento_video(cena,origem_enquadramento,(largura,altura))
                 except (ValueError,TypeError) as exc:
@@ -1197,6 +1217,11 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
                     x['video_context_layout']=proteger_fonte_integral(
                         c,plano['media'][c['asset']],dimensoes_reais)
                     x['framing_positions']=[]
+                elif privado and plano.get('publicar') is False and plano.get('documentary_identity')=='TAIWAN_CURRENT_PRIVATE' and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1':
+                    strategy=resolver_roi_video_canonico(c,plano['media'][c['asset']],dimensoes_reais)
+                    x['video_context_layout']=strategy['layout']
+                    x['framing_positions']=strategy['framing_positions']
+                    if strategy.get('documentary_viewport'):x['documentary_viewport']=strategy['documentary_viewport']
                 else:
                     x['framing_positions']=planejar_enquadramento_video(
                         c,plano['media'][c['asset']],dimensoes_reais

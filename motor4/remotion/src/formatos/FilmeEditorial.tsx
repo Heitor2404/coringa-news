@@ -338,7 +338,7 @@ const centeredLandscape=(shot:FilmShot):DocLayout|null=>{
   }
   // Explicit factual full-source contracts always win. Unobserved photos
   // remain integral; ordinary landscape videos may propose a private crop.
-  if(shot.type!=='video'||shot.documentary_integral_required||shot.video_context_layout==='quadro_integral'||pixels[3]-pixels[1]>=900-1)return full;
+  if(shot.type!=='video'||shot.documentary_integral_required||shot.video_context_layout==='quadro_integral'||(shot.documentary_taiwan_typography_trial&&shot.video_context_layout==='cena_integral')||pixels[3]-pixels[1]>=900-1)return full;
   const observed=documentaryProtected(shot,stage);
   if(observed){
     // Sweep all sampled ROI/position combinations; reject a crop that would
@@ -562,10 +562,16 @@ const documentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
     return {...base,taiwanTrialBlocked:'SPECIALIZED_LANE'};
   // E405 A: use the largest already validated aspect ratio, not an older
   // 900px text-driven stage. Never infer a crop from missing observations.
-  if(cleanCredit(shot)&&shot.type==='video'&&!shot.documentary_integral_required&&shot.video_context_layout==='recorte_relacional_seguro'&&shot.documentary_roi_points?.length&&shot.framing_positions?.length){
+  if(shot.type==='video'&&!shot.documentary_integral_required&&shot.video_context_layout==='recorte_relacional_seguro'&&shot.documentary_roi_points?.length&&shot.framing_positions?.length){
+    const credit=!cleanCredit(shot);
     const height=shot.documentary_viewport==='4:5'?1350:shot.documentary_viewport==='1:1'?1080:1920;
-    const chosen=maximumObservedViewport(height,base.media,stage=>documentaryProtected(shot,stage),false,Boolean(shot.lead?.trim()));
-    if(chosen)return {...base,mode:'CENTERED_CROP_OBSERVED',media:chosen.stage,protected:chosen.protected.map(b=>Array.from(b)),slots:adaptiveTaiwanCaption(chosen.stage,chosen.protected,chosen.slots,false,true),roiStatus:'OBSERVED',centeredStage:chosen.stage,centeredFit:'cover',separateStage:undefined,ordinaryOverlayReview:true,subtitleFont:60,safeTrialStatus:'E388_TAIWAN_OVERLAY_PENDING'};
+    const chosen=maximumObservedViewport(height,base.media,stage=>documentaryProtected(shot,stage),credit,Boolean(shot.lead?.trim()||shot.documentary_opening_title));
+    if(chosen)return {...base,mode:'CENTERED_CROP_OBSERVED',media:chosen.stage,protected:chosen.protected.map(b=>Array.from(b)),slots:adaptiveTaiwanCaption(chosen.stage,chosen.protected,chosen.slots,credit,true),roiStatus:'OBSERVED',centeredStage:chosen.stage,centeredFit:'cover',separateStage:undefined,ordinaryOverlayReview:true,subtitleFont:60,safeTrialStatus:'E388_TAIWAN_OVERLAY_PENDING'};
+    // Positions were calculated for the selected aspect, not for the old 900px stage.
+    // If text and ROI cannot coexist, preserve the complete source instead of a mismatched crop.
+    const integral=shot.source_dimensions?maximumIntegralStage(shot.source_dimensions,credit,true):null;
+    if(integral)return {...base,mode:'CENTERED_INTEGRAL',slots:integral.slots,media:integral.media,protected:[Array.from(integral.media)],roiStatus:'FULL_SOURCE_PROTECTED',centeredStage:integral.stage,centeredFit:'contain',separateStage:undefined,subtitleFont:60,safeTrialStatus:'E403_TAIWAN_PROTECTED_PENDING'};
+    return {...base,taiwanTrialBlocked:'PROTECTED_REGION'};
   }
   // For reviewed integral landscape stills, try full source width before
   // allowing text over unobserved image content. No crop or aspect distortion.

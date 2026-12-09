@@ -247,3 +247,28 @@ def test_adaptive_relationship_does_not_weaken_sha_binding():
     shot["video_framing"].update(modo="relacao_observada",sha256_origem="b"*64)
     with pytest.raises(ValueError,match="F-RELACAO-SHA"):
         F.resolver_relacao_video(shot,p["media"]["video-acervo"],(1360,720),adaptativo=True)
+
+
+@pytest.mark.parametrize("width,ratio",[(.20,None),(.39,'4:5'),(.49,'1:1')])
+def test_canonical_ordinary_roi_uses_largest_reviewed_viewport(width,ratio):
+    p=plano()
+    s=p['shots'][0];m=p['media']['video-acervo'];m.update(width=1280,height=720)
+    for point in s['video_framing']['pontos']:
+        point['area_essencial']=[.5-width/2,.2,.5+width/2,.8]
+    r=F.resolver_roi_video_canonico(s,m,(1280,720))
+    assert r['layout']=='recorte_relacional_seguro'
+    assert r.get('documentary_viewport')==ratio
+    assert len(r['framing_positions'])==2
+
+def test_canonical_ordinary_roi_does_not_hide_invalid_later_annotation():
+    p=plano();s=p['shots'][0];m=p['media']['video-acervo'];m.update(width=1280,height=720)
+    s['video_framing']['pontos'][0]['area_essencial']=[.3,.2,.7,.8]
+    s['video_framing']['pontos'][1]['fonte_s']=19
+    with pytest.raises(ValueError,match='F-ROI-FONTE'):
+        F.resolver_roi_video_canonico(s,m,(1280,720))
+
+def test_canonical_ordinary_roi_preserves_refusal_if_no_aspect_fits():
+    p=plano();s=p['shots'][0];m=p['media']['video-acervo']
+    s['video_framing']['pontos'][0]['area_essencial']=[.1,.1,.9,.9]
+    with pytest.raises(ValueError,match='F-ROI-NAO-CABE'):
+        F.resolver_roi_video_canonico(s,m,(1360,720))

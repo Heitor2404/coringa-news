@@ -1,0 +1,83 @@
+name: E406 - prova visual comparativa do palco nativo
+on:
+  push:
+    branches: [chatgpt-direcao-artistica-20261209]
+    paths: ['.github/workflows/qa-e406-artistica-render.yml']
+permissions:
+  contents: read
+concurrency:
+  group: e406-artistica-render
+  cancel-in-progress: false
+jobs:
+  comparacao:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CORINGA_CI_OFFLINE: '1'
+      CAIXA_TETO_USD: '0'
+      USAR_CLAUDE: '0'
+      REMOTION_CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Preparar ferramentas sem provedores de conteudo
+        run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
+          npm ci --prefix motor4 --no-audit --no-fund
+          ./motor4/node_modules/.bin/tsc -p motor4/remotion/tsconfig.json --noEmit
+      - name: Gerar mesma entrada declarativa para ambos os compositores
+        run: |
+          mkdir -p qa_artistica
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from src.v4.formatos import cena_declarativa_e202 as CD
+          d=json.loads(Path('tests/dados/e202_cena_sintetica.json').read_text())
+          c=d['plano']['cenas'][0]
+          # Existing multi-beat synthetic regression, not documentary footage.
+          g=CD.compilar(c,[2.,2.,2.],d['caso']['fatos'])['scene_graph']
+          Path('qa_artistica/graph.json').write_text(json.dumps({'graph':g,'frames':180,'source':d['caso']['fatos'][0]['fonte']}))
+          PY
+      - name: Renderizar candidato e controle com entrada identica
+        run: |
+          set -euo pipefail
+          root="$PWD/qa_artistica"
+          entry=motor4/remotion/src/e405-clean-graph-index.tsx
+          (cd motor4 && npx --no-install remotion render remotion/src/e405-clean-graph-index.tsx CleanSceneGraphE405 "$root/depois.mp4" --props="$root/graph.json" --scale=0.5 --codec=h264 --crf=20 --concurrency=2 --browser-executable=/usr/bin/google-chrome --log=error)
+          cp "$entry" "$RUNNER_TEMP/current-clean-index.tsx"
+          trap 'cp "$RUNNER_TEMP/current-clean-index.tsx" "$entry"' EXIT
+          git show 72e95194f64fae447a3df3dff4c572ea6fec0366:"$entry" > "$entry"
+          (cd motor4 && npx --no-install remotion render remotion/src/e405-clean-graph-index.tsx CleanSceneGraphE405 "$root/antes.mp4" --props="$root/graph.json" --scale=0.5 --codec=h264 --crf=20 --concurrency=2 --browser-executable=/usr/bin/google-chrome --log=error)
+          ffmpeg -v error -y -i "$root/antes.mp4" -i "$root/depois.mp4" -filter_complex hstack=inputs=2 -c:v libx264 -crf 20 "$root/comparacao.mp4"
+          ffmpeg -v error -y -i "$root/comparacao.mp4" -vf 'fps=1,scale=540:480,tile=2x3' -frames:v 1 "$root/contato.jpg"
+      - name: Medir pixels decodificados e duracao sem alegar aprovacao artistica
+        run: |
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          import numpy as np
+          r={'status':'RENDER_COMPARATIVO_SEM_HOMOLOGACAO','publish':False,'fixture_sintetica':True,'human_review':'PENDING'}
+          for n in ('antes','depois'):
+              p=Path('qa_artistica')/(n+'.mp4')
+              raw=subprocess.check_output(['ffmpeg','-v','error','-xerror','-i',str(p),'-vf','scale=270:480,format=rgb24','-f','rawvideo','-'])
+              a=np.frombuffer(raw,np.uint8).reshape(-1,480,270,3)
+              assert len(a)==180
+              # Outer lanes remain reserved for Taiwan. Do not confuse visible ink with quality.
+              assert a[:,:110].max()<=16 and a[:,340:].max()<=16
+              stage=a[:,114:336]
+              r[n]={'frames':len(a),'visible_ink_mean':float((stage.max(axis=3)>38).mean()),'near_black_mean':float((a.max(axis=3)<=18).mean())}
+          Path('qa_artistica/medicao.json').write_text(json.dumps(r,indent=2))
+          print(json.dumps(r))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e406-comparacao-artistica-privada
+          path: qa_artistica/
+          retention-days: 7
+          if-no-files-found: warn

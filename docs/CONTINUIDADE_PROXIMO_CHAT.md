@@ -2967,3 +2967,30 @@ Hidro e estuário não foram relançados nesta madrugada.
 - Correção genérica derivada: o pedido de cena nativa agora traz os limites do compilador E202, lidos das constantes. Antes, 5/16 tentativas da hidro foram gastas em recusas do compilador.
 
 **Produção real (após a prova das jubartes):** hidro retomando 48191858572 → `E406_HOMOLOGACAO_HIDRO_3_20261209.json`, run 48287799764, uma tentativa.
+
+## §785 — 09/12/2026, ~10h40 BRT — produção real da hidro 48287799764: bloqueio diagnosticado, correção NÃO aplicada
+
+**Resultado da produção:**
+- 75 buscas, 41 chamadas de visão, 248 MB. Parada: `PROVEDOR_OU_TEMPO`.
+- Capacidade viável de 54,2 s, com 121 palavras ≈ 46,5 s → `ABAIXO_DO_MINIMO`.
+- Unidades centrais faltantes: f2:1 e f4:1 (`CAPACIDADE_TEMPORAL_INCOMPATIVEL`).
+- Sem voz, sem render. O portão final falhou corretamente (sem filme verificado).
+
+**Reprodução local exata:**
+- Replay com `GITHUB_REF` do ramo, mover antes `stage_documental/e254`, porque o replay preserva arquivos existentes.
+- Comando: `qa_documentario_integral_e254 --somente-preflight` → mesmos 54,2 s. Stage salvo em `/tmp/e254_hidro_48287799764`.
+
+**Causa:**
+- Frases de ação (`motion_units`) só aceitam planos dinâmicos: `valid` em `_choose_one` e `registered_scope`, que nem vincula registros estáticos a frases de ação.
+- f2:1 (13 palavras ≥4,3 s) e f4:1 (23 palavras ≥7,7 s) têm UM único vídeo revisado cada (n2_2 e n4_2, teto de 3,8 s por plano), então nenhuma combinação cabe.
+- As fotos do brief para essas frases (n2_1, n4_1, n4_3, estáticas) nunca foram vinculadas à frase. Seu `mostrar` não contém a "Frase factual", portanto não foram revisadas contra ela.
+
+**Correção avaliada e revertida (não comprovada):**
+- Proposta: aceitar fotos revisadas acompanhando ≥1 plano dinâmico (`combinations(..., acao=True)`) e vincular registros estáticos de frases de ação na aquisição.
+- No replay o plano não mudou: as fotos não foram revisadas contra a frase, e o portfólio exige isso.
+- Usá-las sem essa revisão seria afrouxar critério. Ela só pode ser comprovada numa nova aquisição, que revise essas fotos contra a frase.
+- Alternativa sem afrouxar nada: mais janelas revisadas contíguas do mesmo vídeo de ação, como as jubartes usaram 4 janelas do clipe NOAA.
+
+**Estado:**
+- Jubartes comprovado de ponta a ponta (§784).
+- Hidro e estuário sem filme: falta acervo de ação para as frases centrais. Exigem uma nova produção com a correção acima comprovada antes.

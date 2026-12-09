@@ -3072,3 +3072,46 @@ Estuário em andamento na mesma execução (48346925426).
 - Jubartes: filme técnico comprovado (§784), reprovado artisticamente.
 - Hidro: centrais resolvidas; faltam ~2 palavras verificadas com imagem própria (§788).
 - Estuário: acervo insuficiente (11 s).
+
+## §790 — 09/12/2026, ~18h30 BRT — E407 iniciada: qualidade, eficiência e assertividade na aquisição
+
+**Ordem do Heitor (16:34):**
+- Produções integrais suspensas.
+- Descoberta em qualquer fonte pública, separando descoberta, referência e autorização de uso.
+- Integrar a estratégia do ChatGPT (`docs/arquitetura/E407_DESCOBERTA_UNIVERSAL_CONTRATO.md` no ramo `chatgpt-direcao-artistica-20261209`) ao motor de aquisição existente.
+- Implementar: pré-triagem antes de downloads, índice reutilizável, rendimento efetivo, roteiro simultâneo à descoberta e fim da correspondência literal desnecessária.
+- Sem motor paralelo, sem solução por tema e sem pago.
+- Ganho comprovado com material real.
+- O ChatGPT cuida da arte.
+
+**Diagnóstico com dados reais** (revisao.json do estuário 48346925426):
+- 32 de 57 inspeções foram recusadas com `SEM_JANELA_PERTINENTE_NAS_AMOSTRAS`; cerca de 1,29 GB de originais foram analisados e recusados.
+- Uma foz real (Barmouth) teve 13 janelas recusadas porque o revisor queria ver "a mistura das águas" (processo invisível) e respondeu "contexto".
+- Pré-filtro só por texto: medido nos 3 relatórios reais (estuário, hidro ×2), adiaria 0 dos itens recusados. Os metadados já batem com a consulta; o que não bate são os pixels.
+
+**Implementado:**
+1. **Contexto verdadeiro** (commit 7d3c… `E407: contexto verdadeiro`; módulo `src/v4/evidencia_contexto_e407.py`):
+   - frase de estado ou dado aceita o sujeito real visível (`sujeito_visivel`) em registro autêntico, com grau `contexto`;
+   - ação observável de agente exige plano direto;
+   - a pergunta entra na identidade da revisão e no cache;
+   - vínculo, natureza, representação, feedback humano e qualidade continuam bloqueando.
+2. **Pré-triagem por prévia** (`src/v4/pretriagem_e407.py`, `DiretorAquisicao._pretriar`):
+   - um lote de até 6 miniaturas do próprio provedor (thumb do Commons) por chamada de visão;
+   - "nao" adia o candidato (vai para o fim da fila) e nunca o rejeita;
+   - o índice (página, escopo) é persistido no estado de descoberta retomável.
+3. **Stock gratuito como contexto** (`src/v4/fontes_stock_e407.py`):
+   - Pexels e Pixabay com as chaves gratuitas já existentes;
+   - recibo próprio, hosts de mídia do provedor, direitos `REVIEW_PENDING`;
+   - nunca evidência direta (`STOCK_SOMENTE_CONTEXTO` para ação).
+4. **Rendimento efetivo:** aprovações por custo real (consultas, inspeções, MB novos).
+5. **Pedido `somente_aquisicao`:** medição real da cobertura contra a linha de base gravada (`benchmarks/e407/baseline_aquisicao.json`), sem voz, render ou envio.
+
+**Medição em andamento:**
+- Pedido `E406_AQUISICAO_E407_1_20261209.json`, run 48393232193.
+- Estuário e hidro partem dos MESMOS estados da linha de base 48346925426 (estuário 48141200450; hidro 48322354004).
+- Resultado em `review-e407-cobertura-isolada-<caso>-<run>-1`.
+
+**Ainda não feito nesta etapa:**
+- Provedor de busca web universal (Brave/YouTube exigem chave, sem autorização de custo).
+- Prévias de stock (o lead não traz miniatura).
+- Integração de `page_media` (E407 do ChatGPT) como rota de referência.

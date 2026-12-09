@@ -1,0 +1,77 @@
+name: E406 - entrega privada do filme preservado das jubartes
+on:
+  push:
+    branches: [entrega-privada-jubartes-48272780955]
+    paths: ['.github/workflows/entrega-jubartes-48272780955.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cofre-unico
+  cancel-in-progress: false
+jobs:
+  entrega:
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CAIXA_TETO_USD: '0'
+      USAR_CLAUDE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Preparar validacao do MP4 existente
+        run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba
+      - name: Recuperar arquivo exato e enviar ao destino privado autorizado
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          from scripts.qa_recuperar_cofre_e405 import LeituraExata, TransporteHistorico
+          from scripts.documentario_telegram import entregar, sha
+          from scripts import cofre_release_resiliente as C
+
+          client = LeituraExata()
+          meta = client.get('/repos/'+C.REPO)
+          assert meta.get('private') is True and meta.get('id') == 1454059520
+          rel = client.get('/repos/'+C.REPO+'/releases/474976858')
+          assert rel.get('id') == 474976858
+          t = TransporteHistorico(client, rel, 'review-e406-integral-jubartes-48272780955-1')
+          expected = {
+              'filme.mp4': (854764423,'e103f124c1ac5718289ac193f200dc5a52cb2e5f71b15ff8c8983c5a76672680'),
+              'qa.json': (854764470,'e0de728da7399db9a4d7c42c8e3698d41a4a4589d287abd6fe76d4a4cd72cc7c'),
+              'props.json': (854764691,'956b35e0688480c2e3de7423b8134be9fdcd3e5e464be19f27da3777743de54d'),
+              'aderencia-cenas.json': (854764474,'121a52a7922d472fba61e912cb14dcde13fd0ab71a14c766259c0ed3a07b305b'),
+              'audio-final.json': (854764629,'a4f3766465c53a099ad8b90cd7cca905337b8d28ca698ff7d02c92eff56370b7'),
+              'qa-deterministico.json': (854764471,'7feaaa46a554e022cd66692e9498ce8ff96677dd4222f1d3ce7fae3f02240684'),
+              'qa-pixels-finais.json': (854764477,'31d2fba9551bf16a5563d4111a486a1ebb1fc35a84455f551339a34a4d30e0c4'),
+          }
+          root = Path('entrega-jubartes-preservada')
+          root.mkdir()
+          for name,(aid,digest) in expected.items():
+              asset = t.assets[name]
+              assert asset['id'] == aid and asset['digest'] == 'sha256:'+digest
+              t.baixar(name,root/name)
+              assert sha(root/name)==digest
+          assert (root/'filme.mp4').stat().st_size==24548513
+          for name in ('quarentena.json','delivery.json','delivery-intent.json'):
+              if t.existe(name):
+                  t.baixar(name,root/name)
+          result = entregar(root,'Como as baleias-jubarte caçam usando bolhas?',canonical=True)
+          assert result.get('enviado') is True and result.get('message_id')
+          print('ENTREGA_PRIVADA_CONFIRMADA',json.dumps({'message_id':result['message_id'],'video_sha256':result['video_sha256'],'duracao':result['duracao'],'publicado':False}))
+          PY
+      - name: Preservar recibo confirmado no cofre
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          bash scripts/arquivar_cofre_review.sh "review-entrega-jubartes-48272780955-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" entrega-jubartes-preservada/delivery.json

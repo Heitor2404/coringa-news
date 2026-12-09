@@ -112,7 +112,7 @@ class Ambiente:
 
     def __init__(self, *, local, inspecionar, planejar, pode_continuar, buscar=None, referencias=None, pool=None,
                  catalogos=None, assunto=None, local_por_sha=None, rendimento=None, relogio=None, medidor=None,
-                 narrativa=None, observar=None, complemento=None, cache_disponivel=None):
+                 narrativa=None, observar=None, complemento=None, cache_disponivel=None, pretriar=None):
         self.local, self.inspecionar, self.planejar, self.pode_continuar = local, inspecionar, planejar, pode_continuar
         self.buscar, self.referencias, self.pool, self.catalogos, self.assunto = buscar, referencias, pool, catalogos, assunto
         self.local_por_sha = local_por_sha
@@ -130,6 +130,9 @@ class Ambiente:
         # §737 C1: exhausted dynamic need -> (new lacuna_explicativa | None, reason)
         self.complemento = complemento
         self.cache_disponivel = cache_disponivel  # hint only, never evidence
+        # E407: (need, [candidates]) -> ({page: 'sim'|'nao'|'incerto'}, previews)
+        # cheap preview review BEFORE downloading originals; defers, never rejects.
+        self.pretriar = pretriar
 
 
 class DiretorAquisicao:
@@ -141,6 +144,8 @@ class DiretorAquisicao:
         self.rend = amb.rendimento if amb.rendimento is not None else Rendimento()
         self.log, self.inventario = [], []
         self.cont = {'acoes': 0, 'inspecoes': 0, 'aprovacoes': 0, 'rejeicoes': 0, 'buscas_rotas': 0, 'candidatos_descartados_metadados': 0,
+                     'pretriagem_chamadas': 0, 'pretriagem_previas': 0, 'pretriagem_adiadas': 0, 'pretriagem_bytes_evitados_declarados': 0,
+                     'pretriagem_falhas': 0,
                      'candidatos_substituidos_por_original_local': 0, 'replanejamentos': 0, 'avaliacoes_planejador': 0,
                      'retomada_ignorados': 0, 'complementos_encaminhados': 0, 'adiadas_sem_revisao': 0, 'rotas_intercaladas': 0,
                      'pendentes_sem_revisao': 0, 'descoberta_antes_de_inspecao': 0, 'duplicatas_fila': 0, 'pendentes_sem_decodificar': 0}
@@ -466,10 +471,40 @@ class DiretorAquisicao:
             local = c.get('fonte') == 'biblioteca_v3'
             mesmo_escopo = local and (c.get('sha_catalogo') in aprovados_antes or c.get('pista_revisao_mesmo_escopo'))
             pr = self.rend.prioridade(prov(c.get('fonte')), s['nat'], total)
-            return (0 if mesmo_escopo else 1, -pr[1], -pr[2], i)
+            return (c.get('pretriagem_e407') == 'nao', 0 if mesmo_escopo else 1, -pr[1], -pr[2], i)
         s['fila'] = [c for _, c in sorted(enumerate(base), key=chave)]
 
     # ───────── actions ─────────
+    def _pretriar(self, s, c):
+        """E407: True when ``c`` was deferred (subject absent from its preview).
+        One batched preview review per need; the deferred candidate stays in
+        the queue (last) and is still inspected if nothing better remains."""
+        if self.amb.pretriar is None or c.get('fonte') == 'biblioteca_v3' or 'pretriagem_e407' in c:
+            return False
+        lote = [c] + [x for x in s['fila'] if x.get('fonte') != 'biblioteca_v3' and 'pretriagem_e407' not in x][:5]
+        try:
+            ver, n_prev = self.amb.pretriar(s['n'], lote)
+        except Exception as e:
+            self.cont['pretriagem_falhas'] += 1
+            self.log.append({'acao': 'PRETRIAGEM_FALHOU', 'necessidade': s['n']['id'], 'erro': type(e).__name__})
+            for x in lote:
+                x['pretriagem_e407'] = 'sem_previa'
+            return False
+        if n_prev:
+            self.cont['pretriagem_chamadas'] += 1
+            self.cont['pretriagem_previas'] += n_prev
+        for x in lote:
+            x['pretriagem_e407'] = ver.get(str(x.get('pagina') or x.get('url') or '')) or 'sem_previa'
+        if c['pretriagem_e407'] != 'nao':
+            return False
+        s['fila'].append(c)
+        self.cont['pretriagem_adiadas'] += 1
+        tam = c.get('tamanho_declarado')
+        if type(tam) is int and tam > 0:
+            self.cont['pretriagem_bytes_evitados_declarados'] += tam
+        self._inv(s['n']['id'], 'ADIADA_PRETRIAGEM', fonte=c.get('fonte'), ref=str(identidade(c)[1])[:120])
+        return True
+
     def _inspecionar(self, s, c):
         n = s['n']
         k = identidade(c)
@@ -655,6 +690,8 @@ class DiretorAquisicao:
                 s['fila'].insert(0, c)
                 self.parada = self.parada or 'PROVEDOR_OU_TEMPO'
                 return 'PARADA'
+            if self._pretriar(s, c):
+                return 'ADIADA_PRETRIAGEM'
             r = self._inspecionar(s, c)
             self._propor(s, c, r)
             feitas = s.setdefault('feitas', {'local': 0, 'externo': 0})

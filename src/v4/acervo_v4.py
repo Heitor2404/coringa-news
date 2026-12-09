@@ -183,7 +183,7 @@ def fontes_documentais(tipo, *, pretriagem=False, preferir_vertical=False, expan
         return [('commons_video',lambda q:midia.candidatos_arquivo(q,estrito=True,preferir_vertical=True,**({'discovery_pool':True} if discovery_pool else {})) if preferir_vertical else midia.candidatos_arquivo(q,estrito=True,**({'discovery_pool':True} if discovery_pool else {}))),
                 ('figshare',lambda q:FC.candidatos(q,'video')),
                 ('nasa_video',lambda q:midia.candidatos_nasa_video(q,documental=True)),
-                ('archive_video',lambda q:midia.candidatos_archive(q,documental=True))]+(rotas_publicas(tipo) if expandir else [])+([('commons_video_retrato',lambda q:midia.candidatos_arquivo(q,estrito=True,preferir_vertical=True,pesquisa_retrato=True,**({'discovery_pool':True} if discovery_pool else {})))] if expandir and preferir_vertical else [])
+                ('archive_video',lambda q:midia.candidatos_archive(q,documental=True))]+(rotas_publicas(tipo) if expandir else [])+(_rotas_stock_e407(tipo) if expandir else [])+([('commons_video_retrato',lambda q:midia.candidatos_arquivo(q,estrito=True,preferir_vertical=True,pesquisa_retrato=True,**({'discovery_pool':True} if discovery_pool else {})))] if expandir and preferir_vertical else [])
     if tipo=='foto':
         return [('commons',(lambda q:acervo.f_commons_documental(q,preview_width=1600,vector=True)) if representacao else (lambda q:acervo.f_commons_documental(q,preview_width=640)) if pretriagem else acervo.f_commons_documental),
                 ('figshare',lambda q:FC.candidatos(q,'foto')),
@@ -191,6 +191,11 @@ def fontes_documentais(tipo, *, pretriagem=False, preferir_vertical=False, expan
                 ('loc',lambda q:acervo.f_loc([q])),
                 ('met',lambda q:acervo.f_met([q]))]+(rotas_publicas(tipo) if expandir else [])
     raise ValueError('E246-TIPO')
+
+
+def _rotas_stock_e407(tipo):
+    from src.v4 import fontes_stock_e407 as FS
+    return FS.rotas(tipo)
 
 
 def natureza_preliminar(c):
@@ -238,6 +243,7 @@ def _candidato_documental(c,fonte,tipo):
             'descricao_integral':c.get('descricao_integral') or '', 'source':c.get('source'),
             'credit':c.get('credit'), 'categories':c.get('categories'),
             'recibo_cientifico':c.get('recibo_cientifico'),'recibo_fonte':c.get('recibo_fonte'),
+            **({'recibo_stock':c['recibo_stock'],'grau_maximo':'contexto'} if isinstance(c.get('recibo_stock'),dict) else {}),
             'tipo_objeto_declarado':c.get('tipo_objeto_declarado'),'pista_objeto':c.get('pista_objeto'),
             'natureza_preliminar':'REPRESENTACAO_DECLARADA' if c.get('svg_rasterized_by_provider') is True else natureza_preliminar(c),
             'estado':'CANDIDATO_NAO_INSPECIONADO','publicar':False}

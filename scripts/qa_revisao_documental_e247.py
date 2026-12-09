@@ -247,7 +247,7 @@ def _main(t):
             if c.get('fonte')!='biblioteca_v3':lib.gravar_analise(meta['sha256'],'documental:recibo:'+hashlib.sha256(str(c.get('pagina') or c.get('source_id')).encode()).hexdigest(),
                 {'publicar':False,'direitos_aprovados':False,'aquisicao':meta,
                  'fonte':c['fonte'],'pagina':c.get('pagina'),'licenca_declarada':c.get('licenca'),'credito_declarado':c.get('credito'),
-                 'recibos':{k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs','recibo_nps') if k in c}},origem='E258')
+                 'recibos':{k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs','recibo_nps','recibo_stock') if k in c}},origem='E258')
         if c['tipo']=='foto':
             original=im.copy() if progressive else None
             restored_sample=RE.reproduzir_amostra_foto(im,(cached or {}).get('revisao') or {}) if progressive else None
@@ -525,11 +525,14 @@ def _main(t):
                 complemento=lambda n:AF.necessidade_explicativa(case,tri,n)
             from src.v4 import acervo_v4 as A
             from src.v4.formatos import cobertura_documental as C
-            phase=1;reports=[];attempted_by={};subject_done=set()
+            phase=1;reports=[];attempted_by={};subject_done=set();indice_pretriagem={}
             def restore_search_state(st):
                 for k,v in (st.get('cache') or []):discovery.cache[tuple(k)]=v
                 for nid,keys in (st.get('tentadas') or {}).items():attempted_by.setdefault(nid,set()).update(tuple(k) for k in keys)
                 subject_done.update(st.get('assuntos') or [])
+                # E407: preview verdicts indexed by (page, subject scope), reused across runs.
+                for row in st.get('pretriagem_e407') or []:
+                    if isinstance(row,list) and len(row)==3 and row[2] in ('sim','nao','incerto'):indice_pretriagem[(row[0],row[1])]=row[2]
                 # leads are metadata, never evidence; restored so a skipped (already
                 # attempted) query does not lose what it found
                 for c in st.get('pool') or []:discovery.add(c)
@@ -544,7 +547,8 @@ def _main(t):
                 return {'schema':'coringa.e405.descoberta_retomavel.v1','publicar':False,
                         'cache':[[list(k),v] for k,v in discovery.cache.items()],
                         'tentadas':{nid:sorted(list(k) for k in keys) for nid,keys in attempted_by.items()},
-                        'assuntos':sorted(subject_done),'pool':list(discovery.pool.values()),'rendimento':discovery.rendimento.resumo()}
+                        'assuntos':sorted(subject_done),'pool':list(discovery.pool.values()),'rendimento':discovery.rendimento.resumo(),
+                        'pretriagem_e407':[[p,e,v] for (p,e),v in sorted(indice_pretriagem.items())]}
             def dynamic_state():
                 pol=case.get('editorial_asset_first') or {}
                 dyn=[n for n in tri if n.get('proposta_dinamica')]
@@ -628,7 +632,16 @@ def _main(t):
                 try:return inspect(c,n,cache_only=not fresh_ok() or calls>=budget)
                 finally:
                     used_pages.clear();used_pages.update(old[0]);used_sha.clear();used_sha.update(old[1]);video_reservations.clear();video_reservations.update(old[2])
-            amb=AQ.Ambiente(local=d_local,inspecionar=d_inspect,planejar=lambda rev:PF.preparar_cobertura(rev,case,minimo_s=0,metas_capitulos=director_aq.metas_temporais()),
+            def d_pretriar(n,cands):
+                # E407: provider previews only; one accounted vision call per batch.
+                if os.getenv('CORINGA_E407_PRETRIAGEM')!='1' or not fresh_ok() or calls>=budget:return {},0
+                from src.v4 import pretriagem_e407 as PT
+                from urllib.parse import urlsplit as _us
+                def baixar(url):
+                    if _us(url).hostname not in PT.HOSTS_PREVIA:raise ValueError('E407-PREVIA-HOST')
+                    return t.get(url,set(PT.HOSTS_PREVIA),PT.MAX_BYTES_PREVIA)
+                return PT.triar(n,cands,baixar=baixar,chamar=ask,indice=indice_pretriagem)
+            amb=AQ.Ambiente(local=d_local,inspecionar=d_inspect,pretriar=d_pretriar,planejar=lambda rev:PF.preparar_cobertura(rev,case,minimo_s=0,metas_capitulos=director_aq.metas_temporais()),
                 pode_continuar=lambda:fresh_ok() and calls<budget,buscar=d_buscar,referencias=d_referencias,pool=d_pool,
                 catalogos=d_catalogos,assunto=d_assunto,local_por_sha=d_local_por_sha,rendimento=discovery.rendimento,
                 relogio=getattr(t,'clock',None),medidor=lambda:{'http':t.http,'bytes':t.bytes,'visao':calls},
@@ -716,7 +729,7 @@ def _main(t):
                 if c.get('fonte')!='biblioteca_v3' and PF.licenca_documental(c,meta) is not None:
                     saved=lib.ingerir(p,{'titulo':c['titulo'],'desc':c.get('descricao',''),'url':meta['url_adquirida'],'pagina':c.get('pagina'),'fonte':c['fonte'],'wh':[meta['width'],meta['height']],'licenca_prova':'Revisao privada; direitos pendentes'})
                     saved_ids.add(saved['id'])
-                    lib.gravar_analise(meta['sha256'],'documental:recibo:'+hashlib.sha256(str(c.get('pagina') or c.get('source_id')).encode()).hexdigest(),{'publicar':False,'direitos_aprovados':False,'aquisicao':meta,'fonte':c['fonte'],'pagina':c.get('pagina'),'licenca_declarada':c.get('licenca'),'credito_declarado':c.get('credito'),'recibos':{k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs','recibo_nps') if k in c}},origem='E258')
+                    lib.gravar_analise(meta['sha256'],'documental:recibo:'+hashlib.sha256(str(c.get('pagina') or c.get('source_id')).encode()).hexdigest(),{'publicar':False,'direitos_aprovados':False,'aquisicao':meta,'fonte':c['fonte'],'pagina':c.get('pagina'),'licenca_declarada':c.get('licenca'),'credito_declarado':c.get('credito'),'recibos':{k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs','recibo_nps','recibo_stock') if k in c}},origem='E258')
                 dur=meta['duration_s'];images=[];span=min(3.8,dur-.15)
                 end=max(0,dur-span-.05)
                 starts=sorted(set(end*f for f in (.08,.5,.92)))

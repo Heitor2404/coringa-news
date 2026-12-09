@@ -18,7 +18,8 @@ def origem_documental(c,a):
             return None
         provider=source.get('fonte')
         source=source.get('recibos') or {}
-    key={'nasa':'recibo_nasa','nasa_video':'recibo_nasa','archive_video':'recibo_archive','usgs_pagina':'recibo_usgs','nps_gallery':'recibo_nps','figshare':'recibo_cientifico'}.get(provider)
+    key={'nasa':'recibo_nasa','nasa_video':'recibo_nasa','archive_video':'recibo_archive','usgs_pagina':'recibo_usgs','nps_gallery':'recibo_nps','figshare':'recibo_cientifico',
+         'pexels_video':'recibo_stock','pixabay_video':'recibo_stock'}.get(provider)
     if key is None:return None
     receipt=source.get(key)
     if not isinstance(receipt,dict):return None
@@ -29,7 +30,10 @@ def origem_documental(c,a):
 def licenca_documental(c,a):
     lic={'CC0 1.0':'CC0','Public Domain':'Public domain'}.get(c.get('licenca'),c.get('licenca'))
     receipt=origem_documental(c,a)
-    if receipt and receipt['provedor'] in ('nasa','nasa_video'):lic='REVIEW_PENDING'
+    if receipt and receipt['provedor'] in ('nasa','nasa_video','pexels_video','pixabay_video'):lic='REVIEW_PENDING'
+    # E407: platform-licensed stock is admissible only with its own receipt.
+    if c.get('fonte') in ('pexels_video','pixabay_video') or (c.get('recibo_restaurado') or {}).get('fonte') in ('pexels_video','pixabay_video'):
+        if not receipt:return None
     asset={'license':lic,'page':c.get('pagina'),'credit':c.get('credito'),
            'expected_sha256':a.get('sha256'),'rights_status':'REVIEW_PENDING'}
     if receipt:asset['documentary_receipt']=receipt

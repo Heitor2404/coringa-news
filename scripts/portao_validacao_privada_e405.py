@@ -55,6 +55,10 @@ def struct_path(request_id):
 def validar_pedido_v2(doc):
     """Declarative launch: only registered cases, exact vault identities."""
     base={'schema','id','cases','mode','publish','production_release','progresso','originais'}
+    # E407: an acquisition-only measurement (no voice, render or delivery).
+    if isinstance(doc,dict) and 'somente_aquisicao' in doc:
+        if doc['somente_aquisicao'] is not True:raise ValueError('E407-PEDIDO-SOMENTE-AQUISICAO')
+        base=base|{'somente_aquisicao'}
     if not isinstance(doc,dict) or set(doc)!=base or doc['schema']!=STRUCT_SCHEMA or doc['mode']!='private_validation' or doc['publish'] is not False or doc['production_release'] is not False:
         raise ValueError('E406-PEDIDO-ESCOPO')
     struct_path(doc['id'])
@@ -143,7 +147,10 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
         base='e405-validacao-'+k.replace('_','-')
         if books[k]!={'vision':base,'tts':'tts-'+base,'acquisition':base}:raise ValueError('E405-VALIDACAO-LIVROS-CONTRATO')
     if books[case]!={'vision':vision,'tts':tts,'acquisition':acquisition}:raise ValueError('E405-VALIDACAO-LIVROS-ESCOPO')
-    return {'mode':mode,'case':case,'spec':SPEC,'publish':False,'production_release':False,'paid_api_allowed':False,'books':books[case],'launch_request':launch,'acquisition_only':launch==WINDOW_ID,'politica_recursos':v.get('politica_recursos','COTA_LEGADA')}
+    only=launch==WINDOW_ID
+    if structural:
+        only=json.loads((ROOT/path).read_text()).get('somente_aquisicao') is True
+    return {'mode':mode,'case':case,'spec':SPEC,'publish':False,'production_release':False,'paid_api_allowed':False,'books':books[case],'launch_request':launch,'acquisition_only':only,'politica_recursos':v.get('politica_recursos','COTA_LEGADA')}
 def validate_launch(document,*,ref,attempt,event,before,after,parent,changed):
     launch=_launch_from_change(changed)
     path,request_id,request_cases=launch_contract(ref,launch)

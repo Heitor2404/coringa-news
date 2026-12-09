@@ -19,6 +19,7 @@ class Discovery:
         from src.v4.diretor_editorial_e405 import Rendimento
         self.rendimento=Rendimento()
         self.revisoes_contadas=set()
+        self.shas_custeados=set()
         self.consultas_contadas=set()
         self.pool={}
         self.offered=defaultdict(set)
@@ -100,6 +101,14 @@ class Discovery:
         nat=natureza_documental(n)
         sha=(c.get('aquisicao') or {}).get('sha256')
         jan=c.get('selecao_janela') or {}
+        # E407: every inspection and every NEW downloaded byte is a cost of the source.
+        ck=('custo',fonte,n['id'],sha or str(c.get('source_id') or c.get('pagina')))
+        if ck not in self.revisoes_contadas:
+            self.revisoes_contadas.add(ck)
+            b=(c.get('aquisicao') or {}).get('bytes')
+            novo=fonte!='biblioteca_v3' and sha not in self.shas_custeados
+            if sha:self.shas_custeados.add(sha)
+            self.rendimento.registrar(fonte,nat,inspecoes=1,bytes=int(b) if novo and type(b) is int and b>0 else 0)
         if (d.get('estado')=='PERTINENTE_PRIVADO' and d.get('necessidade_id')==n['id']
             and d.get('publicar') is False and d.get('direitos_aprovados') is False
             and d.get('revisao_id') and sha):

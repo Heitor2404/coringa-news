@@ -87,7 +87,10 @@ class Rendimento:
     exploration bonus; a specialist matching the need's nature is preferred;
     low past yield lowers priority without banning the source."""
     CAMPOS = ('consultas', 'consultas_vazias', 'adquiriveis', 'adquiridos', 'aprovados', 'segundos_uteis', 'relevancia_soma',
-              'com_direitos', 'tempo_s', 'falhas_tecnicas', 'reutilizacoes')
+              'com_direitos', 'tempo_s', 'falhas_tecnicas', 'reutilizacoes', 'bytes', 'inspecoes')
+    # E407: effective yield = useful approvals per unit of real cost (queries,
+    # inspections and downloaded megabytes), not leads per query.
+    MB_POR_CUSTO = 50e6
 
     def __init__(self, dados=None):
         self.d = dados or {}
@@ -98,14 +101,15 @@ class Rendimento:
     def registrar(self, fonte, natureza, **inc):
         m = self._m(fonte, natureza)
         for k, v in inc.items():
-            m[k] = round(m[k] + v, 3)
+            m[k] = round(m.get(k, 0) + v, 3)
 
     def prioridade(self, prov, natureza, total):
         m = self.d.get(prov.nome, {}).get(natureza)
         esp = 1.0 if natureza in getattr(prov, 'especialidades', ()) else 0.0
         if not m or not m['consultas']:
             return (esp, 1.0, 0.0)  # exploration: never treated as failure
-        util = (m['aprovados'] + 0.05 * m['segundos_uteis']) / m['consultas']
+        custo = m['consultas'] + 0.5 * m.get('inspecoes', 0) + m.get('bytes', 0) / self.MB_POR_CUSTO
+        util = (m['aprovados'] + 0.05 * m['segundos_uteis']) / max(1.0, custo)
         bonus = math.sqrt(2 * math.log(max(2, total)) / m['consultas'])
         return (esp, round(util + 0.25 * bonus, 4), -m['falhas_tecnicas'])
 

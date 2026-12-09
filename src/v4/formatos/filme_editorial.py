@@ -56,6 +56,14 @@ def recibo_documental_valido(asset:dict)->bool:
     if d.get('provedor')=='pixabay_contextual':
         from .stock_contextual_e381 import receipt_valid
         return receipt_valid(asset)
+    if d.get('provedor') in ('pexels_video','pixabay_video'):
+        # E407 platform licence (free commercial use), private review pending.
+        prov=d['provedor'].removesuffix('_video');nome='Pexels' if prov=='pexels' else 'Pixabay'
+        from src.v4.fontes_stock_e407 import HOSTS_MIDIA,HOSTS_PAGINA
+        return (receipt.get('provedor')==prov and receipt.get('prova_factual') is False and asset.get('license')=='REVIEW_PENDING'
+                and urlsplit(str(url)).hostname in HOSTS_MIDIA[prov] and urlsplit(str(asset.get('page'))).hostname in HOSTS_PAGINA[prov]
+                and receipt.get('pagina')==asset.get('page') and asset.get('credit')==str(receipt.get('autor'))+' · '+nome
+                and type(d.get('bytes')) is int and d['bytes']>0)
     if d.get('provedor') in ('nasa','nasa_video'):
         nid=receipt.get('nasa_id')
         if not isinstance(nid,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,100}',nid):return False

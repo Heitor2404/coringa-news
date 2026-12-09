@@ -1,0 +1,13 @@
+{
+  "schema": "coringa.e407.baseline_aquisicao.v1",
+  "publish": false,
+  "fonte": "producoes reais do run 48346925426 (commit edf1e2e4d93e), etapa 'Cobertura real das necessidades da pauta'; metricas E406 arquivadas no cofre",
+  "casos": {
+    "estuario": {"run_id": 48346925426, "cobertura_min": 25.6, "inspecoes": 57, "aprovacoes": 2, "rejeicoes": 31, "buscas": 22,
+                 "bytes": 330886860, "chamadas_visao": 30, "capacidade_viavel_s": 11.267, "plano_aplicado": false,
+                 "unidades_selecionadas": 2, "motivo": "INSUFFICIENT_MATCHED_FACTS_OR_TEMPORAL_CAPACITY"},
+    "hidro_reversivel": {"run_id": 48346925426, "cobertura_min": 23.5, "inspecoes": 53, "aprovacoes": 21, "rejeicoes": 26, "buscas": 43,
+                         "bytes": 1532664, "chamadas_visao": 26, "capacidade_viavel_s": 72.6, "plano_aplicado": false,
+                         "unidades_selecionadas": 12, "palavras": 154, "motivo": "FALA_VERIFICADA_CURTA_PARA_MINIMO"}
+  }
+}

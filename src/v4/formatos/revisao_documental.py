@@ -120,6 +120,13 @@ def decidir(necessidade,candidato,revisao,*,tipo):
     """Direct evidence first; otherwise (E407) true context of the real
     subject when the review was made with the subject question."""
     d=_decidir_direto(necessidade,candidato,revisao,tipo=tipo)
+    # E407: platform stock never proves a specific event/place/action.
+    stock=candidato.get('grau_maximo')=='contexto' or (candidato.get('recibo_restaurado') or {}).get('fonte') in ('pexels_video','pixabay_video')
+    if stock and d['estado']=='PERTINENTE_PRIVADO':
+        from src.v4.evidencia_contexto_e407 import aceita_contexto
+        if not aceita_contexto(necessidade):
+            return {**{k:v for k,v in d.items() if k!='revisao_id'},'estado':'INSUFICIENTE','motivo':'STOCK_SOMENTE_CONTEXTO'}
+        return {**d,'grau_evidencia':'contexto'}
     if d['estado']=='PERTINENTE_PRIVADO' or d.get('motivo') not in RECUSAS_LITERAIS or d.get('feedback'):
         return d
     from src.v4.evidencia_contexto_e407 import contexto_verdadeiro,aceita_contexto

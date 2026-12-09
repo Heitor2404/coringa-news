@@ -1,0 +1,14 @@
+{
+  "schema": "coringa.validation.private.launch.v2",
+  "id": "e406-aquisicao-e407-1-20261209",
+  "cases": ["estuario", "hidro_reversivel"],
+  "mode": "private_validation",
+  "publish": false,
+  "production_release": false,
+  "somente_aquisicao": true,
+  "progresso": {
+    "estuario": {"run_id": 48141200450, "commit": "06096a443d5e", "release_id": 0},
+    "hidro_reversivel": {"run_id": 48322354004, "commit": "3d4952d90915", "release_id": 0}
+  },
+  "originais": {}
+}

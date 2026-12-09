@@ -25,7 +25,7 @@ jobs:
         with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
       - name: Dependencias
         run: |
-          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
           bash scripts/preparar_ffmpeg_ci.sh
           npm ci --prefix motor4 --no-audit --no-fund
           ./motor4/node_modules/.bin/tsc -p motor4/remotion/tsconfig.json --noEmit
@@ -36,8 +36,10 @@ jobs:
             timeout 120 sudo apt-get install -y -qq espeak-ng
           fi
       - name: Validar contrato de tempo antes de recuperar fontes
-        run: python -m pytest -q tests/test_foco_postvoice_e407.py
-      - name: Recuperar origem e ligar foco ao audio real
+        run: |
+          python -m pytest -q tests/test_foco_postvoice_e407.py
+          python -m scripts.qa_e407_contraste_narrado preflight
+      - name: Recuperar origem e ligar foco ao audio previamente verificado
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: python -m scripts.qa_e407_contraste_narrado prepare

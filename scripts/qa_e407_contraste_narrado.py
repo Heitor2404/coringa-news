@@ -105,13 +105,24 @@ def voice():
         groups.append({'start':max(groups[-1]['end'] if groups else 0,g['ini']),'end':min(DURATION,g['fim']),'words':items})
     asset='e202/'+sha(wav)+'.wav';dst=PUBLIC/asset;dst.parent.mkdir(exist_ok=True,parents=True);dst.write_bytes(wav.read_bytes())
     return asset,words,groups,sync
-def prepare():
+def scope():
     if os.environ.get('GITHUB_REF')!='refs/heads/chatgpt-direcao-artistica-20261209' or os.environ.get('CAIXA_TETO_USD')!='0':raise ValueError('E407-SCOPE')
     ROOT.mkdir(exist_ok=True)
+
+def preflight():
+    scope()
     asset,words,groups,sync=voice()
     ok,diagnostics=preflight_focus(words,groups)
     write(ROOT/'focus-timing-preflight.json',{'publish':False,'ready':ok,'decisions':diagnostics})
     if not ok:raise ValueError('E407-FOCUS-TIMING-PREFLIGHT '+json.dumps(diagnostics,ensure_ascii=False))
+    write(ROOT/'voice-preflight.json',{'publish':False,'asset':asset,'words':words,'groups':groups,'sync':sync,'sha256':sha(ROOT/'voice.wav')})
+    return asset,words,groups,sync
+
+def prepare():
+    scope()
+    receipt=json.loads((ROOT/'voice-preflight.json').read_text())
+    asset,words,groups,sync=(receipt[k] for k in ('asset','words','groups','sync'))
+    if receipt.get('publish') is not False or sync.get('ok') is not True or sha(ROOT/'voice.wav')!=receipt['sha256'] or asset!='e202/'+receipt['sha256']+'.wav' or sha(PUBLIC/asset)!=receipt['sha256'] or not preflight_focus(words,groups)[0]:raise ValueError('E407-VOICE-PREFLIGHT-BINDING')
     client=LeituraExata();meta=client.get('/repos/'+Vault.REPO)
     if meta.get('private') is not True or meta.get('id')!=1454059520:raise ValueError('E407-COFRE')
     v=open_tag(client,TAG);v.baixar('sources.json',ROOT/'sources.json')
@@ -200,6 +211,7 @@ def finish():
     if not ok:raise ValueError('E407-FOCUS-PIXEL-OR-TEXT')
 if __name__=='__main__':
     import sys
-    if sys.argv[1:]==['prepare']:prepare()
+    if sys.argv[1:]==['preflight']:preflight()
+    elif sys.argv[1:]==['prepare']:prepare()
     elif sys.argv[1:]==['finish']:finish()
     else:raise ValueError('E407-MODE')

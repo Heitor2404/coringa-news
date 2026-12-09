@@ -2,7 +2,7 @@ name: E406 - qualidade artistica focal sem provedores
 on:
   push:
     branches: [chatgpt-direcao-artistica-20261209]
-    paths: ['scripts/qa_pixels_finais_e405.py','tests/test_qa_pixels_finais_e405.py','src/v4/formatos/filme_editorial.py','motor4/remotion/src/formatos/FilmeEditorial.tsx','motor4/remotion/src/formatos/SceneGraphCoreE201.ts','motor4/remotion/src/e405-clean-graph-index.tsx','motor4/remotion/tests/clean-stage-fit-e406.test.cjs','scripts/complemento_autonomo_e405.py','scripts/entregas_integral_e405.py','scripts/animacoes_externas_e406.py','src/midia.py','scripts/integral_preservado_e406.py','tests/test_animacoes_externas_e406.py','tests/test_complemento_autonomo_e405.py','tests/test_entregas_integral_e405.py','tests/test_video_framing_multitema.py','.github/workflows/qa-e406-artistica-focal.yml']
+    paths: ['scripts/qa_pixels_finais_e405.py','tests/test_qa_pixels_finais_e405.py','src/v4/formatos/filme_editorial.py','motor4/remotion/src/formatos/FilmeEditorial.tsx','motor4/remotion/src/formatos/SceneGraphCoreE201.ts','motor4/remotion/src/e405-clean-graph-index.tsx','motor4/remotion/tests/clean-stage-fit-e406.test.cjs','scripts/complemento_autonomo_e405.py','scripts/entregas_integral_e405.py','scripts/animacoes_externas_e406.py','src/midia.py','scripts/integral_preservado_e406.py','tests/test_animacoes_externas_e406.py','src/v4/formatos/geografia_documental_e406.py','src/v4/formatos/cena_declarativa_e202.py','scripts/prova_complemento_novo_e405.py','tests/test_geografia_artistica_e406.py','tests/test_complemento_autonomo_e405.py','tests/test_entregas_integral_e405.py','tests/test_video_framing_multitema.py','.github/workflows/qa-e406-artistica-focal.yml']
 permissions:
   contents: read
 concurrency:
@@ -34,4 +34,4 @@ jobs:
           node --test motor4/remotion/tests/clean-stage-fit-e406.test.cjs
       - name: Validar contratos da direcao de esquemas
         run: |
-          python -m pytest -q tests/test_complemento_autonomo_e405.py tests/test_entregas_integral_e405.py tests/test_animacoes_externas_e406.py -k 'not reconstrucao_de_comportamento'
+          python -m pytest -q tests/test_complemento_autonomo_e405.py tests/test_entregas_integral_e405.py tests/test_animacoes_externas_e406.py tests/test_geografia_artistica_e406.py tests/test_e202_diretor_visual.py -k 'not reconstrucao_de_comportamento'

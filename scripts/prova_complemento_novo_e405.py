@@ -29,7 +29,7 @@ def compile_proposal(case,n,p):
     if any(not isinstance(x,(int,float)) or not math.isfinite(x) or x<=.5 or abs(x*30-round(x*30))>1e-6 for x in p['durations']):
         raise ValueError('E405-NOVO-TEMPO')
     plan={'titulo':'Esquema conceitual • revisão privada','acontecimento_central':scene['acontecimento'],'cenas':[scene]}
-    result=D.filme({'plano':plan},{'fatos':facts},p['durations'])
+    result=D.filme({'plano':plan},{'fatos':facts},p['durations'],hierarquia=True)
     props=result['props']
     if props.get('preview') is not True or props.get('private_review_only') is not True:
         raise ValueError('E405-NOVO-PRIVADO')

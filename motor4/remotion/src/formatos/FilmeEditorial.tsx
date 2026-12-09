@@ -1291,7 +1291,7 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     if(cleanAnimation(shot))return <AbsoluteFill style={{background:'#000'}}>
       <Body shot={shot} p={p} t={now-shot.start}/>
       <TaiwanBrand slots={cleanAnimationLayout(shot).slots}/>
-      <MeasuredDocText role="section" shot={shot} rect={cleanAnimationLayout(shot).slots.section} text={shot.lead.toUpperCase()} probe={textProbe} layoutOverride={cleanAnimationLayout(shot)}/>
+      <MeasuredDocText role="section" shot={shot} rect={cleanAnimationLayout(shot).slots.section} text={(shot.documentary_opening_title||shot.lead).toUpperCase()} probe={textProbe} layoutOverride={cleanAnimationLayout(shot)}/>
       {!referenceNative(shot)&&<MeasuredDocText role="source" shot={shot} rect={cleanAnimationLayout(shot).slots.source} text={shot.source_display||''} probe={textProbe} layoutOverride={cleanAnimationLayout(shot)}/>}
     </AbsoluteFill>;
     return <AbsoluteFill style={{background:'#08101A'}}><Body shot={shot} p={p} t={now-shot.start}/></AbsoluteFill>;
@@ -1300,7 +1300,7 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     if(shot.documentary_atlas_taiwan)return <AbsoluteFill style={{background:'#000'}}>
       <Body shot={shot} p={p} t={now-shot.start}/>
       <TaiwanBrand slots={atlasTaiwanSlots} overlay/>
-      {shot.lead&&<MeasuredDocText role="section" shot={shot} rect={atlasTaiwanSlots.section} text={shot.lead.toUpperCase()} probe={textProbe} layoutOverride={atlasTaiwanLayout}/>}
+      {(shot.documentary_opening_title||shot.lead)&&<MeasuredDocText role="section" shot={shot} rect={atlasTaiwanSlots.section} text={(shot.documentary_opening_title||shot.lead).toUpperCase()} probe={textProbe} layoutOverride={atlasTaiwanLayout}/>}
     </AbsoluteFill>;
     // O clip ATLAS antigo tem tipografia/attribution rasterizadas internamente.
     // Não fingir que o render está homologado pela área segura nova.

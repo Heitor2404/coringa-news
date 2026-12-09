@@ -929,6 +929,10 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
             row['static_reveal']=deepcopy(reveal)
         if source.get('panel_derivation') is not None:
             row['panel_derivation']=source['panel_derivation']
+        title=plano.get('titulo')
+        if (plano.get('documentary_identity')==A.IDENTITY and s['id']==result['shots'][0]['id']
+                and isinstance(title,str) and title.strip() and kind in ('atlas_map','animation_clip')):
+            s['documentary_opening_title']=title.strip()
         if kind=='animation_clip':
             proof=s.get('animation_proof') or {}
             if proof.get('clean_layout') not in ('E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE'):
@@ -939,6 +943,11 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
                        animation_renderer=proof.get('renderer'),animation_action=proof.get('acao'),
                        explanatory_evidence=PA.evidencia_explicativa_registrada(proof),
                        phase_evidence=PA.evidencia_fases_registrada(proof))
+            entry=PA.exigir_acao_canonica(proof.get('renderer'),proof.get('acao'))
+            if entry.get('external_origin'):
+                row['external_origin']=deepcopy(entry['external_origin'])
+                row['license']=entry['external_origin']['license']
+                row['rights_status']=entry['external_origin']['rights_status']
         elif kind=='atlas_map':
             if s.get('documentary_atlas_layout') is not True:
                 raise ValueError('E403-ATLAS-SEM-LAYOUT-DOCUMENTAL '+s['id'])

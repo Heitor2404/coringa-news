@@ -197,7 +197,7 @@ PADROES = {1: [[1]], 2: [[1, 1], [2]], 3: [[2, 1], [1, 2], [1, 1, 1]], 4: [[2, 2
            6: [[2, 2, 2], [3, 3]]}
 
 
-def _arranjar(ids: list[str], cena: dict, formas: dict) -> dict:
+def _arranjar(ids: list[str], cena: dict, formas: dict, *, foco=None) -> dict:
     """Arranjo de UM beat na área segura: unidades (ator; par lado a lado; pilha 'sobre') em linhas, na ordem do
     fluxo (origem antes do destino). Escolhe o padrão de linhas que MAXIMIZA o menor ator. → {id: (x, y, tamanho)}"""
     if not ids:
@@ -263,18 +263,25 @@ def _arranjar(ids: list[str], cena: dict, formas: dict) -> dict:
         linhas, k = [], 0
         for c in pad:
             linhas.append(unidades[k:k + c]); k += c
-        ch = Hh / len(linhas)
-        res, menor = {}, 1e9
+        # Keep paired/stacked actors as one unit; give the single focus more space.
+        def weight(u):return 1.42 if foco and u[0]=='um' and foco in u[1] else 1.
+        weights=[max(weight(u) for u in ln) for ln in linhas]
+        res, menor, y = {}, 1e9, Y0
         for r, ln in enumerate(linhas):
-            cw = W / len(ln)
-            for c, u in enumerate(ln):
-                s, rel_pos = caber(u, cw, ch)
-                menor = min(menor, s)
-                ux, uy = X0 + cw * (c + .5), Y0 + ch * (r + .5)
-                for i, (dx, dy, ss) in rel_pos.items():
-                    res[i] = (ux + dx, uy + dy, ss)
-        if melhor is None or menor > melhor[0] + 1:
-            melhor = (menor, res)
+            ch=Hh*weights[r]/sum(weights)
+            total=sum(weight(u) for u in ln)
+            x=X0
+            for u in ln:
+                cw=W*weight(u)/total
+                s, rel_pos=caber(u,cw,ch)
+                menor=min(menor,s)
+                ux,uy=x+cw/2,y+ch/2
+                for i,(dx,dy,ss) in rel_pos.items():res[i]=(ux+dx,uy+dy,ss)
+                x+=cw
+            y+=ch
+        score=menor
+        if foco in res and len(res)>1:score=.8*menor+.2*res[foco][2]
+        if melhor is None or score>melhor[0]+1:melhor=(score,res)
     return melhor[1]
 
 
@@ -361,7 +368,7 @@ def _seed(*xs) -> float:
 
 # ───────────────────────── compilação ─────────────────────────
 def compilar(cena: dict, duracoes: list[float], fatos: list[dict], palavras: list[dict] | None = None,
-             titulo: str = '') -> dict:
+             titulo: str = '', *, hierarquia=False) -> dict:
     """cena semântica + duração de cada beat (medida da narração ou estimada) → SceneGraph v2 + proveniência."""
     cena, ajustes = normalizar(cena)
     fatos_ids = {f['id'] for f in fatos}
@@ -413,7 +420,8 @@ def compilar(cena: dict, duracoes: list[float], fatos: list[dict], palavras: lis
     palcos = []
     for k in range(nb):
         livres = [i for i in atores if i in envolvidos[k] and i not in dep]
-        st = _arranjar(livres, cena, formas)
+        foco=(cena['beats'][k].get('camera') or {}).get('foco') if hierarquia else None
+        st = _arranjar(livres, cena, formas, foco=foco)
         for _ in range(len(dep) + 1):
             for i, (tipo, ref) in dep.items():
                 if i in envolvidos[k] and ref in st and i not in st:

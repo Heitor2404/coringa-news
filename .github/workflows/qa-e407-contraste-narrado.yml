@@ -1,0 +1,64 @@
+name: E407 - contraste narrado com duas fontes reais
+on:
+  push:
+    branches: [chatgpt-direcao-artistica-20261209]
+    paths: ['.github/workflows/qa-e407-contraste-narrado.yml']
+permissions:
+  contents: read
+concurrency:
+  group: e407-contraste-narrado
+  cancel-in-progress: false
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      CAIXA_TETO_USD: '0'
+      USAR_CLAUDE: '0'
+      REMOTION_CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Dependencias
+        run: |
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba
+          bash scripts/preparar_ffmpeg_ci.sh
+          npm ci --prefix motor4 --no-audit --no-fund
+          ./motor4/node_modules/.bin/tsc -p motor4/remotion/tsconfig.json --noEmit
+      - name: Voz local sem provedor externo
+        run: |
+          if ! python -c "import ctypes.util; assert ctypes.util.find_library('espeak-ng') or ctypes.util.find_library('espeak')" ; then
+            timeout 120 sudo apt-get -o Acquire::Retries=0 update -qq
+            timeout 120 sudo apt-get install -y -qq espeak-ng
+          fi
+      - name: Recuperar origem e ligar foco ao audio real
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.qa_e407_contraste_narrado prepare
+      - name: Render no compositor existente
+        run: |
+          cd motor4
+          node scripts/qa_clean_compositor_e4022.mjs ../qa_e407_contraste_narrado previa.mp4 0.5
+      - name: Fiscalizar e entregar prova privada
+        env:
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m scripts.qa_e407_contraste_narrado finish
+      - name: Preservar evidencias privadas inclusive falha
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          root=qa_e407_contraste_narrado
+          files=("$root"/*.json "$root"/previa.mp4 "$root"/voice.wav)
+          (( ${#files[@]} )) || exit 0
+          existing=()
+          for f in "${files[@]}"; do [[ ! -s "$f" ]] || existing+=("$f"); done
+          (( ${#existing[@]} )) || exit 0
+          bash scripts/arquivar_cofre_review.sh "review-e407-contraste-narrado-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${existing[@]}"

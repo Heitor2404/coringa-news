@@ -3115,3 +3115,39 @@ Estuário em andamento na mesma execução (48346925426).
 - Provedor de busca web universal (Brave/YouTube exigem chave, sem autorização de custo).
 - Prévias de stock (o lead não traz miniatura).
 - Integração de `page_media` (E407 do ChatGPT) como rota de referência.
+
+## §791 — 09/12/2026, ~22h BRT — E407: medições reais somente-aquisição (estuário e hidro)
+
+Linha de base: produção 48346925426, com o mesmo estado inicial (estuário 48141200450; hidro 48322354004). Métricas de aquisição comparáveis; capacidade e plano NÃO comparáveis (ver abaixo).
+
+| | Estuário base | E407 #1 (48393232193) | E407 #2 (48404590829) | Hidro base | Hidro #1 | Hidro #2 |
+|---|---|---|---|---|---|---|
+| Inspeções | 57 | 54 | 33 | 53 | 27 | 40 |
+| Aprovações | 2 | 7 | 9 | 21 | 21 | 24 |
+| Recusas | 31 | 16 | 10 | 26 | 4 | 14 |
+| Aprovação/inspeção | 3,5 % | 13 % | 27 % | 40 % | 78 % | 60 % |
+| Visão/aprovação | 15 | 3,6 | 2,1 | 1,24 | 1,24 | 0,75 |
+| MB/aprovação | 165 | 0,4 | 25 | 0,07 | 0,34 | 5,6 |
+| Tempo de busca | 25,6 min | 22,6 | 23,8 | 23,5 | 24,0 | 23,9 |
+
+**Correções feitas entre a medição #1 e a #2:**
+- Estuário #1: 15 vídeos Pixabay de foz/estuário foram barrados por `PROCEDENCIA_OU_VARIANTE_PENDENTE` → o inspetor passou a aceitar stock com recibo válido.
+- Hidro #1: a mudança da chave de cache forçou revisar de novo o que já estava aprovado; f1:1 sumiu (154 → 98 palavras). Correção: as aprovações preservadas são reutilizadas sem visão, e só as negativas antigas são perguntadas de novo (identidade legada da janela).
+
+**Estuário #2:**
+- O gancho n1_1 foi aprovado pela primeira vez: vídeo Pixabay de foz/estuário aéreo, como contexto verdadeiro. 7 das 9 aprovações são contexto.
+- O plano ainda não fecha:
+  - f1:1 tem 15 palavras (≥5 s) e um único plano de 3,8 s; o mapa n1_2 (ATLAS) só é produzido na etapa de entregas;
+  - f2:2 e f3:2 têm 19 palavras e um clipe cada.
+
+**Hidro #2:**
+- Aprovações 24 (antes 21), com menos inspeções e menos visão.
+- f1:1 depende do mapa ATLAS n1_2, que não é produzido no modo somente-aquisição. Por isso o plano medido (145 palavras) não é comparável ao da base (154), que foi medido após as entregas.
+
+**Pré-triagem:** não disparou em nenhuma medição, porque as filas não tinham candidatos do Commons (única fonte com prévia derivável). Ganho de pré-triagem NÃO comprovado.
+
+**Próximos passos técnicos (E407 ainda NÃO concluída):**
+1. A medição somente-aquisição deve incluir as entregas (ATLAS e nativos reaproveitáveis) e o preflight canônico (e254 `--somente-preflight`), para comparar capacidade e plano com a base.
+2. Frase longa com um único clipe aprovado: revisar mais janelas do mesmo clipe de stock ou contexto (clipes contínuos de 10–30 s) para formar slots e mesclar janelas contínuas.
+3. Prévias para stock (Pexels `image`, Pixabay `thumbnail`) e NASA, para a pré-triagem atuar nas fontes que realmente entram na fila.
+4. Provedor de busca universal (Brave/YouTube): depende de autorização de chave e custo.

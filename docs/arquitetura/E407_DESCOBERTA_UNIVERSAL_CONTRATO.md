@@ -1,0 +1,18 @@
+# E407 — Busca ampla, seleção, autorização e produção comercial
+
+Decisão do proprietário 09/12/2026: buscar imagens, vídeos, animações e demais recursos em qualquer domínio indexado, independentemente da licença inicialmente. Não confundir descoberta com permissão de reprodução, adaptação ou publicação. Sem nova API paga autorizada.
+
+## Contrato entre frentes
+1. Pesquisa factual e descoberta visual em paralelo, uma carteira por assunto, com cache persistido e deduplicação. Buscar web, vídeo, imagem, animação, vetores e modelos 3D. Adaptadores Brave e YouTube normalizam resultados oficiais sem filtro comercial. A chamada autenticada da busca universal depende de provedor configurado e controle de custo; não usar Gemini pesquisar() como atalho sem contabilização do grounding.
+2. Triagem barata por descrição, tipo, duração/resolução quando disponível, miniatura autorizada e relevância. Não baixar originais por mera presença de pistas. Resultados sem licença continuam no catálogo de referências; nenhuma pista credita segundos.
+3. Resolver páginas com extração genérica de HTML/JSON-LD e links de mídia públicos, sem executar scripts ou contornar bloqueios. A camada de transporte autoriza hosts específicos, exige proveniência e recibo individual; uma URL encontrada não dá permissão de rede arbitrária, nem licença. Aplicar política do site e da API, incluindo retenção de dados. Nunca baixar conteúdo de YouTube por rota não autorizada.
+4. Classificar cada mídia: registro literal, contexto, explicação/esquema ou referência; verificação factual e direitos comerciais individuais antes de incorporar material real no filme. Referências protegidas não entram em render; criar representação original da ideia/fato, não copiar a expressão da obra.
+5. Construir roteiro com base no portfólio aprovado, antes de voz. Se não houver gancho e cobertura central, sinalizar rapidamente e escolher pauta alternativa. Não confundir filas crescentes, segundos brutos ou testes com progresso. Métricas: tempo por etapa, bytes por segundo útil, ganhos reais de cobertura, chamadas por novo ativo, duplicação, percentual aprovado e resultado visual humano.
+6. Direção artística: comparar cena curta real e sequência de 15–20 s com identidade Taiwan, antes do filme integral. Preferir animação existente licenciada, ativos reconhecíveis e mapas fundamentados; só gerar geometria quando a capacidade real do compilador demonstrar viabilidade. Recusas repetidas e 503 param a rota; preservar tudo aprovado.
+7. Integração após demonstração em geografia/engenharia/biologia, não templates por tema. 5 min para triagem como meta de homologação, não SLA comprovado. Priorizar produtividade comercial e pautas viáveis. Nenhuma publicação automática.
+
+## Implementação desta etapa
+`src/v4/descoberta_universal_e407.py`: contrato independente de fornecedor, normalização de resultados Brave/YouTube, consulta por assunto, cache, deduplicação, classificação de referências e extração estruturada de mídia de HTML. Nenhuma autorização de aquisição ou publicação.
+`scripts/qa_descoberta_universal_e407.py`: experimento real leve, páginas públicas identificadas externamente, sem IA, download de vídeo, cofre ou segredos. Teste de resolução de metadados, não busca autônoma integral. O fixture não é uma biblioteca de templates.
+
+Próxima integração (Claude): ligar um provedor autorizado ao contrato, conectar pré-triagem e recibos à rota E405 existente, testar aquisição real de um pequeno lote útil por assunto, medir comparação com baseline e interromper após falta de ganho real. Não criar outro motor nem contornar o fluxo canônico. A branch artística não altera o executor do Claude.

@@ -1,0 +1,29 @@
+{
+  "publish": false,
+  "source": "external index results checked 2026-12-09; no rights or coverage approval",
+  "topics": [
+    {
+      "subject": "estuary",
+      "pages": [
+        "https://coast.noaa.gov/estuaries/videos/what-is-an-estuary.html",
+        "https://coast.noaa.gov/estuaries/videos/so-what-is-an-estuary-so-now-you-know.html",
+        "https://www.dvidshub.net/video/349665/bar-built-wetland-footage",
+        "https://coast.noaa.gov/digitalcoast/training/estuary-filtration.html"
+      ]
+    },
+    {
+      "subject": "pumped storage hydropower",
+      "pages": [
+        "https://www.energy.gov/cmei/water/pumped-storage-hydropower-animation",
+        "https://www.energy.gov/cmei/water/how-pumped-storage-hydropower-works"
+      ]
+    },
+    {
+      "subject": "humpback whale",
+      "pages": [
+        "https://videos.fisheries.noaa.gov/detail/video/3911325489001/b-roll%3A-humpback-whales-and-behavior",
+        "https://videos.fisheries.noaa.gov/detail/video/3911325445001/b-roll%3A-humpback-whale-disentanglement-training"
+      ]
+    }
+  ]
+}

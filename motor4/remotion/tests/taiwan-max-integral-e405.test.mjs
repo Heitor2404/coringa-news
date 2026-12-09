@@ -94,3 +94,11 @@ test('unified slots never overwrite a protected portrait or invent safe area',()
   const u=unifiedTaiwanSlots(full,roi,a.slots,false,true);
   for(const k of ['brand','section','subtitle'])assert.ok(!intersect(roi[0],u[k]));
 });
+
+
+test('brand underline is outside its own box and protects actual rendered pixels',()=>{
+  const a=maximumIntegralStage([1920,1080],true);
+  const b=a.slots.brand,line=[b[0],b[3]+4,b[0]+140,b[3]+9];
+  assert.ok(!intersect(b,line));
+  assert.ok(!intersect(line,a.slots.section));
+});

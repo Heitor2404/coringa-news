@@ -34,6 +34,8 @@ jobs:
           node --test motor4/remotion/tests/clean-stage-fit-e406.test.cjs
           npx --yes --package typescript@5.9.3 tsc motor4/remotion/src/formatos/focusViewportE407.ts --module commonjs --target ES2022 --outDir /tmp/e407-focus --skipLibCheck
           node --test motor4/remotion/tests/focus-viewport-e407.test.cjs
+          node --experimental-strip-types --test motor4/remotion/tests/taiwan-max-integral-e405.test.mjs
+          node --experimental-strip-types motor4/scripts/test_taiwan_protected_layout.mjs
       - name: Preparar dependencias do compilador e verificar compositor
         run: |
           npm ci --prefix motor4 --no-audit --no-fund

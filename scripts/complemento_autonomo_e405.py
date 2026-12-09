@@ -9,6 +9,7 @@ import hashlib,json,math,os,re,subprocess
 from pathlib import Path
 from src.v4.formatos import asset_first_e405 as AF,diretor_visual_e202 as D,politica_animacao as PA,complemento_integral_e314 as E
 from src.v4.formatos.ciclo_e202 import sondar
+from src.v4.formatos import cena_declarativa_e202 as CD
 from scripts.qa_pixels_finais_e405 import accounted_ask,extract,sha
 from scripts.prova_complemento_novo_e405 import compile_proposal
 
@@ -66,6 +67,7 @@ Não faça slide, setas isoladas, ícones decorativos, nem invente valores, geom
 Crie 1 ou 2 beats; cada beat contém uma ação. Use rótulos curtos e contraste, sem títulos ou legendas no desenho.
 MOVIMENTO: o filme reprova qualquer trecho de 4,5 s em que o palco fique quase parado. Partículas pequenas passando entre atores parados NÃO bastam. O ator que realiza a ação da frase deve agir de forma visível enquanto o processo acontece (por exemplo "mover" o próprio ator pela cena, "afastar", "transformar" ou "revelar_interior"), junto com o fluxo, quando isso for fiel à frase. Use 2 beats com ações que durem do início ao fim de cada beat (inicio perto de 0, fim perto de 1).
 Use o vocabulário E202 e estrutura da cena do contrato. A fonte deve sustentar a demonstração.
+LIMITES DO COMPILADOR (uma cena fora deles é recusada antes do render): papel de cada ator só entre """+', '.join(CD.PAPEIS)+"""; verbos só entre """+', '.join(CD.VERBOS)+"""; relações só entre """+', '.join(CD.RELACOES)+"""; rótulo de ator com 1 a 26 caracteres; "girar" exige "alvo" (ator declarado) e "graus" relativos entre -180 e 180; "fala" de cada beat com 3 a 34 palavras; "inicio" e "fim" de cada ação entre 0 e 1; toda ação referencia apenas atores declarados; em cada beat pelo menos o ator em foco permanece visível dentro do palco (não faça todos saírem ou sumirem).
 TIPO DE LACUNA: """+_tipo(n,unit)+'. '+ORIENTACAO_TIPO.get(_tipo(n,unit),'')+"""
 Retorne exclusivamente um objeto JSON com as chaves scene e reason. reason deve justificar em pelo menos 30 caracteres a relação conceitual. scene tem a estrutura abaixo, não um episódio ou lista de cenas. Use exatamente o id da necessidade e os ids dos fatos fornecidos.
 {"scene":{"id":"ID DA NECESSIDADE","verbo":"DEMONSTRAR","acontecimento":"ação a mostrar","modalidade":"cena_declarativa","justificativa_modalidade":"limite do esquema","atores":[{"id":"a","rotulo":"rótulo curto","papel":"origem","forma":{"tipo":"primitiva","nome":"recipiente","cor":"#3985AF"},"fatos":["ID DO FATO"]}],"relacoes":[],"beats":[{"fala":"frase baseada no fato","etapa":"etapa","fatos":["ID DO FATO"],"acoes":[{"verbo":"fluxo","de":"a","para":"b","item":{"rotulo":"Água","cor":"#55BAEA"},"quantidade":6,"inicio":0.1,"fim":0.9}],"camera":{"foco":"b","enquadramento":"geral","motivo":"mostrar a relação"}}]},"reason":"justificativa concreta"}

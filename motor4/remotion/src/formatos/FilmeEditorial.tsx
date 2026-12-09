@@ -85,6 +85,7 @@ export type FilmShot = {
   source_dimensions?: [number,number]; // actual decoded dimensions; no assumed aspect ratio
   focusB?: [number, number];
   lead: string;
+  documentary_opening_title?: string; // editorial title on the opening card; chapter stays in lead
   headline: string;
   highlight?: string;
   cues?: Cue[];
@@ -1259,7 +1260,7 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     const showFact=['E342_REPORTED_FACT_LANE','E3881_TAIWAN_FACT_PENDING'].includes(layout.safeTrialStatus||'')&&fact&&now-shot.start>=fact.at;
     const clean=['E387_TAIWAN_CLEAN_PENDING','E388_TAIWAN_OVERLAY_PENDING','E3881_TAIWAN_FACT_PENDING'].includes(layout.safeTrialStatus||'')||(layout.safeTrialStatus==='E403_TAIWAN_PROTECTED_PENDING'&&cleanCredit(shot));
     const motion=Boolean(shot.documentary_fact_motion_trial&&showFact&&fact);
-    const subjectSection=showFact?fact.value:(showStatic?reveal?.label:showObserved?observed?.label:shot.lead)?.toUpperCase();
+    const subjectSection=showFact?fact.value:(showStatic?reveal?.label:showObserved?observed?.label:shot.documentary_opening_title||shot.lead)?.toUpperCase();
     const section=clean&&shot.documentary_clean_credit?.context_label?
       [subjectSection,shot.documentary_clean_credit.context_label].filter(Boolean).join(' · '):subjectSection;
     const brandOverlay=documentaryOverlay(shot,slots.brand),taiwan=taiwanText(layout);

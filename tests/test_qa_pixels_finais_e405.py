@@ -21,3 +21,33 @@ def test_actual_frame_gate_and_hash_binding():
 def test_unverified_or_partial_response_fails_closed():
     p={'shots':[{'id':'a','type':'animation_clip','start':0,'end':4}]}
     with pytest.raises(ValueError):Q.assess(p,{},'video',lambda *a:{'scenes':[]},lambda *a:b'\xff\xd8fake')
+
+
+def test_canonical_art_review_receives_decoded_metrics_and_context():
+    import cv2,numpy as np
+    p={'documentary_contract_version':'coringa.aderencia.e405.v1','shots':[
+        {'id':'a','type':'animation_clip','start':0,'end':4,'asset':'same','animation_proof':{'renderer':'native_e405_test','clean_layout':'E402_EXPANDED_TAIWAN_PRIVATE'}},
+        {'id':'b','type':'video','start':4,'end':8,'asset':'same','source_in_seconds':8}]}
+    plan={'titulo':'Como funciona um processo?','necessidades_direcao':[{'id':'a','mostrar':'demonstrar mecanismo','papel_visual':'mecanismo'}]}
+    im=np.zeros((480,270,3),np.uint8);im[180:240,110:160]=180
+    ok,encoded=cv2.imencode('.jpg',im);assert ok
+    metrics=Q.visual_metrics(encoded.tobytes(),p['shots'][0])
+    assert metrics['near_black_fraction']>.9
+    assert 0<metrics['native_stage']['visible_ink_fraction']<.1
+    assert Q.editorial_context(p,plan,p['shots'][0])['same_asset_scenes'][0]['id']=='b'
+    def ask(prompt,images):
+        assert 'native_stage' in prompt and 'CRITÉRIO EDITORIAL' in prompt
+        assert 'Como funciona um processo?' in prompt and 'demonstrar mecanismo' in prompt
+        assert 'same_asset_scenes' in prompt and 'não garantem variedade' in prompt
+        return {'scenes':[{'id':s['id'],**{k:('FAIL' if s['id']=='a' and k=='quality' else 'PASS') for k in Q.RULES},
+                           'observation':'O esquema tem apenas um bloco sem mecanismo visível.'} for s in p['shots']]}
+    r=Q.assess(p,plan,'video',ask,lambda *a:encoded.tobytes())
+    assert r['status']=='FAIL' and r['scenes'][0]['rules']['quality']=='FAIL'
+    assert 'visual_metrics' in r['scenes'][0]['samples'][0]
+
+def test_dark_real_footage_is_diagnostic_not_an_automatic_rejection():
+    import cv2,numpy as np
+    ok,b=cv2.imencode('.jpg',np.zeros((480,270,3),np.uint8));assert ok
+    m=Q.visual_metrics(b.tobytes(),{'type':'video'})
+    assert m['near_black_fraction']==1.0 and 'native_stage' not in m
+    with pytest.raises(ValueError):Q.visual_metrics(b'not a jpeg',{'type':'video'})

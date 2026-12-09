@@ -932,6 +932,12 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
                 row['route']='PROTECTED_SPECIALIZED_LANE'
             else:
                 s['documentary_taiwan_typography_trial']=True
+                # The opening card identifies the documentary, not the internal chapter.
+                # Preserve the original chapter, factual binding and representative-media disclosure.
+                title=plano.get('titulo')
+                if (plano.get('documentary_identity')==A.IDENTITY and s['id']==result['shots'][0]['id']
+                        and isinstance(title,str) and title.strip() and s.get('lead')):
+                    s['documentary_opening_title']=title.strip()
                 row['route']='TAIWAN_MEDIA'
                 placement,reason=A.politica_credito(source,permissions.get(original.get('asset')))
                 row['placement_reason']=reason

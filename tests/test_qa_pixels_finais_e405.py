@@ -51,3 +51,22 @@ def test_dark_real_footage_is_diagnostic_not_an_automatic_rejection():
     m=Q.visual_metrics(b.tobytes(),{'type':'video'})
     assert m['near_black_fraction']==1.0 and 'native_stage' not in m
     with pytest.raises(ValueError):Q.visual_metrics(b'not a jpeg',{'type':'video'})
+
+
+def test_focus_adds_actual_word_and_middle_samples():
+    s={'id':'a','type':'animation_clip','start':10,'end':16,'documentary_explanatory_focus':{'anchor':{'at':1.25},'start_frame':24,'end_frame':96}}
+    assert Q.sample_times(s)==[10.9,11.25,11.983333,13.0,15.1]
+    p={'shots':[s]}
+    seen=[]
+    def frame(path,t):
+        seen.append(t)
+        return b'\xff\xd8'+str(t).encode()
+    def ask(prompt,images):
+        assert len(images)==5
+        assert 'explanatory_focus' in prompt
+        return {'scenes':[{'id':'a',**{k:'PASS' for k in Q.RULES},'observation':'Alvo em região marcada e legível nos instantes amostrados.'}]}
+    r=Q.assess(p,{},'video',ask,frame)
+    r.update(video_sha256='v',props_sha256='p')
+    assert seen==Q.sample_times(s) and Q.validate(r,p,'v','p')
+    r['scenes'][0]['samples'].pop(1)
+    with pytest.raises(ValueError):Q.validate(r,p,'v','p')

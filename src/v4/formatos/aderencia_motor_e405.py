@@ -504,6 +504,11 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,
         if r.get('route')!='NATIVE_CHART_ALTERNATIVE':
             status,reason=_supplement(s,r,[p for p in chart_probes if p.get('shot')==sid],[p for p in context_probes if p.get('shot')==sid],q,props)
             add('MOTION_SUPPLEMENT',status,reason)
+        focus=s.get('documentary_explanatory_focus')
+        if focus is not None or r.get('explanatory_focus') is not None:
+            from .foco_postvoice_e407 import box
+            valid=isinstance(focus,dict) and focus==r.get('explanatory_focus') and r.get('route')=='CLEAN_ANIMATION' and focus.get('publish') is False and focus.get('asset')==s.get('asset') and focus.get('sha256')==r.get('sha256') and box(focus.get('bbox')) and box(focus.get('essential_bbox'))
+            add('EXPLANATORY_FOCUS','PENDING' if valid else 'FAIL','BOUND_FOCUS_REQUIRES_ANCHORED_PIXEL_REVIEW' if valid else 'FOCUS_MANIFEST_DIVERGENCE')
         status,reason=_static_reveal(s,r,[p for p in detail_probes if p.get('shot')==sid],q)
         add('STATIC_REVEAL',status,reason)
         rows.append({'id':sid,'kind':kind,'rules':rules})

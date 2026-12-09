@@ -10,7 +10,16 @@ def sha(p):
 def sample_times(s):
     a,b=s['start'],s['end']
     if not all(type(x) in (int,float) and math.isfinite(x) for x in (a,b)) or b<=a:raise ValueError('E405-PIXEL-TIME')
-    return [round(a+(b-a)*f,6) for f in (.15,.50,.85)]
+    times=[round(a+(b-a)*f,6) for f in (.15,.50,.85)]
+    focus=s.get('documentary_explanatory_focus')
+    if focus:
+        # Sample the actual highlight at its measured word, not only generic
+        # scene fractions which may miss a short explanatory gesture.
+        anchor=a+focus['anchor']['at']
+        mid=a+(focus['start_frame']+focus['end_frame']-1)/60
+        if not a<=anchor<b or not a<=mid<b:raise ValueError('E407-FOCUS-PIXEL-TIME')
+        times=sorted(set(times+[round(anchor,6),round(mid,6)]))
+    return times
 def extract(video,t):
     return subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',str(video),'-frames:v','1','-f','image2pipe','-vcodec','mjpeg','-q:v','3','pipe:1'],timeout=45)
 def visual_metrics(jpeg,shot):
@@ -80,7 +89,7 @@ def assess(props,plan,video,ask,frame=extract):
                 samples.append(sample);imgs.append(b)
             spec.append({'id':s['id'],'kind':s['type'],'need':needs.get(s['id'],{}).get('mostrar') or s.get('headline') or s.get('subject'),
                          'samples':samples,'editorial_context':editorial_context(props,plan,s)})
-        instruction="""Você é o fiscal interno de qualidade do Coringa Explica. Veja as imagens FINAIS realmente decodificadas, três imagens consecutivas por cena, na ordem informada. Não aprove por existir um arquivo. Avalie identidade Taiwan (marca CORINGA EXPLICA, textos/legendas legíveis, sem títulos duplicados/colisões), enquadramento (aproveitar espaço sem cortar informação, sem faixas vazias evitáveis), fidelidade à necessidade factual (não inventar ação nem aceitar imagens genéricas como prova específica), qualidade (sem quadros pretos, gráfico rudimentar, aparência de slide vazio, distorção ou animação incompreensível). Não exija movimento de uma foto, nem trate amostras como prova de continuidade. Se não puder verificar, marque FAIL. Cada regra deve ser PASS ou FAIL e explique evidência visível concreta. JSON {"scenes":[{"id":"id fornecido","identity":"PASS|FAIL","legibility":"PASS|FAIL","composition":"PASS|FAIL","semantic":"PASS|FAIL","quality":"PASS|FAIL","observation":"descrição concreta do que está visível e de qualquer falha"}]}. CENAS: """+json.dumps(spec,ensure_ascii=False)+'\n'+ART_REVIEW
+        instruction="""Você é o fiscal interno de qualidade do Coringa Explica. Veja as imagens FINAIS realmente decodificadas, amostras por cena, na ordem informada (três padrão, mais o instante da palavra e centro do destaque quando houver foco explicativo). Não aprove por existir um arquivo. Avalie identidade Taiwan (marca CORINGA EXPLICA, textos/legendas legíveis, sem títulos duplicados/colisões), enquadramento (aproveitar espaço sem cortar informação, sem faixas vazias evitáveis), fidelidade à necessidade factual (não inventar ação nem aceitar imagens genéricas como prova específica), qualidade (sem quadros pretos, gráfico rudimentar, aparência de slide vazio, distorção ou animação incompreensível). Não exija movimento de uma foto, nem trate amostras como prova de continuidade. Se não puder verificar, marque FAIL. Cada regra deve ser PASS ou FAIL e explique evidência visível concreta. JSON {"scenes":[{"id":"id fornecido","identity":"PASS|FAIL","legibility":"PASS|FAIL","composition":"PASS|FAIL","semantic":"PASS|FAIL","quality":"PASS|FAIL","observation":"descrição concreta do que está visível e de qualquer falha"}]}. CENAS: """+json.dumps(spec,ensure_ascii=False)+'\n'+ART_REVIEW
         answer=ask(instruction,imgs)
         data=answer.get('scenes') if isinstance(answer,dict) else None
         if not isinstance(data,list) or len(data)!=len(group) or any(not isinstance(x,dict) for x in data) or {x.get('id') for x in data}!={s['id'] for s in group}:raise ValueError('E405-PIXEL-RESPONSE')

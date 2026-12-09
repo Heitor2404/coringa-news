@@ -120,15 +120,38 @@ def diagnosticar_quadro_parado(frames, *, sample_hz=2., max_gap_s=4.5):
     longest=max(longest,(len(images)-1-last)/sample_hz)
     return {'status':'REVISAR_CENA_QUASE_ESTATICA' if longest>=max_gap_s else 'SEM_ALERTA_PIXEL','longest_gap_s':longest,'samples':len(images),'sample_hz':sample_hz,'rows':rows,'semantic_approval':False}
 
-def diagnosticar_janela_video(path,start,duration):
-    """Decode original source window, before cosmetic editorial pan/zoom."""
-    import subprocess,math
+# E406: lanes reserved (black) by the clean native layout E402/E405: only the
+# central stage of a 1080x1920 native clip is picture (y 456..1344).
+PALCO_NATIVO=(456,1344)
+
+def diagnosticar_janela_video(path,start,duration,*,recorte=None):
+    """Decode original source window, before cosmetic editorial pan/zoom.
+    E406 (run 48233826574): the window is scaled into the 160x90 box KEEPING
+    its aspect ratio and WITHOUT padding. Padding a vertical source into a
+    horizontal box made ~70% of the measured pixels constant bars, diluting
+    every change below the threshold. ``recorte`` (x,y,w,h in source pixels)
+    restricts the measure to the picture area. Same thresholds."""
+    import subprocess,math,json as _j
     import numpy as np
     if not all(type(x) in (int,float) and math.isfinite(x) for x in (start,duration)) or start<0 or duration<=0:
         raise ValueError('F-PROGRESSAO-JANELA')
     if duration<4.5:return {'status':'JANELA_CURTA','semantic_approval':False}
+    q=_j.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','json',str(path)],timeout=60))
+    w,h=int(q['streams'][0]['width']),int(q['streams'][0]['height'])
+    filtros=[]
+    if recorte:
+        x,y,cw,ch=(int(v) for v in recorte)
+        if x<0 or y<0 or cw<=0 or ch<=0 or x+cw>w or y+ch>h:raise ValueError('F-PROGRESSAO-RECORTE')
+        filtros.append(f'crop={cw}:{ch}:{x}:{y}');w,h=cw,ch
+    k=min(160/w,90/h);sw=max(2,int(w*k)//2*2);sh=max(2,int(h*k)//2*2)
+    filtros+=['fps=2',f'scale={sw}:{sh}','format=gray']
     # Bound decoder memory by duration of the selected scene, not whole file.
-    raw=subprocess.check_output(['ffmpeg','-v','error','-ss',str(start),'-i',str(path),'-t',str(duration),'-map','0:v:0','-vf','fps=2,scale=160:90:force_original_aspect_ratio=decrease,pad=160:90:(ow-iw)/2:(oh-ih)/2,format=gray','-an','-f','rawvideo','-'],timeout=90)
-    size=160*90
+    raw=subprocess.check_output(['ffmpeg','-v','error','-ss',str(start),'-i',str(path),'-t',str(duration),'-map','0:v:0','-vf',','.join(filtros),'-an','-f','rawvideo','-'],timeout=90)
+    size=sw*sh
     if len(raw)%size or len(raw)<size*2:raise ValueError('F-PROGRESSAO-DECODE')
-    return diagnosticar_quadro_parado(np.frombuffer(raw,dtype=np.uint8).reshape((-1,90,160)))
+    return {**diagnosticar_quadro_parado(np.frombuffer(raw,dtype=np.uint8).reshape((-1,sh,sw))),'medida':{'largura':sw,'altura':sh,'recorte':list(recorte) if recorte else None}}
+
+
+def diagnosticar_nativo(path,duration):
+    """The SAME gate on a native clip's stage (lanes excluded)."""
+    return diagnosticar_janela_video(path,0.,duration,recorte=(0,PALCO_NATIVO[0],1080,PALCO_NATIVO[1]-PALCO_NATIVO[0]))

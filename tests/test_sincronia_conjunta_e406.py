@@ -93,3 +93,21 @@ def test_run_48228643950_fusao_de_afirmacoes_do_mesmo_fato_nao_central():
     from src.v4 import verificacao_factual_e405 as VF, contratos_editoriais_e405 as CE
     vf = {'afirmacoes': [{'id': f['id'], 'texto': f['descricao'], 'estado_verificacao': CE.VERIFICADA} for f in S.caso_da_pauta('jubartes')['fatos']]}
     assert VF.fala_verificada(c2, {'triagem': novo['necessidades']}, vf) == []
+
+
+def test_medidor_de_movimento_nao_dilui_fonte_vertical_com_barras(tmp_path):
+    """Run 48233826574: a vertical source was letterboxed into the 160x90 box,
+    so ~70% of the measured pixels were constant bars. Same thresholds; the
+    measure now keeps the aspect ratio without padding."""
+    import subprocess
+    from src.v4.formatos import fiscal_progressao as FP
+    v = tmp_path / 'v.mp4'
+    # a single bar moving across a vertical frame, small relative to a 16:9 box
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=black:s=1080x1920:r=30:d=6', '-f', 'lavfi', '-i', 'color=c=white:s=180x1920:r=30:d=6',
+                    '-filter_complex', "[0][1]overlay=x='mod(t*300,900)':y=0", '-c:v', 'libx264', '-pix_fmt', 'yuv420p', str(v)], check=True)
+    g = FP.diagnosticar_janela_video(v, 0.0, 6.0)
+    assert g['medida']['largura'] < 160 and g['status'] == 'SEM_ALERTA_PIXEL'
+    estatico = tmp_path / 'e.mp4'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=gray:s=1080x1920:r=30:d=6', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', str(estatico)], check=True)
+    assert FP.diagnosticar_janela_video(estatico, 0.0, 6.0)['status'] == 'REVISAR_CENA_QUASE_ESTATICA'
+    assert FP.diagnosticar_nativo(estatico, 6.0)['status'] == 'REVISAR_CENA_QUASE_ESTATICA'

@@ -42,7 +42,25 @@ def validar_prova(proof, packet, clip):
         raise ValueError('E406-NATIVO-VINCULO')
     if entry.get('status') != 'CANDIDATO' or packet.get('acao') not in (entry.get('allowed_actions') or []):
         raise ValueError('E406-NATIVO-ENTRADA')
+    exigir_movimento(clip, entry.get('frames'))
     return entry
+
+
+def exigir_movimento(clip, frames=None):
+    """E406 (run 48233826574): a native reviewed before the motion gate existed
+    at creation must still pass the SAME pixel-motion gate the final film
+    applies; otherwise it is not reused and the obligation is produced again."""
+    import subprocess
+    from src.v4.formatos import fiscal_progressao as FP
+    try:
+        if not frames:
+            frames = int(json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-count_frames', '-show_streams', '-of', 'json', str(clip)]))['streams'][0]['nb_read_frames'])
+        g = FP.diagnosticar_nativo(clip, int(frames) / 30)
+    except (subprocess.SubprocessError, KeyError, IndexError, ValueError) as e:
+        raise ValueError('E406-NATIVO-FORMATO ' + type(e).__name__) from e
+    if g.get('status') == 'REVISAR_CENA_QUASE_ESTATICA':
+        raise ValueError(f"E406-NATIVO-QUASE-ESTATICO {g['longest_gap_s']:.1f}s")
+    return g
 
 
 def registrar(reutilizaveis):
@@ -95,6 +113,7 @@ def entrada_de_pacote(packet, clip, run):
     s = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-count_frames', '-show_streams', '-of', 'json', str(clip)]))['streams']
     if len(s) != 1 or s[0]['codec_type'] != 'video' or [s[0]['width'], s[0]['height']] != [1080, 1920] or Fraction(s[0]['avg_frame_rate']) != 30:
         raise ValueError('E406-NATIVO-FORMATO')
+    exigir_movimento(clip, int(s[0]['nb_read_frames']))
     src = packet['referencia']
     return {'status': 'CANDIDATO', 'reference_sha256': packet['sha256'], 'reference_run': int(run), 'frames': int(s[0]['nb_read_frames']), 'fps': 30,
             'dimensions': [1080, 1920], 'clean_layout': 'E402_EXPANDED_TAIWAN_PRIVATE', 'source': src, 'credit': 'Esquema conceitual próprio · ' + src,

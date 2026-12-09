@@ -32,7 +32,7 @@ def _tipo(n,unit):
     return n.get('tipo_lacuna') if n.get('reconstrucao_explicativa') else AF.tipo_lacuna(n,unit['text'])
 FALHA_CATEGORIAS=(('E405-NATIVE-DECLINED','RECUSA_DO_MODELO'),('E405-NATIVE-PROPOSAL','FORMATO_DA_PROPOSTA'),('E405-NATIVE-SCENE','ESTRUTURA_DA_CENA'),
     ('E405-NATIVE-FACTS','VINCULO_FACTUAL'),('GEOMETRIA','GEOMETRIA_DO_COMPILADOR'),('E405-NATIVE-FORMAT','FORMATO_TECNICO'),
-    ('E405-NATIVE-LANES','FAIXAS_RESERVADAS'),('E405-NATIVE-EMPTY-OR-STATIC','PALCO_VAZIO_OU_ESTATICO'),('PIXELS','REVISAO_DE_PIXELS'),
+    ('E405-NATIVE-LANES','FAIXAS_RESERVADAS'),('E405-NATIVE-EMPTY-OR-STATIC','PALCO_VAZIO_OU_ESTATICO'),('E405-NATIVE-QUASE-ESTATICA','MOVIMENTO_INSUFICIENTE'),('PIXELS','REVISAO_DE_PIXELS'),
     ('E405-NATIVE-REVIEW-FORMAT','FORMATO_DA_REVISAO'),('PROPOSTA_REPETIDA','PROPOSTA_REPETIDA'),('CalledProcessError','RENDER'),('TimeoutExpired','RENDER'))
 def categoria_falha(texto):
     t=str(texto or '')
@@ -64,6 +64,7 @@ Represente TODAS as entidades nomeadas na frase como atores distintos, com rótu
 A cena precisa mostrar a relação e a ação real do modelo, com elementos reconhecíveis, legíveis, ocupando a área útil.
 Não faça slide, setas isoladas, ícones decorativos, nem invente valores, geometria industrial, anatomia, escala ou dados.
 Crie 1 ou 2 beats; cada beat contém uma ação. Use rótulos curtos e contraste, sem títulos ou legendas no desenho.
+MOVIMENTO: o filme reprova qualquer trecho de 4,5 s em que o palco fique quase parado. As ações devem ocupar boa parte do palco e durar do início ao fim de cada beat (inicio perto de 0, fim perto de 1): fluxos com vários itens visíveis, deslocamentos ou transformações de atores grandes, nunca só um detalhe pequeno se mexendo.
 Use o vocabulário E202 e estrutura da cena do contrato. A fonte deve sustentar a demonstração.
 TIPO DE LACUNA: """+_tipo(n,unit)+'. '+ORIENTACAO_TIPO.get(_tipo(n,unit),'')+"""
 Retorne exclusivamente um objeto JSON com as chaves scene e reason. reason deve justificar em pelo menos 30 caracteres a relação conceitual. scene tem a estrutura abaixo, não um episódio ou lista de cenas. Use exatamente o id da necessidade e os ids dos fatos fornecidos.
@@ -120,6 +121,14 @@ def technical(video,frames):
     if len(a)!=frames or max(int(a[:,:110].max()),int(a[:,340:].max()))>12:raise ValueError('E405-NATIVE-LANES')
     stage=a[:,114:336].astype(np.int16)
     if min(float((x.max(axis=2)>38).mean()) for x in stage)<.035 or float((np.abs(stage[1:]-stage[:-1]).max(axis=3)>15).any(axis=0).mean())<.01:raise ValueError('E405-NATIVE-EMPTY-OR-STATIC')
+    # E406 (run 48233826574): the SAME pixel-motion gate the final film applies
+    # (fiscal_progressao), on the stage only. A native that would be refused at
+    # render is refused here, before any voice, and corrected by the retry.
+    from src.v4.formatos import fiscal_progressao as FP
+    g=FP.diagnosticar_nativo(video,frames/30)
+    q['movimento_palco']={k:g.get(k) for k in ('status','longest_gap_s','medida')}
+    if g.get('status')=='REVISAR_CENA_QUASE_ESTATICA':
+        raise ValueError(f"E405-NATIVE-QUASE-ESTATICA maior trecho quase parado {g['longest_gap_s']:.1f}s (limite 4,5 s): a área em movimento do palco é pequena demais")
     return q
 
 def render(props,frames,unit,dest):

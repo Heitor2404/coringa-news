@@ -2869,3 +2869,20 @@ Simulação na tabela real com planos únicos de 3,8 s: 62,7–75,0 s.
 Testes com os dois takes reais (48217051173 → retirar n3_3; 48228643950 → fundir f6:1+f6:2): em ambos o filme inteiro sincroniza e `fala_verificada` passa.
 
 **Próximo:** produção das jubartes retomando 48228643950.
+
+## §782 — 09/12/2026, ~03h30 BRT — jubartes 48233826574: sincronia OK; bloqueio no portão de movimento dos esquemas nativos
+
+**Resultado do run:** sincronia aprovada pela primeira vez; o filme chegou ao `F.preparar`. Bloqueio: `F-REPLANEJAR-CENA-QUASE-ESTATICA dyn-exp-f2-2,dyn-exp-f4-1`.
+
+**Medição real** (replay 48238637497, que imprime o portão aplicado a cada nativo reutilizável):
+- f4-1: maior pausa de 5,5 s medida com barras (letterbox vertical → caixa 160x90 com ~70% de barras constantes). Medido sem barras, a maior pausa cai para 2,5 s, ou seja, aprovaria. **É defeito de medição.**
+- f2-2 e f4-2: <1% de pixels mudando mesmo sem barras. **Animação fraca de fato.**
+- **Causa estrutural:** a criação do nativo usava um critério de movimento mais fraco (`technical`) do que o do filme final.
+
+**Correções:**
+1. `fiscal_progressao.diagnosticar_janela_video` passa a escalar mantendo a proporção, sem pad (mesmos limiares), com recorte opcional. `diagnosticar_nativo` mede só o palco (y 456..1344; as faixas são pretas por contrato).
+2. O filme final usa `diagnosticar_nativo` para `animation_clip`.
+3. A criação do nativo (`complemento_autonomo_e405.technical`) aplica o MESMO portão. A falha vira `MOVIMENTO_INSUFICIENTE` e alimenta a segunda tentativa. O prompt agora exige ações que ocupem o palco do início ao fim.
+4. A reutilização de nativos (`reuso_nativos_e406.validar_prova` / `entrada_de_pacote`) também aplica o portão: um nativo quase estático não é reaproveitado e a obrigação é produzida de novo.
+
+**Próximo:** jubartes retomando 48233826574. O esquema de f2:2 será recriado com a regra de movimento.

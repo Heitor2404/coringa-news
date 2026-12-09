@@ -1093,7 +1093,10 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
                 path=E.source_path(c['animation_local_source'])
                 start=0.
             else:continue
-            result=FP.diagnosticar_janela_video(path,start,duration)
+            if c['type']=='animation_clip':
+                result=FP.diagnosticar_nativo(path,duration)
+            else:
+                result=FP.diagnosticar_janela_video(path,start,duration)
             movement.append({'id':c['id'],'type':c['type'],**result})
         (destino/'progressao-pixels.json').write_text(json.dumps(movement,ensure_ascii=False,indent=2),encoding='utf8')
         stalled=[r['id'] for r in movement if r['status']=='REVISAR_CENA_QUASE_ESTATICA']

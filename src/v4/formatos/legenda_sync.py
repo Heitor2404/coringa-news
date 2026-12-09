@@ -219,20 +219,38 @@ def nomes_do_plano(pl: dict) -> tuple[set[str], set[str]]:
 def marcar_fronteiras(palavras, falas):
     """Bind sentence boundaries to matching measured words, not estimated time.
     Do not alter measured text or timestamps. On ASR mismatch only transfer a
-    boundary when both adjacent words align unambiguously in order.
+    boundary when both adjacent words align in order.
     """
     import re,unicodedata
     from difflib import SequenceMatcher
     def norm(s):
         s=unicodedata.normalize('NFKD',str(s)).encode('ascii','ignore').decode().casefold()
         return re.sub(r'[^a-z0-9]','',s)
+    def terminal(s):
+        return str(s).rstrip(chr(34)+chr(39)+'”)]').endswith(('.', '!', '?'))
     script=[];breaks=set()
     for fala in falas:
         for raw in str(fala).split():
             k=norm(raw)
             if not k:continue
             script.append(k)
-            if re.search(r'[.!?]["”\')\]]* list[dict], maximo: int = 4, pausa: float = .25, dur_max: float = 1.6, dur_min: float = .35) -> list[dict]:
+            if terminal(raw):breaks.add(len(script))
+        if script:breaks.add(len(script))
+    measured=[norm(w['w']) for w in palavras]
+    mapping={}
+    for a,b,n in SequenceMatcher(None,script,measured,autojunk=False).get_matching_blocks():
+        mapping.update({a+i:b+i for i in range(n)})
+    out=[dict(w) for w in palavras]
+    for i in breaks:
+        if i<len(script) and i-1 in mapping and i in mapping and mapping[i]==mapping[i-1]+1:
+            out[mapping[i]]['frase_inicio']=True
+    for i in range(1,len(out)):
+        if terminal(out[i-1]['w']):
+            out[i]['frase_inicio']=True
+    return out
+
+
+def grupos(palavras: list[dict], maximo: int = 4, pausa: float = .25, dur_max: float = 1.6, dur_min: float = .35) -> list[dict]:
     """agrupamento da legenda (MESMA regra da Camada.tsx): quebra na pausa real, em 4 palavras ou 1,6 s; grupo curto
     demais (< 0,35 s, troca brusca) é fundido com o vizinho que ainda tem espaço"""
     gs, cur = [], []

@@ -103,6 +103,40 @@ def auditoria_nativos(client, doc):
     return out
 
 
+def diag_nativos(stage):
+    """Pixel-motion gate of the final film (fiscal_progressao) applied to each
+    reusable native clip, as measured by the gate (whole frame, letterboxed
+    into 160x90) and over the clip's content box only. Sanitized numbers."""
+    import numpy as np
+    from src.v4 import reuso_nativos_e406 as NR
+    from src.v4.formatos import fiscal_progressao as FP
+    d = NR.ler(stage) or {}
+    out = []
+    for x in d.get('itens') or []:
+        pk = x['packet']; clip = ROOT / pk['local_source']
+        try:
+            pr = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', str(clip)]))
+            w, h = pr['streams'][0]['width'], pr['streams'][0]['height']; dur = float(pr['format']['duration'])
+            g = FP.diagnosticar_janela_video(clip, 0.0, dur)
+            raw = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(clip), '-vf', 'cropdetect=24:2:0', '-f', 'null', '-'], stderr=subprocess.STDOUT, text=True)
+            crops = [l.split('crop=')[-1].strip() for l in raw.splitlines() if 'crop=' in l]
+            crop = crops[-1] if crops else f'{w}:{h}:0:0'
+            cw, ch_, cx, cy = (int(v) for v in crop.split(':'))
+            sw = 160; sh = max(2, int(round(ch_ * sw / cw / 2)) * 2)
+            if sh > 160:
+                sh = 160; sw = max(2, int(round(cw * sh / ch_ / 2)) * 2)
+            buf = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(clip), '-vf', f'crop={crop},fps=2,scale={sw}:{sh},format=gray', '-an', '-f', 'rawvideo', '-'])
+            fr = np.frombuffer(buf, dtype=np.uint8).reshape((-1, sh, sw))
+            c = FP.diagnosticar_quadro_parado(fr)
+            out.append({'necessidade': pk.get('necessidade_id'), 'dimensoes': [w, h], 'duracao_s': round(dur, 3), 'gate': g.get('status'), 'gate_maior_pausa_s': g.get('longest_gap_s'),
+                        'conteudo': crop, 'conteudo_status': c['status'], 'conteudo_maior_pausa_s': c['longest_gap_s'],
+                        'linhas_gate': [(r['t'], r['changed_fraction'], r['mean_delta']) for r in g.get('rows') or []],
+                        'linhas_conteudo': [(r['t'], r['changed_fraction'], r['mean_delta']) for r in c['rows']]})
+        except Exception as e:  # diagnostic only
+            out.append({'necessidade': pk.get('necessidade_id'), 'erro': type(e).__name__ + ':' + str(e)[:200]})
+    print('E406 REPLAY NATIVOS PIXELS ' + json.dumps(out, ensure_ascii=False, default=str), flush=True)
+
+
 def voz_diag(stage):
     """Sanitized post-voice diagnostics of the run as it FINISHED (before this
     replay overwrites anything): per-claim sync, temporal replanning, the final
@@ -141,6 +175,7 @@ def main(a=None):
     print('E406 REPLAY NATIVOS REVISADOS REUTILIZAVEIS', nat, flush=True)
     print('E406 AUDITORIA NATIVOS ' + json.dumps(auditoria_nativos(client, doc), ensure_ascii=False), flush=True)
     voz_diag(stage)
+    diag_nativos(stage)
     t = tabela(stage)
     (stage / 'tabela-planejamento-e406.json').write_text(json.dumps(t, ensure_ascii=False))
     print('E406 TABELA ' + json.dumps(t, ensure_ascii=False, separators=(',', ':')), flush=True)

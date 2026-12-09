@@ -62,6 +62,25 @@ def obligations(report,packets):
         out.append((n,u[k],k in core))
     return sorted(out,key=lambda x:not x[2])
 
+def catalogo_disponivel(n,unit):
+    """Supply real shape identifiers rather than asking the model to guess
+    what the renderer supports. A match is a lead, not factual approval.
+    """
+    from src.v4.formatos import formas_e202 as F
+    try:keys=sorted(F._icones())
+    except (FileNotFoundError,OSError,ValueError):return 'Catálogo local indisponível; não invente um nome de ícone.'
+    import re
+    queries=(n.get('pesquisa') or {}).get('consultas_en',[])
+    words=set(re.findall(r'[a-z0-9]+',' '.join(str(x) for x in [n.get('sujeito'),n.get('mostrar'),unit['text'],*queries]).casefold()))
+    words-=set('a an the of in for to and with from de da do em e um uma para video animation image footage'.split())
+    ranked=sorted(keys,key=lambda k:(-len(words&set(k.split('-'))),len(k),k))
+    matches=[k for k in ranked if words&set(k.split('-'))][:60]
+    # For unmatched Portuguese terms the complete catalogue is still
+    # available: supply its actual keys once rather than guessing.
+    if not matches:matches=keys
+    return 'Identificadores reais disponíveis (candidatos; escolha apenas se fiel ao fato): '+', '.join(matches)
+
+
 def request(n,unit):
     return """Diretor visual: crie uma única cena declarativa conceitual, não uma reconstrução de uma instalação ou local.
 Use só a frase e fonte verificadas abaixo. Se o fato não pode ser demonstrado sem inventar, devolva {"scene":null,"reason":"..."}.
@@ -77,7 +96,7 @@ TIPO DE LACUNA: """+_tipo(n,unit)+'. '+ORIENTACAO_TIPO.get(_tipo(n,unit),'')+"""
 Retorne exclusivamente um objeto JSON com as chaves scene e reason. reason deve justificar em pelo menos 30 caracteres a relação conceitual. scene tem a estrutura abaixo, não um episódio ou lista de cenas. Use exatamente o id da necessidade e os ids dos fatos fornecidos.
 {"scene":{"id":"ID DA NECESSIDADE","verbo":"DEMONSTRAR","acontecimento":"ação a mostrar","modalidade":"cena_declarativa","justificativa_modalidade":"limite do esquema","atores":[{"id":"a","rotulo":"rótulo curto","papel":"origem","forma":{"tipo":"primitiva","nome":"recipiente","cor":"#3985AF"},"fatos":["ID DO FATO"]}],"relacoes":[],"beats":[{"fala":"frase baseada no fato","etapa":"etapa","fatos":["ID DO FATO"],"acoes":[{"verbo":"fluxo","de":"a","para":"b","item":{"rotulo":"Água","cor":"#55BAEA"},"quantidade":6,"inicio":0.1,"fim":0.9}],"camera":{"foco":"b","enquadramento":"geral","motivo":"mostrar a relação"}}]},"reason":"justificativa concreta"}
 O exemplo de campos não é uma cena pronta: declare todos os atores usados e ajuste forma, ações e relações ao fato.
-""" + D.VOCABULARIO + '\nNECESSIDADE: '+json.dumps({'id':n['id'],'mostrar':n['mostrar'],'fatos':n['fatos'],'fact':unit['text'],'source':unit['source']},ensure_ascii=False)
+""" + D.VOCABULARIO + '\n'+catalogo_disponivel(n,unit)+'\nUm desenho SVG próprio simples (svg_ia) é permitido quando baseado na forma visual reconhecível do referente, sem copiar referência protegida, inventar anatomia ou escala; não recuse por ausência de ícone se essa representação conceitual for fiel.\nNECESSIDADE: '+json.dumps({'id':n['id'],'mostrar':n['mostrar'],'fatos':n['fatos'],'fact':unit['text'],'source':unit['source']},ensure_ascii=False)
 
 def proposal(n,unit,answer):
     # Normalize the one-scene E202 envelope accepted by the existing compiler.

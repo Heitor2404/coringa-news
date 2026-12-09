@@ -148,3 +148,13 @@ def test_malformed_review_retries_same_clip_without_new_design(monkeypatch):
 def test_provider_unavailable_not_artistic_rejection():
     assert A.categoria_falha('RuntimeError: Gemini: 503 UNAVAILABLE')=='RECURSO_PROVEDOR'
     assert A.categoria_falha('ValueError: E405-NATIVE-DECLINED')=='RECUSA_DO_MODELO'
+
+
+def test_prompt_receives_real_icon_keys(monkeypatch):
+    from src.v4.formatos import formas_e202 as F
+    monkeypatch.setattr(F,'_icones',lambda:{'whale':[],'water-wave':[],'apple':[]})
+    _,n,u=fixture()
+    n['pesquisa']={'consultas_en':['whale water wave']}
+    p=A.request(n,u)
+    assert 'Identificadores reais disponíveis' in p and 'water-wave' in p and 'whale' in p
+    assert 'svg_ia' in p

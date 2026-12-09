@@ -304,6 +304,7 @@ def main():
     shutil.copyfile(root/'documental'/'identidade-documental.json',root/'identidade-documental.json')
     words=D.palavras_de_caps(caps);groups=[]
     contexto = {'titulo': case.get('tema'), 'narracao': {'fatos': case.get('fatos', [])}}
+    words = LS.marcar_fronteiras(words,[ch['speech'] for ch in case['chapters']])
     words = LS.destacar_atlas(words, contexto, maximo=3)
     words,alignment=LS.alinhar_documental(words,audio,maximo=3)
     write(root/'realinhamento.json',alignment)

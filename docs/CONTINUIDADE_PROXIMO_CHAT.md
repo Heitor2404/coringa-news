@@ -3151,3 +3151,41 @@ Linha de base: produção 48346925426, com o mesmo estado inicial (estuário 481
 2. Frase longa com um único clipe aprovado: revisar mais janelas do mesmo clipe de stock ou contexto (clipes contínuos de 10–30 s) para formar slots e mesclar janelas contínuas.
 3. Prévias para stock (Pexels `image`, Pixabay `thumbnail`) e NASA, para a pré-triagem atuar nas fontes que realmente entram na fila.
 4. Provedor de busca universal (Brave/YouTube): depende de autorização de chave e custo.
+
+## §792 — 09/12/2026, ~20h30 BRT — E407 operacional: integração completa e medição comparável em andamento
+
+**Ordem do Heitor (19:16):** concluir a E407 operacionalmente, nos 8 pontos, com ganhos reais medidos; sem afrouxar critérios; sem pago; sem solução por tema; ramos independentes.
+
+**Implementado (commit cedf6d6 e anteriores):**
+1. **Descoberta universal** (pontos 1 e 2):
+   - `src/v4/descoberta_universal_e407.py` foi copiado SEM alteração do ramo do ChatGPT (contrato, cache, deduplicação, ranking).
+   - Rotas gratuitas em `src/v4/descoberta_universal_rotas_e407.py`: Openverse (todas as licenças), Commons (vídeo, GIF, SVG, STL), NASA, Internet Archive e Sketchfab (3D).
+   - Um portfólio por assunto, gravado em `descoberta-universal-e407.json`, com cache retomável no estado de descoberta e classes de licença.
+   - Os leads são referência (`DISCOVERY_ONLY`): nunca são evidência nem baixados.
+   - Brave e YouTube só funcionam com chave, que não está configurada (não há custo autorizado).
+2. **Pré-triagem nas filas reais** (ponto 3):
+   - Originais já na biblioteca: tira de 3 quadros decodificada localmente, sem rede.
+   - Stock: prévias Pexels (`images.pexels.com`) e Pixabay (`cdn.pixabay.com`). NASA: `images-assets`.
+   - Aprovações exatas anteriores ficam isentas.
+3. **Janelas contíguas** (ponto 4):
+   - Uma janela aprovada aponta as vizinhas no mesmo plano sem corte (`inicios_contiguos_e407`).
+   - Uma unidade ainda faltante reabre o vídeo já aprovado (sem nova busca nem novo download).
+   - O planejador funde janelas contínuas (`mesclar_janelas_continuas`) e os slots aumentam a capacidade.
+4. **Seleção de fontes** (ponto 6):
+   - Utilidade = valor demonstrativo (direta 1,0; contexto 0,6) + segundos úteis, sobre o custo (consultas, inspeções, MB novos).
+   - O original reaproveitado pela biblioteca credita o provedor de origem.
+5. **Medição comparável** (ponto 7): o modo somente-aquisição agora roda inventário, verificação factual, ATLAS, nativos reaproveitáveis e o preflight canônico (`--somente-preflight`, sem voz). O plano medido é o mesmo artefato das métricas de produção.
+6. **Roteiro simultâneo** (ponto 5):
+   - O diretor de aquisição reavalia o plano a cada rodada (`narrativa` → unidades faltantes → prioridades e reaberturas).
+   - Roteiro elástico E406: reservas e fusões, com reordenação do gancho.
+   - Reformulação de texto continua restrita a fatos verificados (não foi afrouxada).
+7. **Retomada** (ponto 8):
+   - O estado de descoberta carrega o cache de consultas, o pool, o rendimento, o índice de pré-triagem e o portfólio universal.
+   - As análises preservadas são reaproveitadas (identidade legada); só recusas antigas voltam à visão.
+
+**Pontos para a integração com o ramo artístico (ChatGPT):**
+- O módulo do contrato é idêntico nos dois ramos. A cópia aqui não altera o arquivo de lá.
+- O portfólio `descoberta-universal-e407.json` é a entrada recomendada para referências artísticas; as referências protegidas são só ideia, nunca render.
+- Os arquivos dos dois ramos se sobrepõem em `scripts/complemento_autonomo_e405.py`, `scripts/entregas_integral_e405.py`, `scripts/integral_preservado_e406.py`, `src/v4/formatos/cena_declarativa_e202.py`, `filme_editorial.py` e `scripts/qa_pixels_finais_e405.py`. O merge deve ser feito por quem integrar, com os testes focais dos dois lados.
+
+**Medição #3:** pedido `E406_AQUISICAO_E407_3_20261209.json`, run 48420396631. Mesmos estados iniciais da base (estuário 48141200450; hidro 48322354004).

@@ -103,6 +103,25 @@ def auditoria_nativos(client, doc):
     return out
 
 
+def voz_diag(stage):
+    """Sanitized post-voice diagnostics of the run as it FINISHED (before this
+    replay overwrites anything): per-claim sync, temporal replanning, the final
+    gate and the voiced script (texts, words, needs). No media, no URLs."""
+    def ler(n):
+        p = stage / n
+        return json.loads(p.read_text()) if p.is_file() else None
+    integ = ler('integral.json') or {}
+    rot = ler('roteiro-factual-e405.json') or ler('plano-adaptativo-e405.json') or {}
+    chs = (rot.get('case') or rot).get('chapters') if isinstance(rot, dict) else None
+    out = {'integral': {k: integ.get(k) for k in ('motivo', 'capitulos', 'duracao_voz', 'voz_preservada', 'pronto_para_render', 'capitulos_a_corrigir')},
+           'sincronia': ler('sincronia-afirmacoes.json'), 'replanejamento': ler('replanejamento-temporal.json'),
+           'roteiro': [{'titulo': ch.get('title'), 'needs': ch.get('needs'),
+                        'claims': [{'unit': c.get('unit'), 'units': c.get('units'), 'palavras': len((c.get('text') or '').split()), 'needs': c.get('needs'),
+                                    'inicio': ' '.join((c.get('text') or '').split()[:3])} for c in ch.get('claims') or []]}
+                       for ch in (chs or [])]}
+    print('E406 REPLAY VOZ ' + json.dumps(out, ensure_ascii=False, default=str), flush=True)
+
+
 def main(a=None):
     a = list(sys.argv[1:] if a is None else a)
     if os.environ.get('GITHUB_REF') != 'refs/heads/' + STRUCT_BRANCH:
@@ -121,6 +140,7 @@ def main(a=None):
         NR.registrar(reuso)
     print('E406 REPLAY NATIVOS REVISADOS REUTILIZAVEIS', nat, flush=True)
     print('E406 AUDITORIA NATIVOS ' + json.dumps(auditoria_nativos(client, doc), ensure_ascii=False), flush=True)
+    voz_diag(stage)
     t = tabela(stage)
     (stage / 'tabela-planejamento-e406.json').write_text(json.dumps(t, ensure_ascii=False))
     print('E406 TABELA ' + json.dumps(t, ensure_ascii=False, separators=(',', ':')), flush=True)

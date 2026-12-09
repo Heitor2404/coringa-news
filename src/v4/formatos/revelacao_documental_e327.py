@@ -32,7 +32,7 @@ def candidato(shot,need,c,media):
         decision=R.decidir(need,c,q,tipo='foto')
         roi=decision.get('evidencia_direta_normalizada') or {}
         if decision['estado']!='PERTINENTE_PRIVADO' or roi!=d.get('evidencia_direta_normalizada') or roi.get('escala_origem') not in ('xy_0_1','xy_0_1000'):return None
-        base={k:q[k] for k in ('sha256_origem','necessidade_id','mostrar','pixels_sha256','px')}
+        base={k:q[k] for k in ('sha256_origem','necessidade_id','mostrar','pixels_sha256','px','aceita_contexto') if k in q}
         rid=hashlib.sha256(json.dumps(base,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
         if rid!=q['revisao_id']:return None
         path=Path(media['local_source'])

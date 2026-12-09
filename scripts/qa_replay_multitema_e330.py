@@ -24,7 +24,7 @@ def revalidate(n,c,src):
             check(list(im.size)==[a['width'],a['height']],'E330-DIMENSOES')
             check(RE.reproduzir_amostra_foto(im,q) is not None,'E330-PIXELS-FOTO')
         check(q['mostrar']==n['mostrar'] and q['necessidade_id']==n['id'],'E330-ESCOPO-FOTO')
-        base={k:q[k] for k in ('sha256_origem','necessidade_id','mostrar','pixels_sha256','px')}
+        base={k:q[k] for k in ('sha256_origem','necessidade_id','mostrar','pixels_sha256','px','aceita_contexto') if k in q}
         check(hashlib.sha256(json.dumps(base,sort_keys=True,ensure_ascii=False).encode()).hexdigest()==rid,'E330-ID-FOTO')
         samples=[q['pixels_sha256']]
     else:

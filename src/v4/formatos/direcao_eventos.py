@@ -210,7 +210,7 @@ def plano_entrada_geografica(plano, *, roi_destino, bases, rotulo, lonlat,
     return p,report
 
 
-def pacote_observacao(midia, inicio, duracao, frames, *, fato_id, necessidade, fracoes=(.12,.5,.86)):
+def pacote_observacao(midia, inicio, duracao, frames, *, fato_id, necessidade, fracoes=(.12,.5,.86), aceita_contexto=False):
     """Bind inspection to three actual decoded frames and one editorial need.
     Fingerprints authenticate samples, NOT their interpretation.
     """
@@ -233,6 +233,9 @@ def pacote_observacao(midia, inicio, duracao, frames, *, fato_id, necessidade, f
                          'px':list(im.size),'pixels_sha256':digest})
     base={'sha256_origem':midia['expected_sha256'],'inicio_s':inicio,'duracao_s':duracao,
           'fato_id':fato_id,'necessidade':necessidade,'amostras':amostras}
+    # E407: true-context admissibility is part of the review identity (an old
+    # review that never asked for the subject is never reinterpreted).
+    if aceita_contexto is True:base['aceita_contexto']=True
     import json
     key=hashlib.sha256(json.dumps(base,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
     return {**base,'revisao_id':key,'estado':'PENDENTE','publicar':False}
@@ -390,6 +393,9 @@ Dados: """+contexto
         prompt+='\\nCampo opcional rotulo_mudanca: até 34 caracteres, em português, descrição curta apenas da mudança observada nos índices indicados, sem causa, datas ou identidade inferidas. Omitir se não for possível resumir com fidelidade.'
     if exigir_evidencia_direta:
         prompt+='\nExija componente especifico legivel, nao mera associacao tematica. Acrescente evidencia_direta: {"classe":"direta|contextual|incerta","detalhe":"componente especifico visivel que atende ao pedido","escala":"xy_0_1000","bbox":{"esquerda":100,"topo":200,"direita":800,"base":900}}. Use inteiros de 0 a 1000, X horizontal, Y vertical, relativos a imagem inteira de um quadro. Nao use lista nem troque eixos. Use null se nao localizavel; nao infira pelo assunto geral.'
+    if pacote.get('aceita_contexto') is True:
+        from src.v4.evidencia_contexto_e407 import PROMPT_JANELA
+        prompt+=PROMPT_JANELA
     from .revisao_documental import prompt_ancoragem
     prompt+=prompt_ancoragem()
     if preparar_requisicao:
@@ -427,6 +433,7 @@ Dados: """+contexto
         for p in normalizados:p['elementos']=[]
     resposta={**r,'revisao_id':pacote['revisao_id'],'pontos':normalizados}
     q=aceitar_observacao(pacote,resposta)
+    if pacote.get('aceita_contexto') is True:q['aceita_contexto']=True
     return {**q,'resposta_observada':resposta,'resposta_bruta':r,'provedor':provedor,
             'diagnostico_bbox':'FORMATO_RECUSADO' if invalid else 'FORMATO_VALIDO_NAO_VERIFICADO',
             'chamadas_logicas':1,'aprovacao_editorial':False}
@@ -443,15 +450,19 @@ def candidato_revisado(pacote, midia, *, fato_id):
     if not r.get('resposta_observada'):
         return {'estado':'SEM_REVISAO','prioridade':None,'publicar':False}
     q=aceitar_observacao(pacote,r['resposta_observada'])
+    grau='direta'
     if q['veredito']!='pertinente':
-        return {'estado':q['veredito'].upper(),'prioridade':None,'publicar':False}
+        from src.v4.evidencia_contexto_e407 import contexto_verdadeiro
+        if not (pacote.get('aceita_contexto') is True and contexto_verdadeiro(r['resposta_observada'])):
+            return {'estado':q['veredito'].upper(),'prioridade':None,'publicar':False}
+        grau='contexto'
     start= pacote['inicio_s'];span=pacote['duracao_s']
     if start<0 or start+span>midia['duration_s']:
         raise ValueError('D-SEL-TEMPO')
     result={'estado':'CANDIDATO_PERTINENTE','prioridade':0,
             'revisao_id':pacote['revisao_id'],'source_in_seconds':start,
             'duracao_s':span,'publicar':False,'prova_de_acao':False,
-            'revisao_humana':'PENDENTE','enquadramento':None}
+            'revisao_humana':'PENDENTE','enquadramento':None,'grau_evidencia':grau}
     if q['video_framing']:
         try:
             result['enquadramento']=enquadrar_observacoes(

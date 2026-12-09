@@ -8,6 +8,7 @@ from src.v4.formatos import diretor_visual_e202 as D,direcao_eventos as DE,revis
 from src.v3.biblioteca import restaurar_catalogo
 from src.v4.aquisicao_documental import Transporte
 from src.v4 import politica_aquisicao as PA
+from src.v4 import evidencia_contexto_e407 as CTX
 
 def main():
     from scripts.orcamento_documental_e405 import executar
@@ -180,6 +181,8 @@ def _main(t):
             'evidencia':n['evidencia_visual'],'direta':n.get('exigir_evidencia_direta',False),
             'legibilidade':n.get('exigir_legibilidade',False),'modelos':list(gemini.MODELOS_LEVES)}
         if n.get('representacao_documentada') is True:scope['representacao_documentada']='E405.v1'
+        # E407: a review that asked the true-context subject question is a different analysis.
+        if CTX.aceita_contexto(n):scope['contexto_verdadeiro']='E407.v1'
         return 'documental:'+hashlib.sha256(json.dumps(scope,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
     def inspect(c,n,*,cache_only=False):
         nonlocal reuses,cache_hits
@@ -447,7 +450,7 @@ def _main(t):
             if calls>=budget:break
             if n['evidencia_visual']=='movimento' and not AD.janela_acao_admissivel(c.get('exploracao_temporal'),a,span):continue
             frames=[E.frame(p,a+span*f,width=min(960,meta['width'])) for f in (0,.5,.9)]
-            pack=DE.pacote_observacao(m,a,span,frames,fato_id=n['fatos'][0],necessidade=n['mostrar'],fracoes=(0,.5,.9))
+            pack=DE.pacote_observacao(m,a,span,frames,fato_id=n['fatos'][0],necessidade=n['mostrar'],fracoes=(0,.5,.9),aceita_contexto=CTX.aceita_contexto(n))
             pack['diagnostico_tecnico']=DE.diagnosticar_janela(frames)
             try:q=DE.revisar_janela_visao(pack,frames,ask,permitir_chamada=True,evidencia_visual=n['evidencia_visual'],exigir_evidencia_direta=n.get('exigir_evidencia_direta',False))
             except Exception as e:

@@ -257,7 +257,7 @@ def _tentar(i,n,c,state,*,progressao):
         q=next((x['pacote'].get('revisao_assistida',{}) for x in c.get('janelas',[])
             if x.get('pacote',{}).get('revisao_id')==d['revisao_id']),{})
         sp=M.avaliar(q.get('resposta_observada') or q.get('resposta') or {})
-        if n.get('evidencia_visual')=='movimento' and sp['estado'] in ('FORMATO_INVALIDO','REVISAR_ACAO_ESPECIFICA'):
+        if n.get('evidencia_visual')=='movimento' and d.get('grau_evidencia')!='contexto' and sp['estado'] in ('FORMATO_INVALIDO','REVISAR_ACAO_ESPECIFICA'):
             return None,[{'id':i,'motivo':'REVISAR_ACAO_ESPECIFICA'}]
     cap=3.8 if kind=='photo' else min(3.8,float(window.get('duracao_s') or 0))
     framing=None
@@ -313,7 +313,8 @@ def _tentar(i,n,c,state,*,progressao):
             return None,[{'id':i,'motivo':'JANELA_REPETIDA_OU_MESMO_FATO_SEM_ACAO_DISTINTA'}]
         reserva={'kind':kind,'page':c['pagina'],'sha':a['sha256'],'range':(ini,ini+cap,n['fatos'],action)}
     else:reserva={'kind':kind,'page':c['pagina'],'sha':a['sha256'],'range':None}
-    return {'need':n0,'candidate':c,'kind':kind,'cap':cap,'min':minimum,'window':window,'progressao':progression,'framing':framing,'rights':rights},reserva
+    return {'need':n0,'candidate':c,'kind':kind,'cap':cap,'min':minimum,'window':window,'progressao':progression,'framing':framing,'rights':rights,
+            'grau_evidencia':'contexto' if d.get('grau_evidencia')=='contexto' else 'direta'},reserva
 
 
 

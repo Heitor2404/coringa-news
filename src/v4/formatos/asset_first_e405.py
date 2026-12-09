@@ -388,7 +388,10 @@ def combinations(ids,chosen,words,*,opening=False,acao=False):
         x=chosen[i];a=math.ceil(x.get('min',1.4)*30-1e-6);b=math.floor(x['cap']*30+1e-6)
         for (total,hook,dn),(cap,dyn,sel) in list(dp.items()):
             if a>b or total+a>high:continue
-            key=(total+a,hook or x['kind']=='video' and (x.get('need') or {}).get('evidencia_visual')=='movimento',dn or x['kind'] in DYNAMIC);v=(cap+b,dyn+int(x['kind'] in DYNAMIC),sel+[i])
+            # E407: an indispensable observable action needs a DIRECT dynamic shot;
+            # true-context footage of the subject may only accompany it.
+            mostra=x['kind'] in DYNAMIC and (acao!='direta' or x.get('grau_evidencia','direta')=='direta')
+            key=(total+a,hook or x['kind']=='video' and (x.get('need') or {}).get('evidencia_visual')=='movimento',dn or mostra);v=(cap+b,dyn+int(x['kind'] in DYNAMIC),sel+[i])
             if key not in dp or v[:2]>dp[key][:2]:dp[key]=v
     good=[(min(c,high),d,-m,s) for (m,hook,dn),(c,d,s) in dp.items() if s and c>=low and (not opening or hook) and (not acao or dn)]
     return max(good,key=lambda x:x[:3]) if good else None
@@ -436,7 +439,11 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     # E406: an action sentence is evidenced only when a dynamic shot shows it;
     # its pictures reviewed against the same sentence may then accompany that
     # shot (combinations acao). Never a static picture alone.
-    valid={k:(v if k not in motion or any(chosen[i]['kind'] in DYNAMIC for i in v) else []) for k,v in valid.items()}
+    from src.v4.evidencia_contexto_e407 import acao_indispensavel
+    direta={k for k in motion if acao_indispensavel(u[k]['text'])}
+    def mostra(i,k):return chosen[i]['kind'] in DYNAMIC and (k not in direta or chosen[i].get('grau_evidencia','direta')=='direta')
+    valid={k:(v if k not in motion or any(mostra(i,k) for i in v) else []) for k,v in valid.items()}
+    def acao_de(k):return ('direta' if k in direta else True) if k in motion else False
     missing=core-{k for k,v in valid.items() if v}
     audit.update(verified_capacity_s=round(sum(x['cap'] for x in chosen.values()),3),missing_core_units=sorted(missing),reviewed_units=[k for k in u if valid.get(k)])
     if missing:
@@ -444,7 +451,7 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     chapters=[];covered=[];cap=0;words=0;skipped=[];deps=dependencias(case,u);ana=anaforicas(case,u)
     def option(k,opening=False):
         ids=valid.get(k,[])
-        return combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},len(u[k]['text'].split()),opening=opening,acao=k in motion) if ids else None
+        return combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},len(u[k]['text'].split()),opening=opening,acao=acao_de(k)) if ids else None
     # A valid independent filmed hook may occur later in the source order.
     # Move just that sentence (and the anaphoric chain that needs it as its
     # immediate antecedent) to the opening; do not discard earlier central
@@ -513,7 +520,7 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
                 continue
             opening=not chapters and not selected
             chosen_ids={i:{**chosen[i],'need':tri[i]} for i in ids}
-            opt=combinations(ids,chosen_ids,wcount(apoio+[k]),opening=opening,acao=k in motion) if apoio else None
+            opt=combinations(ids,chosen_ids,wcount(apoio+[k]),opening=opening,acao=acao_de(k)) if apoio else None
             usados=list(apoio) if opt is not None else []
             if opt is None:
                 if apoio:
@@ -522,7 +529,7 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
                         skipped+=[{'unit':x,'reason':'SEM_EVIDENCIA_REVISADA'} for x in apoio]
                         skipped.append({'unit':k,'reason':'DEPENDENCIA_SEMANTICA_AUSENTE','depends_on':list(deps[k])});apoio=[];continue
                     skipped+=[{'unit':x,'reason':'SEM_EVIDENCIA_REVISADA'} for x in apoio];apoio=[]
-                opt=combinations(ids,chosen_ids,len(v['text'].split()),opening=opening,acao=k in motion)
+                opt=combinations(ids,chosen_ids,len(v['text'].split()),opening=opening,acao=acao_de(k))
             if opt is None:
                 skipped.append({'unit':k,'reason':'SEM_GANCHO_FILMADO' if opening else 'CAPACIDADE_TEMPORAL_INCOMPATIVEL'});continue
             s=opt[3]
@@ -540,7 +547,7 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
             last=claims[-1];k=last['unit'];ids=valid.get(k,[])
             nunits=last.get('units',[k])+apoio
             if all(not deps[x] or deps[x][0] in nunits[:nunits.index(x)] for x in apoio):
-                opt=combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},wcount(nunits),opening=len(chapters)==0 and len(claims)==1,acao=k in motion)
+                opt=combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},wcount(nunits),opening=len(chapters)==0 and len(claims)==1,acao=acao_de(k))
             else:opt=None
             if opt is not None:
                 selected=selected[:len(selected)-len(last['needs'])]+list(opt[3])

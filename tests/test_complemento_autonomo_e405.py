@@ -119,3 +119,32 @@ def test_unavailable_review_does_not_trigger_generation_or_accept_old(tmp_path,m
     with pytest.raises(RuntimeError,match='provider unavailable'):
         A.revalidar_arte_reutilizada(r,{n['id']:p},tmp_path)
     assert v.is_file()
+
+
+def test_refusal_not_retried_with_same_capability(tmp_path,monkeypatch):
+    r,_,_=fixture()
+    monkeypatch.setenv('CORINGA_E405_CANONICAL','1')
+    monkeypatch.setenv('CORINGA_SEM_COTA_DOCUMENTAL','1')
+    monkeypatch.setenv('CAIXA_TETO_USD','0')
+    monkeypatch.setenv('GITHUB_RUN_ID','1')
+    calls=[]
+    def ask(*args):
+        calls.append(1)
+        return {'scene':None,'reason':'Não há representação fiel no catálogo atual.'}
+    results,audit=A.produce(r,{},tmp_path,ask=ask)
+    assert not results and len(calls)==1 and len(audit)==1
+    assert audit[0]['categoria']=='RECUSA_DO_MODELO'
+
+def test_malformed_review_retries_same_clip_without_new_design(monkeypatch):
+    _,n,u=fixture();calls=[]
+    def review(n,u,video,frames,ask):
+        calls.append((video,frames))
+        if len(calls)==1:raise ValueError('E405-NATIVE-REVIEW-FORMAT')
+        return {'status':'PASS'}
+    monkeypatch.setattr(A,'review_pixels',review)
+    assert A.review_pixels_retry(n,u,'same.mp4',120,None)=={'status':'PASS'}
+    assert calls==[('same.mp4',120),('same.mp4',120)]
+
+def test_provider_unavailable_not_artistic_rejection():
+    assert A.categoria_falha('RuntimeError: Gemini: 503 UNAVAILABLE')=='RECURSO_PROVEDOR'
+    assert A.categoria_falha('ValueError: E405-NATIVE-DECLINED')=='RECUSA_DO_MODELO'

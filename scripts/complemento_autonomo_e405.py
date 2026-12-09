@@ -36,9 +36,13 @@ FALHA_CATEGORIAS=(('E405-NATIVE-DECLINED','RECUSA_DO_MODELO'),('E405-NATIVE-PROP
     ('E405-NATIVE-FACTS','VINCULO_FACTUAL'),('GEOMETRIA','GEOMETRIA_DO_COMPILADOR'),('E405-NATIVE-FORMAT','FORMATO_TECNICO'),
     ('E405-NATIVE-LANES','FAIXAS_RESERVADAS'),('E405-NATIVE-EMPTY-OR-STATIC','PALCO_VAZIO_OU_ESTATICO'),('E405-NATIVE-QUASE-ESTATICA','MOVIMENTO_INSUFICIENTE'),('PIXELS','REVISAO_DE_PIXELS'),
     ('E405-NATIVE-REVIEW-FORMAT','FORMATO_DA_REVISAO'),('PROPOSTA_REPETIDA','PROPOSTA_REPETIDA'),('CalledProcessError','RENDER'),('TimeoutExpired','RENDER'))
+def indisponibilidade_provedor(texto):
+    t=str(texto or '').lower()
+    return any(x in t for x in ('429','resource_exhausted','quota','cota','faturamento','e405-pixel-resource','orcamento-reserva-nao-liquidada','503 unavailable','503 service unavailable','high demand','provider unavailable'))
+
 def categoria_falha(texto):
     t=str(texto or '')
-    if any(x in t.lower() for x in ('429','resource_exhausted','quota','cota','faturamento','e405-pixel-resource','orcamento-reserva-nao-liquidada')):return 'RECURSO_PROVEDOR'
+    if indisponibilidade_provedor(t):return 'RECURSO_PROVEDOR'
     return next((c for k,c in FALHA_CATEGORIAS if k in t),'OUTRA')
 
 def _canonica(x):
@@ -63,7 +67,7 @@ def request(n,unit):
 Use só a frase e fonte verificadas abaixo. Se o fato não pode ser demonstrado sem inventar, devolva {"scene":null,"reason":"..."}.
 Um esquema conceitual NÃO exige dados numéricos, geometria real ou planta da instalação. Use o catálogo de ícones e contornos já suportado pelo E202 para representar objetos reconhecíveis, quando forem fiéis à fonte. Use uma primitiva genérica para uma relação abstrata, recipiente ou fluxo quando ela realmente explica o fato, nunca como substituto automático de um organismo ou máquina reconhecível. Se não houver forma fiel ou se o mecanismo não puder ser demonstrado visualmente, devolva scene null; não transforme o fato num conjunto de caixas rotuladas.
 Represente TODAS as entidades nomeadas na frase como atores distintos, com rótulos exatamente da frase, e oriente cada fluxo de acordo com a frase (de onde para onde, e qual agente o causa); não troque nem duplique entidades.
-A cena precisa mostrar a relação e a ação real do modelo, com elementos reconhecíveis, legíveis, ocupando a área útil. Escolha o ator principal e uma composição que mostre o processo com clareza mesmo sem ler os rótulos; use movimento para explicar, não para cumprir um medidor. Trajetórias territoriais precisam de referência geográfica fundamentada; recuse o esquema genérico se essa referência não estiver disponível, para que o diretor considere a rota ATLAS existente.
+A cena precisa mostrar a relação e a ação real do modelo, com elementos reconhecíveis, legíveis, ocupando a área útil. Escolha o ator principal e uma composição que mostre o processo com clareza mesmo sem ler os rótulos; use movimento para explicar, não para cumprir um medidor. Somente trajetórias territoriais que afirmam localização ou percurso geográfico real precisam de referência geográfica fundamentada; recuse o mapa genérico se essa referência não estiver disponível, para que o diretor considere a rota ATLAS existente. Em comportamento animal ou mecanismo conceitual sem afirmação geográfica, não exija coordenadas: a relação local pode ser demonstrada por esquema reconhecível, sem inventar posições geográficas.
 Não faça slide, setas isoladas, ícones decorativos, nem invente valores, geometria industrial, anatomia, escala ou dados.
 Crie 1 ou 2 beats; cada beat contém uma ação. Defina uma hierarquia visual: ator principal grande, relações próximas e legíveis, detalhes subordinados e continuidade espacial entre beats. Não organize os atores como cartões isolados. Use rótulos em português, curtos, apenas quando ajudam a identificar o referente, com contraste, sem títulos ou legendas editoriais no desenho.
 MOVIMENTO: o filme reprova qualquer trecho de 4,5 s em que o palco fique quase parado. Partículas pequenas passando entre atores parados NÃO bastam. O ator que realiza a ação da frase deve agir de forma visível enquanto o processo acontece (por exemplo "mover" o próprio ator pela cena, "afastar", "transformar" ou "revelar_interior"), junto com o fluxo, quando isso for fiel à frase. Use 2 beats com ações que durem do início ao fim de cada beat (inicio perto de 0, fim perto de 1).
@@ -118,6 +122,14 @@ JSON exato {"fact":"PASS|FAIL","action":"PASS|FAIL","labels":"PASS|FAIL","compos
     a=ask(prompt,images)
     if not isinstance(a,dict) or set(a)!=set(RULES)|{'observation'} or any(a[k] not in ('PASS','FAIL') for k in RULES) or not isinstance(a['observation'],str) or len(a['observation'].strip())<40:raise ValueError('E405-NATIVE-REVIEW-FORMAT')
     return {'publish':False,'review_version':ART_REVIEW_VERSION,'sha256':sha(video),'need_id':n['id'],'fact':unit['text'],'source':unit['source'],'samples':[{'time':t,'sha256':hashlib.sha256(im).hexdigest()} for t,im in zip(times,images)],'rules':{k:a[k] for k in RULES},'observation':a['observation'],'status':'PASS' if all(a[k]=='PASS' for k in RULES) else 'FAIL'}
+
+def review_pixels_retry(n,unit,video,frames,ask):
+    # A malformed response is not a failed visual design. Re-read the SAME
+    # clip once; never regenerate it merely to repair the response envelope.
+    try:return review_pixels(n,unit,video,frames,ask)
+    except ValueError as exc:
+        if str(exc)!='E405-NATIVE-REVIEW-FORMAT':raise
+        return review_pixels(n,unit,video,frames,ask)
 
 def technical(video,frames):
     import numpy as np
@@ -239,8 +251,12 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
     # Strictly private, canonical workflow, no publication or paid services.
     if os.getenv('CORINGA_E405_CANONICAL')!='1' or os.getenv('CORINGA_SEM_COTA_DOCUMENTAL')!='1' or os.getenv('CAIXA_TETO_USD')!='0':raise ValueError('E405-NATIVE-AUTHORIZATION')
     run=os.environ['GITHUB_RUN_ID'];case=report['case'];base=json.loads(POLICY.read_text());entries={};results={};audit=[]
+    provider_stop=None
     for n,unit,central in obligations(report,packets):
         dest=root/'complementos-autonomos'/n['id'];dest.mkdir(parents=True,exist_ok=True)
+        if provider_stop:
+            audit.append({'id':n['id'],'status':'DEFERRED','categoria':'RECURSO_PROVEDOR','reason':provider_stop,'attempt':0})
+            continue
         failure=None;answer=None;previous_scene=None
         feedback=dest/'feedback-art-replay.json'
         archived=dest/'proposta-reaproveitada.json'
@@ -271,7 +287,7 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
                         props,alerts=compile_proposal(case,n,p)
                         if alerts:raise ValueError('GEOMETRIA '+json.dumps(alerts,ensure_ascii=False)[:1000])
                         video=renderer(props,frames,unit,dest);q=technical(video,frames)
-                        review=review_pixels(n,unit,video,frames,ask);write(dest/'pixel-review.json',review)
+                        review=review_pixels_retry(n,unit,video,frames,ask);write(dest/'pixel-review.json',review)
                         if review['status']!='PASS':raise ValueError('PIXELS regras_reprovadas='+','.join(k for k,v in review['rules'].items() if v!='PASS')+' '+review['observation'][:1000])
                         key,entry,packet=register(n,unit,video,frames,review,q,run)
                         PA.POLICY['external_candidates'][key]=entry
@@ -297,7 +313,7 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
                 props,alerts=compile_proposal(case,n,p)
                 if alerts:raise ValueError('GEOMETRIA '+json.dumps(alerts,ensure_ascii=False)[:1000])
                 video=renderer(props,frames,unit,dest);q=technical(video,frames)
-                review=review_pixels(n,unit,video,frames,ask);write(dest/'pixel-review.json',review)
+                review=review_pixels_retry(n,unit,video,frames,ask);write(dest/'pixel-review.json',review)
                 if review['status']!='PASS':raise ValueError('PIXELS regras_reprovadas='+','.join(k for k,v in review['rules'].items() if v!='PASS')+' '+review['observation'][:1000])
                 key,entry,packet=register(n,unit,video,frames,review,q,run)
                 # Register only the exact verified candidate in this runner.
@@ -314,8 +330,14 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
                 failure=type(exc).__name__+': '+str(exc)[:1200]
                 audit.append({'id':n['id'],'status':'BLOCKED','attempt':attempt,'reason':failure,'categoria':categoria_falha(failure),'tipo_lacuna':_tipo(n,unit)})
                 (dest/'portrait.mp4').unlink(missing_ok=True)
-                if any(x in failure.lower() for x in ('429','resource_exhausted','quota','cota','faturamento','e405-pixel-resource','orcamento-reserva-nao-liquidada')):break
-                if categoria_falha(failure)=='PROPOSTA_REPETIDA':break   # the model is not converging: no further call
+                category=categoria_falha(failure)
+                if category=='RECURSO_PROVEDOR':
+                    provider_stop=failure
+                    break
+                # A refusal states a limitation of the facts or available
+                # primitives; the same inputs cannot repair it. Re-route
+                # upstream to archived material or a genuinely new capability.
+                if category in ('RECUSA_DO_MODELO','FORMATO_DA_REVISAO','PROPOSTA_REPETIDA'):break
         if n['id'] not in results:write(dest/'blocked.json',{'publish':False,'coverage_credit':False,'reason':failure,'categoria':categoria_falha(failure),
                                                             'tipo_lacuna':_tipo(n,unit),'tentativas':[a for a in audit if a['id']==n['id']]})
     # Local-only policy consumed by the unchanged Python and TS checks.

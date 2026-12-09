@@ -316,6 +316,15 @@ def alinhar_documental(palavras, wav, maximo=3):
         first,last=ids[0],ids[-1]
         if ids!=list(range(first,last+1)):continue
         if b-p[first]['s']>.85:continue
+        # E406 (natural-speed narration): after a sentence pause the measured
+        # words can start early AND the first voiced word after the onset can
+        # still be squeezed. Extend the run to the following words that start
+        # just after the onset until there is room to place them (same bounded
+        # displacement, same acceptance check below).
+        fim=lambda k:p[k+1]['s'] if k+1<len(p) else len(f)*PASSO
+        while fim(last)-b<.12*(last-first+1) and last+1<len(p) and p[last+1]['s']<b+.6:
+            last+=1
+        ids=list(range(first,last+1))
         limite=p[last+1]['s'] if last+1<len(p) else len(f)*PASSO
         if limite-b<.05*len(ids):continue
         old=[p[i] for i in ids]

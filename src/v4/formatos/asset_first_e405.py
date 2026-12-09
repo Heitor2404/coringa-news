@@ -20,6 +20,13 @@ def slot_base(n):
 # E406: share of the film that labelled schematics of REAL behaviours may
 # occupy. Real footage stays the backbone; schematics explain, never replace.
 MAX_FRACAO_RECONSTRUCAO=.35
+# E406: measured delivery of the documentary voice (Gemini Charon, natural
+# speed): 141 words in 53.9 s (run 48191823846) = 2.62 words/s; with the old
+# 1.1x tempo 2.75 words/s (48188664750). The former viability estimate (1.85
+# words/s) declared 141 words enough for 60 s, stopped acquisition early and
+# spent a TTS call on a script that could only be ~54 s. A brief may record a
+# newer measurement in editorial_asset_first.taxa_fala_medida.
+TAXA_FALA_DOCUMENTAL=2.6
 ROLES={'acao','estrutura','detalhe','comparacao','consequencia','mecanismo','contexto'}
 
 def units(case):
@@ -527,8 +534,14 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
         chapters.append({'title':title,'speech':' '.join(spoken),'source':f['fonte'],'needs':selected,'claims':claims})
         covered+=used;cap+=frames/30;words+=sum(len(s.split()) for s in spoken)
     audit.update(selected_units=covered,skipped_units=skipped,feasible_capacity_s=round(cap,3),speech_words=words,missing_core_units=sorted(core-set(covered)))
-    if not chapters or not core<=set(covered) or cap<minimum or words/1.85<minimum:
+    taxa=float(p.get('taxa_fala_medida') or TAXA_FALA_DOCUMENTAL)
+    audit.update(taxa_fala_palavras_s=taxa,palavras_necessarias=math.ceil(minimum*taxa),fala_estimada_s=round(words/taxa,2))
+    if not chapters or not core<=set(covered) or cap<minimum:
         audit['reason']='INSUFFICIENT_MATCHED_FACTS_OR_TEMPORAL_CAPACITY';return blocked(r,c,chosen,gate)
+    if words/taxa<minimum:
+        # the picture suffices but the VERIFIED text voiced at the measured rate
+        # is shorter than the minimum film: more sentences need picture
+        audit['reason']='FALA_VERIFICADA_CURTA_PARA_MINIMO';return blocked(r,c,chosen,gate)
     rr,cc=subset(report,case,chapters);final,g=prepare(rr,cc)
     if not g['pronto_para_tts'] or g['capacidade_s']<minimum or set(final)!={i for ch in chapters for i in ch['needs']}:
         audit['reason']='CANONICAL_BRIDGE_REJECTED';return blocked(rr,cc,final,g)
@@ -748,7 +761,7 @@ def lacunas_narrativas(case,tri,rows,prepare,*,minimum=60):
     except (ValueError,KeyError,TypeError) as e:
         return {'erro':type(e).__name__+':'+str(e)[:160],'necessidades_prioritarias':[],'unidades_faltantes':[]}
     skipped=a.get('skipped_units') or []
-    missing=set(a.get('missing_core_units') or [])|{x['unit'] for x in skipped if x['reason'] in ('SEM_EVIDENCIA_REVISADA','SEM_GANCHO_FILMADO','CAPACIDADE_TEMPORAL_INCOMPATIVEL')}
+    missing=set(a.get('missing_core_units') or [])|{x['unit'] for x in skipped if x['reason'] in ('SEM_EVIDENCIA_REVISADA','SEM_GANCHO_FILMADO','CAPACIDADE_TEMPORAL_INCOMPATIVEL','CAPACIDADE_TEMPORAL_INCOMPATIVEL_APOIO','APOIO_SEM_EVIDENCIA_VIZINHA')}
     gancho=any(x['reason']=='SEM_GANCHO_FILMADO' for x in skipped)
     mapped=registered_scope(case,tri);motion=set(case['editorial_asset_first']['motion_units'])
     needs=[i for i,k in mapped.items() if k in missing and (not gancho or k not in motion or tri_by(tri)[i].get('evidencia_visual')=='movimento')]
@@ -980,8 +993,9 @@ def decisao_recuperacao(audit,case,tri,gate=None,*,minimum=60):
     mp={**p.get('review_units',{}),**p.get('complement_units',{})}
     diag=dict(audit.get('diagnostico_unidades') or {})
     for x in audit.get('skipped_units') or []:
-        if x['unit'] not in diag and x['reason'] in ('SEM_EVIDENCIA_REVISADA','SEM_GANCHO_FILMADO','CAPACIDADE_TEMPORAL_INCOMPATIVEL'):
-            diag[x['unit']]={'SEM_GANCHO_FILMADO':'EVIDENCIA_SEM_MOVIMENTO_PARA_ACAO','CAPACIDADE_TEMPORAL_INCOMPATIVEL':'CAPACIDADE_OU_DEPENDENCIA'}.get(x['reason'],x['reason'])
+        if x['unit'] not in diag and x['reason'] in ('SEM_EVIDENCIA_REVISADA','SEM_GANCHO_FILMADO','CAPACIDADE_TEMPORAL_INCOMPATIVEL','CAPACIDADE_TEMPORAL_INCOMPATIVEL_APOIO','APOIO_SEM_EVIDENCIA_VIZINHA'):
+            diag[x['unit']]={'SEM_GANCHO_FILMADO':'EVIDENCIA_SEM_MOVIMENTO_PARA_ACAO','CAPACIDADE_TEMPORAL_INCOMPATIVEL':'CAPACIDADE_OU_DEPENDENCIA',
+                             'CAPACIDADE_TEMPORAL_INCOMPATIVEL_APOIO':'SEM_EVIDENCIA_REVISADA','APOIO_SEM_EVIDENCIA_VIZINHA':'SEM_EVIDENCIA_REVISADA'}.get(x['reason'],x['reason'])
     cap=audit.get('feasible_capacity_s',audit.get('verified_capacity_s',0)) or 0
     triag=tri_by(tri)
     # Keep missing cores of the authorized alternative visible too.

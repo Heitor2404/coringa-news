@@ -129,11 +129,11 @@ def _unidades_sem_imagem(report, case, prepare):
     _, _, _, gate, audit = AF.choose(report, case, prepare, allow_alternative=False)
     faltam = list(audit.get('missing_core_units') or [])
     for x in audit.get('skipped_units') or []:
-        if x.get('reason') in ('SEM_EVIDENCIA_REVISADA', 'CAPACIDADE_TEMPORAL_INCOMPATIVEL', 'SEM_GANCHO_FILMADO') and x['unit'] not in faltam:
+        if x.get('reason') in ('SEM_EVIDENCIA_REVISADA', 'CAPACIDADE_TEMPORAL_INCOMPATIVEL', 'SEM_GANCHO_FILMADO', 'CAPACIDADE_TEMPORAL_INCOMPATIVEL_APOIO', 'APOIO_SEM_EVIDENCIA_VIZINHA') and x['unit'] not in faltam:
             faltam.append(x['unit'])
     # When the film is short overall, every mechanism sentence may gain an
     # explanatory complement next to its real footage (capacity, not credit).
-    curto = (audit.get('feasible_capacity_s') or audit.get('verified_capacity_s') or 0) < 60
+    curto = (audit.get('feasible_capacity_s') or audit.get('verified_capacity_s') or 0) < 60 or audit.get('reason') == 'FALA_VERIFICADA_CURTA_PARA_MINIMO'
     return faltam, curto, audit
 
 

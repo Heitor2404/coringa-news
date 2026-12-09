@@ -30,8 +30,16 @@ def test_causa_dos_slots_janelas_continuas_viram_um_plano_continuo():
     assert P.mesclar_janelas_continuas('n1_2', opts, admissivel=lambda x: False) == opts
 
 
+def test_taxa_medida_da_voz_exige_mais_frases_antes_de_gastar_tts():
+    """Real voice: 141 words = 53.9 s (48191823846). The plan is blocked BEFORE
+    TTS and names the sentences still lacking picture."""
+    _, _, _, a = S.simular(T, 'jubartes', mesclar=True, nativos_extra=F41)
+    assert a['reason'] == 'FALA_VERIFICADA_CURTA_PARA_MINIMO' and a['speech_words'] == 141 and a['palavras_necessarias'] == 156
+    assert {x['unit'] for x in a['skipped_units']} == {'f1:2', 'f6:3'}
+
+
 def test_roteiro_adaptado_usa_mais_de_60s_validos_preservando_fatos_e_promessa():
-    novo, chosen, gate, a = S.simular(T, 'jubartes', mesclar=True, nativos_extra=F41)
+    novo, chosen, gate, a = S.simular(T, 'jubartes', mesclar=True, nativos_extra=F41, politica={'taxa_fala_medida': 1.85})
     assert a['applied'] and a['reason'] == 'EVIDENCE_FIRST_FEASIBLE' and a['title_preserved']
     assert a['feasible_capacity_s'] >= 60 and a['speech_words'] >= 111 and a['missing_core_units'] == []
     assert a['fracao_reconstrucao'] <= .35
@@ -50,7 +58,7 @@ def test_sem_o_complemento_revisado_da_subida_a_promessa_nao_e_simulada():
 
 def test_fala_com_frases_de_apoio_continua_vinculada_a_fatos_verificados():
     from src.v4 import verificacao_factual_e405 as VF, contratos_editoriais_e405 as CE
-    novo, chosen, gate, a = S.simular(T, 'jubartes', mesclar=True, nativos_extra=F41)
+    novo, chosen, gate, a = S.simular(T, 'jubartes', mesclar=True, nativos_extra=F41, politica={'taxa_fala_medida': 1.85})
     pauta = S.caso_da_pauta('jubartes')
     vf = {'afirmacoes': [{'id': f['id'], 'texto': f['descricao'], 'estado_verificacao': CE.VERIFICADA} for f in pauta['fatos']]}
     rep = {'triagem': novo['necessidades']}

@@ -4,7 +4,9 @@ from src.v4.formatos import asset_first_e405 as A
 def case():
     return {'id':'x','tema':'Ação documentada','fatos':[{'id':'f','descricao':'O animal emerge para respirar.','fonte':'https://example.org/source'}],
             'necessidades':[{'id':'old','fatos':['f']}],'chapters':[{'title':'Ação','needs':['old']}],
-            'editorial_asset_first':{'schema':A.VERSION,'core_units':['f:1'],'motion_units':['f:1'],'subject_queries':['animal surfacing']}}
+            # toy one-sentence fixtures keep the legacy speech rate; the measured
+            # documentary rate (E406) is tested in test_planejamento_real_jubartes_e406
+            'editorial_asset_first':{'schema':A.VERSION,'core_units':['f:1'],'motion_units':['f:1'],'subject_queries':['animal surfacing'],'taxa_fala_medida':1.85}}
 
 def test_metadata_proposals_cannot_grant_coverage_or_invent_fact():
     c=case();v={'tipo':'video','pagina':'https://example.org/v','titulo':'Animal surfacing'}

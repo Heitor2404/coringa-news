@@ -38,7 +38,7 @@ def _case():
         chapters.append({'title': f, 'needs': ids})
     return {'id': 'animal', 'tema': 'Como o animal caça usando bolhas?', 'fatos': fatos, 'necessidades': needs, 'chapters': chapters,
             'editorial_asset_first': {'schema': A.VERSION, 'core_units': ['f3:1', 'f4:1'], 'motion_units': ['f3:1', 'f4:1'],
-                                      'subject_queries': ['marine animal feeding'], 'review_units': review}}
+                                      'subject_queries': ['marine animal feeding'], 'review_units': review, 'taxa_fala_medida': 1.85}}
 
 
 def _row(i, aprovados):

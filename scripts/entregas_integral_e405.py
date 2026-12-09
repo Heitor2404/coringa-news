@@ -223,7 +223,7 @@ def main():
             return original_producer(n,m,root,operation)
     deliveries,audit=prepare(report,op,root,map_producer=map_producer,fetch=acquire,animation_search=None if '--autonomo' in sys.argv[2:] else commons_animation_search)
     if '--autonomo' in sys.argv[2:]:
-        from scripts.complemento_autonomo_e405 import produce
+        from scripts.complemento_autonomo_e405 import produce,revalidar_arte_reutilizada
         packets={p['necessidade_id']:p for p in deliveries['complementos_revisados']}
         rows={r['necessidade_id']:r for r in report['cobertura']}
         needs={n['id']:n for n in report['triagem']}
@@ -237,6 +237,9 @@ def main():
             try:E.entrega(needs[i],rows[i],p,canonical=True)
             except (ValueError,KeyError,TypeError,OSError,RuntimeError):continue
             packets[i]=p;deliveries['complementos_revisados'].append(p)
+        packets,art_audit=revalidar_arte_reutilizada(report,packets,root)
+        deliveries['complementos_revisados']=list(packets.values())
+        audit['revisao_artistica_reuso']=art_audit
         added,native_audit=produce(report,packets,root)
         deliveries['complementos_revisados'].extend(added.values());audit['complementos_autonomos']=native_audit
     (root/'roteamento-entregas.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2))

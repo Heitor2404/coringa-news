@@ -15,6 +15,7 @@ from scripts.prova_complemento_novo_e405 import compile_proposal
 
 POLICY=PA.ROOT/'motor4/remotion/src/formatos/animation-policy.json'
 RULES=('fact','action','labels','composition','quality','conceptual')
+ART_REVIEW_VERSION='coringa.native.editorial.v2'
 def write(path,x):
     Path(path).write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 
@@ -110,13 +111,13 @@ def review_pixels(n,unit,video,frames,ask):
     images=[extract(video,t) for t in times]
     prompt="""Você é um fiscal independente do candidato visual. Veja os sete quadros reais em ordem.
 REPROVE se o desenho for rudimentar, tiver aparência de slide, áreas vazias evitáveis, texto pequeno/cortado, sobreposição, elementos fora do palco, ou se a ação/mecanismo não for claro. Não aceite só porque há movimento.
-Exija fidelidade à frase fornecida; não invente escalas, fluxos, geometria, valores, contexto ou funcionamento específico. Exija rótulo de esquema conceitual, sem marca/título/legenda editorial incorporados. Não trate como filmagem.
+O objeto ou agente deve ser reconhecível; demonstre causa, ação e efeito, não apenas caixas, círculos ou partículas com rótulos. Um esquema simples é válido quando a relação fica clara nos pixels. Percursos geográficos exigem referência espacial fundamentada. Observe se os elementos relevantes ocupam a área útil do palco, não apenas a existência de movimento; não exija preenchimento decorativo.\nExija fidelidade à frase fornecida; não invente escalas, fluxos, geometria, valores, contexto ou funcionamento específico. Exija rótulo de esquema conceitual, sem marca/título/legenda editorial incorporados. Não trate como filmagem.
 """+(CONCEITUAL_RECONSTRUCAO if n.get('reconstrucao_explicativa') else CONCEITUAL_PADRAO)+"""
 JSON exato {"fact":"PASS|FAIL","action":"PASS|FAIL","labels":"PASS|FAIL","composition":"PASS|FAIL","quality":"PASS|FAIL","conceptual":"PASS|FAIL","observation":"descrição concreta da ação, elementos e falhas observadas"}.
 """ + json.dumps({'need':n['mostrar'],'fact':unit['text'],'source':unit['source']},ensure_ascii=False)
     a=ask(prompt,images)
     if not isinstance(a,dict) or set(a)!=set(RULES)|{'observation'} or any(a[k] not in ('PASS','FAIL') for k in RULES) or not isinstance(a['observation'],str) or len(a['observation'].strip())<40:raise ValueError('E405-NATIVE-REVIEW-FORMAT')
-    return {'publish':False,'sha256':sha(video),'need_id':n['id'],'fact':unit['text'],'source':unit['source'],'samples':[{'time':t,'sha256':hashlib.sha256(im).hexdigest()} for t,im in zip(times,images)],'rules':{k:a[k] for k in RULES},'observation':a['observation'],'status':'PASS' if all(a[k]=='PASS' for k in RULES) else 'FAIL'}
+    return {'publish':False,'review_version':ART_REVIEW_VERSION,'sha256':sha(video),'need_id':n['id'],'fact':unit['text'],'source':unit['source'],'samples':[{'time':t,'sha256':hashlib.sha256(im).hexdigest()} for t,im in zip(times,images)],'rules':{k:a[k] for k in RULES},'observation':a['observation'],'status':'PASS' if all(a[k]=='PASS' for k in RULES) else 'FAIL'}
 
 def technical(video,frames):
     import numpy as np
@@ -150,7 +151,67 @@ def register(n,unit,video,frames,review,q,run):
     digest=review['sha256'];key='native_e405_'+digest[:24]
     entry={'status':'CANDIDATO','reference_sha256':digest,'reference_run':int(run),'frames':frames,'fps':30,'dimensions':[1080,1920],'clean_layout':'E402_EXPANDED_TAIWAN_PRIVATE','source':unit['source'],'credit':'Esquema conceitual próprio · '+unit['source'],'allowed_actions':[n['mostrar']],'routing_actions':[n['mostrar']]}
     packet={'publicar':False,'direitos_aprovados':False,'origem':'INSPECAO_ASSISTIDA_PRIVADA','necessidade_id':n['id'],'fatos':n['fatos'],'acao':n['mostrar'],'lacuna':n['lacuna'],'midia_adequada':False,'revisao_id':hashlib.sha256(json.dumps(review,sort_keys=True,ensure_ascii=False).encode()).hexdigest(),'justificativa':review['observation'],'motivo_lacuna':'IMPOSSIVEL_FILMAR','renderer':key,'sha256':digest,'referencia':unit['source'],'local_source':str(video)}
+    if review.get('review_version')==ART_REVIEW_VERSION:
+        packet['art_review']=review
     return key,entry,packet
+
+def art_review_current(packet,n,unit,video):
+    """Bind a review to exact rendered bytes, need, factual text and version.
+    A prior technical PASS cannot implicitly certify the new editorial rules.
+    """
+    r=packet.get('art_review')
+    return (isinstance(r,dict) and r.get('review_version')==ART_REVIEW_VERSION
+        and r.get('publish') is False and r.get('status')=='PASS'
+        and r.get('need_id')==n['id'] and r.get('fact')==unit['text']
+        and r.get('source')==unit['source'] and r.get('sha256')==packet.get('sha256')==sha(video)
+        and set(r.get('rules') or {})==set(RULES) and all(v=='PASS' for v in r['rules'].values())
+        and isinstance(r.get('observation'),str) and len(r['observation'].strip())>=40
+        and hashlib.sha256(json.dumps(r,sort_keys=True,ensure_ascii=False).encode()).hexdigest()==packet.get('revisao_id'))
+
+def revalidar_arte_reutilizada(report,packets,root,*,ask=accounted_ask):
+    """Before generating or narrating, re-review old native clips under the
+    current artistic contract. Reuse accepted bytes; preserve rejected bytes
+    and diagnostics separately. No calls for a current exact review.
+    Provider failure propagates: never interpret unavailable review as FAIL
+    and spend another generation. External registered candidates keep their
+    independent E314 contract (not native proof).
+    """
+    import shutil
+    units={n['id']:(n,u) for n,u,_ in obligations(report,{})}
+    rows={r['necessidade_id']:r for r in report['cobertura']}
+    kept=dict(packets);audit=[]
+    for i,p in packets.items():
+        if not str(p.get('renderer','')).startswith('native_e405_'):continue
+        if i not in units:raise ValueError('E406-ART-ESCOPO-REUSO')
+        n,unit=units[i]
+        video=E.source_path(p['local_source'])
+        E.entrega(n,rows[i],p,canonical=True)
+        if art_review_current(p,n,unit,video):
+            audit.append({'id':i,'status':'REUSO_ARTISTICO_ATUAL','sha256':p['sha256']});continue
+        entry=PA.POLICY['external_candidates'][p['renderer']]
+        q=technical(video,entry['frames'])
+        review=review_pixels(n,unit,video,entry['frames'],ask)
+        dest=Path(root)/'complementos-autonomos'/i
+        archive=dest/'art-review-history'/p['sha256']
+        archive.mkdir(parents=True,exist_ok=True)
+        archived=archive/'portrait.mp4'
+        if not archived.is_file():shutil.copyfile(video,archived)
+        if sha(archived)!=p['sha256']:raise ValueError('E406-ART-HISTORICO-BYTES')
+        write(archive/'prior-packet.json',p)
+        write(archive/'review.json',review)
+        if review.get('status')!='PASS':
+            kept.pop(i)
+            audit.append({'id':i,'status':'REUSO_REPROVADO_ARTISTICAMENTE','sha256':p['sha256'],'rules':review['rules']})
+            continue
+        updated={**p,'art_review':review,'justificativa':review['observation'],
+                 'revisao_id':hashlib.sha256(json.dumps(review,sort_keys=True,ensure_ascii=False).encode()).hexdigest()}
+        if not art_review_current(updated,n,unit,video):raise ValueError('E406-ART-REVISAO-VINCULO')
+        E.entrega(n,rows[i],updated,canonical=True)
+        kept[i]=updated
+        write(dest/'proof.json',{'publish':False,'coverage_credit':'CANONICAL_BRIDGE_REQUIRED',
+            'entry':entry,'packet':updated,'technical':q,'visual_review':review})
+        audit.append({'id':i,'status':'REUSO_REVISADO_SEM_RENDER','sha256':p['sha256']})
+    return kept,audit
 
 def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
     # Strictly private, canonical workflow, no publication or paid services.

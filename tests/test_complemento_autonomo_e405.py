@@ -71,3 +71,51 @@ def test_art_direction_prefers_recognizable_supported_shapes_over_generic_boxes(
     assert 'nunca como substituto automático de um organismo ou máquina reconhecível' in prompt
     assert 'rota ATLAS existente' in prompt
     assert 'não transforme o fato num conjunto de caixas rotuladas' in prompt
+
+
+def _art_reuse_fixture(tmp_path,monkeypatch,*,passes=True):
+    import hashlib,json
+    r,n,u=fixture()
+    v=tmp_path/'portrait.mp4';v.write_bytes(b'preserved clip fixture')
+    digest=A.sha(v);key='native_e405_'+digest[:24]
+    p={'renderer':key,'local_source':str(v),'sha256':digest,'necessidade_id':n['id'],'revisao_id':'prior'}
+    entry={'frames':120,'reference_sha256':digest}
+    monkeypatch.setitem(A.PA.POLICY['external_candidates'],key,entry)
+    monkeypatch.setattr(A.E,'source_path',lambda src:A.Path(src))
+    monkeypatch.setattr(A.E,'entrega',lambda *a,**k:{})
+    monkeypatch.setattr(A,'technical',lambda *a:{'sha256':digest})
+    review={'publish':False,'review_version':A.ART_REVIEW_VERSION,'sha256':digest,
+        'need_id':n['id'],'fact':u['text'],'source':u['source'],'status':'PASS' if passes else 'FAIL',
+        'rules':{k:('FAIL' if k=='quality' and not passes else 'PASS') for k in A.RULES},
+        'observation':'O agente move água de modo reconhecível; revisão de composição e mecanismo.'}
+    calls=[]
+    def review_fn(*args):calls.append(1);return review.copy()
+    monkeypatch.setattr(A,'review_pixels',review_fn)
+    return r,n,u,v,p,review,calls
+
+def test_old_native_revalidated_once_then_reused_without_new_review(tmp_path,monkeypatch):
+    r,n,u,v,p,review,calls=_art_reuse_fixture(tmp_path,monkeypatch)
+    kept,audit=A.revalidar_arte_reutilizada(r,{n['id']:p},tmp_path)
+    assert calls==[1] and audit[0]['status']=='REUSO_REVISADO_SEM_RENDER'
+    assert kept[n['id']]['sha256']==p['sha256'] and A.art_review_current(kept[n['id']],n,u,v)
+    same,audit=A.revalidar_arte_reutilizada(r,kept,tmp_path)
+    assert same==kept and calls==[1] and audit[0]['status']=='REUSO_ARTISTICO_ATUAL'
+    assert (tmp_path/'complementos-autonomos'/n['id']/'proof.json').is_file()
+    bad={**kept[n['id']],'revisao_id':'tampered'}
+    assert not A.art_review_current(bad,n,u,v)
+
+def test_rejected_old_native_never_counts_and_original_is_preserved(tmp_path,monkeypatch):
+    r,n,u,v,p,review,calls=_art_reuse_fixture(tmp_path,monkeypatch,passes=False)
+    kept,audit=A.revalidar_arte_reutilizada(r,{n['id']:p},tmp_path)
+    assert not kept and calls==[1] and audit[0]['status']=='REUSO_REPROVADO_ARTISTICAMENTE'
+    hist=tmp_path/'complementos-autonomos'/n['id']/'art-review-history'/p['sha256']
+    assert (hist/'portrait.mp4').read_bytes()==v.read_bytes()
+    assert (hist/'review.json').is_file() and (hist/'prior-packet.json').is_file()
+
+def test_unavailable_review_does_not_trigger_generation_or_accept_old(tmp_path,monkeypatch):
+    r,n,u,v,p,review,calls=_art_reuse_fixture(tmp_path,monkeypatch)
+    def unavailable(*a):raise RuntimeError('provider unavailable')
+    monkeypatch.setattr(A,'review_pixels',unavailable)
+    with pytest.raises(RuntimeError,match='provider unavailable'):
+        A.revalidar_arte_reutilizada(r,{n['id']:p},tmp_path)
+    assert v.is_file()

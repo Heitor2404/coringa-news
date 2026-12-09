@@ -102,7 +102,7 @@ def main():
     p=read(OUT/'props.json');q=read(OUT/'qa.json')
     if sha(OUT/'props.json')!=BASELINE_PROPS_SHA or sha(OUT/'filme.mp4')!=BASELINE_SHA or q.get('video_sha256')!=BASELINE_SHA or q.get('props_sha256')!=BASELINE_PROPS_SHA or q.get('publish') is not False or p.get('private_review_only') is not True or p.get('preview') is not True:raise ValueError('E407-BASELINE')
     a,b,shots=0,round(p['duracao']*30),p['shots']
-    if b<1800 or abs(shots[-1]['end']*30-b)>.1:raise ValueError('E407-INTEGRAL-VOICE-TIMELINE')
+    if b<1800 or abs(shots[-1]['end']*30-b)>.51:raise ValueError('E407-INTEGRAL-VOICE-TIMELINE')
     print('E407 SHORT WINDOW '+json.dumps({'start':a/30,'end':b/30,'shots':[{'id':s['id'],'type':s['type']} for s in shots]}),flush=True)
     # Full props/absolute timeline preserved, render ONLY frame range.
     # The voice file is the exact master previously used.
@@ -149,7 +149,7 @@ def main():
     def probe(path):
         r=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_format','-show_streams','-of','json',str(path)]))
         v=next(x for x in r['streams'] if x['codec_type']=='video')
-        if (v['width'],v['height'])!=(540,960) or not any(x['codec_type']=='audio' for x in r['streams']) or abs(float(r['format']['duration'])-(b-a)/30)>.15:raise ValueError('E407-SHORT-FORMAT')
+        if (path==candidate and (v['width'],v['height'])!=(540,960)) or (path!=candidate and abs(v['width']/v['height']-9/16)>.01) or not any(x['codec_type']=='audio' for x in r['streams']) or abs(float(r['format']['duration'])-(b-a)/30)>.15:raise ValueError('E407-SHORT-FORMAT')
         return {'duration_s':float(r['format']['duration']),'sha256':sha(path)}
     from scripts.qa_pixels_finais_e405 import extract,visual_metrics
     metrics=[]

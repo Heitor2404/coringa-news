@@ -539,7 +539,7 @@ const CLEAN_TEXT:DocSlots={brand:[66,300,690,356],section:[66,370,1008,440],
   subtitle:[66,1190,905,1340],source:[66,1350,905,1438]};
 const TAIWAN_STAT_RECT=[66,370,905,507] as const;
 const cleanCredit=(shot:FilmShot)=>Boolean(shot.documentary_clean_credit);
-const baseDocumentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
+const taiwanDocumentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
   const base=existingDocumentaryLayout(shot);
   if(!shot.documentary_taiwan_typography_trial)return base;
   if(shot.documentary_dense_reference){
@@ -633,7 +633,7 @@ const unifiedLayout=(shot:FilmShot,base:DocLayout&{safeTrialStatus?:string},cred
   const slots=unifiedTaiwanSlots(base.media,blockers,base.slots,credit,Boolean(shot.documentary_opening_title||shot.lead),known);
   return {...base,slots,subtitleFont:Math.max(base.subtitleFont??60,68)};
 };
-const documentaryLayout=(shot:FilmShot)=>unifiedLayout(shot,baseDocumentaryLayout(shot),!cleanCredit(shot));
+const documentaryLayout=(shot:FilmShot)=>unifiedLayout(shot,taiwanDocumentaryLayout(shot),!cleanCredit(shot));
 // Preserve the reserved native map geometry and its baked attribution.
 // The real map pixels and platform UI still need a separate visual review.
 const atlasTaiwanSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1260,905,1410]};

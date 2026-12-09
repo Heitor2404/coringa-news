@@ -1,4 +1,4 @@
-name: E407 - revisao artistica integral com voz original
+name: E407 - revisao integral com voz original (compilador corrigido)
 on:
   push:
     branches: [chatgpt-direcao-artistica-20261209]

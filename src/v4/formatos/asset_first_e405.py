@@ -601,6 +601,13 @@ def _realocar_evidencia(report,case,prepare,original,*,minimum=60,rodadas=3):
     best[4]['realocacao_evidencia']={'liberadas':excl,'tentativas':tentativas}
     return best
 
+def _base_omitida(case,a):
+    """A sentence of the authorized brief (not reserve) left without picture."""
+    from . import roteiro_elastico_e406 as RL
+    res=RL.reserva(case)
+    return any(x['unit'].split(':')[0] not in res and x.get('reason') in ('SEM_EVIDENCIA_REVISADA','CAPACIDADE_TEMPORAL_INCOMPATIVEL','CAPACIDADE_TEMPORAL_INCOMPATIVEL_APOIO','APOIO_SEM_EVIDENCIA_VIZINHA','DEPENDENCIA_SEMANTICA_AUSENTE')
+               for x in a.get('skipped_units') or [])
+
 def _ajustar_faixa(report,case,prepare,res,*,minimum=60):
     """E406: above the preferred band the director drops the least relevant
     optional facts (reserve first) while the edit stays applied and >= the
@@ -613,7 +620,8 @@ def _ajustar_faixa(report,case,prepare,res,*,minimum=60):
     def dist(r):
         e=r[4].get('fala_estimada_s') or 0
         return 0 if lo<=e<=hi else (e-hi if e>hi else lo-e)
-    best=res;excl=[];cortes=[]
+    # keep media already freed by the narrative reallocation
+    best=res;excl=list((a.get('realocacao_evidencia') or {}).get('liberadas') or []);cortes=[]
     for f in RL.candidatos_corte(case,a.get('selected_units') or []):
         ids=[i for i,k in mapping.items() if u[k]['fact']==f]
         r=_choose_one(report,case,prepare,minimum=minimum,excluir=excl+ids)
@@ -642,7 +650,8 @@ def choose(report,case,prepare,*,minimum=60,allow_alternative=True):
     else:slots={'aplicado':False,'motivo':'DESATIVADO_NA_PAUTA'}
     original=_choose_one(report,case,prepare,minimum=minimum)
     if (case.get('editorial_asset_first') or {}).get('apoio_narrativo') is not False and (
-            not original[4]['applied'] or (original[4].get('faixa_duracao') or {}).get('estado')=='ABAIXO'):
+            not original[4]['applied'] or (original[4].get('faixa_duracao') or {}).get('estado')=='ABAIXO'
+            or _base_omitida(case,original[4])):
         # E406: also when the edit is valid but below the preferred band, the
         # media the global planner gave to a sentence that can be voiced as
         # support is offered to a sentence that cannot (strict gains only).

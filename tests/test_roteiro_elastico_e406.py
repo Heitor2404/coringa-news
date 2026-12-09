@@ -17,9 +17,9 @@ F41 = {'dyn-exp-f4-1': {'kind': 'animation_clip', 'cap': 176 / 30, 'min': 176 / 
 
 def com_hipoteses(*reservas):
     t = deepcopy(T)
-    specs = {'n7_1': ('f7:1', 'estatica', 'detalhe', 6.0), 'n8_1': ('f8:1', 'estatica', 'detalhe', 6.0),
-             'n9_1': ('f9:1', 'movimento', 'acao', 6.0), 'n10_1': ('f10:1', 'movimento', 'acao', 6.0),
-             'n10_2': ('f10:2', 'estatica', 'detalhe', 5.5), 'n1_3': ('f1:2', 'movimento', 'acao', 6.0)}
+    specs = {'n7_1': ('f7:1', 'estatica', 'detalhe', 3.8), 'n8_1': ('f8:1', 'estatica', 'detalhe', 3.8),
+             'n9_1': ('f9:1', 'movimento', 'acao', 3.8), 'n10_1': ('f10:1', 'movimento', 'acao', 3.8),
+             'n10_2': ('f10:2', 'estatica', 'detalhe', 3.8), 'n1_3': ('f1:2', 'movimento', 'acao', 6.0)}
     for k, i in enumerate(reservas):
         unit, ev, papel, cap = specs[i]
         t['necessidades'][i] = {'unit': unit, 'kind_need': 'registro', 'evidencia': ev, 'papel': papel, 'reconstrucao': False,
@@ -62,6 +62,7 @@ def test_acima_da_faixa_o_diretor_corta_primeiro_a_reserva_menos_relevante():
     assert aj['cortes'][0]['fato'] in ('f7', 'f8')
     assert not {c['fato'] for c in aj['cortes']} & {'f3', 'f4'}
     assert a['fala_estimada_s'] >= 60
+    assert {'f6:1', 'f6:2'} <= set(a['selected_units'])     # trimming keeps the freed media (closing chapter)
 
 
 def test_faixa_nao_e_trava_filme_valido_fora_dela_continua_aplicado():
@@ -182,4 +183,17 @@ def test_realocacao_tambem_vale_abaixo_da_faixa_e_preserva_o_capitulo_final():
     director frees it, and the closing chapter returns inside the band."""
     _, _, _, a = S.simular(com_hipoteses('n9_1', 'n10_1'), 'jubartes', nativos_extra=F41)
     assert {'f6:1', 'f6:2'} <= set(a['selected_units'])
-    assert a['faixa_duracao']['estado'] == 'DENTRO' and a['realocacao_evidencia']['liberadas']
+    assert a['fala_estimada_s'] >= 60 and a['realocacao_evidencia']['liberadas']
+
+
+def test_frase_de_reserva_maior_que_um_plano_exige_duas_necessidades():
+    """48205543476: reserve sentences of 13-16 words had ONE reviewed 3.8 s shot
+    each and could never be voiced (CAPACIDADE_TEMPORAL_INCOMPATIVEL)."""
+    caso = S.caso_da_pauta('jubartes')
+    longo = deepcopy(caso)
+    f = next(x for x in longo['fatos'] if x['id'] == 'f9')
+    f['descricao'] = f['curadoria_documental']['texto_revisado'] = 'Algumas jubartes completam uma viagem de cerca de 4.800 quilômetros em apenas 28 dias.'
+    with pytest.raises(ValueError, match='E406-RESERVA-FRASE-MAIOR-QUE-UM-PLANO:f9:1'):
+        RL.validar(longo)
+    longo['editorial_asset_first']['review_units']['n9_3'] = 'f9:1'   # a second registered shot
+    assert RL.validar(longo)

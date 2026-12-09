@@ -38,6 +38,9 @@ from copy import deepcopy
 SCHEMA = 'coringa.e406.roteiro_elastico.v1'
 FAIXA_PREFERIDA_S = (65.0, 75.0)
 RELEVANCIA_RESERVA = 1
+PLANO_MAX_S = 3.8
+FALA_MAX_PALAVRAS_S = 3.0
+PALAVRAS_POR_PLANO = int(PLANO_MAX_S * FALA_MAX_PALAVRAS_S + 1e-9)   # 11
 
 
 def politica(case):
@@ -89,6 +92,18 @@ def validar(case):
     for k, alvo in transicoes(case).items():
         if k not in unidades or (alvo is not None and alvo not in fatos):
             raise ValueError('E406-TRANSICAO-ALVO')
+    # A reviewed video shot lasts at most PLANO_MAX_S; the selector needs
+    # picture >= words / FALA_MAX_PALAVRAS_S. A reserve sentence longer than one
+    # shot can cover must have at least two registered needs (two shots), or
+    # it could never be voiced even with perfect evidence (48205543476).
+    ru = pol.get('review_units') or {}
+    for f in case.get('fatos') or []:
+        if f['id'] not in res:
+            continue
+        for i, t in enumerate(re.split(r'(?<=[.!?])\s+', (f.get('descricao') or '').strip()), 1):
+            k = f"{f['id']}:{i}"
+            if len(t.split()) > PALAVRAS_POR_PLANO and sum(1 for u in ru.values() if u == k) < 2:
+                raise ValueError('E406-RESERVA-FRASE-MAIOR-QUE-UM-PLANO:' + k)
     faixa = faixa_preferida(case)
     if not (0 < faixa[0] <= faixa[1]):
         raise ValueError('E406-FAIXA')

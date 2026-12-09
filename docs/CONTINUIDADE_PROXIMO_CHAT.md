@@ -2809,3 +2809,23 @@ Produção real das jubartes disparada: run 48188664750 (pedido `E406_HOMOLOGACA
 - Suíte inteira: 2945 passed; 34 failed + 38 errors = falhas preexistentes/ambiente (numba ausente). Conferido sem as mudanças: mesmas falhas nos módulos tocados.
 
 **Produção:** run 48205543476, pedido `E406_HOMOLOGACAO_JUBARTES_ELASTICO_20261208`, progresso 48191823846 / df12a333137d. Hidro e estuário em seguida, um de cada vez.
+
+## §779 — 09/12/2026, ~00h10 BRT — jubartes 48205543476: causa exata e correção
+
+**Resultado do run:** FAILURE no portão final, sem TTS e sem filme.
+- **O que funcionou:**
+  - A retomada aceitou o brief ampliado (`AMPLIADO_SOMENTE_NA_RESERVA`, 151 revisões).
+  - Segundos reais selecionados: 63,9 s (antes 44,9 s).
+  - n7/n8/n10 aprovadas no acervo, com 7 chamadas de visão e 3,1 MB.
+- **Causa:** cada frase de reserva (13–16 palavras) tinha UM plano revisado de 3,8 s. O seletor exige imagem ≥ palavras/3,0 s, isto é, 4,3–5,3 s, sem esticar imagem nem acelerar voz. Resultado: `CAPACIDADE_TEMPORAL_INCOMPATIVEL` e de novo `FALA_VERIFICADA_CURTA_PARA_MINIMO` (12 frases, 141 palavras).
+- **Duração do job:** ~75 min, dos quais ~40 min na recuperação pré-voz.
+
+**Correções:**
+1. Reservas reescritas com ≤11 palavras por frase nos três briefs, com mesmos fatos e âncoras. As necessidades das jubartes receberam ids novos (n7_2, n8_2, n9_2, n10_3, n10_4) para que nenhuma revisão vinculada ao texto antigo seja reaproveitada indevidamente.
+2. Trava estrutural `E406-RESERVA-FRASE-MAIOR-QUE-UM-PLANO` em `roteiro_elastico_e406.validar`: uma frase de reserva acima de 3,8 s × 3,0 palavras/s = 11 palavras exige ≥2 necessidades registradas. A trava roda localmente e em todo `choose`.
+3. A realocação narrativa roda também quando uma frase do brief base fica sem imagem.
+4. O corte por faixa parte das mídias já liberadas pela realocação, preservando o capítulo final dos filhotes.
+
+Simulação na tabela real com planos únicos de 3,8 s: 62,7–75,0 s.
+
+**Política combinada com o dono:** uma única nova execução das jubartes. Se falhar: parar, trazer a causa exata e só relançar com a correção provada localmente.

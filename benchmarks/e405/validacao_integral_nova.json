@@ -35,10 +35,10 @@
         {
           "id": "f7",
           "tipo": "fato_documental",
-          "descricao": "Estuários também concentram pessoas: das 32 maiores cidades do mundo, 22 ficam em estuários.",
+          "descricao": "Das 32 maiores cidades do mundo, 22 ficam em estuários.",
           "fonte": "https://oceanservice.noaa.gov/facts/estuary.html",
           "curadoria_documental": {
-            "texto_revisado": "Estuários também concentram pessoas: das 32 maiores cidades do mundo, 22 ficam em estuários.",
+            "texto_revisado": "Das 32 maiores cidades do mundo, 22 ficam em estuários.",
             "metodo": "Curadoria editorial de página oficial consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
             "fontes": [
               {
@@ -180,10 +180,10 @@
         {
           "id": "f8",
           "tipo": "fato_documental",
-          "descricao": "Como essas áreas de transição mudam o tempo todo, plantas e animais de um estuário precisam se adaptar a condições muito variadas.",
+          "descricao": "Plantas e animais do estuário precisam se adaptar a condições variáveis.",
           "fonte": "https://coast.noaa.gov/nerrs/about/what-is-an-estuary.html",
           "curadoria_documental": {
-            "texto_revisado": "Como essas áreas de transição mudam o tempo todo, plantas e animais de um estuário precisam se adaptar a condições muito variadas.",
+            "texto_revisado": "Plantas e animais do estuário precisam se adaptar a condições variáveis.",
             "metodo": "Curadoria editorial de página oficial consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
             "fontes": [
               {
@@ -204,17 +204,17 @@
         {
           "id": "f9",
           "tipo": "fato_documental",
-          "descricao": "O estuário do rio Hudson, nos Estados Unidos, abriga mais de 200 espécies de peixes e serve de berçário para várias delas.",
+          "descricao": "O estuário do Hudson abriga mais de 200 espécies de peixes.",
           "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/welcome.html",
           "curadoria_documental": {
-            "texto_revisado": "O estuário do rio Hudson, nos Estados Unidos, abriga mais de 200 espécies de peixes e serve de berçário para várias delas.",
+            "texto_revisado": "O estuário do Hudson abriga mais de 200 espécies de peixes.",
             "metodo": "Curadoria editorial de página oficial consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
             "fontes": [
               {
                 "url": "https://oceanservice.noaa.gov/education/tutorial_estuaries/welcome.html",
                 "ancoras": [
                   "more than 200 species of fish",
-                  "Hudson River Estuary serves as a nursery ground"
+                  "Hudson River Estuary"
                 ],
                 "frases": [
                   1
@@ -641,7 +641,7 @@
         },
         {
           "title": "Cidades na foz",
-          "speech": "Estuários também concentram pessoas: das 32 maiores cidades do mundo, 22 ficam em estuários.",
+          "speech": "Das 32 maiores cidades do mundo, 22 ficam em estuários.",
           "needs": [
             "n7_1"
           ],
@@ -689,7 +689,7 @@
         },
         {
           "title": "Vida em transição",
-          "speech": "Como essas áreas de transição mudam o tempo todo, plantas e animais de um estuário precisam se adaptar a condições muito variadas.",
+          "speech": "Plantas e animais do estuário precisam se adaptar a condições variáveis.",
           "needs": [
             "n8_1"
           ],
@@ -697,7 +697,7 @@
         },
         {
           "title": "Um berçário",
-          "speech": "O estuário do rio Hudson, nos Estados Unidos, abriga mais de 200 espécies de peixes e serve de berçário para várias delas.",
+          "speech": "O estuário do Hudson abriga mais de 200 espécies de peixes.",
           "needs": [
             "n9_1"
           ],
@@ -904,10 +904,10 @@
         {
           "id": "f7",
           "tipo": "fato_documental",
-          "descricao": "Os primeiros usos conhecidos dessa tecnologia aconteceram na Itália e na Suíça, na década de 1890. Nos Estados Unidos, ela foi usada pela primeira vez em 1930.",
+          "descricao": "A tecnologia surgiu na Itália e na Suíça nos anos 1890. Nos Estados Unidos, foi usada pela primeira vez em 1930.",
           "fonte": "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower",
           "curadoria_documental": {
-            "texto_revisado": "Os primeiros usos conhecidos dessa tecnologia aconteceram na Itália e na Suíça, na década de 1890. Nos Estados Unidos, ela foi usada pela primeira vez em 1930.",
+            "texto_revisado": "A tecnologia surgiu na Itália e na Suíça nos anos 1890. Nos Estados Unidos, foi usada pela primeira vez em 1930.",
             "metodo": "Curadoria editorial de página oficial consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
             "fontes": [
               {
@@ -936,10 +936,10 @@
         {
           "id": "f8",
           "tipo": "fato_documental",
-          "descricao": "Alguns sistemas, chamados de circuito aberto, ligam um reservatório a um curso de água natural por meio de um túnel.",
+          "descricao": "No circuito aberto, um túnel liga o reservatório a águas naturais.",
           "fonte": "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower",
           "curadoria_documental": {
-            "texto_revisado": "Alguns sistemas, chamados de circuito aberto, ligam um reservatório a um curso de água natural por meio de um túnel.",
+            "texto_revisado": "No circuito aberto, um túnel liga o reservatório a águas naturais.",
             "metodo": "Curadoria editorial de página oficial consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
             "fontes": [
               {
@@ -1072,10 +1072,10 @@
         {
           "id": "f9",
           "tipo": "fato_documental",
-          "descricao": "Segundo um relatório de 2024 do Departamento de Energia dos Estados Unidos, essas usinas respondem por 88% do armazenamento de energia em escala de rede do país.",
+          "descricao": "Usinas reversíveis são 88% do armazenamento de energia da rede americana.",
           "fonte": "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower",
           "curadoria_documental": {
-            "texto_revisado": "Segundo um relatório de 2024 do Departamento de Energia dos Estados Unidos, essas usinas respondem por 88% do armazenamento de energia em escala de rede do país.",
+            "texto_revisado": "Usinas reversíveis são 88% do armazenamento de energia da rede americana.",
             "metodo": "Curadoria editorial de página oficial consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
             "fontes": [
               {
@@ -1507,7 +1507,7 @@
         },
         {
           "title": "Mais de um século",
-          "speech": "Os primeiros usos conhecidos dessa tecnologia aconteceram na Itália e na Suíça, na década de 1890. Nos Estados Unidos, ela foi usada pela primeira vez em 1930.",
+          "speech": "A tecnologia surgiu na Itália e na Suíça nos anos 1890. Nos Estados Unidos, foi usada pela primeira vez em 1930.",
           "needs": [
             "n7_1"
           ],
@@ -1515,7 +1515,7 @@
         },
         {
           "title": "Circuito aberto",
-          "speech": "Alguns sistemas, chamados de circuito aberto, ligam um reservatório a um curso de água natural por meio de um túnel.",
+          "speech": "No circuito aberto, um túnel liga o reservatório a águas naturais.",
           "needs": [
             "n8_1"
           ],
@@ -1563,7 +1563,7 @@
         },
         {
           "title": "A maior bateria",
-          "speech": "Segundo um relatório de 2024 do Departamento de Energia dos Estados Unidos, essas usinas respondem por 88% do armazenamento de energia em escala de rede do país.",
+          "speech": "Usinas reversíveis são 88% do armazenamento de energia da rede americana.",
           "needs": [
             "n9_1"
           ],
@@ -1748,10 +1748,10 @@
         {
           "id": "f7",
           "tipo": "fato_documental",
-          "descricao": "As longas nadadeiras peitorais da jubarte inspiraram o nome científico da espécie, Megaptera.",
+          "descricao": "O nome científico da jubarte, Megaptera, vem das longas nadadeiras peitorais.",
           "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
           "curadoria_documental": {
-            "texto_revisado": "As longas nadadeiras peitorais da jubarte inspiraram o nome científico da espécie, Megaptera.",
+            "texto_revisado": "O nome científico da jubarte, Megaptera, vem das longas nadadeiras peitorais.",
             "metodo": "Curadoria editorial de página oficial NOAA Fisheries consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
             "fontes": [
               {
@@ -1880,10 +1880,10 @@
         {
           "id": "f8",
           "tipo": "fato_documental",
-          "descricao": "Uma jubarte adulta pode chegar a cerca de 18 metros de comprimento e 40 toneladas.",
+          "descricao": "Adultas chegam a cerca de 18 metros e 40 toneladas.",
           "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
           "curadoria_documental": {
-            "texto_revisado": "Uma jubarte adulta pode chegar a cerca de 18 metros de comprimento e 40 toneladas.",
+            "texto_revisado": "Adultas chegam a cerca de 18 metros e 40 toneladas.",
             "metodo": "Curadoria editorial de página oficial NOAA Fisheries consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
             "fontes": [
               {
@@ -1926,10 +1926,10 @@
         {
           "id": "f9",
           "tipo": "fato_documental",
-          "descricao": "Algumas jubartes completam uma viagem de cerca de 4.800 quilômetros em apenas 28 dias.",
+          "descricao": "Algumas jubartes viajam cerca de 4.800 quilômetros em apenas 28 dias.",
           "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
           "curadoria_documental": {
-            "texto_revisado": "Algumas jubartes completam uma viagem de cerca de 4.800 quilômetros em apenas 28 dias.",
+            "texto_revisado": "Algumas jubartes viajam cerca de 4.800 quilômetros em apenas 28 dias.",
             "metodo": "Curadoria editorial de página oficial NOAA Fisheries consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
             "fontes": [
               {
@@ -1949,10 +1949,10 @@
         {
           "id": "f10",
           "tipo": "fato_documental",
-          "descricao": "A cauda de uma jubarte pode ter até cerca de cinco metros e meio de largura. As marcas de cada cauda são únicas e permitem identificar cada indivíduo.",
+          "descricao": "A cauda pode chegar a cinco metros e meio de largura. As marcas de cada cauda são únicas e identificam cada indivíduo.",
           "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
           "curadoria_documental": {
-            "texto_revisado": "A cauda de uma jubarte pode ter até cerca de cinco metros e meio de largura. As marcas de cada cauda são únicas e permitem identificar cada indivíduo.",
+            "texto_revisado": "A cauda pode chegar a cinco metros e meio de largura. As marcas de cada cauda são únicas e identificam cada indivíduo.",
             "metodo": "Curadoria editorial de página oficial NOAA Fisheries consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
             "fontes": [
               {
@@ -2053,7 +2053,7 @@
           ]
         },
         {
-          "id": "n7_1",
+          "id": "n7_2",
           "fatos": [
             "f7"
           ],
@@ -2219,7 +2219,7 @@
           ]
         },
         {
-          "id": "n8_1",
+          "id": "n8_2",
           "fatos": [
             "f8"
           ],
@@ -2283,7 +2283,7 @@
           ]
         },
         {
-          "id": "n9_1",
+          "id": "n9_2",
           "fatos": [
             "f9"
           ],
@@ -2299,7 +2299,7 @@
           ]
         },
         {
-          "id": "n10_1",
+          "id": "n10_3",
           "fatos": [
             "f10"
           ],
@@ -2315,7 +2315,7 @@
           ]
         },
         {
-          "id": "n10_2",
+          "id": "n10_4",
           "fatos": [
             "f10"
           ],
@@ -2392,9 +2392,9 @@
         },
         {
           "title": "Grandes asas",
-          "speech": "As longas nadadeiras peitorais da jubarte inspiraram o nome científico da espécie, Megaptera.",
+          "speech": "O nome científico da jubarte, Megaptera, vem das longas nadadeiras peitorais.",
           "needs": [
-            "n7_1"
+            "n7_2"
           ],
           "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
@@ -2430,9 +2430,9 @@
         },
         {
           "title": "Um gigante",
-          "speech": "Uma jubarte adulta pode chegar a cerca de 18 metros de comprimento e 40 toneladas.",
+          "speech": "Adultas chegam a cerca de 18 metros e 40 toneladas.",
           "needs": [
-            "n8_1"
+            "n8_2"
           ],
           "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
@@ -2448,18 +2448,18 @@
         },
         {
           "title": "Viagem rápida",
-          "speech": "Algumas jubartes completam uma viagem de cerca de 4.800 quilômetros em apenas 28 dias.",
+          "speech": "Algumas jubartes viajam cerca de 4.800 quilômetros em apenas 28 dias.",
           "needs": [
-            "n9_1"
+            "n9_2"
           ],
           "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
         {
           "title": "A assinatura na cauda",
-          "speech": "A cauda de uma jubarte pode ter até cerca de cinco metros e meio de largura. As marcas de cada cauda são únicas e permitem identificar cada indivíduo.",
+          "speech": "A cauda pode chegar a cinco metros e meio de largura. As marcas de cada cauda são únicas e identificam cada indivíduo.",
           "needs": [
-            "n10_1",
-            "n10_2"
+            "n10_3",
+            "n10_4"
           ],
           "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
@@ -2536,11 +2536,11 @@
           "n6_1": "f6:2",
           "n6_2": "f6:2",
           "n6_3": "f6:2",
-          "n7_1": "f7:1",
-          "n8_1": "f8:1",
-          "n9_1": "f9:1",
-          "n10_1": "f10:1",
-          "n10_2": "f10:2"
+          "n7_2": "f7:1",
+          "n8_2": "f8:1",
+          "n9_2": "f9:1",
+          "n10_3": "f10:1",
+          "n10_4": "f10:2"
         },
         "fatos_reserva": {
           "f7": {

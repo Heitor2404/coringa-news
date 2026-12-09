@@ -2886,3 +2886,24 @@ Testes com os dois takes reais (48217051173 → retirar n3_3; 48228643950 → fu
 4. A reutilização de nativos (`reuso_nativos_e406.validar_prova` / `entrada_de_pacote`) também aplica o portão: um nativo quase estático não é reaproveitado e a obrigação é produzida de novo.
 
 **Próximo:** jubartes retomando 48233826574. O esquema de f2:2 será recriado com a regra de movimento.
+
+## §783 — 09/12/2026, ~06h15 BRT — jubartes 48239814497: o nativo recriado de f2:2 também é quase estático; causa no compilador E202
+
+**Resultado do run:**
+- Os dois nativos antigos foram corretamente recusados no reuso (`E406-NATIVO-QUASE-ESTATICO`).
+- O nativo recriado `dyn-exp-f2-2` foi BLOQUEADO nas 2 tentativas: `MOVIMENTO_INSUFICIENTE`, 6,5 s.
+- Sem o capítulo f2, a fala fica em 55,4 s: `FALA_VERIFICADA_CURTA_PARA_MINIMO`. A aquisição voltou à rede sem ganho (50 buscas, 117 MB).
+
+**Diagnóstico** (replays 48252250869/48253347333):
+- O replay agora imprime as propostas de cena dos nativos bloqueados e as re-renderiza no runner para separar ambiente e cena.
+- A mesma proposta re-renderizada no runner dá a maior pausa de 7,5 s, com ≤1,7% de mudança.
+- Localmente, com `--concurrency=1` e `/usr/bin/google-chrome`, o resultado é IDÊNTICO ao do runner. Com `--concurrency=2` local surge cintilação de atores, um artefato que simularia movimento falso. Para validar localmente, usar concurrency 1.
+- **Causa:** o compilador E202 desenha partículas de 46 px e atores pequenos lado a lado num palco vertical quase vazio. A ação real (água atravessando o filtro) cobre ~1–3% do palco.
+- Experimento local: partículas proporcionais aos atores (0,3×, máx. 120 px) dobraram o movimento para ~3%, ainda abaixo de 6%. O plano-mestre mais próximo não ajuda, porque a largura limita. Experimento revertido (não comprovado).
+
+**Situação:** jubartes sem filme, presas ao esquema explicativo de f2:2. Caminhos:
+- (a) Redesenho do compilador E202 para ações de área visível: atores maiores, trilhas longas, emissão contínua. É validável localmente agora, com o harness em `/tmp` descrito aqui (proposta → `compile_proposal` → remotion concurrency 1 → `fiscal_progressao.diagnosticar_nativo`).
+- (b) Filmagem real de alimentação por filtração para f2:2.
+- (c) Mais reservas com imagem já no acervo para compensar a perda de f2.
+
+Hidro e estuário não foram relançados nesta madrugada.

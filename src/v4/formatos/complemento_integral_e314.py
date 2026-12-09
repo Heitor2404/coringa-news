@@ -2,7 +2,7 @@
 Private only. Preserve the exact clip duration and never turn a failed search,
 a missing file, or a model proposal into permission to animate.
 """
-import math
+import math,hashlib,json
 from pathlib import Path
 from . import ponte_animacao_editorial as B,politica_animacao as PA,cobertura_documental as C
 
@@ -58,6 +58,13 @@ def validar(shot):
         not r.get('fatos') or not r.get('revisao_id') or shot.get('literal_identity') or
         shot.get('assetB') or shot.get('source_in_seconds') is not None):
         raise ValueError('E314-VINCULO')
+    entry=PA.POLICY['external_candidates'].get(p['renderer'],{})
+    if str(p['renderer']).startswith('external_e406_'):
+        ext=entry.get('external_origin') or {};review=r.get('art_review') or {}
+        if (r.get('external_origin')!=ext or ext.get('page')!=p.get('source') or ext.get('rights_status')!='PENDING_INDIVIDUAL_AUDIT'
+            or review.get('external_page')!=ext.get('page') or review.get('sha256')!=p.get('sha256') or review.get('need_id')!=shot['id'] or review.get('publish') is not False or review.get('status')!='PASS'
+            or set(review.get('rules') or {})!={'fact','action','labels','composition','quality','conceptual'} or any(v!='PASS' for v in review['rules'].values())
+            or hashlib.sha256(json.dumps(review,sort_keys=True,ensure_ascii=False).encode()).hexdigest()!=r.get('revisao_id')):raise ValueError('E406-EXTERNAL-REVIEW-BINDING')
     actual=B.verificar(p['renderer'],source_path(shot['animation_local_source']))
     if any(p.get(k)!=v for k,v in actual.items()):raise ValueError('E314-PROVA')
     return actual

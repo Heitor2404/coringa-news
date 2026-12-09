@@ -181,7 +181,7 @@ def revalidar_arte_reutilizada(report,packets,root,*,ask=accounted_ask):
     rows={r['necessidade_id']:r for r in report['cobertura']}
     kept=dict(packets);audit=[]
     for i,p in packets.items():
-        if not str(p.get('renderer','')).startswith('native_e405_'):continue
+        if not str(p.get('renderer','')).startswith(('native_e405_','external_e406_')):continue
         if i not in units:raise ValueError('E406-ART-ESCOPO-REUSO')
         n,unit=units[i]
         video=E.source_path(p['local_source'])
@@ -190,7 +190,10 @@ def revalidar_arte_reutilizada(report,packets,root,*,ask=accounted_ask):
             audit.append({'id':i,'status':'REUSO_ARTISTICO_ATUAL','sha256':p['sha256']});continue
         entry=PA.POLICY['external_candidates'][p['renderer']]
         q=technical(video,entry['frames'])
-        review=review_pixels(n,unit,video,entry['frames'],ask)
+        if str(p['renderer']).startswith('external_e406_'):
+            from scripts.animacoes_externas_e406 import inspect
+            review=inspect(n,unit,{'pagina':entry['external_origin']['page']},video,entry['frames'],ask)
+        else:review=review_pixels(n,unit,video,entry['frames'],ask)
         dest=Path(root)/'complementos-autonomos'/i
         archive=dest/'art-review-history'/p['sha256']
         archive.mkdir(parents=True,exist_ok=True)

@@ -96,8 +96,12 @@ def auditoria_nativos(client, doc):
             if nome == 'proof.json':
                 out.append({'need': m.group(1), 'estado': 'PASS'})
             else:
+                props = {}
+                for nome_p in sorted(a for a in t.assets if a.startswith('proposta-resposta-')):
+                    with tempfile.TemporaryDirectory() as d2:
+                        props[nome_p] = json.loads(t.baixar(nome_p, Path(d2) / nome_p).read_text()).get('response')
                 out.append({'need': m.group(1), 'estado': 'BLOQUEADO', 'categoria': x.get('categoria'), 'tipo': x.get('tipo_lacuna'),
-                            'motivo': str(x.get('reason') or '')[:400]})
+                            'motivo': str(x.get('reason') or '')[:400], 'propostas': props})
         if len(rows) < 100:
             break
     return out

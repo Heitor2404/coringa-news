@@ -3056,3 +3056,19 @@ Hidro e estuário não foram relançados nesta madrugada.
 **Caminho** (depende do Heitor): ampliar o brief da hidro com fatos de reserva verificados que aproveitem o acervo existente, como foi autorizado para as jubartes. A capacidade de imagem já sobra (72,6 s); falta texto verificado com imagem própria.
 
 Estuário em andamento na mesma execução (48346925426).
+
+## §789 — 09/12/2026, ~17h BRT — estuário 48346925426: acervo improdutivo (11,3 s)
+
+**Resultado:** a produção retomou 48141200450 e não chegou ao filme.
+- Aquisição: 57 inspeções, apenas 2 aprovações, 31 rejeições, 22 buscas, 331 MB baixados, 30 chamadas de visão.
+- Parada por tempo da sessão; ficaram 133 pendentes.
+- Plano não aplicado: 11,3 s de capacidade, só f3:1 e f3:2.
+- Unidades centrais faltantes: f1:1 e f2:2 (`SEM_GANCHO_FILMADO`, sem filmagem que abra o filme).
+- Recuperação pré-voz: sem ganho.
+
+**Leitura:** o bloqueio não está nas frases de ação. As fontes atuais quase não têm imagens de estuário aprováveis contra as frases (2 de 57). É um problema de produtividade de fontes e aquisição para esta pauta.
+
+**Estado do macrobloco 1 (NÃO encerrado):**
+- Jubartes: filme técnico comprovado (§784), reprovado artisticamente.
+- Hidro: centrais resolvidas; faltam ~2 palavras verificadas com imagem própria (§788).
+- Estuário: acervo insuficiente (11 s).

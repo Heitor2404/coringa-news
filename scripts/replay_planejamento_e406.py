@@ -141,6 +141,44 @@ def diag_nativos(stage):
     print('E406 REPLAY NATIVOS PIXELS ' + json.dumps(out, ensure_ascii=False, default=str), flush=True)
 
 
+def rerender_movimento(doc, aud):
+    """Re-render, in THIS runner, the archived proposals of natives refused for
+    motion and measure them with the same gate (environment check). No model
+    call, no review, nothing registered or archived."""
+    import tempfile
+    from scripts import complemento_autonomo_e405 as CA
+    from src.v4.formatos import fiscal_progressao as FP, asset_first_e405 as AF
+    spec = json.loads((ROOT / 'benchmarks/e405/validacao_integral_nova.json').read_text())
+    case = next(c for c in spec['cases'] if c['id'] == doc['case'])
+    u = AF.units(case)
+    out = {'versoes': {}}
+    for cmd, k in ((['ffmpeg', '-version'], 'ffmpeg'), (['google-chrome', '--version'], 'chrome'), (['npx', '--no-install', 'remotion', 'versions'], 'remotion')):
+        try:
+            out['versoes'][k] = subprocess.run(cmd, capture_output=True, text=True, timeout=60, cwd=ROOT / 'motor4').stdout.splitlines()[:3]
+        except Exception as e:
+            out['versoes'][k] = type(e).__name__
+    for x in aud:
+        if x.get('categoria') != 'MOVIMENTO_INSUFICIENTE':
+            continue
+        need = 'dyn-exp-' + x['need'].split('dyn-exp-')[-1] if 'dyn-exp-' in x['need'] else x['need']
+        for nome, resp in sorted((x.get('propostas') or {}).items()):
+            try:
+                fid = (resp.get('scene') or {}).get('beats', [{}])[0].get('fatos', [None])[0]
+                k = next(k for k, v in u.items() if v['fact'] == fid and v['text'] in json.dumps(resp, ensure_ascii=False)) if False else None
+                texto = ' '.join(v['text'] for kk, v in u.items() if v['fact'] == fid)
+                unit = {'text': texto, 'source': u[next(kk for kk, v in u.items() if v['fact'] == fid)]['source']}
+                n = {'id': resp['scene']['id'], 'fatos': [fid], 'mostrar': 'Explicar em esquema conceitual: ' + texto, 'necessidade': 'lacuna_explicativa', 'lacuna': 'x'}
+                p, frames = CA.proposal(n, unit, resp); p['case_id'] = case['id']
+                props, alerts = CA.compile_proposal(case, n, p)
+                with tempfile.TemporaryDirectory(dir=ROOT / 'stage_documental') as d:
+                    v = CA.render(props, frames, unit, Path(d))
+                    g = FP.diagnosticar_nativo(v, frames / 30)
+                out[nome] = {'status': g['status'], 'maior_pausa': g['longest_gap_s'], 'linhas': [(r['t'], r['changed_fraction']) for r in g['rows']]}
+            except Exception as e:
+                out[nome] = {'erro': type(e).__name__ + ':' + str(e)[:300]}
+    print('E406 RERENDER MOVIMENTO ' + json.dumps(out, ensure_ascii=False, default=str), flush=True)
+
+
 def voz_diag(stage):
     """Sanitized post-voice diagnostics of the run as it FINISHED (before this
     replay overwrites anything): per-claim sync, temporal replanning, the final
@@ -177,7 +215,9 @@ def main(a=None):
     if reuso:
         NR.registrar(reuso)
     print('E406 REPLAY NATIVOS REVISADOS REUTILIZAVEIS', nat, flush=True)
-    print('E406 AUDITORIA NATIVOS ' + json.dumps(auditoria_nativos(client, doc), ensure_ascii=False), flush=True)
+    aud = auditoria_nativos(client, doc)
+    print('E406 AUDITORIA NATIVOS ' + json.dumps(aud, ensure_ascii=False), flush=True)
+    rerender_movimento(doc, aud)
     voz_diag(stage)
     diag_nativos(stage)
     t = tabela(stage)

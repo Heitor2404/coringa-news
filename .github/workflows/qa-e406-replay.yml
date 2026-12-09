@@ -15,6 +15,9 @@ jobs:
     env:
       CAIXA_TETO_USD: '0'
       USAR_CLAUDE: '0'
+      REMOTION_CHROME: /usr/bin/google-chrome
+      CORINGA_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, fetch-depth: 2}
@@ -26,8 +29,11 @@ jobs:
           changed="$(git diff --name-status HEAD^ HEAD)"
           [[ "$changed" =~ ^A[[:space:]]+(docs/arquitetura/execucoes/E406_REPLAY_[A-Z0-9_]+\.json)$ ]] || { echo "commit deve adicionar somente um pedido de replay"; exit 1; }
           echo "path=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
       - name: Dependencias e FFmpeg sem apt
         run: |
+          npm ci --prefix motor4 --no-audit --no-fund
           python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
           bash scripts/preparar_ffmpeg_ci.sh
       - name: Testes do replay antes do cofre

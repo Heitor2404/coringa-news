@@ -70,3 +70,13 @@ def test_focus_adds_actual_word_and_middle_samples():
     assert seen==Q.sample_times(s) and Q.validate(r,p,'v','p')
     r['scenes'][0]['samples'].pop(1)
     with pytest.raises(ValueError):Q.validate(r,p,'v','p')
+
+
+def test_context_carries_measured_dialogue_and_visual_obligation():
+    p={'shots':[{'id':'a','type':'video','start':0,'end':2},{'id':'b','type':'video','start':2,'end':4}],
+       'documentary_captions':[{'start':.2,'end':1.7,'words':[{'w':'Primeira'},{'w':'etapa'}]},{'start':2.1,'end':3.7,'words':[{'w':'Consequência'}]}]}
+    plan={'necessidades_direcao':[{'id':'a','fatos':['f1'],'mostrar':'primeira etapa'},{'id':'b','fatos':['f2'],'mostrar':'consequência'}]}
+    c=Q.editorial_context(p,plan,p['shots'][1])
+    assert c['scene']['measured_caption_text']=='Consequência'
+    assert c['previous']['measured_caption_text']=='Primeira etapa'
+    assert c['previous']['factual_ids']==['f1'] and c['scene']['visual_obligation']=='consequência'

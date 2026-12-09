@@ -334,11 +334,13 @@ def reduzir_planos_para_sincronia(case, chosen, fala_ends, words, *, tri=None, d
                   'esticar_ou_congelar': False, 'narracao_preservada': True}
 
 
-def ajustar_variavel(limites, ends, desvios, inicio=0):
+def ajustar_variavel(limites, ends, desvios, inicio=0, *, preferencias=None):
     """``ajustar`` with one tolerance per boundary (last end fixed)."""
     k_n = len(ends)
     if k_n != len(limites) or k_n != len(desvios) or not k_n:
         return None
+    if preferencias is None:preferencias=ends
+    if len(preferencias)!=k_n:return None
     reach, prev = [], (inicio, inicio)
     for k, ((lo, hi), e, d) in enumerate(zip(limites, ends, desvios)):
         a, b = prev[0] + lo, prev[1] + hi
@@ -355,11 +357,11 @@ def ajustar_variavel(limites, ends, desvios, inicio=0):
         b = min(reach[k][1], out[k + 1] - lo)
         if a > b:
             return None
-        out[k] = min(max(ends[k], a), b)
+        out[k] = min(max(preferencias[k], a), b)
     return out
 
 
-def sincronia_conjunta(case, chosen, fala_ends, words, *, desvio_capitulo=MAX_DESVIO_CAPITULO, desvio_afirmacao=MAX_DESVIO_AFIRMACAO):
+def sincronia_conjunta(case, chosen, fala_ends, words, *, desvio_capitulo=MAX_DESVIO_CAPITULO, desvio_afirmacao=MAX_DESVIO_AFIRMACAO, ritmo=None):
     """E406 (run 48217051173): chapter cut points were fixed first and the
     claims were then fitted INSIDE them, so a chapter could pass while its
     claims could not, although a schedule satisfying BOTH tolerances existed.
@@ -396,7 +398,12 @@ def sincronia_conjunta(case, chosen, fala_ends, words, *, desvio_capitulo=MAX_DE
             segs.append(_limites(chosen, needs)); alvos.append(e)
             desv.append(desvio_capitulo if j == len(partes) - 1 else desvio_afirmacao)
             donos.append((idx, needs, j == len(partes) - 1))
-    adj = ajustar_variavel(segs, alvos, desv)
+    preferencias=list(alvos)
+    if ritmo:
+        from .ritmo_narrado_e407 import preferir
+        preferencias=[preferir(a,d,ritmo) for a,d in zip(alvos,desv)]
+        preferencias[-1]=alvos[-1]
+    adj = ajustar_variavel(segs, alvos, desv, preferencias=preferencias)
     if adj is None:
         return None, {}, {'schema': 'coringa.sincronia_conjunta.v1', 'status': 'SINCRONIA_INCOMPLETA', 'capitulos': rows,
                           'capitulos_sem_sincronia': ['CONJUNTA_SEM_SOLUCAO']}
@@ -408,4 +415,5 @@ def sincronia_conjunta(case, chosen, fala_ends, words, *, desvio_capitulo=MAX_DE
     subs = {k: v for k, v in subs.items() if len(v) >= 2}
     return ends, subs, {'schema': 'coringa.sincronia_conjunta.v1', 'publish': False, 'status': 'SINCRONIZADO', 'fronteiras_imagem': ends,
                         'capitulos_sem_sincronia': [], 'esticar_ou_congelar': False, 'narracao_preservada': True,
-                        'desvio_capitulo_quadros': desvio_capitulo, 'desvio_afirmacao_quadros': desvio_afirmacao}
+                        'desvio_capitulo_quadros': desvio_capitulo, 'desvio_afirmacao_quadros': desvio_afirmacao,
+                        'alvos_fala_quadros':alvos,'preferencias_ritmo_quadros':preferencias,'fronteiras_segmentos_quadros':adj}

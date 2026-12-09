@@ -52,9 +52,17 @@ def editorial_context(props,plan,shot):
     Identical asset IDs only indicate reuse, not a repeated time interval.
     """
     shots=props['shots'];i=next(i for i,s in enumerate(shots) if s['id']==shot['id'])
+    needs={n['id']:n for n in plan.get('necessidades_direcao',[])}
     def brief(s):
+        n=needs.get(s['id'],{})
+        spoken=[]
+        for g in props.get('documentary_captions',[]):
+            if g['start']<s['end'] and g['end']>s['start']:
+                spoken.extend(w['w'] for w in g['words'])
         return {'id':s['id'],'kind':s['type'],'headline':s.get('headline'),
-                'lead':s.get('lead'),'source_in_seconds':s.get('source_in_seconds')}
+                'lead':s.get('lead'),'source_in_seconds':s.get('source_in_seconds'),
+                'start':s['start'],'end':s['end'],'measured_caption_text':' '.join(spoken),
+                'factual_ids':n.get('fatos',[]),'visual_obligation':n.get('mostrar')}
     asset=shot.get('asset')
     return {'documentary_title':plan.get('titulo'),'scene':brief(shot),
             'previous':brief(shots[i-1]) if i else None,'next':brief(shots[i+1]) if i+1<len(shots) else None,
@@ -68,7 +76,7 @@ A marca e card precisam formar hierarquia legível, com o tema do documentário 
 Aproveitamento: observe o espaço visual efetivo dos referentes, não a caixa declarada do clipe. Reprove composição com faixas/áreas vazias evitáveis ou objeto pequeno sem justificativa factual. As métricas near_black_fraction e native_stage são sinais de diagnóstico, NÃO percentuais mínimos: cenas naturalmente escuras, rótulos e linhas finas podem ser legítimos. Não recomende corte que destrua informação ou atribuição.
 Em um esquema explicativo, identifique o objeto/agente, o mecanismo/causa e a consequência reconhecíveis nos pixels. Formas abstratas, caixas, círculos ou partículas sem correspondência compreensível com a ação são FAIL em quality e semantic, ainda que se movam, tenham rótulos ou satisfaçam o limiar de movimento. Um desenho simples pode passar se explica inequivocamente o fato; não invente anatomia, escala, nem mecanismo. Uma trajetória geográfica deve usar referência espacial fundamentada, não dois retângulos genéricos.
 Se houver foco explicativo, aponte se a região marcada corresponde à palavra, preserva o mecanismo e não encobre a peça. Reprove marca decorativa ou alvo incorreto.
-Em filmagem, verifique se a ação realmente aparece; uma imagem representativa não prova uma ação específica. Miniaturas científicas e mosaicos só passam se os detalhes relevantes forem legíveis e explicados. Se o mesmo arquivo aparece em outros planos, procure ganho informativo concreto; intervalos diferentes não garantem variedade editorial.
+Compare a fala medida de cada plano com anterior e seguinte e com suas obrigações factuais. Reprove em semantic se a nova cena apenas repetir a mesma explicação com outro ângulo, sem uma etapa, relação ou observação nova; retomada de contexto ou continuidade do mesmo fato é legítima quando a nova imagem explica algo distinto. Não suponha duração de silêncio por ausência de legenda nem aprovação auditiva por amostras de pixels.\nEm filmagem, verifique se a ação realmente aparece; uma imagem representativa não prova uma ação específica. Miniaturas científicas e mosaicos só passam se os detalhes relevantes forem legíveis e explicados. Se o mesmo arquivo aparece em outros planos, procure ganho informativo concreto; intervalos diferentes não garantem variedade editorial.
 Na observação identifique a evidência que sustenta o julgamento (objeto visível, ação e composição); não aceite elogio genérico ou apenas a existência de marca e legenda. Em caso de insuficiência visível, marque a regra FAIL. A revisão por amostras continua sem equivaler a homologação humana.
 """
 

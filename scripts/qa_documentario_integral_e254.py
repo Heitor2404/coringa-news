@@ -289,10 +289,30 @@ def main():
     if claim_sync['status']!='SINCRONIZADO':
         # Never silently fall back to an even split disconnected from speech.
         write(root/'integral.json',{**gate,'motivo':'SINCRONIA_POR_AFIRMACAO_INCOMPLETA','capitulos':claim_sync['capitulos_sem_sincronia'],'duracao_voz':duration,'voz_preservada':True,'pronto_para_render':False});return
+    # Prefer a cut inside a real pause only when the same joint factual and
+    # capacity constraints still pass. Do not change speech or retry TTS.
+    from src.v4.formatos import ritmo_narrado_e407 as R407
+    from src.v4.formatos.fiscal_progressao import revisar_ganho_semantico
+    ritmo=R407.medir(LS.mascara_fala(LS.energia(audio)),D.palavras_de_caps(caps))
+    ritmo['cut_selection']='ORIGINAL'
+    if any(x['safe_cut'] for x in ritmo['intervals']):
+        er,sr,rr=RT.sincronia_conjunta(case,chosen,ends,D.palavras_de_caps(caps),ritmo=ritmo)
+        if er is not None and rr['preferencias_ritmo_quadros']!=rr['alvos_fala_quadros']:
+            try:
+                candidate=P.plano(case,chosen,er,subdivisoes=sr)
+                if F.avaliar(candidate)['pronto']:
+                    adjusted,subdivisoes=er,sr
+                    claim_sync={**claim_sync,**rr,'metodo':'SINCRONIA_CONJUNTA_RITMO_E407'}
+                    ritmo['cut_selection']='REVIEWED_PAUSE_PREFERENCE'
+            except (ValueError,KeyError,TypeError):
+                ritmo['cut_selection']='ORIGINAL_CANDIDATE_INVALID'
+    write(root/'ritmo-narrado-e407.json',ritmo)
+    write(root/'sincronia-afirmacoes.json',claim_sync)
     try:plan=P.plano(case,chosen,adjusted,subdivisoes=subdivisoes)
     except ValueError as e:
         write(root/'integral.json',{**gate,'motivo':str(e),'duracao_voz':duration,'pronto_para_render':False});return
     write(root/'plano.json',plan)
+    write(root/'ganho-narrativo-e407.json',{'publish':False,'diagnostics':revisar_ganho_semantico(plan)})
     check=F.avaliar(plan);write(root/'preflight-real.json',check)
     if not check['pronto']:
         write(root/'integral.json',{**gate,'motivo':'PREFLIGHT_REAL','bloqueios':check['bloqueios'],'pronto_para_render':False});return

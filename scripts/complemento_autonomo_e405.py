@@ -27,7 +27,7 @@ ORIENTACAO_TIPO={
     'dado_quantitativo':'Use somente números, unidades e escopo presentes na frase; se faltar número na frase, devolva scene null.',
     'contexto':'Mostre a relação conceitual mínima que a frase afirma, sem acrescentar contexto não citado.',
     # E406: a real behaviour explained (never imitated) next to real footage.
-    'mecanismo_comportamento':'Explique o processo da frase como esquema conceitual simplificado (formas geométricas simples, sem realismo, sem aparência de filmagem), uma etapa por beat, na ordem descrita. Não invente quantidades, profundidades, velocidades, escala ou anatomia; use rótulos curtos com os termos da frase.',
+    'mecanismo_comportamento':'Explique o processo da frase como esquema conceitual simplificado (silhuetas ou ícones reconhecíveis, sem realismo, sem aparência de filmagem), uma etapa por beat, na ordem descrita. Não invente quantidades, profundidades, velocidades, escala ou anatomia; use rótulos curtos com os termos da frase.',
 }
 def _tipo(n,unit):
     return n.get('tipo_lacuna') if n.get('reconstrucao_explicativa') else AF.tipo_lacuna(n,unit['text'])
@@ -60,9 +60,9 @@ def obligations(report,packets):
 def request(n,unit):
     return """Diretor visual: crie uma única cena declarativa conceitual, não uma reconstrução de uma instalação ou local.
 Use só a frase e fonte verificadas abaixo. Se o fato não pode ser demonstrado sem inventar, devolva {"scene":null,"reason":"..."}.
-Um esquema conceitual NÃO exige dados numéricos, geometria real ou planta da instalação: formas primitivas genéricas e rotuladas com os nomes que a própria frase usa (por exemplo, dois recipientes rotulados com os nomes citados, um fluxo entre eles e o agente citado) não são invenção. Recuse somente se a frase não nomear entidades ou relações visualizáveis.
+Um esquema conceitual NÃO exige dados numéricos, geometria real ou planta da instalação. Use o catálogo de ícones e contornos já suportado pelo E202 para representar objetos reconhecíveis, quando forem fiéis à fonte. Use uma primitiva genérica para uma relação abstrata, recipiente ou fluxo quando ela realmente explica o fato, nunca como substituto automático de um organismo ou máquina reconhecível. Se não houver forma fiel ou se o mecanismo não puder ser demonstrado visualmente, devolva scene null; não transforme o fato num conjunto de caixas rotuladas.
 Represente TODAS as entidades nomeadas na frase como atores distintos, com rótulos exatamente da frase, e oriente cada fluxo de acordo com a frase (de onde para onde, e qual agente o causa); não troque nem duplique entidades.
-A cena precisa mostrar a relação e a ação real do modelo, com elementos reconhecíveis, legíveis, ocupando a área útil.
+A cena precisa mostrar a relação e a ação real do modelo, com elementos reconhecíveis, legíveis, ocupando a área útil. Escolha o ator principal e uma composição que mostre o processo com clareza mesmo sem ler os rótulos; use movimento para explicar, não para cumprir um medidor. Trajetórias territoriais precisam de referência geográfica fundamentada; recuse o esquema genérico se essa referência não estiver disponível, para que o diretor considere a rota ATLAS existente.
 Não faça slide, setas isoladas, ícones decorativos, nem invente valores, geometria industrial, anatomia, escala ou dados.
 Crie 1 ou 2 beats; cada beat contém uma ação. Use rótulos curtos e contraste, sem títulos ou legendas no desenho.
 MOVIMENTO: o filme reprova qualquer trecho de 4,5 s em que o palco fique quase parado. Partículas pequenas passando entre atores parados NÃO bastam. O ator que realiza a ação da frase deve agir de forma visível enquanto o processo acontece (por exemplo "mover" o próprio ator pela cena, "afastar", "transformar" ou "revelar_interior"), junto com o fluxo, quando isso for fiel à frase. Use 2 beats com ações que durem do início ao fim de cada beat (inicio perto de 0, fim perto de 1).

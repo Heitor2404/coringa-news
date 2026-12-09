@@ -62,3 +62,12 @@ def test_e406_reconstrucao_de_comportamento_real_e_esquema_rotulado_nunca_regist
     n2=dict(n);n2.pop('reconstrucao_explicativa')
     A.review_pixels(n2,u,v,120,ask)
     assert A.CONCEITUAL_PADRAO in seen['p']
+
+
+def test_art_direction_prefers_recognizable_supported_shapes_over_generic_boxes():
+    _,n,u=fixture()
+    prompt=A.request(n,u)
+    assert 'catálogo de ícones e contornos' in prompt
+    assert 'nunca como substituto automático de um organismo ou máquina reconhecível' in prompt
+    assert 'rota ATLAS existente' in prompt
+    assert 'não transforme o fato num conjunto de caixas rotuladas' in prompt

@@ -2,7 +2,7 @@ name: E406 - qualidade artistica focal sem provedores
 on:
   push:
     branches: [chatgpt-direcao-artistica-20261209]
-    paths: ['scripts/qa_pixels_finais_e405.py','tests/test_qa_pixels_finais_e405.py','src/v4/formatos/filme_editorial.py','motor4/remotion/src/formatos/FilmeEditorial.tsx','.github/workflows/qa-e406-artistica-focal.yml']
+    paths: ['scripts/qa_pixels_finais_e405.py','tests/test_qa_pixels_finais_e405.py','src/v4/formatos/filme_editorial.py','motor4/remotion/src/formatos/FilmeEditorial.tsx','motor4/remotion/src/formatos/SceneGraphCoreE201.ts','motor4/remotion/src/e405-clean-graph-index.tsx','motor4/remotion/tests/clean-stage-fit-e406.test.cjs','scripts/complemento_autonomo_e405.py','tests/test_complemento_autonomo_e405.py','.github/workflows/qa-e406-artistica-focal.yml']
 permissions:
   contents: read
 concurrency:
@@ -26,3 +26,12 @@ jobs:
           python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
           python -m compileall -q scripts/qa_pixels_finais_e405.py src/v4/formatos/filme_editorial.py
           python -m pytest -q tests/test_qa_pixels_finais_e405.py tests/test_aderencia_motor_e405.py tests/test_filme_editorial.py
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Validar enquadramento temporal do palco nativo
+        run: |
+          npx --yes --package typescript@5.9.3 tsc motor4/remotion/src/formatos/SceneGraphCoreE201.ts --module commonjs --target ES2022 --outDir /tmp/e406-art --skipLibCheck
+          node --test motor4/remotion/tests/clean-stage-fit-e406.test.cjs
+      - name: Validar contratos da direcao de esquemas
+        run: |
+          python -m pytest -q tests/test_complemento_autonomo_e405.py -k 'not reconstrucao_de_comportamento'

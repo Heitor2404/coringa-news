@@ -3039,3 +3039,20 @@ Hidro e estuário não foram relançados nesta madrugada.
 **Próximo:** `E406_HOMOLOGACAO_HIDRO_ESTUARIO_5_20261209.json`, com uma tentativa por caso e em sequência:
 - hidro retoma 48322354004 (análises e bytes reaproveitados; continua revisando os pendentes);
 - estuário retoma 48141200450.
+
+## §788 — 09/12/2026, ~15h45 BRT — hidro 48346925426: resultado idêntico (154 palavras); a escassez de acervo está diagnosticada
+
+**Resultado:** o mesmo plano de 48322354004. Frases centrais OK, 72,6 s de imagem, 154 palavras ≈ 59,2 s → `FALA_VERIFICADA_CURTA_PARA_MINIMO`.
+- Aquisição: 53 inspeções, 21 aprovações, 26 chamadas de visão.
+- Parada por tempo da sessão (provedor não interrompido). Ficaram 119 pendentes sem decodificar.
+- Recuperação pré-voz: `SEM_GANHO_NOVO`.
+
+**Diagnóstico** (replay local de 48346925426, idêntico):
+- f7:1 (reserva) depende da foto n7_1, que é a mesma do registro n4_1 de f4:1 (central). O planejador global exato dá a foto a f4:1, que precisa de 3 planos para 23 palavras.
+- f5:2 (18 palavras): n5_1 foi liberado pela realocação para ganho líquido. O esquema n5_2 foi recusado pelo modelo ("negação conceitual não visualizável").
+- f7:2: sem nenhuma evidência.
+- Conclusão: com o acervo e o brief atuais faltam ~2 palavras verificadas com imagem própria. Mais passagens da mesma aquisição não trouxeram ganho.
+
+**Caminho** (depende do Heitor): ampliar o brief da hidro com fatos de reserva verificados que aproveitem o acervo existente, como foi autorizado para as jubartes. A capacidade de imagem já sobra (72,6 s); falta texto verificado com imagem própria.
+
+Estuário em andamento na mesma execução (48346925426).

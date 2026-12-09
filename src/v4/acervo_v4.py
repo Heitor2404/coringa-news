@@ -244,6 +244,7 @@ def _candidato_documental(c,fonte,tipo):
             'credit':c.get('credit'), 'categories':c.get('categories'),
             'recibo_cientifico':c.get('recibo_cientifico'),'recibo_fonte':c.get('recibo_fonte'),
             **({'recibo_stock':c['recibo_stock'],'grau_maximo':'contexto'} if isinstance(c.get('recibo_stock'),dict) else {}),
+            **({'miniatura':c['miniatura']} if isinstance(c.get('miniatura'),str) else {}),
             'tipo_objeto_declarado':c.get('tipo_objeto_declarado'),'pista_objeto':c.get('pista_objeto'),
             'natureza_preliminar':'REPRESENTACAO_DECLARADA' if c.get('svg_rasterized_by_provider') is True else natureza_preliminar(c),
             'estado':'CANDIDATO_NAO_INSPECIONADO','publicar':False}

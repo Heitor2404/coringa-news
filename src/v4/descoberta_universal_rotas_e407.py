@@ -1,0 +1,162 @@
+"""E407 — universal discovery routes on the ChatGPT contract (descoberta_universal_e407).
+
+One topic portfolio per documentary (not per sentence), across free public
+indexes, WITHOUT filtering by commercial licence: discovery, reference and
+authorized use are separate (every lead is ``rights='UNVERIFIED'``,
+``route='DISCOVERY_ONLY'``, ``coverage_credit=False``). Usable media still
+enters the film only through the canonical acquisition routes with their own
+individual receipts. Leads serve three consumers:
+- the canonical director (subject vocabulary / pool hints, never evidence);
+- the art direction (references to create ORIGINAL representations, never copies);
+- metrics (how much exists per kind/domain/licence class).
+
+Providers (free, no paid key): Openverse (all licences), Wikimedia Commons
+(video/animation/vector/3D file types), NASA Images, Internet Archive (any
+licence), Sketchfab (3D models, public search). Brave/YouTube adapters of the
+contract activate only when their keys exist (BRAVE_API_KEY / YOUTUBE_API_KEY);
+none is configured, so they are reported as NOT_CONFIGURED - no paid service.
+Exact API hosts only; no scraping, no media bytes downloaded here.
+"""
+from __future__ import annotations
+
+import json
+import os
+from urllib.parse import urlencode, urlsplit
+
+from src.v4 import descoberta_universal_e407 as U
+
+HOSTS = {'openverse': 'api.openverse.org', 'commons': 'commons.wikimedia.org', 'nasa': 'images-api.nasa.gov',
+         'archive': 'archive.org', 'sketchfab': 'api.sketchfab.com'}
+MAX_JSON = 3_000_000
+
+
+def _json(t, host, path, params):
+    raw = t.get('https://' + host + path + '?' + urlencode(params, doseq=True), {host}, MAX_JSON)
+    return json.loads(raw)
+
+
+def openverse(t, kind, q):
+    if kind != 'image':
+        return []
+    d = _json(t, HOSTS['openverse'], '/v1/images/', {'q': q[:200], 'page_size': 20, 'mature': 'false'})   # all licences
+    out = []
+    for r in d.get('results') or []:
+        lic = ' '.join(str(r.get(k) or '') for k in ('license', 'license_version')).strip()
+        x = U.lead(r.get('foreign_landing_url') or r.get('url'), 'image', r.get('title'), ' '.join(g.get('name', '') for g in r.get('tags') or [] if isinstance(g, dict)),
+                   preview=r.get('thumbnail'), media=r.get('url'), provider='openverse', license_hint=('CC ' + lic.upper()) if lic else None)
+        if x:
+            out.append(x)
+    return out
+
+
+COMMONS_TIPOS = {'video': 'filetype:video', 'animation': 'filemime:image/gif', 'vector': 'filemime:image/svg+xml', 'model3d': 'filemime:application/sla',
+                 'image': 'filetype:bitmap'}
+
+
+def commons(t, kind, q):
+    if kind not in COMMONS_TIPOS:
+        return []
+    d = _json(t, HOSTS['commons'], '/w/api.php', {'action': 'query', 'format': 'json', 'generator': 'search', 'gsrnamespace': 6, 'gsrlimit': 20,
+                                                    'gsrsearch': q[:200] + ' ' + COMMONS_TIPOS[kind], 'prop': 'imageinfo', 'iiprop': 'url|extmetadata',
+                                                    'iiurlwidth': 320})
+    out = []
+    for p in ((d.get('query') or {}).get('pages') or {}).values():
+        ii = (p.get('imageinfo') or [{}])[0]
+        meta = ii.get('extmetadata') or {}
+        lic = (meta.get('LicenseShortName') or {}).get('value')
+        desc = (meta.get('ImageDescription') or {}).get('value') or ''
+        x = U.lead(ii.get('descriptionurl'), kind, str(p.get('title') or '').removeprefix('File:'), desc, preview=ii.get('thumburl'),
+                   media=ii.get('url'), provider='commons', license_hint=lic)
+        if x:
+            out.append(x)
+    return out
+
+
+def nasa(t, kind, q):
+    if kind not in ('video', 'image'):
+        return []
+    d = _json(t, HOSTS['nasa'], '/search', {'q': q[:200], 'media_type': 'video' if kind == 'video' else 'image', 'page_size': 20})
+    out = []
+    for it in ((d.get('collection') or {}).get('items') or []):
+        da = (it.get('data') or [{}])[0]
+        nid = da.get('nasa_id')
+        if not isinstance(nid, str):
+            continue
+        thumb = next((lk.get('href') for lk in it.get('links') or [] if lk.get('render') == 'image'), None)
+        x = U.lead('https://images.nasa.gov/details/' + nid, kind, da.get('title'), da.get('description'), preview=thumb,
+                   provider='nasa', license_hint='NASA media guidelines (individual review)')
+        if x:
+            out.append(x)
+    return out
+
+
+def archive(t, kind, q):
+    if kind not in ('video', 'animation'):
+        return []
+    d = _json(t, HOSTS['archive'], '/advancedsearch.php', {'q': q[:200] + ' AND mediatype:(movies)', 'fl[]': ['identifier', 'title', 'description', 'licenseurl'],
+                                                          'rows': 20, 'output': 'json'})
+    out = []
+    for r in ((d.get('response') or {}).get('docs') or []):
+        ident = r.get('identifier')
+        if not isinstance(ident, str):
+            continue
+        desc = r.get('description')
+        x = U.lead('https://archive.org/details/' + ident, 'video', r.get('title'), ' '.join(desc) if isinstance(desc, list) else desc,
+                   preview='https://archive.org/services/img/' + ident, provider='archive', license_hint=r.get('licenseurl'))
+        if x:
+            out.append(x)
+    return out
+
+
+def sketchfab(t, kind, q):
+    if kind != 'model3d':
+        return []
+    d = _json(t, HOSTS['sketchfab'], '/v3/search', {'type': 'models', 'q': q[:200], 'count': 20})
+    out = []
+    for r in d.get('results') or []:
+        thumbs = sorted(((x.get('width') or 0, x.get('url')) for x in ((r.get('thumbnails') or {}).get('images') or []) if x.get('url')), key=lambda x: x[0])
+        lic = r.get('license') if isinstance(r.get('license'), str) else ((r.get('license') or {}).get('label') if isinstance(r.get('license'), dict) else None)
+        x = U.lead(r.get('viewerUrl'), 'model3d', r.get('name'), r.get('description'), preview=next((u for w, u in thumbs if w >= 200), thumbs[-1][1] if thumbs else None),
+                   provider='sketchfab', license_hint=lic or ('downloadable' if r.get('isDownloadable') else 'view-only'))
+        if x:
+            out.append(x)
+    return out
+
+
+PROVEDORES = {'openverse': openverse, 'commons': commons, 'nasa': nasa, 'archive': archive, 'sketchfab': sketchfab}
+# contract kinds -> universal query ("web" stays with the keyed web providers)
+TIPO_DA_CONSULTA = {'web': None, 'video': 'video', 'image': 'image', 'animation': 'animation'}
+
+
+def descobrir(subject, transporte, caminho, *, provedores=None):
+    """Topic portfolio (cached, deduplicated) + licence-class summary."""
+    prov = dict(provedores or PROVEDORES)
+    port = U.Portfolio(caminho)
+    vistos = []
+    for nome, fn in prov.items():
+        def search(kind, q, fn=fn):
+            k2 = TIPO_DA_CONSULTA.get(kind, kind)
+            rows = []
+            # The 5th contract query asks 3D/vector: route it to the right kinds.
+            for kk in ((k2,) if k2 else ('model3d', 'vector')):
+                rows += fn(transporte, kk, q)
+            return rows
+        vistos += port.discover(subject, search, provider=nome)
+    leads = U.rank(U.dedupe(vistos), subject)
+    resumo = U.summary(leads)
+    def classe(x):
+        h = (x.get('license_hint') or '').lower()
+        if not h:
+            return 'desconhecida'
+        if any(s in h for s in ('-nc', ' nc', 'noncommercial', 'non-commercial', 'nd', 'all rights', 'view-only')):
+            return 'restrita_referencia'
+        if any(s in h for s in ('cc0', 'public domain', 'pdm', 'cc by', 'by-sa', 'by ', 'creativecommons.org/licenses/by', 'publicdomain', 'nasa')):
+            return 'aberta_pendente_recibo'
+        return 'a_verificar'
+    from collections import Counter
+    resumo.update(provedores={n: sum(1 for x in leads if x['provider'] == n) for n in prov}, licencas=dict(Counter(classe(x) for x in leads)),
+                  consultas=port.calls, consultas_cache=port.hits, erros=port.errors,
+                  web_universal={'brave': 'CONFIGURADO' if os.getenv('BRAVE_API_KEY') else 'NAO_CONFIGURADO_SEM_CUSTO_AUTORIZADO',
+                                 'youtube': 'CONFIGURADO' if os.getenv('YOUTUBE_API_KEY') else 'NAO_CONFIGURADO_SEM_CUSTO_AUTORIZADO'},
+                  assunto=subject)
+    return leads, resumo

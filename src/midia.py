@@ -295,7 +295,7 @@ def candidatos_nasa_video(busca: str, *, documental=False) -> list[dict]:
                     'nasa_center':d.get('center'),'nasa_credit':d.get('photographer'),
                     'nasa_secondary_credit':d.get('secondary_creator'),
                     'credito':d.get('photographer') or d.get('center') or 'NASA — crédito individual pendente',
-                    'licenca':'','variantes':[]})
+                    'licenca':'','variantes':[],**({'miniatura':thumb} if isinstance(thumb,str) and thumb.startswith('https://images-assets.nasa.gov/') else {})})
                 continue
             m = requests.get(f'https://images-api.nasa.gov/asset/{nid}', headers=UA, timeout=30).json()
             hrefs = [x.get('href', '') for x in (m.get('collection') or {}).get('items') or []]

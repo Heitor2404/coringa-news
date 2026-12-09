@@ -21,6 +21,10 @@ def graus(report):
                     g=d.get('grau_evidencia') or 'direta';out[g]+=1;fontes[(c.get('fonte'),g)]+=1
     return dict(out),{f'{f}|{g}':v for (f,g),v in sorted(fontes.items())}
 
+def _ler(p):
+    try:return {k:v for k,v in json.loads(p.read_text()).items() if k!='leads'}
+    except (OSError,ValueError):return None
+
 def main():
     root=Path('stage_documental/e254')
     op=json.loads((root/'operacao.json').read_text())
@@ -28,7 +32,16 @@ def main():
     if op['authorization'].get('acquisition_only') is not True or report.get('publish') is not False:raise ValueError('ESCOPO_COBERTURA')
     case=op.get('case_id')
     t0=time.monotonic()
-    _,_,_,gate,audit=AF.choose(report,report['case'],lambda r,c:PF.preparar_cobertura(r,c),minimum=60,allow_alternative=False)
+    plano=root/'plano-adaptativo-e405.json'
+    if plano.is_file():
+        # E407: the canonical pre-voice plan WITH maps and reusable animations
+        # (same artefact the production metrics use) - comparable with the baseline.
+        audit=json.loads(plano.read_text());integ=json.loads((root/'integral.json').read_text()) if (root/'integral.json').is_file() else {}
+        gate={'capacidade_s':integ.get('capacidade_s') or audit.get('verified_capacity_s') or 0,'pronto_para_tts':integ.get('pronto_para_tts') is True,'lacunas':integ.get('lacunas')}
+        fonte_plano='PREFLIGHT_CANONICO_COM_ENTREGAS'
+    else:
+        _,_,_,gate,audit=AF.choose(report,report['case'],lambda r,c:PF.preparar_cobertura(r,c),minimum=60,allow_alternative=False)
+        fonte_plano='SOMENTE_REVISOES_SEM_ENTREGAS'
     capacity=gate.get('capacidade_s',0)
     passed=bool(audit.get('applied') and gate.get('pronto_para_tts') and capacity>=60)
     base=(json.loads(Path('benchmarks/e407/baseline_aquisicao.json').read_text())['casos'].get(case) or {})
@@ -52,7 +65,8 @@ def main():
             'status':'COBERTURA_APROVADA' if passed else 'COBERTURA_INSUFICIENTE','capacity_s':capacity,'minimum_s':60,
             'missing_core_units':audit.get('missing_core_units'),'reason':audit.get('reason'),'selected_units':audit.get('selected_units'),
             'skipped_units':audit.get('skipped_units'),'comparacao':comp,'taxas':taxas,'director':d,'consumo':consumo,
-            'planejamento_s':round(time.monotonic()-t0,2),'parada':(report.get('diretor_aquisicao') or {}).get('parada')}
+            'planejamento_s':round(time.monotonic()-t0,2),'fonte_plano':fonte_plano,'faixa_duracao':audit.get('faixa_duracao'),
+            'descoberta_universal':_ler(root/'descoberta-universal-e407.json'),'parada':(report.get('diretor_aquisicao') or {}).get('parada')}
     (root/'cobertura-isolada.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
     print('E407 COBERTURA ISOLADA',json.dumps(result,ensure_ascii=False),flush=True)
 

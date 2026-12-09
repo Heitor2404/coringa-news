@@ -347,14 +347,14 @@ class DiretorAquisicao:
                 self.cont['replanejamentos'] += 1
                 self.log.append({'acao': 'REPLANEJAR_ALTERNATIVA', 'necessidade': nid, 'motivo': 'APROVADA_NAO_SELECIONADA_PELO_PLANO_GLOBAL',
                                  'originais_em_uso': sorted(usados)[:12]})
-        # E406: an action sentence the narrative selector still cannot voice
+        # E406/E407: a sentence the narrative selector still cannot voice
         # (missing or too short for its words) first gets more reviewed
-        # windows of the action videos ALREADY approved for it (existing
+        # windows (contiguous ones first) of the videos ALREADY approved for it (existing
         # bytes, no new search). Only clips whose exploration still shows
         # promising unseen windows are reopened; the planner rejects overlap.
         faltam = {str(k).split(':')[0] for k in (self.narr or {}).get('unidades_faltantes') or []}
         for nid, s in self.S.items():
-            if nid not in self.chosen or (s['n'].get('evidencia_visual') != 'movimento') or not (set(s['n'].get('fatos') or ()) & faltam):
+            if nid not in self.chosen or not (set(s['n'].get('fatos') or ()) & faltam):
                 continue
             for c in s['aprovados']:
                 if c.get('tipo') == 'video' and c.get('revisao_adicional_possivel') is True and self._reabrir_video(s, c):
@@ -479,9 +479,13 @@ class DiretorAquisicao:
         """E407: True when ``c`` was deferred (subject absent from its preview).
         One batched preview review per need; the deferred candidate stays in
         the queue (last) and is still inspected if nothing better remains."""
-        if self.amb.pretriar is None or c.get('fonte') == 'biblioteca_v3' or 'pretriagem_e407' in c:
+        known = self.prog_aprovados.get(s['n']['id'], set())
+        def isento(x):
+            # an exact-scope earlier approval is reused for free: never pre-triaged
+            return x.get('fonte') == 'biblioteca_v3' and (x.get('sha_catalogo') in known or x.get('pista_revisao_mesmo_escopo'))
+        if self.amb.pretriar is None or isento(c) or 'pretriagem_e407' in c:
             return False
-        lote = [c] + [x for x in s['fila'] if x.get('fonte') != 'biblioteca_v3' and 'pretriagem_e407' not in x][:5]
+        lote = [c] + [x for x in s['fila'] if not isento(x) and 'pretriagem_e407' not in x][:5]
         try:
             ver, n_prev = self.amb.pretriar(s['n'], lote)
         except Exception as e:
@@ -494,7 +498,7 @@ class DiretorAquisicao:
             self.cont['pretriagem_chamadas'] += 1
             self.cont['pretriagem_previas'] += n_prev
         for x in lote:
-            x['pretriagem_e407'] = ver.get(str(x.get('pagina') or x.get('url') or '')) or 'sem_previa'
+            x['pretriagem_e407'] = ver.get(str(x.get('pagina') or x.get('url') or x.get('sha_catalogo') or '')) or 'sem_previa'
         if c['pretriagem_e407'] != 'nao':
             return False
         s['fila'].append(c)

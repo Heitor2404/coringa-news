@@ -59,6 +59,7 @@ def documental(c: dict) -> dict | None:
             'credito': f"{c['author'].strip()} · {nome}", 'licenca': lic, 'licenca_url': url_lic, 'restricoes': RESTRICOES,
             'w': best['width'], 'h': best['height'], 'tamanho_original': best.get('size'), 'variantes': variantes[1:],
             'grau_maximo': 'contexto',
+            **({'miniatura': c['preview']} if urlsplit(str(c.get('preview'))).hostname in ('images.pexels.com', 'cdn.pixabay.com') else {}),
             'recibo_stock': {'provedor': prov, 'id': c['id'], 'pagina': page, 'autor': c['author'].strip(), 'licenca': lic,
                              'licenca_url': url_lic, 'hosts_midia': sorted(HOSTS_MIDIA[prov]), 'restricoes': RESTRICOES,
                              'direitos': 'PENDENTE_AUDITORIA_INDIVIDUAL', 'prova_factual': False, 'publicar': False}}

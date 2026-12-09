@@ -111,3 +111,31 @@ def test_pedido_somente_aquisicao():
     assert validar_pedido_v2({**doc, 'somente_aquisicao': True})['somente_aquisicao'] is True
     with pytest.raises(ValueError):
         validar_pedido_v2({**doc, 'somente_aquisicao': False})
+
+
+def test_descoberta_universal_todas_as_licencas_sem_evidencia(tmp_path):
+    from src.v4 import descoberta_universal_rotas_e407 as DU
+    class T:
+        def __init__(self): self.urls = []
+        def get(self, url, hosts, lim):
+            from urllib.parse import urlsplit
+            assert urlsplit(url).hostname in hosts and len(hosts) == 1
+            self.urls.append(url)
+            h = urlsplit(url).hostname
+            if h == 'api.openverse.org':
+                return json.dumps({'results': [{'foreign_landing_url': 'https://www.flickr.com/photos/x/1', 'url': 'https://live.staticflickr.com/1.jpg',
+                                                'title': 'estuary aerial', 'license': 'by-nc', 'license_version': '2.0', 'thumbnail': 'https://api.openverse.org/t/1'}]}).encode()
+            if h == 'api.sketchfab.com':
+                return json.dumps({'results': [{'viewerUrl': 'https://sketchfab.com/3d-models/estuary-1', 'name': 'Estuary model', 'license': 'CC Attribution',
+                                                'thumbnails': {'images': [{'width': 256, 'url': 'https://media.sketchfab.com/t.jpg'}]}}]}).encode()
+            return json.dumps({}).encode()
+    t = T()
+    leads, resumo = DU.descobrir('estuary', t, tmp_path / 'cache.json')
+    kinds = {x['kind'] for x in leads}
+    assert {'image', 'model3d'} <= kinds
+    assert all(x['rights'] == 'UNVERIFIED' and x['coverage_credit'] is False and x['download_authorized'] is False for x in leads)
+    assert resumo['licencas'].get('restrita_referencia', 0) >= 1          # NC found and kept as reference
+    assert resumo['web_universal']['brave'].startswith('NAO_CONFIGURADO')
+    n = len(t.urls)
+    DU.descobrir('estuary', t, tmp_path / 'cache.json')                    # persisted cache: no new request
+    assert len(t.urls) == n

@@ -60,7 +60,7 @@ jobs:
           export PATH="$RUNNER_TEMP/e406-video-bin:$PATH"
           ffmpeg -version >/dev/null
           ffprobe -version >/dev/null
-          python -m pytest -q tests/test_portao_validacao_privada_e405.py tests/test_descoberta_compartilhada_e405.py tests/test_documentario_telegram.py tests/test_prova_complemento_novo_e405.py tests/test_aderencia_motor_e405.py tests/test_revisao_documental_e247.py tests/test_reuso_documental_e251.py tests/test_recursos_sem_cota_e405.py tests/test_asset_first_e405.py tests/test_qa_pixels_finais_e405.py tests/test_complemento_autonomo_e405.py tests/test_retomar_integral_e405.py tests/test_planejador_global_e405.py tests/test_persistencia_objetos_e405.py tests/test_ci_comparador_e405.py tests/test_provedor_noaa_contrato_e405.py tests/test_verificacao_factual_e405.py tests/test_aquisicao_dirigida_e405.py tests/test_reserva_aquisicao_e404.py tests/test_narrativa_evidencia_e406.py tests/test_semeadura_originais_e406.py tests/test_pedido_declarativo_e406.py tests/test_fronteiras_integracao_e405.py tests/test_registro_fontes_e406.py tests/test_planejamento_real_jubartes_e406.py tests/test_roteiro_elastico_e406.py tests/test_sincronia_conjunta_e406.py tests/test_reuso_nativos_e406.py tests/test_evidencia_contexto_e407.py tests/test_aquisicao_e407.py tests/test_acao_com_registros_e406.py
+          python -m pytest -q tests/test_portao_validacao_privada_e405.py tests/test_descoberta_compartilhada_e405.py tests/test_documentario_telegram.py tests/test_prova_complemento_novo_e405.py tests/test_aderencia_motor_e405.py tests/test_revisao_documental_e247.py tests/test_reuso_documental_e251.py tests/test_recursos_sem_cota_e405.py tests/test_asset_first_e405.py tests/test_qa_pixels_finais_e405.py tests/test_complemento_autonomo_e405.py tests/test_retomar_integral_e405.py tests/test_planejador_global_e405.py tests/test_persistencia_objetos_e405.py tests/test_ci_comparador_e405.py tests/test_provedor_noaa_contrato_e405.py tests/test_verificacao_factual_e405.py tests/test_aquisicao_dirigida_e405.py tests/test_reserva_aquisicao_e404.py tests/test_narrativa_evidencia_e406.py tests/test_semeadura_originais_e406.py tests/test_pedido_declarativo_e406.py tests/test_fronteiras_integracao_e405.py tests/test_registro_fontes_e406.py tests/test_planejamento_real_jubartes_e406.py tests/test_roteiro_elastico_e406.py tests/test_sincronia_conjunta_e406.py tests/test_reuso_nativos_e406.py tests/test_evidencia_contexto_e407.py tests/test_aquisicao_e407.py tests/test_descoberta_universal_e407.py tests/test_acao_com_registros_e406.py
       - name: Verificar escopo e pedido unico antes dos jobs
         id: scope
         env:
@@ -204,6 +204,7 @@ jobs:
           # E407: free platform-licensed stock as a true-context route (existing free keys, 24 h metadata cache).
           CORINGA_E407_STOCK: '1'
           CORINGA_E407_PRETRIAGEM: '1'
+          CORINGA_E407_DESCOBERTA: '1'
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           CAIXA_TETO_USD: '0'
@@ -245,16 +246,9 @@ jobs:
             if [[ -s qa_e254_checkpoints/descoberta.json ]]; then files+=(qa_e254_checkpoints/descoberta.json); fi
             bash scripts/arquivar_cofre_review.sh "review-e254-coverage-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
           fi
-      - name: Medir cobertura real sem voz ou render
-        if: ${{ success() && steps.coverage_scope.outputs.only == 'true' }}
-        env:
-          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-        run: |
-          export E407_COBERTURA_MIN=$(python -c "print(round(int(open('stage_documental/e254/cobertura-segundos.txt').read())/60,1))" 2>/dev/null || true)
-          python -m scripts.qa_cobertura_isolada_e405
-          bash scripts/arquivar_cofre_review.sh "review-e407-cobertura-isolada-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" stage_documental/e254/cobertura-isolada.json
       - name: Produzir entregas ATLAS e complementos verificados antes da voz
-        if: ${{ steps.coverage_scope.outputs.only != 'true' && (success() && matrix.operation_mode == 'private_validation') }}
+        # E407: also in acquisition-only measurements, so the plan is comparable (maps and reusable animations).
+        if: ${{ success() && matrix.operation_mode == 'private_validation' }}
         env:
           E405_OPERATION_MODE: ${{ matrix.operation_mode }}
           E405_CASE_REQUEST: ${{ matrix.case_id }}
@@ -270,7 +264,7 @@ jobs:
           python -m scripts.rota_canonica_e405 real stage_documental/e254 entregas_nativas --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
       - name: Arquivar entregas nativas intermediarias por pauta e necessidade
         continue-on-error: true
-        if: ${{ steps.coverage_scope.outputs.only != 'true' && (!cancelled() && matrix.operation_mode == 'private_validation') }}
+        if: ${{ !cancelled() && matrix.operation_mode == 'private_validation' }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
@@ -286,7 +280,7 @@ jobs:
           done
       - name: Arquivar comprovantes nativos aprovados ou bloqueados no cofre
         continue-on-error: true
-        if: ${{ steps.coverage_scope.outputs.only != 'true' && (!cancelled() && matrix.operation_mode == 'private_validation') }}
+        if: ${{ !cancelled() && matrix.operation_mode == 'private_validation' }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
@@ -301,6 +295,21 @@ jobs:
               bash scripts/arquivar_cofre_review.sh "review-e405-native-${E405_CASE_SLUG}-${need}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
             fi
           done
+      - name: Medir cobertura real com entregas e preflight, sem voz ou render (E407)
+        if: ${{ always() && steps.coverage_scope.outputs.only == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          CORINGA_E405_CANONICAL: '1'
+          CORINGA_SEM_COTA_DOCUMENTAL: '1'
+          CAIXA_TETO_USD: '0'
+        run: |
+          root=stage_documental/e254
+          export E407_COBERTURA_MIN=$(python -c "print(round(int(open('$root/cobertura-segundos.txt').read())/60,1))" 2>/dev/null || true)
+          if [[ -s "$root/verificacao-factual.json" && -s "$root/entregas_verificadas.json" ]]; then
+            python -m scripts.qa_documentario_integral_e254 "$root" --somente-preflight || echo "::warning::preflight sem plano aplicado"
+          fi
+          python -m scripts.qa_cobertura_isolada_e405
+          bash scripts/arquivar_cofre_review.sh "review-e407-cobertura-isolada-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/cobertura-isolada.json"
       - name: Registrar lacunas explicativas sem render de laboratorio nem envio
         if: ${{ steps.coverage_scope.outputs.only != 'true' && (success() && matrix.operation_mode == 'private_validation') }}
         run: |

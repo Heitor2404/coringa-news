@@ -934,7 +934,8 @@ def executar_real(raiz, etapa, *, env=None, transporte=None, obter_documento=Non
         if e.get('CORINGA_E405_RECUPERACAO'):
             insumos.append('lacunas-recuperacao-entrada.json')
         o.etapa(etapa, lambda: _sh(['python', '-m', 'scripts.qa_revisao_documental_e247', spec, str(raiz), caso, '--progressiva', '--multicenas', '--integral'], e),
-                insumos=tuple(insumos), parametros={'spec': spec, 'caso': caso,'recuperacao':e.get('CORINGA_E405_RECUPERACAO')}, saidas=('revisao.json',), externa=True)
+                insumos=tuple(insumos), parametros={'spec': spec, 'caso': caso,'recuperacao':e.get('CORINGA_E405_RECUPERACAO')},
+                saidas=lambda: ['revisao.json'] + [n for n in ('descoberta-universal-e407.json',) if (raiz / n).is_file()], externa=True)
     elif etapa == 'inventario_diretor':
         from src.v4 import verificacao_factual_e405 as VF
         o.etapa(etapa, lambda: ingerir_revisao_real(raiz, obter_documento=obter_documento or VF.obtentor_http()), insumos=('revisao.json',)+(('verificacao-factual-brief.json',) if (raiz/'verificacao-factual-brief.json').is_file() else ()),

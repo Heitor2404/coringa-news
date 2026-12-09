@@ -43,6 +43,7 @@ def _pexels(q,session,key):
             if v.get('file_type')!='video/mp4' or not safe(url,PEXELS_MEDIA) or not all(type(x) is int and x>=360 for x in (w,h)):continue
             variants.append(dict(url=url,w=w,h=h,size=v.get('size') if type(v.get('size')) is int and v['size']>0 else None))
         c=_candidate('pexels',row,variants,page,author,'https://www.pexels.com/license/',q)
+        if c and safe(row.get('image'),{'images.pexels.com'}):c['preview']=row['image']
         if c:out.append(c)
     out.sort(key=lambda c:(c['variant']['h']<=c['variant']['w'],-min(c['variant']['w'],c['variant']['h'])))
     return {'status':'LEADS' if out else 'EMPTY','candidates':out[:4]}
@@ -82,6 +83,8 @@ def _pixabay(q,session,key):
             if not safe(url,PIXABAY_MEDIA) or not all(type(x) is int and x>=360 for x in (w,h)):continue
             variants.append(dict(url=url,w=w,h=h,size=v.get('size') if type(v.get('size')) is int and v['size']>0 else None))
         c=_candidate('pixabay',row,variants,page,author,'https://pixabay.com/service/license-summary/',str(row.get('tags') or q))
+        thumb=next((v.get('thumbnail') for v in (row.get('videos') or {}).values() if safe(v.get('thumbnail'),{'cdn.pixabay.com'})),None)
+        if c and thumb:c['preview']=thumb
         if c:out.append(c)
     out=ordenar_stock(q,out)
     return {'status':'LEADS' if out else 'EMPTY','candidates':out[:4]}

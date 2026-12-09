@@ -353,6 +353,10 @@ def _main(t):
                 for a in observed:
                     k=round(a,4);sampling_starts.add(k);sampling_exact[k]=sorted(set(sampling_exact.get(k,[]))|{a})
                 if observed:c['pistas_temporais_observadas']={'inicios_s':observed,'publicar':False,'nova_revisao_obrigatoria':True}
+            for a in c.get('inicios_contiguos_e407') or []:
+                # E407: contiguous neighbour of an approved window (same uncut shot).
+                if isinstance(a,(int,float)) and 0<=a<meta['duration_s']:
+                    k=round(a,4);sampling_starts.add(k);sampling_exact[k]=sorted(set(sampling_exact.get(k,[]))|{float(a)})
             if discovery is not None and not cache_only and calls<budget:
                 hints=RE.inicios_memoria(lib,n,meta['sha256'])
                 sampling_starts.update(hints)
@@ -442,6 +446,15 @@ def _main(t):
                         # A positive sample is not the end of a long original:
                         # expose whether other events remain to the director.
                         c['revisao_adicional_possivel']=bool(progressive and AD.ha_janelas_promissoras(exploration,history['vistos'],priorizar_movimento=n.get('evidencia_visual')=='movimento',gratuitas=cached_starts))
+                        # E407: the approved window's contiguous neighbours in the SAME uncut shot
+                        # (already acquired bytes) are the cheapest extra capacity: one more review
+                        # of the same file, then the planner merges contiguous approved windows.
+                        if progressive:
+                            sel=eligible[k][1];ini=sel['source_in_seconds'];dur=sel['duracao_s']
+                            viz=[round(x,3) for x in (ini+dur,ini-dur) if 0<=x<=meta['duration_s']-dur-.05 and round(x,4) not in history['vistos']
+                                 and AD.continuidade_janela((exploration or {}).get('varredura_local'),min(ini,x),dur*2)['estado'] in ('SEM_CORTE_DETECTADO','NAO_VERIFICADA')]
+                            if viz:
+                                c['inicios_contiguos_e407']=viz;c['revisao_adicional_possivel']=True
                         return eligible[k][2]
                     c['janelas_pertinentes_incompativeis_com_montagem']=True
             if progressive and AD.ha_janelas_promissoras(exploration,history['vistos'],priorizar_movimento=n.get('evidencia_visual')=='movimento',gratuitas=cached_starts) and any('revisao' in row for row in batch['janelas']):
@@ -562,12 +575,31 @@ def _main(t):
                         if isinstance(m,dict):discovery.rendimento.registrar(fonte,nat,**{k:v for k,v in m.items() if k in discovery.rendimento.CAMPOS and isinstance(v,(int,float))})
             if retomada_aq and 'estado-descoberta.json' in retomada_aq['estado']:
                 restore_search_state(retomada_aq['estado']['estado-descoberta.json'])
+            # E407: one universal topic portfolio per documentary (ChatGPT contract),
+            # all licences, cached across runs; references and metrics, never evidence.
+            universal_cache=out/'descoberta-universal-e407-cache.json'
+            if retomada_aq and 'estado-descoberta.json' in retomada_aq['estado']:
+                prev=retomada_aq['estado']['estado-descoberta.json'].get('descoberta_universal_e407')
+                if isinstance(prev,dict) and prev.get('schema')=='coringa.discovery.universal.v1':
+                    universal_cache.write_text(json.dumps(prev,ensure_ascii=False))
+            if os.getenv('CORINGA_E407_DESCOBERTA')=='1' and case.get('editorial_asset_first'):
+                try:
+                    from src.v4 import descoberta_universal_rotas_e407 as DU
+                    assunto=((case['editorial_asset_first'].get('subject_queries') or [case.get('tema')])[0])
+                    t0u=t.clock() if hasattr(t,'clock') else 0
+                    leads_u,resumo_u=DU.descobrir(assunto,t,universal_cache)
+                    resumo_u['segundos']=round((t.clock() if hasattr(t,'clock') else 0)-t0u,2)
+                    (out/'descoberta-universal-e407.json').write_text(json.dumps({**resumo_u,'leads':leads_u[:300]},ensure_ascii=False))
+                    print('E407 DESCOBERTA UNIVERSAL '+json.dumps(resumo_u,ensure_ascii=False)[:1500],flush=True)
+                except Exception as exc:
+                    print('E407 DESCOBERTA UNIVERSAL FALHOU '+type(exc).__name__+':'+str(exc)[:200],flush=True)
             def search_state():
                 return {'schema':'coringa.e405.descoberta_retomavel.v1','publicar':False,
                         'cache':[[list(k),v] for k,v in discovery.cache.items()],
                         'tentadas':{nid:sorted(list(k) for k in keys) for nid,keys in attempted_by.items()},
                         'assuntos':sorted(subject_done),'pool':list(discovery.pool.values()),'rendimento':discovery.rendimento.resumo(),
-                        'pretriagem_e407':[[p,e,v] for (p,e),v in sorted(indice_pretriagem.items())]}
+                        'pretriagem_e407':[[p,e,v] for (p,e),v in sorted(indice_pretriagem.items())],
+                        **({'descoberta_universal_e407':json.loads(universal_cache.read_text())} if universal_cache.is_file() else {})}
             def dynamic_state():
                 pol=case.get('editorial_asset_first') or {}
                 dyn=[n for n in tri if n.get('proposta_dinamica')]
@@ -659,7 +691,23 @@ def _main(t):
                 def baixar(url):
                     if _us(url).hostname not in PT.HOSTS_PREVIA:raise ValueError('E407-PREVIA-HOST')
                     return t.get(url,set(PT.HOSTS_PREVIA),PT.MAX_BYTES_PREVIA)
-                return PT.triar(n,cands,baixar=baixar,chamar=ask,indice=indice_pretriagem)
+                def local(c):
+                    # Original already in the private library: frames decoded locally, no network.
+                    d=lib.obter(c.get('source_id'))
+                    if not d or d['sha256']!=c.get('sha_catalogo'):return None
+                    p=lib.caminho(d['sha256'],d['ext'])
+                    if not p.is_file():return None
+                    import io as _io
+                    if c.get('tipo')=='video':
+                        _,_,dur=E.probe(p)
+                        ims=[E.frame(p,dur*f,width=240) for f in (.2,.5,.8)]
+                        strip=Image.new('RGB',(sum(i.width for i in ims),max(i.height for i in ims)))
+                        x=0
+                        for i in ims:strip.paste(i.convert('RGB'),(x,0));x+=i.width
+                    else:
+                        with Image.open(p) as im:strip=im.convert('RGB');strip.thumbnail((480,480))
+                    b=_io.BytesIO();strip.save(b,format='JPEG',quality=80);return b.getvalue()
+                return PT.triar(n,cands,baixar=baixar,chamar=ask,indice=indice_pretriagem,local=local)
             amb=AQ.Ambiente(local=d_local,inspecionar=d_inspect,pretriar=d_pretriar,planejar=lambda rev:PF.preparar_cobertura(rev,case,minimo_s=0,metas_capitulos=director_aq.metas_temporais()),
                 pode_continuar=lambda:fresh_ok() and calls<budget,buscar=d_buscar,referencias=d_referencias,pool=d_pool,
                 catalogos=d_catalogos,assunto=d_assunto,local_por_sha=d_local_por_sha,rendimento=discovery.rendimento,

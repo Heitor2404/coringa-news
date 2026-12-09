@@ -87,7 +87,11 @@ class Rendimento:
     exploration bonus; a specialist matching the need's nature is preferred;
     low past yield lowers priority without banning the source."""
     CAMPOS = ('consultas', 'consultas_vazias', 'adquiriveis', 'adquiridos', 'aprovados', 'segundos_uteis', 'relevancia_soma',
-              'com_direitos', 'tempo_s', 'falhas_tecnicas', 'reutilizacoes', 'bytes', 'inspecoes')
+              'com_direitos', 'tempo_s', 'falhas_tecnicas', 'reutilizacoes', 'bytes', 'inspecoes', 'valor_demonstrativo')
+    # E407: demonstrative value of an approval: direct evidence of the claim 1.0,
+    # true context of the real subject 0.6 (a source that only ever yields
+    # context ranks below one that proves claims at the same cost).
+    VALOR_GRAU = {'direta': 1.0, 'contexto': 0.6}
     # E407: effective yield = useful approvals per unit of real cost (queries,
     # inspections and downloaded megabytes), not leads per query.
     MB_POR_CUSTO = 50e6
@@ -109,7 +113,8 @@ class Rendimento:
         if not m or not m['consultas']:
             return (esp, 1.0, 0.0)  # exploration: never treated as failure
         custo = m['consultas'] + 0.5 * m.get('inspecoes', 0) + m.get('bytes', 0) / self.MB_POR_CUSTO
-        util = (m['aprovados'] + 0.05 * m['segundos_uteis']) / max(1.0, custo)
+        valor = m['valor_demonstrativo'] if m.get('valor_demonstrativo') else m['aprovados']
+        util = (valor + 0.05 * m['segundos_uteis']) / max(1.0, custo)
         bonus = math.sqrt(2 * math.log(max(2, total)) / m['consultas'])
         return (esp, round(util + 0.25 * bonus, 4), -m['falhas_tecnicas'])
 

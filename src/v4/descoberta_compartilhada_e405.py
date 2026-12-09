@@ -119,8 +119,12 @@ class Discovery:
             # Still photos have no measured duration; do not invent useful seconds.
             span=jan.get('duracao_s') if c.get('tipo')=='video' else 0
             secs=float(span) if isinstance(span,(int,float)) and 0<span<3600 else 0
-            self.rendimento.registrar(fonte,nat,aprovados=1,segundos_uteis=secs,
-                relevancia_soma=1,reutilizacoes=int(fonte=='biblioteca_v3'))
+            from src.v4.diretor_editorial_e405 import Rendimento
+            # Library reuse is credited to the ORIGINAL provider too (its yield survives across runs).
+            orig=(c.get('recibo_restaurado') or {}).get('fonte') if fonte=='biblioteca_v3' else None
+            for f in ([fonte,orig] if orig and orig!=fonte else [fonte]):
+                self.rendimento.registrar(f,nat,aprovados=1,segundos_uteis=secs,valor_demonstrativo=Rendimento.VALOR_GRAU.get(d.get('grau_evidencia') or 'direta',1.0),
+                    relevancia_soma=1,reutilizacoes=int(f=='biblioteca_v3'))
         elif d.get('estado') in ('FALHA','FALHA_AQUISICAO','FALHA_VISAO'):
             self.rendimento.registrar(fonte,nat,falhas_tecnicas=1)
 

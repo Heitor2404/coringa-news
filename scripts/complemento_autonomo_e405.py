@@ -65,7 +65,7 @@ Um esquema conceitual NÃO exige dados numéricos, geometria real ou planta da i
 Represente TODAS as entidades nomeadas na frase como atores distintos, com rótulos exatamente da frase, e oriente cada fluxo de acordo com a frase (de onde para onde, e qual agente o causa); não troque nem duplique entidades.
 A cena precisa mostrar a relação e a ação real do modelo, com elementos reconhecíveis, legíveis, ocupando a área útil. Escolha o ator principal e uma composição que mostre o processo com clareza mesmo sem ler os rótulos; use movimento para explicar, não para cumprir um medidor. Trajetórias territoriais precisam de referência geográfica fundamentada; recuse o esquema genérico se essa referência não estiver disponível, para que o diretor considere a rota ATLAS existente.
 Não faça slide, setas isoladas, ícones decorativos, nem invente valores, geometria industrial, anatomia, escala ou dados.
-Crie 1 ou 2 beats; cada beat contém uma ação. Use rótulos curtos e contraste, sem títulos ou legendas no desenho.
+Crie 1 ou 2 beats; cada beat contém uma ação. Defina uma hierarquia visual: ator principal grande, relações próximas e legíveis, detalhes subordinados e continuidade espacial entre beats. Não organize os atores como cartões isolados. Use rótulos em português, curtos, apenas quando ajudam a identificar o referente, com contraste, sem títulos ou legendas editoriais no desenho.
 MOVIMENTO: o filme reprova qualquer trecho de 4,5 s em que o palco fique quase parado. Partículas pequenas passando entre atores parados NÃO bastam. O ator que realiza a ação da frase deve agir de forma visível enquanto o processo acontece (por exemplo "mover" o próprio ator pela cena, "afastar", "transformar" ou "revelar_interior"), junto com o fluxo, quando isso for fiel à frase. Use 2 beats com ações que durem do início ao fim de cada beat (inicio perto de 0, fim perto de 1).
 Use o vocabulário E202 e estrutura da cena do contrato. A fonte deve sustentar a demonstração.
 LIMITES DO COMPILADOR (uma cena fora deles é recusada antes do render): papel de cada ator só entre """+', '.join(CD.PAPEIS)+"""; verbos só entre """+', '.join(CD.VERBOS)+"""; relações só entre """+', '.join(CD.RELACOES)+"""; rótulo de ator com 1 a 26 caracteres; "girar" exige "alvo" (ator declarado) e "graus" relativos entre -180 e 180; "fala" de cada beat com 3 a 34 palavras; "inicio" e "fim" de cada ação entre 0 e 1; toda ação referencia apenas atores declarados; em cada beat pelo menos o ator em foco permanece visível dentro do palco (não faça todos saírem ou sumirem).
@@ -143,7 +143,7 @@ def technical(video,frames):
 def render(props,frames,unit,dest):
     graph=props['shots'][0]['scene_graph'];pj=dest/'clean-props.json';video=dest/'portrait.mp4'
     write(pj,{'graph':graph,'frames':frames,'source':unit['source']})
-    subprocess.run(['npx','--no-install','remotion','render','remotion/src/e405-clean-graph-index.tsx','CleanSceneGraphE405',str(video.resolve()),'--props='+str(pj.resolve()),'--codec=h264','--crf=20','--concurrency=2','--public-dir=remotion/public','--log=error'],cwd='motor4',check=True,timeout=360)
+    subprocess.run(['npx','--no-install','remotion','render','remotion/src/e405-clean-graph-index.tsx','CleanSceneGraphE405',str(video.resolve()),'--props='+str(pj.resolve()),'--codec=h264','--crf=20','--concurrency=1','--public-dir=remotion/public','--log=error'],cwd='motor4',check=True,timeout=360)
     return video
 
 def register(n,unit,video,frames,review,q,run):

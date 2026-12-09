@@ -114,6 +114,65 @@ def registered_sources(report,reviews,root,fetch):
             except (ValueError,RuntimeError,OSError,AssertionError,subprocess.SubprocessError) as exc:audit.append({'id':i,'status':'RESTAURACAO_FALHOU','renderer':k,'error':type(exc).__name__})
     return sources,audit
 
+def reusar_registrados_autonomo(report,packets,root,fetch,*,review=None):
+    """Use the existing clean, rights-bound E314 library before new geometry.
+    The exact registered action is only a search filter; the current factual
+    and artistic review of decoded pixels must pass independently.
+    Never give credit to metadata or turn provider failure into a negative.
+    """
+    import hashlib
+    from scripts.complemento_autonomo_e405 import obligations,review_pixels,accounted_ask
+    from src.v4.formatos import ponte_animacao_editorial as B
+    from src.v4.formatos import fiscal_progressao as FP
+    review=review or (lambda n,u,p,f:review_pixels(n,u,p,f,accounted_ask))
+    result=dict(packets);audit=[]
+    used={p.get('sha256') for p in packets.values()}
+    rows={r['necessidade_id']:r for r in report['cobertura']}
+    for n,u,_ in obligations(report,result):
+        i=n['id'];row=rows[i]
+        for key,entry in sorted(PA.POLICY['external_candidates'].items()):
+            if not entry.get('review_folder') or entry.get('reference_sha256') in used:
+                continue
+            try:PA.exigir_acao_canonica(key,n['mostrar'])
+            except ValueError:continue
+            dest=Path(root)/'complementos-registrados'/i/key
+            dest.mkdir(parents=True,exist_ok=True)
+            try:
+                video=E.source_path(str(fetch(entry['review_folder'],'portrait.mp4',entry['reference_sha256'],dest)))
+                proof=B.verificar(key,video)
+                if proof.get('fps')!=30:raise ValueError('E406-REGISTRADO-FPS')
+                motion=FP.diagnosticar_nativo(video,proof['duration_s'])
+                if motion.get('status')=='REVISAR_CENA_QUASE_ESTATICA':raise ValueError('E406-REGISTRADO-QUASE-ESTATICO')
+            except (ValueError,RuntimeError,OSError,KeyError,subprocess.SubprocessError) as exc:
+                audit.append({'id':i,'renderer':key,'status':'ATIVO_INDISPONIVEL_OU_INVALIDO','reason':str(exc)[:180]})
+                continue
+            # This uses the existing accounted visual reviewer. A transient
+            # provider error propagates, instead of falling through to generation.
+            r=review(n,u,video,proof['frames'])
+            (dest/'revisao-atual.json').write_text(json.dumps(r,ensure_ascii=False,indent=2))
+            from scripts.complemento_autonomo_e405 import RULES,ART_REVIEW_VERSION
+            if (r.get('status')!='PASS' or r.get('publish') is not False or
+                r.get('review_version')!=ART_REVIEW_VERSION or r.get('sha256')!=proof['sha256'] or
+                r.get('need_id')!=i or r.get('fact')!=u['text'] or r.get('source')!=u['source'] or
+                set(r.get('rules',{}))!=set(RULES) or any(v!='PASS' for v in r['rules'].values()) or
+                not isinstance(r.get('observation'),str) or len(r['observation'].strip())<40):
+                audit.append({'id':i,'renderer':key,'status':'REVISAO_ARTISTICA_NAO_APROVADA'})
+                continue
+            packet={'publicar':False,'direitos_aprovados':False,'origem':'INSPECAO_ASSISTIDA_PRIVADA',
+                    'necessidade_id':i,'fatos':n['fatos'],'acao':n['mostrar'],'lacuna':n['lacuna'],
+                    'midia_adequada':False,'motivo_lacuna':'IMPOSSIVEL_FILMAR',
+                    'revisao_id':hashlib.sha256(json.dumps(r,sort_keys=True,ensure_ascii=False).encode()).hexdigest(),
+                    'justificativa':r['observation'],'renderer':key,'sha256':proof['sha256'],
+                    'referencia':proof['source'],'local_source':str(video),'art_review':r}
+            try:E.entrega(n,row,packet,canonical=True)
+            except (ValueError,KeyError,TypeError,OSError,RuntimeError) as exc:
+                audit.append({'id':i,'renderer':key,'status':'PONTE_RECUSOU','reason':str(exc)[:180]});continue
+            result[i]=packet;used.add(proof['sha256'])
+            audit.append({'id':i,'renderer':key,'status':'REUSO_REGISTRADO_VERIFICADO','sha256':proof['sha256']})
+            break
+    return result,audit
+
+
 def animation_leads(report,packets,search):
     """Discover existing explanatory clips before requesting new geometry.
     This metadata lane is separate from literal footage and cannot earn coverage.
@@ -176,13 +235,13 @@ def prepare(report,operation,root,*,map_producer,fetch,animation_search=None):
     spec={m['need_id']:m for m in specs}
     atlas={};audit=[]
     for i,n in needs.items():
-        if rows[i]['estado']!='DELEGAR_ATLAS':continue
+        if rows[i]['estado']!='DELEGAR_ATLAS' or rows[i].get('bloqueio_factual'):continue
         if i not in spec:audit.append({'id':i,'status':'SEM_GEOGRAFIA_REVISADA'});continue
         try:
             m=review_scope(n,spec[i],cid)
             atlas[i]=map_producer(n,m,root,operation)
             audit.append({'id':i,'status':'COMPROVANTE_GERADO'})
-        except (ValueError,RuntimeError,OSError,AssertionError,subprocess.SubprocessError) as exc:
+        except (ValueError,RuntimeError,OSError,AssertionError,KeyError,TypeError,subprocess.SubprocessError) as exc:
             audit.append({'id':i,'status':'ATLAS_BLOQUEADO','reason':str(exc)[:200]})
     reviews=case.get('revisoes_complemento') or {}
     sources,ar=registered_sources(report,reviews,root,fetch)
@@ -238,8 +297,10 @@ def main():
             except (ValueError,KeyError,TypeError,OSError,RuntimeError):continue
             packets[i]=p;deliveries['complementos_revisados'].append(p)
         packets,art_audit=revalidar_arte_reutilizada(report,packets,root)
-        deliveries['complementos_revisados']=list(packets.values())
         audit['revisao_artistica_reuso']=art_audit
+        packets,registered_audit=reusar_registrados_autonomo(report,packets,root,acquire)
+        audit['reuso_registrado_autonomo']=registered_audit
+        deliveries['complementos_revisados']=list(packets.values())
         added,native_audit=produce(report,packets,root)
         deliveries['complementos_revisados'].extend(added.values());audit['complementos_autonomos']=native_audit
     (root/'roteamento-entregas.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2))

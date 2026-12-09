@@ -637,8 +637,15 @@ const cleanAnimationLayout=(shot:FilmShot)=>{
   const base=referenceNative(shot)?referenceNativeLayout:shot.animation_proof?.clean_layout==='E402_EXPANDED_TAIWAN_PRIVATE'?expandedCleanLayout:originalCleanAnimationLayout;
   // Registered external source rectangle is bound to the clip's SHA by E213.
   // Never mistake the full padded portrait canvas for the actual content.
-  const entries=animationPolicy.external_candidates as Record<string,{source_rect_720?:number[];reference_sha256?:string}>;
+  const entries=animationPolicy.external_candidates as Record<string,{source_rect_720?:number[];external_source_rect_1080?:number[];reference_sha256?:string}>;
   const entry=entries[shot.animation_proof?.renderer||''];
+  const external=entry?.external_source_rect_1080;
+  if(base===expandedCleanLayout&&entry?.reference_sha256===shot.animation_proof?.sha256&&external?.length===4&&external.every(Number.isFinite)){
+    const [l,t,r,b]=external;
+    if(l>=0&&t>=450&&r<=1080&&b<=1350&&r>l&&b>t){
+      return {...base,media:external,protected:[external],slots:adaptiveTaiwanCaption(external,[external],base.slots,true)};
+    }
+  }
   const rect=entry?.source_rect_720;
   if(!referenceNative(shot)||entry?.reference_sha256!==shot.animation_proof?.sha256||!rect||rect.length!==4||!rect.every(Number.isFinite))return base;
   const [x,y,w,h]=rect;

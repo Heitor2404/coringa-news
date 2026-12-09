@@ -76,6 +76,15 @@ def choose_reviewed_window(original,n,u,ask,*,frame=extract):
             'need_id':n['id'],'fact':u['text'],'selected':windows[response['window_id']],
             'observation':response['observation'],'reviewed_windows':windows}
 
+def source_rect(width,height):
+    """Exact even-sized, undistorted source rectangle, top-aligned to the
+    existing clean stage. The unused padded canvas is not evidence."""
+    if min(width,height)<=0:raise ValueError('E407-EXTERNAL-DIMENSIONS')
+    scale=min(1080/width,888/height)
+    w=max(2,int(width*scale)//2*2);h=max(2,int(height*scale)//2*2)
+    x=(1080-w)//2
+    return [x,456,x+w,456+h]
+
 def adapt(original,dest,*,minimum_px=600,window=None):
     duration,v=source_info(original)
     if min(v['width'],v['height'])<minimum_px:
@@ -93,9 +102,11 @@ def adapt(original,dest,*,minimum_px=600,window=None):
     elif duration>8:
         raise ValueError('E407-EXTERNAL-WINDOW-REQUIRED')
     frames=math.floor(duration*30+1e-6)
-    vf='fps=30,scale=1080:888:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=1080:1920:(ow-iw)/2:456+(888-ih)/2:color=black,setsar=1,format=yuv420p'
+    x,y,r,b=rect=source_rect(v['width'],v['height'])
+    vf=f'fps=30,scale={r-x}:{b-y}:flags=lanczos,pad=1080:1920:{x}:{y}:color=black,setsar=1,format=yuv420p'
     subprocess.run(['ffmpeg','-v','error','-xerror','-y','-ss',str(start),'-i',str(original),'-map','0:v:0','-an','-sn','-dn','-vf',vf,'-frames:v',str(frames),'-c:v','libx264','-crf','18',str(dest)],check=True,timeout=180)
     q=technical(dest,frames)
+    q['external_source_rect_1080']=rect
     return frames,q
 
 def inspect(n,u,c,video,frames,ask):
@@ -176,6 +187,8 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
             key='external_e406_'+digest[:24]
             entry={'status':'CANDIDATO','reference_sha256':digest,'reference_run':run,'frames':frames,'fps':30,'dimensions':[1080,1920],'clean_layout':'E402_EXPANDED_TAIWAN_PRIVATE','source':c['pagina'],'credit':'Ilustração · '+c['autor_integral']+' · '+c['licenca']+' · Wikimedia Commons','allowed_actions':[n['mostrar']],'routing_actions':[n['mostrar']],
                    'external_origin':{'original_sha256':transfer['sha256'],'page':c['pagina'],'url':c['url'],'author':c['autor_integral'],'license':c['licenca'],'license_url':c.get('licenca_url'),'adaptation':'Enquadramento integral no palco Taiwan, áudio removido, 30 fps','rights_status':'PENDING_INDIVIDUAL_AUDIT'}}
+            rect=q.get('external_source_rect_1080')
+            if rect is not None:entry['external_source_rect_1080']=rect
             if window is not None:
                 entry['external_origin'].update(source_window=window,adaptation='Trecho inspecionado, enquadramento integral no palco Taiwan, áudio removido, 30 fps')
             packet={'publicar':False,'direitos_aprovados':False,'origem':'INSPECAO_ASSISTIDA_PRIVADA','necessidade_id':i,'fatos':n['fatos'],'acao':n['mostrar'],'lacuna':n['lacuna'],'midia_adequada':False,'motivo_lacuna':'IMPOSSIVEL_FILMAR','revisao_id':hashlib.sha256(json.dumps(r,sort_keys=True,ensure_ascii=False).encode()).hexdigest(),'justificativa':r['observation'],'renderer':key,'sha256':digest,'referencia':c['pagina'],'local_source':str(video),'art_review':r,'external_origin':entry['external_origin']}

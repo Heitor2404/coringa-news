@@ -93,3 +93,10 @@ def test_long_source_needs_reviewed_window_and_preserves_real_timestamps(tmp_pat
         A.choose_reviewed_window(source,n,u,lambda *args:{'window_id':None,'observation':'Nenhuma das janelas tem conteúdo apropriado para essa necessidade.'})
     with pytest.raises(ValueError,match='WINDOW-REVIEW-FORMAT'):
         A.choose_reviewed_window(source,n,u,lambda *args:{'window_id':99,'observation':'Identificador inválido mesmo que a observação tenha comprimento.'})
+
+
+def test_real_source_rectangle_not_padded_portrait():
+    assert A.source_rect(1920,1080)==[0,456,1080,1062]
+    assert A.source_rect(800,600)==[0,456,1080,1266]
+    l,t,r,b=A.source_rect(600,1200)
+    assert (l,t,r,b)==(318,456,762,1344)

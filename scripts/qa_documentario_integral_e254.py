@@ -315,7 +315,12 @@ def main():
         ws=words[g['i0']:g['i0']+g['n']]
         a=max(0,g['ini']);b=min(duration,g['fim'])
         if groups:a=max(a,groups[-1]['end'])
-        if b>a:groups.append({'start':a,'end':b,'words':[{'w':w['w'],'hl':w['hl']} for w in ws]})
+        # one highlighted word per caption group (adjacent keywords in the
+        # same group would both be highlighted; the caption contract allows one)
+        vistos=0;grupo=[]
+        for w in ws:
+            hl=bool(w['hl']) and not vistos;vistos+=hl;grupo.append({'w':w['w'],'hl':hl})
+        if b>a:groups.append({'start':a,'end':b,'words':grupo})
     asset='e202/'+h+'.wav'
     (PUBLIC/'e202').mkdir(exist_ok=True);shutil.copyfile(audio,PUBLIC/asset)
     props=D.anexar_audio_documental(props,asset,groups,PUBLIC,'PALAVRAS_MEDIDAS')

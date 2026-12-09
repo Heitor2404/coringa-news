@@ -133,6 +133,8 @@ def main(a=None):
     if meta.get('private') is not True or meta.get('id') != 1454059520:
         raise ValueError('COFRE_PRIVADO_NAO_CONFIRMADO')
     stage, n = restaurar(client, doc)
+    # canonical lanes require repository-relative stage paths (E314-CAMINHO)
+    stage = Path(os.path.relpath(stage, ROOT))
     say('RESTAURADOS', {'objetos': n, 'brief': alinhar_brief(client, stage, doc['commit'])})
     # recorded narration of the run (re-measured only if the script is the same)
     for nome in ('narracao48k-raw.wav',):

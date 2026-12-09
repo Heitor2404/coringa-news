@@ -1,0 +1,41 @@
+name: E407 - triagem de animacoes externas reais
+on:
+  push:
+    branches: [chatgpt-direcao-artistica-20261209]
+    paths: ['.github/workflows/qa-e407-fontes-reais.yml']
+permissions:
+  contents: read
+concurrency:
+  group: e407-fontes-reais-artistica
+  cancel-in-progress: false
+jobs:
+  triage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CAIXA_TETO_USD: '0'
+      USAR_CLAUDE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Dependencias e FFmpeg
+        run: |
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba
+          bash scripts/preparar_ffmpeg_ci.sh
+      - name: Recuperar e amostrar fontes reais
+        env:
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m scripts.qa_e407_fontes_reais
+      - name: Arquivar originais e evidencias privadas
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(qa_e407_fontes_reais/*.original qa_e407_fontes_reais/*.jpg qa_e407_fontes_reais/sources.json)
+          [[ -s qa_e407_fontes_reais/sources.json ]] || exit 1
+          bash scripts/arquivar_cofre_review.sh "review-e407-fontes-reais-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"

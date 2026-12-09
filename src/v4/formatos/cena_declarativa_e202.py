@@ -677,7 +677,21 @@ def _acao(a: dict, t0: float, t1: float, k: int, atores, P, formas, trilhas, ext
         else:
             d = pos[a['alvo']]['s'] * float(a.get('distancia', 0.35))
             dx, dy = {'esquerda': (-d, 0), 'direita': (d, 0), 'cima': (0, -d), 'baixo': (0, d), 'centro': (0, 0)}.get(alvo, (0, 0))
-            x, y = tr.valor('x', t0) + dx, tr.valor('y', t0) + dy
+            x0_, y0_ = tr.valor('x', t0), tr.valor('y', t0)
+            # E406 (pixel review of run 48265817502: "sobreposições", "fora da
+            # área central"): a directional move stops before touching another
+            # actor (same contact rule as 'mover para <ator>') and inside the stage.
+            me = pos[a['alvo']]['s']
+            def livre(f):
+                xx, yy = x0_ + dx * f, y0_ + dy * f
+                if not (CAIXA[0] + me / 2 <= xx <= CAIXA[2] - me / 2 and CAIXA[1] + me / 2 <= yy <= CAIXA[3] - me / 2):
+                    return False
+                return all(math.hypot(xx - o['x'], yy - o['y']) >= (me + o['s']) / 2 * .62
+                           for k_, o in pos.items() if k_ != a['alvo'] and k_ in atores)
+            f = 1.0
+            while f > 0 and not livre(f):
+                f = round(f - .1, 2)
+            x, y = x0_ + dx * max(f, 0), y0_ + dy * max(f, 0)
         tr.ir('x', t0, t1, x); tr.ir('y', t0, t1, y)
         if alvo in pos and a.get('absorver', False):
             tr.ir('scale', t1 - (t1 - t0) * .2, t1, .05); tr.ir('opacity', t1 - (t1 - t0) * .2, t1, 0)
@@ -740,7 +754,8 @@ def _acao(a: dict, t0: float, t1: float, k: int, atores, P, formas, trilhas, ext
             dx, dy = meio[0] - pc[0], meio[1] - pc[1]
             norma = math.hypot(dx, dy) or 1.0
             alcance = pos[filtro]['s'] * 1.15
-            dest = (meio[0] + dx / norma * alcance, meio[1] + dy / norma * alcance)
+            dest = (min(max(meio[0] + dx / norma * alcance, CAIXA[0] + 40), CAIXA[2] - 40),
+                    min(max(meio[1] + dy / norma * alcance, CAIXA[1] + 40), CAIXA[3] - 40))
         # trilha do caminho (desenhada progressivamente): mostra a rota causal, não só pontos soltos
         rota = [_ponto_borda(pc, pos[de]['s'], meio or dest)] + ([meio] if meio else []) + [dest]
         for s_i in range(len(rota) - 1):

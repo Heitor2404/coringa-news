@@ -84,12 +84,18 @@ def proposal(n,unit,answer):
     if answer['scene'] is None:raise ValueError('E405-NATIVE-DECLINED '+str(answer['reason'])[:200])
     if not isinstance(answer['scene'],dict) or not isinstance(answer['reason'],str) or len(answer['reason'].strip())<30:raise ValueError('E405-NATIVE-PROPOSAL-CONTENT')
     scene=answer['scene'];beats=scene.get('beats')
+    # E406: the model often names an actor's role by its function ("filtro",
+    # "agente"); map only those synonyms onto the compiler's role vocabulary.
+    for a in scene.get('atores') or []:
+        if isinstance(a,dict) and a.get('papel') in PAPEIS_SINONIMOS:a['papel']=PAPEIS_SINONIMOS[a['papel']]
     if scene.get('id')!=n['id'] or scene.get('modalidade')!='cena_declarativa' or not isinstance(beats,list) or not 1<=len(beats)<=2:raise ValueError('E405-NATIVE-SCENE')
     if any(not isinstance(x,dict) or not x.get('acoes') or x.get('fatos')!=n['fatos'] for x in beats):raise ValueError('E405-NATIVE-FACTS')
     # Plan for natural narration; exact durations remain under the E254 gate.
     frames=min(240,max(90,round(len(unit['text'].split())/2.55*30)))
     duration=[(frames//len(beats)+(i<frames%len(beats)))/30 for i in range(len(beats))]
     return {'case_id':None,'need_id':n['id'],'acao':n['mostrar'],'fatos':n['fatos'],'fonte':unit['source'],'scope':answer['reason'],'origin':'PROPOSTA_ASSISTIDA_NAO_REVISADA','publish':False,'durations':duration,'scene':scene},frames
+
+PAPEIS_SINONIMOS={'filtro':'meio','agente':'protagonista','processo':'meio','fonte':'origem','alvo':'destino','resultado':'produto','receptor':'destino','emissor':'origem'}
 
 CONCEITUAL_PADRAO='Verifique se o fato é uma relação conceitual que filmagem externa não demonstra diretamente, não um comportamento animal ou evento real que faltou encontrar.'
 # E406: a real behaviour may be EXPLAINED by a schematic, never imitated.
@@ -151,9 +157,10 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
     for n,unit,central in obligations(report,packets):
         dest=root/'complementos-autonomos'/n['id'];dest.mkdir(parents=True,exist_ok=True)
         failure=None;answer=None;previous_scene=None
-        # an archived proposal for the same obligation costs no model call:
-        # it does not consume one of the two model attempts
-        for attempt in ((1,2,3) if (dest/'proposta-reaproveitada.json').is_file() else (1,2)):
+        # three directed model attempts (each corrected by the concrete failure
+        # of the previous one); an archived proposal for the same obligation
+        # costs no model call and does not consume one of them
+        for attempt in ((1,2,3,4) if (dest/'proposta-reaproveitada.json').is_file() else (1,2,3)):
             try:
                 prompt=request(n,unit)
                 anterior=dest/'proposta-reaproveitada.json'

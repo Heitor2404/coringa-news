@@ -27,7 +27,7 @@ def visual_metrics(jpeg,shot):
     dark=image.max(axis=2)<=18
     out={'decoded_dimensions':[w,h],'near_black_fraction':round(float(dark.mean()),4)}
     proof=shot.get('animation_proof') or {}
-    if shot.get('type')=='animation_clip' and proof.get('clean_layout')=='E402_EXPANDED_TAIWAN_PRIVATE' and str(proof.get('renderer','')).startswith('native_e405_'):
+    if shot.get('type')=='animation_clip' and proof.get('clean_layout')=='E402_EXPANDED_TAIWAN_PRIVATE' and str(proof.get('renderer','')).startswith(('native_e405_','external_e406_')):
         stage=image[114:336]
         mask=stage.max(axis=2)>38
         # Ignore tiny isolated pixels when describing the bounds of visible ink.

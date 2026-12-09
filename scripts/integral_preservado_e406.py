@@ -155,7 +155,7 @@ def main(a=None):
            'GITHUB_RUN_ID': os.environ.get('GITHUB_RUN_ID', '0'), 'E405_CASE': doc['case'], 'E405_CASE_SLUG': _slug(doc['case']),
            'E405_CASE_REQUEST': doc['case'], 'E405_OPERATION_MODE': 'private_validation', 'E405_SPEC': 'benchmarks/e405/validacao_integral_nova.json',
            'CORINGA_AUTORIZACAO_VISAO': base, 'CORINGA_TTS_AUTORIZACAO': 'tts-' + base, 'CORINGA_ACQUISITION_SCOPE': base}
-    rc = run([sys.executable, '-m', 'scripts.entregas_integral_e405', str(stage), '--autonomo'], env)
+    rc = run([sys.executable, '-m', 'scripts.entregas_integral_e405', str(stage), '--autonomo', '--preservado'], env)
     ent = ler(stage / 'entregas_verificadas.json') or {}
     rot = ler(stage / 'roteamento-entregas.json') or {}
     say('COMPLEMENTOS', {'rc': rc, 'revisados': [(p.get('necessidade_id'), p.get('renderer')) for p in ent.get('complementos_revisados') or []],

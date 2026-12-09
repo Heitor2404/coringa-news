@@ -212,7 +212,7 @@ def animation_leads(report,packets,search):
                 if lic['licenca'] not in ('CC0','domínio público','CC BY','CC BY-SA'):continue
                 leads[c['source_id']]={**c,'natureza_preliminar':'REPRESENTACAO_DECLARADA',
                     'estado':'PISTA_ANIMACAO_NAO_INSPECIONADA','revisao_direitos':lic,
-                    'exige_revisao_adaptacao':True,'literal_identity':False}
+                    'exige_revisao_adaptacao':True,'literal_identity':False,'autor_integral':raw.get('autor_integral')}
         status=('REVISAR_ANIMACAO_EXISTENTE' if leads else
                 'BUSCA_INTERROMPIDA' if blocked else 'AMPLIAR_BUSCA_OU_REVISAR_ATIVO_EXISTENTE')
         audit.append({'id':i,'fatos':n['fatos'],'acao':n['mostrar'],'status':status,
@@ -220,9 +220,10 @@ def animation_leads(report,packets,search):
             'publicar':False,'credita_cobertura':False,'autoriza_geometria':False})
     return audit
 
-def commons_animation_search(query):
+def commons_animation_search(query,*,transport=None):
     from src import midia
-    return midia.candidatos_arquivo(query,estrito=True,preferir_vertical=True,explicativo=True)
+    kw={'transport':transport} if transport is not None else {}
+    return midia.candidatos_arquivo(query,estrito=True,preferir_vertical=True,explicativo=True,**kw)
 
 def prepare(report,operation,root,*,map_producer,fetch,animation_search=None):
     case=report['case'];cid=case['id']
@@ -300,6 +301,13 @@ def main():
         audit['revisao_artistica_reuso']=art_audit
         packets,registered_audit=reusar_registrados_autonomo(report,packets,root,acquire)
         audit['reuso_registrado_autonomo']=registered_audit
+        # Preserved-material comparison remains strictly without external
+        # acquisition. Normal production uses the existing acquisition ledger.
+        if '--preservado' not in sys.argv[2:] and not (root/'retomada-integral.json').is_file():
+            from scripts.animacoes_externas_e406 import reserved
+            packets,external_audit=reserved(report,packets,root,op)
+            audit['animacoes_externas']=external_audit
+        else:audit['animacoes_externas']={'status':'SEM_REDE_REPLAY'}
         deliveries['complementos_revisados']=list(packets.values())
         added,native_audit=produce(report,packets,root)
         deliveries['complementos_revisados'].extend(added.values());audit['complementos_autonomos']=native_audit

@@ -25,9 +25,16 @@ def local_box(b,rect):
     out=[(b[0]*1080-x)/w,(b[1]*1920-y)/h,(b[2]*1080-x)/w,(b[3]*1920-y)/h]
     return out if box(out) else None
 
-def prepare(plan,props,identity,words,sync,public_root):
+def prepare(plan,props,identity,words,sync,public_root,*,lab_review=False):
     report={'publish':False,'route':'EXTERNAL_CLEAN_ANIMATION','rows':[],'applied':[]}
     root=Path(public_root).resolve()
+    # The laboratory can exercise the same decision/renderer on a real,
+    # manually inspected source without pretending its review was a production
+    # approval. A lab-only receipt must never be accepted by the E254 caller.
+    if lab_review:
+        import os
+        if os.environ.get('GITHUB_REF')!='refs/heads/chatgpt-direcao-artistica-20261209' or plan.get('focus_lab_only') is not True or identity.get('focus_lab_only') is not True:
+            raise ValueError('E407-FOCUS-LAB-SCOPE')
     if (plan.get('publicar') is not False or identity.get('publish') is not False or props.get('documentary_contract_version')!='coringa.aderencia.e405.v1' or props.get('private_review_only') is not True or props.get('preview') is not True or props.get('documentary_caption_origin')!='PALAVRAS_MEDIDAS' or sync.get('ok') is not True or not verified_asset(root,props.get('scene_narration_asset'))):return props,identity,report
     candidate=copy.deepcopy(props);manifest=copy.deepcopy(identity)
     original={s['id']:s for s in plan.get('shots',[])}
@@ -44,7 +51,8 @@ def prepare(plan,props,identity,words,sync,public_root):
         rect=entry.get('external_source_rect_1080');h=proof.get('sha256');asset=s.get('asset')
         samples=review.get('samples') or [];f=validate_proposal(review.get('focus'),samples)
         if not f:row['reason']='NO_REVIEWED_FOCUS_BENEFIT';continue
-        if (not re.fullmatch('[a-f0-9]{64}',str(h)) or asset!='animation_e213/'+h+'.mp4' or entry.get('reference_sha256')!=h or r.get('route')!='CLEAN_ANIMATION' or r.get('sha256')!=h or packet.get('sha256')!=h or review.get('sha256')!=h or review.get('need_id')!=s['id'] or review.get('status')!='PASS' or review.get('publish') is not False or packet.get('fatos')!=n.get('fatos') or packet.get('acao')!=n.get('mostrar') or hashlib.sha256(json.dumps(review,sort_keys=True,ensure_ascii=False).encode()).hexdigest()!=packet.get('revisao_id') or (old.get('start'),old.get('end'))!=(s['start'],s['end']) or s.get('documentary_motion_supplement')):
+        review_ok=(review.get('status')=='FOCUS_LAB_ONLY' and review.get('origin')=='MANUAL_OBSERVED_SOURCE_QA') if lab_review else (review.get('status')=='PASS' and not review.get('lab_only'))
+        if (not review_ok or not re.fullmatch('[a-f0-9]{64}',str(h)) or asset!='animation_e213/'+h+'.mp4' or entry.get('reference_sha256')!=h or r.get('route')!='CLEAN_ANIMATION' or r.get('sha256')!=h or packet.get('sha256')!=h or review.get('sha256')!=h or review.get('need_id')!=s['id'] or review.get('publish') is not False or packet.get('fatos')!=n.get('fatos') or packet.get('acao')!=n.get('mostrar') or hashlib.sha256(json.dumps(review,sort_keys=True,ensure_ascii=False).encode()).hexdigest()!=packet.get('revisao_id') or (old.get('start'),old.get('end'))!=(s['start'],s['end']) or s.get('documentary_motion_supplement')):
             row['reason']='UNBOUND_OR_CONFLICTING_REVIEW';continue
         p=(root/asset).resolve()
         if not p.is_relative_to(root) or not p.is_file() or digest(p)!=h:row['reason']='ASSET_BYTES';continue
@@ -68,5 +76,5 @@ def prepare(plan,props,identity,words,sync,public_root):
         zoom=min(1.9,.82/(essential[2]-essential[0]),.82/(essential[3]-essential[1]))
         focus={'schema':'coringa.focus.postvoice.private.v1','publish':False,'asset':asset,'sha256':h,'rect':rect,'bbox':target,'essential_bbox':essential,'mark':f['mark'],'zoom':max(1.,zoom),'start_frame':start,'end_frame':end,'anchor':anchor,'review_id':packet['revisao_id']}
         s['documentary_explanatory_focus']=focus;r['explanatory_focus']=copy.deepcopy(focus)
-        row.update(status='PRIVATE_FOCUS',anchor=anchor,window=[start,end]);report['applied'].append(s['id'])
+        row.update(status='PRIVATE_FOCUS',anchor=anchor,window=[start,end],lab_only=lab_review);report['applied'].append(s['id'])
     return candidate,manifest,report

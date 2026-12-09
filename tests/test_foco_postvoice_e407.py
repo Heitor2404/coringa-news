@@ -32,3 +32,10 @@ def test_bad_sample_and_essential_region_refused():
     assert F.validate_proposal(None,[]) is None
     f={'anchor_phrase':['a','b'],'anchor_word_index':1,'bbox':[.4,.4,.6,.6],'essential_bbox':[.45,.45,.5,.5],'mark':'ellipse','first_sample':0,'last_sample':3,'observation':'A região visual tem descrição suficiente mas não contém o alvo.'}
     assert F.validate_proposal(f,[{}, {}, {}, {}]) is None
+
+
+def test_laboratory_receipt_never_enters_production(monkeypatch,tmp_path):
+    import pytest
+    monkeypatch.delenv('GITHUB_REF',raising=False)
+    with pytest.raises(ValueError,match='FOCUS-LAB-SCOPE'):
+        F.prepare({'focus_lab_only':True},{},{'focus_lab_only':True},[],{},tmp_path,lab_review=True)

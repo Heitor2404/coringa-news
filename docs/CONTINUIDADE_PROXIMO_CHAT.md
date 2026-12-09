@@ -3121,3 +3121,8 @@ Heitor reprovou explicitamente o candidato DEPOIS: nenhuma melhora perceptível 
 ## §809-ART — 09/12/2026 — corrigir falha de render de foco
 
 48412436138 e 48412201401 falharam na mesma linha: limites inteiros da tela eram sobrescritos por coordenadas fracionárias da anotação antes de copiar o frame. Nenhum MP4 novo entregue. CI focal 48412436126 SUCCESS (147 testes); os 3 testes geométricos não capturavam erro de codificação. Corrigidos nomes dos limites de tela e acrescentada regressão real FFmpeg/OpenCV com 120 quadros, ambos tipos de destaque, resolução, contagem de frames, decodificação e verificação das faixas reservadas. Reexecutar apenas prova de 6s; originais preservados, sem IA/voz/busca. Não avançar para sincronização autônoma sem prova visual do recurso. Sem alteração Claude/main.
+
+
+## §810-ART — 09/12/2026 — corrigir ambiente do teste real de foco
+
+48413329177 falhou antes de codificar: ffmpeg ausente no PATH do mesmo step em que foi instalado. O script de preparação registra GITHUB_PATH para steps seguintes; a regressão havia sido colocada no step de instalação. Separado o teste em step posterior, com verificação explícita de ffmpeg/ffprobe. A correção de coordenadas §809 permanece; seu teste real ainda não foi executado com sucesso. Nenhum novo vídeo entregue, nenhuma aquisição externa, IA ou voz. Repetir somente a prova focal após correção do ambiente; não alterar main/Claude.

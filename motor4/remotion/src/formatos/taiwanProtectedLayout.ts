@@ -126,3 +126,40 @@ export function contextualFactSlot(media:Rect,protectedBoxes:readonly Rect[],slo
   candidates.sort((a,b)=>a.score-b.score);
   return candidates[0]??null;
 }
+
+
+/** Shared E407 typography solver: maximize hierarchy and bring the caption
+ * to the real edge, without reducing media or moving a reviewed camera.
+ * Only known safe rectangles are eligible; unknown/collision cases keep
+ * the previous composition. A fixed footer is preferable to floating credits.
+ * These are private candidate lanes, not platform-safe certification. */
+export function unifiedTaiwanSlots(media:Rect,protectedBoxes:readonly Rect[],base:TaiwanSlots,credit:boolean,hasSection=true,allowOverlay=false):TaiwanSlots{
+  if(!goodRect(media)||!protectedBoxes.every(goodRect)||!Object.values(base).every(goodRect))return base;
+  const blockers=protectedBoxes.length?protectedBoxes:[media];
+  const underline=(r:Rect)=>[r[0],r[3]+4,r[0]+140,r[3]+9];
+  const heads=[
+    {brand:[64,300,906,376],section:[64,390,1008,447]},
+    {brand:[64,300,906,365],section:[64,380,1008,447]},
+    {brand:base.brand,section:base.section}
+  ];
+  const height=150, left=64,right=906;
+  const adjacent=Math.ceil(media[3]+12);
+  const tops=[adjacent,Math.min(1360,Math.floor(media[3]-height-12)),1190,1100,1360,base.subtitle[1]];
+  const candidates:{slots:TaiwanSlots;score:number}[]=[];
+  for(const head of heads)for(const top of [...new Set(tops)]){
+    const subtitle=[left,top,right,top+height];
+    if(top<450||subtitle[3]>1510||!goodRect(subtitle))continue;
+    const source=[64,1520,906,1580];
+    const slots={...head,subtitle,source};
+    const used=[head.brand,underline(head.brand),...(hasSection?[head.section]:[]),subtitle,...(credit?[source]:[])];
+    if(used.some(r=>!goodRect(r)||blockers.some(b=>intersects(r,b)))||used.some((r,i)=>used.slice(i+1).some(q=>intersects(r,q))))continue;
+    if(intersects(subtitle,media)&&(!allowOverlay||!protectedBoxes.length))continue;
+    if(credit&&intersects(source,media)&&(!allowOverlay||!protectedBoxes.length))continue;
+    const headHeight=head.brand[3]-head.brand[1];
+    const gap=intersects(subtitle,media)?8:Math.abs(subtitle[1]-media[3]);
+    // Keep a large brand, then minimize the separation of text and media.
+    candidates.push({slots,score:-headHeight*15+gap+(intersects(subtitle,media)?20:0)});
+  }
+  candidates.sort((a,b)=>a.score-b.score);
+  return candidates[0]?.slots??base;
+}

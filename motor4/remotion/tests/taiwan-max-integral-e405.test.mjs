@@ -76,3 +76,21 @@ test('observed overlay only when adjacent space does not fit and evidence stays 
   assert.deepEqual(adaptiveTaiwanCaption(full,[full],base,false,true),base);
   assert.deepEqual(adaptiveTaiwanCaption(full,[],base,false,true),base);
 });
+
+
+import {unifiedTaiwanSlots} from '../src/formatos/taiwanProtectedLayout.ts';
+test('unified brand is larger, caption adjacent, credit fixed, no loss of integral media',()=>{
+  const a=maximumIntegralStage([1920,1080],true);
+  const u=unifiedTaiwanSlots(a.media,[a.media],a.slots,true);
+  assert.ok(u.brand[3]-u.brand[1]>a.slots.brand[3]-a.slots.brand[1]);
+  assert.ok(u.subtitle[1]-a.media[3]>=0&&u.subtitle[1]-a.media[3]<=13);
+  assert.deepEqual(u.source,[64,1520,906,1580]);
+  for(const k of ['brand','section','subtitle','source'])assert.ok(!intersect(a.media,u[k]));
+});
+test('unified slots never overwrite a protected portrait or invent safe area',()=>{
+  const a=maximumIntegralStage([1920,1080],true),full=[0,0,1080,1920];
+  assert.deepEqual(unifiedTaiwanSlots(full,[full],a.slots,true),a.slots);
+  const roi=[[150,480,900,1080]];
+  const u=unifiedTaiwanSlots(full,roi,a.slots,false,true);
+  for(const k of ['brand','section','subtitle'])assert.ok(!intersect(roi[0],u[k]));
+});

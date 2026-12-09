@@ -1,0 +1,58 @@
+name: E407 - revisao artistica integral com voz original
+on:
+  push:
+    branches: [chatgpt-direcao-artistica-20261209]
+    paths: ['.github/workflows/qa-e407-integrada-real.yml']
+permissions:
+  contents: read
+concurrency:
+  group: e407-integrada-real
+  cancel-in-progress: false
+jobs:
+  integral:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    env:
+      CAIXA_TETO_USD: '0'
+      USAR_CLAUDE: '0'
+      REMOTION_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Validar compositor e contratos antes de recuperar acervo
+        run: |
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
+          bash scripts/preparar_ffmpeg_ci.sh
+          npm ci --prefix motor4 --no-audit --no-fund
+          ./motor4/node_modules/.bin/tsc -p motor4/remotion/tsconfig.json --noEmit
+          node --experimental-strip-types --test motor4/remotion/tests/taiwan-max-integral-e405.test.mjs
+          python -m pytest -q tests/test_sequencia_artistica_e407.py tests/test_foco_postvoice_e407.py tests/test_qa_pixels_finais_e405.py tests/test_aderencia_motor_e405.py
+      - name: Recuperar voz e acervo exatos e renderizar filme integral
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.qa_e407_integrada_real render
+      - name: Enviar candidato apenas apos validacao tecnica
+        env:
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m scripts.qa_e407_integrada_real deliver
+      - name: Preservar resultado privado mesmo se reprovado
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          d=qa_e407_integrada_real
+          files=()
+          for n in comparison.json candidate.mp4 baseline.jpg candidate.jpg range.json text-probe.json props.json; do
+            [[ ! -s "$d/$n" ]] || files+=("$d/$n")
+          done
+          if (( ${#files[@]} )); then
+            bash scripts/arquivar_cofre_review.sh "review-e407-integrada-real-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+          fi

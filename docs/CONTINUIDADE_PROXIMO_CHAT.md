@@ -2907,3 +2907,50 @@ Testes com os dois takes reais (48217051173 → retirar n3_3; 48228643950 → fu
 - (c) Mais reservas com imagem já no acervo para compensar a perda de f2.
 
 Hidro e estuário não foram relançados nesta madrugada.
+
+## §784 — 09/12/2026, ~07h10 BRT — ciclo de produções interrompido; fluxo integral isolado com materiais preservados; JUBARTES COM FILME
+
+**Ordem do Heitor (05:13):**
+- Parar as produções integrais.
+- Usar os materiais preservados como ambiente reproduzível, sem nova voz enquanto o roteiro não muda.
+- Corrigir o compilador genericamente, sem truque de partículas.
+- Corrigir as 2 regressões de 48254983432.
+- Levar o fluxo canônico completo até um MP4 real ≥60 s.
+- Generalizar para hidro e estuário.
+
+**Ambiente reproduzível (novo):**
+- `scripts/integral_preservado_e406.py` + `.github/workflows/qa-e406-integral-preservado.yml`.
+- Pedido: `docs/arquitetura/execucoes/E406_INTEGRAL_<CASO>_<n>.json` (schema `coringa.e406.integral_preservado.v1`: case, run_id, commit, publish:false). O filtro de caminhos da produção E254 exclui `E406_INTEGRAL_*`.
+- O que restaura do cofre: objetos, brief da época, narração preservada, nativos e propostas arquivadas.
+- O que NÃO faz: zero aquisição, zero download e zero visão de acervo.
+- Em seguida roda `entregas_integral --autonomo` → e254 → `render_integral_e254.sh` (QA determinístico, áudio, aderência, revisão de pixels).
+- Voz: `voz.medir_gravacao` reaproveita a gravação preservada quando o texto falado é o mesmo. `CORINGA_E406_SEM_NOVA_VOZ=1` falha com `E406-ROTEIRO-MUDOU-NOVA-VOZ-NECESSARIA` em vez de gravar outra.
+- Para render local fiel ao runner: `--concurrency=1 --browser-executable=/usr/bin/google-chrome`.
+
+**Correções nesta intervenção (todas genéricas):**
+- Regressões de 48254983432:
+  - seleção narrativa: o motivo de pulo do apoio volta a ser `SEM_EVIDENCIA_REVISADA`;
+  - autonomia em pauta inédita: a faixa preferida escala com o mínimo do pedido; a aquisição continua para fatos-base ausentes do filme; frase de apoio não vocaliza unidade sem verificação (`unidades_sem_verificacao`).
+- Sincronia: com a voz real, a redução de planos e a fusão de afirmações adjacentes do mesmo fato (não núcleo) evitam esticar ou congelar.
+- Compilador/propostas de nativo:
+  - o prompt exige que o ator agente se mova ou se transforme com o fluxo (2 batidas);
+  - papéis inválidos do modelo são mapeados (`PAPEIS_SINONIMOS`);
+  - a saída do fluxo atravessa o filtro, e os movimentos ficam presos à caixa e à distância de contato;
+  - a 1ª tentativa reusa a proposta arquivada; para em `PROPOSTA_REPETIDA`.
+  - O tamanho de partícula NÃO foi alterado.
+- Legenda: `alinhar_documental` estende o reparo local pelas palavras medidas dentro da pausa de frase da voz natural (10 → 2 palavras "sem fala"; mesmo limiar de aceite).
+- Legendas: um único destaque por grupo (E207). Caminho do palco relativo (E314).
+
+**Resultado comprovado — jubartes, run 48272780955 (head 242dd45, materiais de 48228643950):**
+- Plano aplicado com 15 unidades (169 palavras, faixa DENTRO). A voz preservada de 66,72 s foi reaproveitada (0 TTS).
+- Sincronia conjunta: SINCRONIZADO (fusão f6:1+f6:2), sem esticar nem congelar.
+- Sincronia medida das legendas: ok, 2/169 palavras sem fala, nenhuma fala sem legenda, nenhuma troca brusca.
+- `filme.mp4`: 540×960, 30 fps, 66,75 s, 16 planos (vídeo, foto e 3 esquemas animados).
+- Fiscalização: QA determinístico PASS (2002 quadros), áudio MEASURED_PASS (−14,6 LUFS, pico −5 dB), revisão de pixels PASS. Aderência PENDING (por contrato, aprovação humana).
+- Artefatos: release privada `review-e406-integral-jubartes-48272780955-1` no cofre.
+- Observações para o Heitor:
+  - a mesma filmagem aérea da NOAA aparece em 4 janelas distintas, sem sobreposição;
+  - os esquemas são diagramas simples identificados "esquema conceitual · sem escala";
+  - um grupo de legenda atravessa a fronteira de frase ("QUENTES NASCEM FILHOTES ELES").
+
+**Generalização:** hidro (48191858572) disparado como `E406_INTEGRAL_HIDRO_1` (run 48276688916). Estuário em seguida.

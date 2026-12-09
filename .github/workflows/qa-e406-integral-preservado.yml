@@ -58,7 +58,7 @@ jobs:
           shopt -s nullglob
           root=stage_documental/e254
           files=()
-          for f in filme.mp4 contato.jpg qa.json qa-deterministico.json qa-pixels-finais.json aderencia-cenas.json audio-final.json integral.json plano-adaptativo-e405.json sincronia-afirmacoes.json replanejamento-temporal.json voz-reaproveitamento-e406.json entregas_verificadas.json roteamento-entregas.json props.json narracao48k.wav; do
+          for f in filme.mp4 contato.jpg sincronia-medida.json realinhamento.json narracao.json qa.json qa-deterministico.json qa-pixels-finais.json aderencia-cenas.json audio-final.json integral.json plano-adaptativo-e405.json sincronia-afirmacoes.json replanejamento-temporal.json voz-reaproveitamento-e406.json entregas_verificadas.json roteamento-entregas.json props.json narracao48k.wav; do
             [[ -s "$root/$f" ]] && files+=("$root/$f")
           done
           (( ${#files[@]} > 0 )) && bash scripts/arquivar_cofre_review.sh "review-e406-integral-${{ steps.pedido.outputs.slug }}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"

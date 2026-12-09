@@ -165,7 +165,9 @@ def main(a=None):
     say('ROTEIRO E VOZ', {'rc': rc, 'voz': ler(stage / 'voz-reaproveitamento-e406.json'),
                           **{k: integ.get(k) for k in ('motivo', 'duracao_voz', 'pronto_para_render_privado', 'capitulos', 'bloqueios')},
                           'plano': {k: (ler(stage / 'plano-adaptativo-e405.json') or {}).get(k) for k in ('applied', 'reason', 'selected_units', 'skipped_units', 'fala_estimada_s', 'faixa_duracao', 'fracao_reconstrucao')},
-                          'sincronia': {k: (ler(stage / 'sincronia-afirmacoes.json') or {}).get(k) for k in ('status', 'capitulos_sem_sincronia', 'metodo', 'sincronia_conjunta')}})
+                          'sincronia': {k: (ler(stage / 'sincronia-afirmacoes.json') or {}).get(k) for k in ('status', 'capitulos_sem_sincronia', 'metodo', 'sincronia_conjunta')},
+                          'sincronia_medida': ler(stage / 'sincronia-medida.json'),
+                          'realinhamento': {k: v for k, v in (ler(stage / 'realinhamento.json') or {}).items() if k != 'palavras'}})
     if integ.get('pronto_para_render_privado') is True:
         rc = run(['bash', 'scripts/render_integral_e254.sh'], env)
         qa = ler(stage / 'qa.json') or {}

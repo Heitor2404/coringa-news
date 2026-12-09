@@ -225,7 +225,7 @@ def main():
                 if adjusted is not None:case,chosen,report=c2,chosen2,r2
     # Only after visual alternatives fail, attempt one reviewed textual variant.
     # Gemini regenerates the whole narration; the first take remains intact.
-    if adjusted is None and os.getenv('CORINGA_E405_CANONICAL')=='1':
+    if adjusted is None and os.getenv('CORINGA_E405_CANONICAL')=='1' and os.getenv('CORINGA_E406_SEM_NOVA_VOZ')!='1':
         alternativa,ajustes=RT.variante_real(case,report,chosen,tempos,duration,json.loads(vf_path.read_text()))
         if alternativa is not None:
             retry=root/'voz-recuperacao'

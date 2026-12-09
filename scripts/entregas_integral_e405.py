@@ -148,7 +148,7 @@ def reusar_registrados_autonomo(report,packets,root,fetch,*,review=None):
                 if proof.get('fps')!=30:raise ValueError('E406-REGISTRADO-FPS')
                 motion=FP.diagnosticar_nativo(video,proof['duration_s'])
                 if motion.get('status')=='REVISAR_CENA_QUASE_ESTATICA':raise ValueError('E406-REGISTRADO-QUASE-ESTATICO')
-            except (ValueError,RuntimeError,OSError,KeyError,subprocess.SubprocessError) as exc:
+            except (ValueError,RuntimeError,OSError,KeyError,AssertionError,subprocess.SubprocessError) as exc:
                 audit.append({'id':i,'renderer':key,'status':'ATIVO_INDISPONIVEL_OU_INVALIDO','reason':str(exc)[:180]})
                 continue
             # This uses the existing accounted visual reviewer. A transient

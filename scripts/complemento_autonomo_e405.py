@@ -180,12 +180,31 @@ def revalidar_arte_reutilizada(report,packets,root,*,ask=accounted_ask):
     units={n['id']:(n,u) for n,u,_ in obligations(report,{})}
     rows={r['necessidade_id']:r for r in report['cobertura']}
     kept=dict(packets);audit=[]
+    baseline_path=os.getenv('CORINGA_ART_REPLAY_BASELINE')
+    baseline={}
+    if baseline_path:
+        raw=json.loads(Path(baseline_path).read_text())
+        if raw.get('private_review_only') is not True:raise ValueError('E406-ART-BASELINE-PRIVADA')
+        baseline={s['animation_proof']['sha256']:s['id'] for s in raw['shots'] if s.get('type')=='animation_clip' and (s.get('animation_proof') or {}).get('sha256')}
     for i,p in packets.items():
         if not str(p.get('renderer','')).startswith(('native_e405_','external_e406_')):continue
-        if i not in units:raise ValueError('E406-ART-ESCOPO-REUSO')
+        if i not in units:
+            kept.pop(i);audit.append({'id':i,'status':'REUSO_FORA_DO_ESCOPO_ATUAL'});continue
         n,unit=units[i]
         video=E.source_path(p['local_source'])
         E.entrega(n,rows[i],p,canonical=True)
+        if p['sha256'] in baseline and str(p['renderer']).startswith('native_e405_'):
+            # The owner rejected the prior film's abstract native graphics.
+            # Keep its exact bytes for comparison, but require a genuinely
+            # new directed proposal instead of another approval of that clip.
+            dest=Path(root)/'complementos-autonomos'/i
+            archive=dest/'art-review-history'/p['sha256'];archive.mkdir(parents=True,exist_ok=True)
+            archived=archive/'portrait.mp4'
+            if not archived.is_file():shutil.copyfile(video,archived)
+            if sha(archived)!=p['sha256']:raise ValueError('E406-ART-HISTORICO-BYTES')
+            write(archive/'prior-packet.json',p)
+            write(dest/'feedback-art-replay.json',{'publish':False,'id':i,'prior_sha256':p['sha256'],'baseline_shot':baseline[p['sha256']],'feedback':'Filme anterior reprovado artisticamente: não reutilizar representação abstrata com círculos/caixas/partículas rotuladas. Criar uma representação reconhecível, ação visual inequívoca, protagonista grande, relação espacial contínua e sem áreas vazias evitáveis. Não inventar fatos, anatomia, escala ou geografia.'})
+            kept.pop(i);audit.append({'id':i,'status':'REFAZER_NATIVO_DO_FILME_REPROVADO','sha256':p['sha256']});continue
         if art_review_current(p,n,unit,video):
             audit.append({'id':i,'status':'REUSO_ARTISTICO_ATUAL','sha256':p['sha256']});continue
         entry=PA.POLICY['external_candidates'][p['renderer']]
@@ -223,14 +242,27 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
     for n,unit,central in obligations(report,packets):
         dest=root/'complementos-autonomos'/n['id'];dest.mkdir(parents=True,exist_ok=True)
         failure=None;answer=None;previous_scene=None
+        feedback=dest/'feedback-art-replay.json'
+        archived=dest/'proposta-reaproveitada.json'
+        prior_art=json.loads(feedback.read_text()) if feedback.is_file() and os.getenv('CORINGA_ART_REPLAY_BASELINE') else None
+        if prior_art:
+            if prior_art.get('publish') is not False or prior_art.get('id')!=n['id']:raise ValueError('E406-ART-FEEDBACK-ESCOPO')
+            if archived.is_file():
+                prev=json.loads(archived.read_text())
+                if prev.get('need')==n['id'] and prev.get('fact')==unit['text'] and prev.get('publish') is False:
+                    answer=prev.get('response')
+                    if isinstance(answer,dict) and isinstance(answer.get('scene'),dict):previous_scene=_canonica(answer['scene'])
         # three directed model attempts (each corrected by the concrete failure
         # of the previous one); an archived proposal for the same obligation
         # costs no model call and does not consume one of them
-        for attempt in ((1,2,3,4) if (dest/'proposta-reaproveitada.json').is_file() else (1,2,3)):
+        for attempt in ((1,2,3,4) if (dest/'proposta-reaproveitada.json').is_file() and not prior_art else (1,2,3)):
             try:
                 prompt=request(n,unit)
+                if prior_art:
+                    prompt+='\nREVISÃO ARTÍSTICA DO FILME ANTERIOR (humana): '+prior_art['feedback']
+                    if attempt==1 and answer:prompt+='\nNão repita a proposta anterior: '+json.dumps(answer,ensure_ascii=False)[:12000]
                 anterior=dest/'proposta-reaproveitada.json'
-                if attempt==1 and not failure and anterior.is_file():
+                if attempt==1 and not failure and anterior.is_file() and not prior_art:
                     prev=json.loads(anterior.read_text())
                     if prev.get('need')==n['id'] and prev.get('fact')==unit['text'] and prev.get('publish') is False:
                         answer=prev['response'];write(dest/'proposta-resposta-1.json',{'publish':False,'need':n['id'],'response':answer,'reaproveitada':True})

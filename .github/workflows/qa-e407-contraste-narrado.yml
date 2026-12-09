@@ -1,4 +1,4 @@
-name: E407 - contraste narrado com duas fontes reais
+name: E407 - contraste narrado com preflight de sincronismo
 on:
   push:
     branches: [chatgpt-direcao-artistica-20261209]
@@ -35,6 +35,8 @@ jobs:
             timeout 120 sudo apt-get -o Acquire::Retries=0 update -qq
             timeout 120 sudo apt-get install -y -qq espeak-ng
           fi
+      - name: Validar contrato de tempo antes de recuperar fontes
+        run: python -m pytest -q tests/test_foco_postvoice_e407.py
       - name: Recuperar origem e ligar foco ao audio real
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}

@@ -38,6 +38,19 @@ def focus_sequence(shot):
         raise ValueError('E407-FOCUS-SEQUENCE')
     return ([first] if first is not None else [])+extra
 
+def stable_window(shot,proposal,samples,anchor):
+    """Pure timing check, also available before expensive media recovery."""
+    duration=shot['end']-shot['start'];frames=round(duration*30)
+    try:
+        lo=samples[proposal['first_sample']]['time'];hi=samples[proposal['last_sample']]['time']
+        if not all(type(v) in (float,int) and math.isfinite(v) for v in (lo,hi)) or not 0<=lo<hi<=duration:raise ValueError()
+    except (ValueError,TypeError,KeyError,IndexError):return None,'REVIEWED_SAMPLE_TIME'
+    a=round(anchor['at']*30)
+    start=max(12,math.ceil(lo*30),a-12)
+    end=min(frames-12,math.floor(hi*30),a+60)
+    if a-start<6 or end-a<36 or end-start<48:return None,'NO_STABLE_ANCHORED_WINDOW'
+    return (start,end),'STABLE_ANCHORED_WINDOW'
+
 def nonoverlapping(candidates):
     # Each candidate is authenticated independently. Shorten only the tail
     # of an earlier gesture if its original minimum readable hold survives.
@@ -137,16 +150,9 @@ def prepare(plan,props,identity,words,sync,public_root,*,lab_review=False):
             if target is None or essential is None:decision['reason']='GEOMETRY_OUTSIDE_MEDIA';continue
             anchor,reason=measured_anchor(s,f,words,props.get('documentary_captions') or [])
             if not anchor:decision['reason']=reason;continue
-            duration=s['end']-s['start'];frames=round(duration*30)
-            try:
-                lo=samples[f['first_sample']]['time'];hi=samples[f['last_sample']]['time']
-                if not all(type(v) in (float,int) and math.isfinite(v) for v in (lo,hi)) or not 0<=lo<hi<=duration:raise ValueError()
-            except (ValueError,TypeError,KeyError,IndexError):decision['reason']='REVIEWED_SAMPLE_TIME';continue
-            a=round(anchor['at']*30)
-            # At the spoken word the focus is already visible, not arriving late.
-            start=max(12,math.ceil(lo*30),a-12)
-            end=min(frames-12,math.floor(hi*30),a+60)
-            if a-start<6 or end-a<36 or end-start<48:decision['reason']='NO_STABLE_ANCHORED_WINDOW';continue
+            timing,reason=stable_window(s,f,samples,anchor)
+            if timing is None:decision.update(reason=reason,anchor=anchor);continue
+            start,end=timing
             # Preserve every essential referent; use pointer only if widening
             # would lose context. No arbitrary zoom just to fill the frame.
             available=min(1320-rect[1],(rect[3]-rect[1])*1.55)/(rect[3]-rect[1])

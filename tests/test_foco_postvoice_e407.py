@@ -86,3 +86,11 @@ def test_observed_focus_uses_review_and_literal_measured_label(monkeypatch):
     assert F.observed_mark({**s,'type':'video'},{**review,'target_motion':'STATIC_SCREEN_TARGET_REVIEWED'},words,caps,'h')
     assert F.observed_mark(s,{**review,'label':'gerador'},words,caps,'h') is None
     assert F.observed_mark(s,review,words+[{**words[-1],'s':3,'e':3.4}],caps,'h') is None
+
+
+def test_stable_window_rejects_word_before_reviewed_interval():
+    shot={'start':0,'end':6}
+    samples=[{'time':179/30*z} for z in (.03,.16,.30,.46,.62,.78,.96)]
+    p={'first_sample':3,'last_sample':6}
+    assert F.stable_window(shot,p,samples,{'at':2.7})==(None,'NO_STABLE_ANCHORED_WINDOW')
+    assert F.stable_window(shot,p,samples,{'at':3.4})[0]==(90,162)

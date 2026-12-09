@@ -17,15 +17,29 @@ PUBLIC=Path('motor4/remotion/public')
 TAG='review-e407-fontes-reais-48408468991-1'
 EXPECTED={'hidreletrica-convencional':'abe45bf5693545e3fad70019dcba43496450e41ea71b818498937a30b625d610','turbina-tyson':'c515860b06b010eb87b5ddbbca4b28b370536386978d59b97e63a9367105220b'}
 SCENES=[
-    ('hidreletrica-convencional',3,'Como a água movimenta turbinas?','O fluxo na tubulação conduz a água. A turbina gira e movimenta o eixo.'),
+    ('hidreletrica-convencional',3,'Como a água movimenta turbinas?','O fluxo na tubulação leva a água até o rotor. A turbina move o eixo.'),
     ('turbina-tyson',0,'Turbina Tyson','Na turbina Tyson, a corrente atravessa as pás e faz o rotor girar continuamente.'),
 ]
 DURATION=6*len(SCENES)
+# Same reviewed sample intervals as the real clip, no geometry fabricated here.
+FOCUS_TIMES=[{'time':179/30*z} for z in (.03,.16,.30,.46,.62,.78,.96)]
+FOCUS_PHRASES=[(['na','tubulação'],0,3),(['A','turbina'],3,6)]
 def write(p,x):p.write_text(json.dumps(x,ensure_ascii=False,indent=2))
 class EventID(C.Union):
     _fields_=[('number',C.c_int),('name',C.c_char_p),('string',C.c_char*8)]
 class Event(C.Structure):
     _fields_=[('type',C.c_int),('unique_identifier',C.c_uint),('text_position',C.c_int),('length',C.c_int),('audio_position',C.c_int),('sample',C.c_int),('user_data',C.c_void_p),('id',EventID)]
+def preflight_focus(words,groups):
+    from src.v4.formatos.motion_postvoice_e3889 import measured_anchor
+    shot={'start':0,'end':6};options=[];diagnostics=[]
+    for i,(phrase,lo,hi) in enumerate(FOCUS_PHRASES):
+        p={'anchor_phrase':phrase,'anchor_word_index':1,'first_sample':lo,'last_sample':hi}
+        a,reason=measured_anchor(shot,p,words,groups)
+        timing,reason=F.stable_window(shot,p,FOCUS_TIMES,a) if a else (None,reason)
+        diagnostics.append({'phrase':phrase,'anchor':a,'timing':timing,'reason':reason})
+        if timing:options.append({'bbox':[i,0,i+1,1],'anchor':a,'start_frame':timing[0],'end_frame':timing[1],'mark':'pointer' if i==0 else 'ellipse'})
+    return len(F.nonoverlapping(options))==2,diagnostics
+
 def voice():
     libname=ctypes.util.find_library('espeak-ng') or ctypes.util.find_library('espeak')
     if not libname:raise ValueError('E407-LOCAL-VOICE-UNAVAILABLE')
@@ -95,6 +109,9 @@ def prepare():
     if os.environ.get('GITHUB_REF')!='refs/heads/chatgpt-direcao-artistica-20261209' or os.environ.get('CAIXA_TETO_USD')!='0':raise ValueError('E407-SCOPE')
     ROOT.mkdir(exist_ok=True)
     asset,words,groups,sync=voice()
+    ok,diagnostics=preflight_focus(words,groups)
+    write(ROOT/'focus-timing-preflight.json',{'publish':False,'ready':ok,'decisions':diagnostics})
+    if not ok:raise ValueError('E407-FOCUS-TIMING-PREFLIGHT '+json.dumps(diagnostics,ensure_ascii=False))
     client=LeituraExata();meta=client.get('/repos/'+Vault.REPO)
     if meta.get('private') is not True or meta.get('id')!=1454059520:raise ValueError('E407-COFRE')
     v=open_tag(client,TAG);v.baixar('sources.json',ROOT/'sources.json')
@@ -140,9 +157,10 @@ def prepare():
     props.update(documentary_contract_version='coringa.aderencia.e405.v1',documentary_media_preview=True,documentary_text_probe=True)
     props=D.anexar_audio_documental(props,asset,groups,PUBLIC,'PALAVRAS_MEDIDAS')
     focused,manifest,focus_report=F.prepare(plan,props,identity,words,sync,PUBLIC,lab_review=True)
+    write(ROOT/'focus-postvoice.json',focus_report)
     if focus_report['applied']!=['lab-3'] or len(F.focus_sequence(focused['shots'][0]))!=2:raise ValueError('E407-REAL-SEQUENCE-NOT-APPLIED '+json.dumps(focus_report,ensure_ascii=False))
     if focused['scene_narration_asset']!=props['scene_narration_asset']:raise ValueError('E407-VOICE-CHANGED')
-    write(policy_path,policy);write(ROOT/'props.json',focused);write(ROOT/'focus-original-props.json',props);write(ROOT/'focus-postvoice.json',focus_report);write(ROOT/'identity.json',manifest);write(ROOT/'plan.json',plan)
+    write(policy_path,policy);write(ROOT/'props.json',focused);write(ROOT/'focus-original-props.json',props);write(ROOT/'identity.json',manifest);write(ROOT/'plan.json',plan)
 def finish():
     from src.v3 import previa_telegram as T
     from src.v4 import entrega_estado_e405 as E

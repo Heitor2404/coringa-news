@@ -3090,7 +3090,7 @@ Estuário em andamento na mesma execução (48346925426).
 - Pré-filtro só por texto: medido nos 3 relatórios reais (estuário, hidro ×2), adiaria 0 dos itens recusados. Os metadados já batem com a consulta; o que não bate são os pixels.
 
 **Implementado:**
-1. **Contexto verdadeiro** (commit 7d3c… `E407: contexto verdadeiro`; módulo `src/v4/evidencia_contexto_e407.py`):
+1. **Contexto verdadeiro** (commit 4cfdaba; módulo `src/v4/evidencia_contexto_e407.py`):
    - frase de estado ou dado aceita o sujeito real visível (`sujeito_visivel`) em registro autêntico, com grau `contexto`;
    - ação observável de agente exige plano direto;
    - a pergunta entra na identidade da revisão e no cache;

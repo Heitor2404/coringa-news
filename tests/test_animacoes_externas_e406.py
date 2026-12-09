@@ -70,3 +70,26 @@ def test_real_adapter_and_canonical_bridge_offline(monkeypatch,tmp_path):
     bad={**packet,'external_origin':{**packet['external_origin'],'author':'Alterado'}}
     with pytest.raises(ValueError,match='E406-EXTERNAL-REVIEW-BINDING'):
         E.entrega(n,report['cobertura'][0],bad,canonical=True)
+
+
+def test_long_source_needs_reviewed_window_and_preserves_real_timestamps(tmp_path,monkeypatch):
+    import subprocess
+    source=tmp_path/'long.mp4';dest=tmp_path/'portrait.mp4'
+    subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','testsrc2=size=640x640:rate=30:duration=12','-c:v','libx264','-pix_fmt','yuv420p',str(source)],check=True,timeout=90)
+    with pytest.raises(ValueError,match='WINDOW-REQUIRED'):
+        A.adapt(source,dest)
+    calls=[]
+    def ask(prompt,images):
+        calls.append(len(images))
+        return {'window_id':1,'observation':'A janela sintética foi escolhida apenas para teste de corte autenticado.'}
+    n={'id':'n','mostrar':'fixture'};u={'text':'fixture factual'}
+    w=A.choose_reviewed_window(source,n,u,ask)
+    assert calls==[6] and w['selected']['start']==6 and w['selected']['duration']==6
+    frames,q=A.adapt(source,dest,window=w)
+    assert frames==180 and q['sha256']==A.sha(dest)
+    with pytest.raises(ValueError,match='WINDOW-BINDING'):
+        A.adapt(source,dest,window={**w,'original_sha256':'0'*64})
+    with pytest.raises(ValueError,match='NO-RELEVANT-WINDOW'):
+        A.choose_reviewed_window(source,n,u,lambda *args:{'window_id':None,'observation':'Nenhuma das janelas tem conteúdo apropriado para essa necessidade.'})
+    with pytest.raises(ValueError,match='WINDOW-REVIEW-FORMAT'):
+        A.choose_reviewed_window(source,n,u,lambda *args:{'window_id':99,'observation':'Identificador inválido mesmo que a observação tenha comprimento.'})

@@ -1,7 +1,6 @@
 """E406: metered external explanatory animation intake, PRIVATE ONLY.
 Use the existing E314 clean-clip bridge; no literal-footage approval, no
-arbitrary crop, no native authorship claim. Full short clips only in this
-first version; a longer source needs a separately reviewed edit.
+arbitrary crop, no native authorship claim. Short clips or an explicitly reviewed window of a longer source; no blind truncation.
 """
 import hashlib,json,math,os,re,subprocess
 from pathlib import Path
@@ -37,17 +36,65 @@ def licensed(c):
             return False
     return bool(raw)
 
-def adapt(original,dest,*,minimum_px=600):
-    # No crop, speed change, freeze, or arbitrary truncation. Keep the full
-    # source in the clean Taiwan stage; the outer compositor supplies branding.
+def source_info(original):
     info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(original)],timeout=30))
     v=next(s for s in info['streams'] if s['codec_type']=='video')
     duration=float(v.get('duration') or info['format']['duration'])
-    if not math.isfinite(duration) or not 3<=duration<=8 or min(v['width'],v['height'])<minimum_px:
+    if not math.isfinite(duration) or duration<3:
         raise ValueError('E406-EXTERNAL-SOURCE-FORMAT')
+    return duration,v
+
+def choose_reviewed_window(original,n,u,ask,*,frame=extract):
+    """One batched inspection, full-source timestamps, explicit selection or
+    refusal. Sparse samples only nominate a window; the adapted clip still
+    needs independent pixel and motion review before earning coverage."""
+    duration,_=source_info(original)
+    if duration<=8:
+        return None
+    count=min(5,max(2,math.ceil(duration/6)))
+    length=6.
+    starts=sorted({math.floor((duration-length)*i/(count-1)*30)/30 for i in range(count)})
+    windows=[];images=[]
+    for i,start in enumerate(starts):
+        times=[round(start+length*f,6) for f in (.12,.50,.88)]
+        samples=[]
+        for t in times:
+            img=frame(original,t)
+            if not isinstance(img,bytes) or not img.startswith(b'\xff\xd8'):
+                raise ValueError('E407-EXTERNAL-WINDOW-DECODE')
+            images.append(img);samples.append({'source_time':t,'sha256':hashlib.sha256(img).hexdigest()})
+        windows.append({'id':i,'start':start,'duration':length,'samples':samples})
+    prompt="""Selecione no máximo UMA janela de uma animação externa, a partir dos quadros originais em ordem (3 por janela). A janela precisa demonstrar a ação e relação da frase, com referente reconhecível, causa e efeito, sem depender de textos estrangeiros nem cortar etapas indispensáveis. Não selecione por tema ou aparência apenas. Se nenhuma demonstrar o fato, retorne window_id null. Não invente novos tempos. JSON exato {"window_id":0,"observation":"evidência visual concreta de pelo menos 40 caracteres"}. """
+    response=ask(prompt+json.dumps({'need':n['mostrar'],'fact':u['text'],'windows':windows},ensure_ascii=False),images)
+    if (not isinstance(response,dict) or set(response)!={'window_id','observation'}
+        or not isinstance(response['observation'],str) or len(response['observation'].strip())<40
+        or (response['window_id'] is not None and (type(response['window_id']) is not int or response['window_id'] not in range(len(windows))))):
+        raise ValueError('E407-EXTERNAL-WINDOW-REVIEW-FORMAT')
+    if response['window_id'] is None:
+        raise ValueError('E407-EXTERNAL-NO-RELEVANT-WINDOW')
+    return {'publish':False,'original_sha256':sha(original),'source_duration':duration,
+            'need_id':n['id'],'fact':u['text'],'selected':windows[response['window_id']],
+            'observation':response['observation'],'reviewed_windows':windows}
+
+def adapt(original,dest,*,minimum_px=600,window=None):
+    duration,v=source_info(original)
+    if min(v['width'],v['height'])<minimum_px:
+        raise ValueError('E406-EXTERNAL-SOURCE-FORMAT')
+    start=0.
+    if window is not None:
+        s=window.get('selected') or {};start=s.get('start');span=s.get('duration')
+        if (window.get('publish') is not False or window.get('original_sha256')!=sha(original)
+            or abs(window.get('source_duration',-1)-duration)>1e-6
+            or type(start) not in (float,int) or type(span) not in (float,int)
+            or not math.isfinite(start) or not math.isfinite(span) or start<0
+            or not 3<=span<=8 or start+span>duration+1e-6):
+            raise ValueError('E407-EXTERNAL-WINDOW-BINDING')
+        duration=span
+    elif duration>8:
+        raise ValueError('E407-EXTERNAL-WINDOW-REQUIRED')
     frames=math.floor(duration*30+1e-6)
     vf='fps=30,scale=1080:888:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=1080:1920:(ow-iw)/2:456+(888-ih)/2:color=black,setsar=1,format=yuv420p'
-    subprocess.run(['ffmpeg','-v','error','-xerror','-y','-i',str(original),'-map','0:v:0','-an','-sn','-dn','-vf',vf,'-frames:v',str(frames),'-c:v','libx264','-crf','18',str(dest)],check=True,timeout=180)
+    subprocess.run(['ffmpeg','-v','error','-xerror','-y','-ss',str(start),'-i',str(original),'-map','0:v:0','-an','-sn','-dn','-vf',vf,'-frames:v',str(frames),'-c:v','libx264','-crf','18',str(dest)],check=True,timeout=180)
     q=technical(dest,frames)
     return frames,q
 
@@ -79,10 +126,10 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
         for c in lead['candidatos']:
             if not licensed(c):
                 item['candidates'].append({'source_id':c.get('source_id'),'status':'DIREITOS_PENDENTES'});continue
-            # This route handles full short assets only. No silent editorial cut.
+            # Longer assets may yield a specifically inspected excerpt.
             try:dur=float(c.get('duracao_declarada') or 0)
             except (ValueError,TypeError):continue
-            if dur and not 3<=dur<=8:continue
+            if dur and (not math.isfinite(dur) or dur<3):continue
             sid=c['source_id'];dest=Path(root)/'complementos-autonomos'/i
             dest.mkdir(parents=True,exist_ok=True)
             original_dir=Path(root)/'animacoes-externas'/str(sid);original_dir.mkdir(parents=True,exist_ok=True)
@@ -101,7 +148,20 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
                     cache[sid]=(original,transfer)
                 original,transfer=cache[sid]
                 video=dest/'portrait.mp4'
-                frames,q=adapter(original,video)
+                duration,_=source_info(original)
+            except (ValueError,RuntimeError,OSError,KeyError,StopIteration,subprocess.SubprocessError) as exc:
+                record.update(status='ATIVO_INVALIDO_OU_INDISPONIVEL',reason=str(exc)[:180]);continue
+            window=None
+            if duration>8:
+                try:window=choose_reviewed_window(original,n,u,ask)
+                except ValueError as exc:
+                    # Only our explicit refusal/envelope may be treated as a
+                    # candidate rejection. Provider failure must propagate.
+                    if not str(exc).startswith('E407-EXTERNAL-'):raise
+                    record.update(status='JANELA_NAO_APROVADA',reason=str(exc)[:180]);continue
+                write(dest/f'external-window-{sid}.json',window)
+            try:
+                frames,q=adapter(original,video,window=window) if window is not None else adapter(original,video)
                 if q.get('sha256')!=sha(video):raise ValueError('E406-EXTERNAL-ADAPT-HASH')
             except (ValueError,RuntimeError,OSError,KeyError,StopIteration,subprocess.SubprocessError) as exc:
                 record.update(status='ATIVO_INVALIDO_OU_INDISPONIVEL',reason=str(exc)[:180]);continue
@@ -116,6 +176,8 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
             key='external_e406_'+digest[:24]
             entry={'status':'CANDIDATO','reference_sha256':digest,'reference_run':run,'frames':frames,'fps':30,'dimensions':[1080,1920],'clean_layout':'E402_EXPANDED_TAIWAN_PRIVATE','source':c['pagina'],'credit':'Ilustração · '+c['autor_integral']+' · '+c['licenca']+' · Wikimedia Commons','allowed_actions':[n['mostrar']],'routing_actions':[n['mostrar']],
                    'external_origin':{'original_sha256':transfer['sha256'],'page':c['pagina'],'url':c['url'],'author':c['autor_integral'],'license':c['licenca'],'license_url':c.get('licenca_url'),'adaptation':'Enquadramento integral no palco Taiwan, áudio removido, 30 fps','rights_status':'PENDING_INDIVIDUAL_AUDIT'}}
+            if window is not None:
+                entry['external_origin'].update(source_window=window,adaptation='Trecho inspecionado, enquadramento integral no palco Taiwan, áudio removido, 30 fps')
             packet={'publicar':False,'direitos_aprovados':False,'origem':'INSPECAO_ASSISTIDA_PRIVADA','necessidade_id':i,'fatos':n['fatos'],'acao':n['mostrar'],'lacuna':n['lacuna'],'midia_adequada':False,'motivo_lacuna':'IMPOSSIVEL_FILMAR','revisao_id':hashlib.sha256(json.dumps(r,sort_keys=True,ensure_ascii=False).encode()).hexdigest(),'justificativa':r['observation'],'renderer':key,'sha256':digest,'referencia':c['pagina'],'local_source':str(video),'art_review':r,'external_origin':entry['external_origin']}
             PA.POLICY['external_candidates'][key]=entry
             try:E.entrega(n,rows[i],packet,canonical=True)

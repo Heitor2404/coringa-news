@@ -504,10 +504,22 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,
         if r.get('route')!='NATIVE_CHART_ALTERNATIVE':
             status,reason=_supplement(s,r,[p for p in chart_probes if p.get('shot')==sid],[p for p in context_probes if p.get('shot')==sid],q,props)
             add('MOTION_SUPPLEMENT',status,reason)
-        focus=s.get('documentary_explanatory_focus')
-        if focus is not None or r.get('explanatory_focus') is not None:
-            from .foco_postvoice_e407 import box
-            valid=isinstance(focus,dict) and focus==r.get('explanatory_focus') and r.get('route')=='CLEAN_ANIMATION' and focus.get('publish') is False and focus.get('asset')==s.get('asset') and focus.get('sha256')==r.get('sha256') and box(focus.get('bbox')) and box(focus.get('essential_bbox'))
+        if any(k in s for k in ('documentary_explanatory_focus','documentary_additional_foci')) or any(k in r for k in ('explanatory_focus','additional_foci')):
+            from .foco_postvoice_e407 import box,focus_sequence
+            try:
+                seq=focus_sequence(s)
+                valid=bool(seq) and s.get('documentary_explanatory_focus')==r.get('explanatory_focus') and s.get('documentary_additional_foci',[])==r.get('additional_foci',[]) and r.get('route')=='CLEAN_ANIMATION' and not s.get('documentary_motion_supplement')
+                last=0
+                for focus in seq:
+                    valid=valid and isinstance(focus,dict) and focus.get('publish') is False and focus.get('asset')==s.get('asset') and focus.get('sha256')==r.get('sha256') and box(focus.get('bbox')) and box(focus.get('essential_bbox'))
+                    if not valid:break
+                    l,t,rr,b=focus['bbox'];L,T,R,B=focus['essential_bbox']
+                    start,end=focus.get('start_frame'),focus.get('end_frame')
+                    anchor=focus.get('anchor') or {};at=anchor.get('at')
+                    valid=(L<=l<rr<=R and T<=t<b<=B and type(start) is int and type(end) is int and start>=max(12,last+6) and end-start>=48 and end<=round((s['end']-s['start'])*30)-12 and type(at) in (int,float) and math.isfinite(at) and start+6<=round(at*30)<=end-36)
+                    if not valid:break
+                    last=end
+            except (ValueError,TypeError,KeyError):valid=False
             add('EXPLANATORY_FOCUS','PENDING' if valid else 'FAIL','BOUND_FOCUS_REQUIRES_ANCHORED_PIXEL_REVIEW' if valid else 'FOCUS_MANIFEST_DIVERGENCE')
         status,reason=_static_reveal(s,r,[p for p in detail_probes if p.get('shot')==sid],q)
         add('STATIC_REVEAL',status,reason)

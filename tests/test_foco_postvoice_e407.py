@@ -25,6 +25,26 @@ def test_focus_applies_only_to_reviewed_clip_and_measured_word(tmp_path,monkeypa
     assert 'documentary_explanatory_focus' not in props['shots'][0]
     assert F.prepare(plan,props,identity,[],{'ok':True},tmp_path)[2]['applied']==[]
     assert F.prepare(plan,props,identity,words,{'ok':False},tmp_path)[2]['applied']==[]
+    # Same bytes, two distinct reviewed regions and measured words, no new
+    # visual-provider call. Both windows have room for a return to context.
+    import copy
+    p2=copy.deepcopy(plan);q2=copy.deepcopy(props)
+    p2['shots'][0]['end']=10;q2['shots'][0]['end']=10
+    packet=p2['shots'][0]['animation_review'];rv=packet['art_review']
+    second={**focus,'anchor_phrase':['o','gerador'],'bbox':[.56,.36,.62,.46],'mark':'pointer'}
+    rv['samples']=[{'time':t} for t in (.2,1.5,3,4.5,6,7.5,9.8)]
+    rv['focus']=[second,focus]
+    packet['revisao_id']=hashlib.sha256(json.dumps(rv,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+    q2['documentary_captions'].append({'start':5.3,'end':6.2,'words':[{'w':'o'},{'w':'gerador'}]})
+    words2=words+[{'w':'o','s':5.3,'e':5.5},{'w':'gerador','s':5.5,'e':6}]
+    pp,mm,rr=F.prepare(p2,q2,identity,words2,{'ok':True},tmp_path)
+    assert rr['rows'][0]['focus_count']==2
+    seq=F.focus_sequence(pp['shots'][0])
+    assert [x['anchor']['word'] for x in seq]==['turbina','gerador']
+    assert seq[0]['end_frame']+6<=seq[1]['start_frame']
+    assert seq[1:]==mm['routes'][0]['additional_foci']
+    assert pp['scene_narration_asset']==q2['scene_narration_asset']
+    assert len(F.focus_sequence(F.prepare(p2,q2,identity,words,{'ok':True},tmp_path)[0]['shots'][0]))==1
     (media/(h+'.mp4')).write_bytes(b'changed')
     assert F.prepare(plan,props,identity,words,{'ok':True},tmp_path)[2]['applied']==[]
 
@@ -39,3 +59,13 @@ def test_laboratory_receipt_never_enters_production(monkeypatch,tmp_path):
     monkeypatch.delenv('GITHUB_REF',raising=False)
     with pytest.raises(ValueError,match='FOCUS-LAB-SCOPE'):
         F.prepare({'focus_lab_only':True},{},{'focus_lab_only':True},[],{},tmp_path,lab_review=True)
+
+
+def test_competing_or_duplicate_focus_is_not_forced():
+    a={'bbox':[0,0,.4,.4],'anchor':{'at':1.5},'start_frame':33,'end_frame':105,'mark':'ellipse'}
+    b={'bbox':[.5,.5,.8,.8],'anchor':{'at':2.5},'start_frame':63,'end_frame':135,'mark':'pointer'}
+    assert F.nonoverlapping([b,a])==[a]
+    c={**b,'anchor':{'at':4},'start_frame':108,'end_frame':180}
+    s=F.nonoverlapping([c,a])
+    assert len(s)==2 and s[0]['end_frame']==102 and a['end_frame']==105
+    assert F.validate_proposals([None]*4,[])==[]

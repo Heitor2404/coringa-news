@@ -1,4 +1,4 @@
-name: E407 - ritmo medido e progressao narrativa
+name: E407 - focos explicativos sequenciais e fiscal conjunto
 on:
   push:
     branches: [chatgpt-direcao-artistica-20261209]

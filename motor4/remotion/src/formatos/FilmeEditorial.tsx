@@ -27,6 +27,7 @@ export type FilmShot = {
   end: number;
   type: 'photo' | 'video' | 'comparison' | 'mechanism' | 'atlas_map' | 'cad_preview' | 'scene_graph' | 'animation_clip';
   documentary_explanatory_focus?: {schema:'coringa.focus.postvoice.private.v1';publish:false;asset:string;sha256:string;rect:number[];bbox:number[];essential_bbox:number[];mark:'ellipse'|'pointer';zoom:number;start_frame:number;end_frame:number;anchor:{at:number;word:string;publish:false};review_id:string};
+  documentary_additional_foci?: {schema:'coringa.focus.postvoice.private.v1';publish:false;asset:string;sha256:string;rect:number[];bbox:number[];essential_bbox:number[];mark:'ellipse'|'pointer';zoom:number;start_frame:number;end_frame:number;anchor:{at:number;word:string;publish:false};review_id:string}[];
   animation_proof?: {clean_layout?:string;schema:string;renderer:string;sha256:string;run:number;frames:number;fps:number;dimensions:number[];duration_s:number;status:string;publish:boolean;viewport:string;geometry_approval:string;acao:string;lacuna:string;motivo_lacuna:string;midia_adequada:boolean};
   scene_graph?: SceneData | SceneDataV2;
   cad_source_roi?: [number,number,number,number]; // private E28 stage ROI
@@ -646,7 +647,8 @@ const cleanAnimationLayout=(shot:FilmShot)=>{
     const [l,t,r,b]=external;
     if(l>=0&&t>=450&&r<=1080&&b<=1350&&r>l&&b>t){
       const v=shot.documentary_explanatory_focus;
-      const stage=v?focusViewport(external,v.essential_bbox,v.zoom,1).stage:external;
+      const stages=v?[v,...(shot.documentary_additional_foci||[])].map(f=>focusViewport(external,f.essential_bbox,f.zoom,1).stage):[external];
+      const stage=[l,t,r,Math.max(...stages.map(s=>s[3]))];
       return {...base,media:stage,protected:[stage],slots:adaptiveTaiwanCaption(stage,[stage],base.slots,true),subtitleFont:72};
     }
   }
@@ -871,8 +873,9 @@ const Body: React.FC<{shot: FilmShot;p:number;t:number;portrait?:boolean;mediaFi
   if(shot.type==='mechanism'&&shot.mechanism==='lock_filling')
     return <LockFilling p={p}/>;
   if(shot.type==='animation_clip'&&shot.documentary_explanatory_focus){
-    const v=shot.documentary_explanatory_focus,[x,y,r,b]=v.rect,w=r-x,h=b-y;
-    const local=Math.round(t*30),active=local>=v.start_frame&&local<v.end_frame;
+    const local=Math.round(t*30),seq=[shot.documentary_explanatory_focus,...(shot.documentary_additional_foci||[])];
+    const v=seq.find(f=>local>=f.start_frame&&local<f.end_frame)||seq[0],[x,y,r,b]=v.rect,w=r-x,h=b-y;
+    const active=local>=v.start_frame&&local<v.end_frame;
     let p=active?Math.max(0,Math.min(1,(local-v.start_frame)/12,(v.end_frame-1-local)/12)):0;
     p=p*p*(3-2*p);
     const camera=focusViewport(v.rect,v.essential_bbox,v.zoom,p),{z,ox,oy}=camera,viewH=camera.h;
@@ -1478,10 +1481,18 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       if(s.type==='photo'&&s.graphic_original&&!s.documentary_chart_trial)throw Error('E405-GRAPHIC-BYPASS '+s.id);
     }
   }
-  for(const s of shots.filter(s=>s.documentary_explanatory_focus)){
-    const v=s.documentary_explanatory_focus!,entry=(animationPolicy.external_candidates as Record<string,{reference_sha256?:string;external_source_rect_1080?:number[]}>)[s.animation_proof?.renderer||''];
+  for(const s of shots.filter(s=>s.documentary_explanatory_focus||s.documentary_additional_foci!==undefined)){
+    const entry=(animationPolicy.external_candidates as Record<string,{reference_sha256?:string;external_source_rect_1080?:number[]}>)[s.animation_proof?.renderer||''];
     const box=(b:number[])=>Array.isArray(b)&&b.length===4&&b.every(x=>Number.isFinite(x)&&x>=0&&x<=1)&&b[0]<b[2]&&b[1]<b[3];
-    if(!preview||!private_review_only||legacyQA||documentary_contract_version!=='coringa.aderencia.e405.v1'||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||!scene_narration_asset||s.type!=='animation_clip'||!s.animation_proof?.renderer.startsWith('external_e406_')||s.documentary_motion_supplement||v.schema!=='coringa.focus.postvoice.private.v1'||v.publish!==false||v.asset!==s.asset||v.sha256!==s.animation_proof?.sha256||entry?.reference_sha256!==v.sha256||JSON.stringify(v.rect)!==JSON.stringify(entry.external_source_rect_1080)||!box(v.bbox)||!box(v.essential_bbox)||!Number.isFinite(v.zoom)||v.zoom<1||v.zoom>1.9||!['ellipse','pointer'].includes(v.mark)||!Number.isInteger(v.start_frame)||!Number.isInteger(v.end_frame)||v.start_frame<12||v.end_frame>Math.round((s.end-s.start)*30)-12||v.end_frame-v.start_frame<48||v.anchor.publish!==false||!documentary_captions?.some(g=>g.start<=s.start+v.anchor.at+.034&&g.end>s.start+v.anchor.at&&g.words.some(w=>w.w===v.anchor.word)))throw Error('E407-FOCUS-POSTVOICE');
+    if(!s.documentary_explanatory_focus|| (s.documentary_additional_foci!==undefined&&(!Array.isArray(s.documentary_additional_foci)||s.documentary_additional_foci.length>2)))throw Error('E407-FOCUS-SEQUENCE');
+    let last=0;
+    for(const v of [s.documentary_explanatory_focus,...(s.documentary_additional_foci||[])]){
+      if(!preview||!private_review_only||legacyQA||documentary_contract_version!=='coringa.aderencia.e405.v1'||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||!scene_narration_asset||s.type!=='animation_clip'||!s.animation_proof?.renderer.startsWith('external_e406_')||s.documentary_motion_supplement||v.schema!=='coringa.focus.postvoice.private.v1'||v.publish!==false||v.asset!==s.asset||v.sha256!==s.animation_proof?.sha256||entry?.reference_sha256!==v.sha256||JSON.stringify(v.rect)!==JSON.stringify(entry.external_source_rect_1080)||!box(v.bbox)||!box(v.essential_bbox)||!Number.isFinite(v.zoom)||v.zoom<1||v.zoom>1.9||!['ellipse','pointer'].includes(v.mark)||!Number.isInteger(v.start_frame)||!Number.isInteger(v.end_frame)||v.start_frame<12||v.end_frame>Math.round((s.end-s.start)*30)-12||v.end_frame-v.start_frame<48||v.anchor.publish!==false||!documentary_captions?.some(g=>g.start<=s.start+v.anchor.at+.034&&g.end>s.start+v.anchor.at&&g.words.some(w=>w.w===v.anchor.word)))throw Error('E407-FOCUS-POSTVOICE');
+      const [l,t,r,b]=v.bbox,[L,T,R,B]=v.essential_bbox;
+      const anchor=Math.round(v.anchor.at*30);
+      if(!(L<=l&&t>=T&&r<=R&&b<=B)||v.start_frame<last+6||!Number.isFinite(anchor)||anchor-v.start_frame<6||v.end_frame-anchor<36)throw Error('E407-FOCUS-SEQUENCE');
+      last=v.end_frame;
+    }
   }
   for(const s of shots.filter(s=>s.documentary_motion_supplement)){
     const v=s.documentary_motion_supplement!;

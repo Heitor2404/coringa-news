@@ -11,8 +11,8 @@ def sample_times(s):
     a,b=s['start'],s['end']
     if not all(type(x) in (int,float) and math.isfinite(x) for x in (a,b)) or b<=a:raise ValueError('E405-PIXEL-TIME')
     times=[round(a+(b-a)*f,6) for f in (.15,.50,.85)]
-    focus=s.get('documentary_explanatory_focus')
-    if focus:
+    from src.v4.formatos.foco_postvoice_e407 import focus_sequence
+    for focus in focus_sequence(s):
         # Sample the actual highlight at its measured word, not only generic
         # scene fractions which may miss a short explanatory gesture.
         anchor=a+focus['anchor']['at']
@@ -69,13 +69,14 @@ def editorial_context(props,plan,shot):
             'same_asset_scenes':[brief(s) for s in shots if asset and s.get('asset')==asset and s['id']!=shot['id']],
             'native_renderer':(shot.get('animation_proof') or {}).get('renderer'),
             'explanatory_focus':shot.get('documentary_explanatory_focus'),
+            'additional_foci':shot.get('documentary_additional_foci',[]),
             'factual_role':next((n.get('papel_visual') for n in plan.get('necessidades_direcao',[]) if n['id']==shot['id']),None)}
 
 ART_REVIEW="""CRITÉRIO EDITORIAL DO MOTOR (não confundir passagem técnica com qualidade).
 A marca e card precisam formar hierarquia legível, com o tema do documentário claro na abertura. Legendas em português, alinhadas à esquerda e sem competir com os elementos essenciais. Não trate nomes de etapas internas como títulos editoriais. Preserve textos de atribuição realmente obrigatórios; não confunda uma fonte científica em inglês com uma boa composição em português.
 Aproveitamento: observe o espaço visual efetivo dos referentes, não a caixa declarada do clipe. Reprove composição com faixas/áreas vazias evitáveis ou objeto pequeno sem justificativa factual. As métricas near_black_fraction e native_stage são sinais de diagnóstico, NÃO percentuais mínimos: cenas naturalmente escuras, rótulos e linhas finas podem ser legítimos. Não recomende corte que destrua informação ou atribuição.
 Em um esquema explicativo, identifique o objeto/agente, o mecanismo/causa e a consequência reconhecíveis nos pixels. Formas abstratas, caixas, círculos ou partículas sem correspondência compreensível com a ação são FAIL em quality e semantic, ainda que se movam, tenham rótulos ou satisfaçam o limiar de movimento. Um desenho simples pode passar se explica inequivocamente o fato; não invente anatomia, escala, nem mecanismo. Uma trajetória geográfica deve usar referência espacial fundamentada, não dois retângulos genéricos.
-Se houver foco explicativo, aponte se a região marcada corresponde à palavra, preserva o mecanismo e não encobre a peça. Reprove marca decorativa ou alvo incorreto.
+Se houver foco explicativo, verifique CADA marca no instante da respectiva palavra, se preserva o mecanismo, não encobre a peça e acrescenta explicação distinta. Reprove marca decorativa ou alvo incorreto.
 Compare a fala medida de cada plano com anterior e seguinte e com suas obrigações factuais. Reprove em semantic se a nova cena apenas repetir a mesma explicação com outro ângulo, sem uma etapa, relação ou observação nova; retomada de contexto ou continuidade do mesmo fato é legítima quando a nova imagem explica algo distinto. Não suponha duração de silêncio por ausência de legenda nem aprovação auditiva por amostras de pixels.\nEm filmagem, verifique se a ação realmente aparece; uma imagem representativa não prova uma ação específica. Miniaturas científicas e mosaicos só passam se os detalhes relevantes forem legíveis e explicados. Se o mesmo arquivo aparece em outros planos, procure ganho informativo concreto; intervalos diferentes não garantem variedade editorial.
 Na observação identifique a evidência que sustenta o julgamento (objeto visível, ação e composição); não aceite elogio genérico ou apenas a existência de marca e legenda. Em caso de insuficiência visível, marque a regra FAIL. A revisão por amostras continua sem equivaler a homologação humana.
 """

@@ -80,3 +80,11 @@ def test_context_carries_measured_dialogue_and_visual_obligation():
     assert c['scene']['measured_caption_text']=='Consequência'
     assert c['previous']['measured_caption_text']=='Primeira etapa'
     assert c['previous']['factual_ids']==['f1'] and c['scene']['visual_obligation']=='consequência'
+
+
+def test_all_sequential_focus_anchors_are_sampled():
+    a={'anchor':{'at':1.25},'start_frame':24,'end_frame':96}
+    b={'anchor':{'at':5.5},'start_frame':150,'end_frame':225}
+    s={'id':'a','type':'animation_clip','start':10,'end':19,'documentary_explanatory_focus':a,'documentary_additional_foci':[b]}
+    assert 11.25 in Q.sample_times(s) and 15.5 in Q.sample_times(s)
+    assert 11.983333 in Q.sample_times(s) and 16.233333 in Q.sample_times(s)

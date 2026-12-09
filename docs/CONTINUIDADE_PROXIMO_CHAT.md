@@ -2855,3 +2855,17 @@ Simulação na tabela real com planos únicos de 3,8 s: 62,7–75,0 s.
 - Testes: `tests/test_sincronia_conjunta_e406.py`.
 
 **Próximo:** produção das jubartes retomando 48217051173 (9f87a40f05e1).
+
+## §781 — 09/12/2026, ~02h20 BRT — jubartes 48228643950: voz de 66,7 s (dentro da faixa), 0 visão, 0 download; sincronia resolvida para os dois takes reais
+
+**Resultado do run:**
+- 15 frases, plano aplicado, voz real de 66,72 s.
+- Aquisição: 18/18 aprovações reutilizadas, 0 visão, 0 HTTP, 0 bytes; job de ~23 min.
+- Bloqueio: `SINCRONIA_POR_AFIRMACAO_INCOMPLETA` em f3, f5 e f6. A redução da §780 não achou subconjunto: f6:2 foi falada em 4,4 s, e um plano revisado dá 3,47–3,8 s, enquanto dois dão 6,9–7,6 s.
+- Replay 48232677665 com tabela e tempos reais; reprodução local exata, com as fronteiras registradas.
+
+**Correção:** segundo recurso em `reduzir_planos_para_sincronia`. Duas afirmações adjacentes do MESMO fato, nenhuma central, passam a ser narradas sobre seus planos unidos (o mesmo contrato da frase de apoio pré-voz). A sincronia por afirmação é relaxada só ali e o fato é registrado (`fusao_pos_voz_e406`). Retirar plano continua tendo preferência.
+
+Testes com os dois takes reais (48217051173 → retirar n3_3; 48228643950 → fundir f6:1+f6:2): em ambos o filme inteiro sincroniza e `fala_verificada` passa.
+
+**Próximo:** produção das jubartes retomando 48228643950.

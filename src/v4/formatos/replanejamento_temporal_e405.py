@@ -218,7 +218,7 @@ def variante_real(case, report, chosen, tempos, duracao, verificacao):
 
 
 def reduzir_planos_para_sincronia(case, chosen, fala_ends, words, *, tri=None, dinamicos=('video', 'animation_clip', 'atlas_map'),
-                                  max_fracao_reconstrucao=None, max_remocoes=6):
+                                  max_fracao_reconstrucao=None, max_remocoes=4, nucleo=()):
     """E406 (run 48217051173): the MEASURED voice can speak a chapter faster
     than the sum of the MINIMUM durations of the shots planned for it (the
     pre-voice interval allowed up to words/1.85 s). Nothing may be retimed,
@@ -276,30 +276,58 @@ def reduzir_planos_para_sincronia(case, chosen, fala_ends, words, *, tri=None, d
     if viavel(c):
         return c, {'schema': 'coringa.e406.reducao_sincronia.v1', 'publish': False, 'status': 'SINCRONIZADO', 'reducoes': [],
                    'esticar_ou_congelar': False, 'narracao_preservada': True}
+    nucleo = set(nucleo or ())
     claims = [(k, j) for k, ch in enumerate(c['chapters']) for j, cl in enumerate(ch.get('claims') or []) if len(cl['needs']) > 1]
-    cand = [(k, j, i) for k, j in claims for i in c['chapters'][k]['claims'][j]['needs']]
+    cand = [('fora', k, j, i) for k, j in claims for i in c['chapters'][k]['claims'][j]['needs']]
     # extra slots and optional shots go first; within a claim the shot listed
     # LAST in the brief goes first (the brief lists the primary picture first)
-    cand.sort(key=lambda x: (not (tri.get(x[2]) or {}).get('slot_de'), not (tri.get(x[2]) or {}).get('opcional'),
-                             -c['chapters'][x[0]]['claims'][x[1]]['needs'].index(x[2])))
-    for r in range(1, min(max_remocoes, len(cand)) + 1):
-        for fora in itertools.combinations(cand, r):
-            cs = copy.deepcopy(c)
-            ok = True
-            for k, j, i in fora:
+    cand.sort(key=lambda x: (not (tri.get(x[3]) or {}).get('slot_de'), not (tri.get(x[3]) or {}).get('opcional'),
+                             -c['chapters'][x[1]]['claims'][x[2]]['needs'].index(x[3])))
+
+    def unidades(cl):
+        return cl.get('units') or [cl['unit']]
+    # Second resort: two adjacent claims of the SAME fact, none central, are
+    # voiced over their joined shots (the support-sentence contract already
+    # used before the voice); per-claim sync is relaxed only there.
+    for k, ch in enumerate(c['chapters']):
+        cls = ch.get('claims') or []
+        for j in range(len(cls) - 1):
+            a1, a2 = unidades(cls[j]), unidades(cls[j + 1])
+            if len({u.split(':')[0] for u in a1 + a2}) == 1 and not (set(a1 + a2) & nucleo):
+                cand.append(('funde', k, j, None))
+
+    def aplicar(fora):
+        cs = copy.deepcopy(c)
+        for t, k, j, i in fora:
+            if t == 'fora':
                 cl = cs['chapters'][k]['claims'][j]
                 cl['needs'] = [x for x in cl['needs'] if x != i]
-            for k, j in {(k, j) for k, j, _ in fora}:
-                antes = c['chapters'][k]['claims'][j]['needs']; cl = cs['chapters'][k]['claims'][j]
-                if not cl['needs'] or (any(dinamico(i) for i in antes) and not any(dinamico(i) for i in cl['needs'])):
-                    ok = False; break
-            if not ok:
+        for k, j in {(k, j) for t, k, j, _ in fora if t == 'fora'}:
+            antes = c['chapters'][k]['claims'][j]['needs']; cl = cs['chapters'][k]['claims'][j]
+            if not cl['needs'] or (any(dinamico(i) for i in antes) and not any(dinamico(i) for i in cl['needs'])):
+                return None
+        for t, k, j, _ in sorted((m for m in fora if m[0] == 'funde'), key=lambda m: (m[1], -m[2])):
+            cls = cs['chapters'][k]['claims']
+            if j + 1 >= len(cls):
+                return None
+            x, y = cls[j], cls[j + 1]
+            us = unidades(x) + unidades(y)
+            cls[j:j + 2] = [{**x, 'units': us, 'text': x['text'] + ' ' + y['text'], 'needs': x['needs'] + y['needs'],
+                             'apoio': [u for u in us if u != x['unit']], 'fusao_pos_voz_e406': True}]
+        for k in {m[1] for m in fora}:
+            cs['chapters'][k]['needs'] = [i for cl in cs['chapters'][k]['claims'] for i in cl['needs']]
+        return cs
+
+    for r in range(1, min(max_remocoes, len(cand)) + 1):
+        for fora in itertools.combinations(cand, r):
+            if any(t == 'funde' for t, *_ in fora) and any(t == 'fora' and (k, j) in {(m[1], m[2]) for m in fora if m[0] == 'funde'} | {(m[1], m[2] + 1) for m in fora if m[0] == 'funde'}
+                                                      for t, k, j, _ in fora):
                 continue
-            for k in {k for k, _, _ in fora}:
-                cs['chapters'][k]['needs'] = [i for cl in cs['chapters'][k]['claims'] for i in cl['needs']]
-            if not admissivel(cs) or not viavel(cs):
+            cs = aplicar(fora)
+            if cs is None or not admissivel(cs) or not viavel(cs):
                 continue
-            rel = [{'capitulo': c['chapters'][k].get('title'), 'afirmacao': c['chapters'][k]['claims'][j].get('unit'), 'plano_retirado': i} for k, j, i in fora]
+            rel = [{'capitulo': c['chapters'][k].get('title'), 'afirmacao': c['chapters'][k]['claims'][j].get('unit'),
+                    **({'plano_retirado': i} if t == 'fora' else {'fundida_com': c['chapters'][k]['claims'][j + 1].get('unit')})} for t, k, j, i in fora]
             return cs, {'schema': 'coringa.e406.reducao_sincronia.v1', 'publish': False, 'status': 'SINCRONIZADO', 'reducoes': rel,
                         'esticar_ou_congelar': False, 'narracao_preservada': True}
     return None, {'schema': 'coringa.e406.reducao_sincronia.v1', 'publish': False, 'status': 'SEM_SUBCONJUNTO_SINCRONIZAVEL', 'reducoes': [],

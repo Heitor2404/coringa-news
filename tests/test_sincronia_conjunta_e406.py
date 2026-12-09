@@ -62,3 +62,34 @@ def test_sem_subconjunto_valido_nao_inventa_sincronia():
     ends = list(ENDS); ends[3] = 700          # f3 spoken absurdly fast: nothing reviewed fits
     c2, red = RT.reduzir_planos_para_sincronia(novo, chosen, ends, words, tri={n['id']: n for n in novo['necessidades']})
     assert c2 is None and red['status'] == 'SEM_SUBCONJUNTO_SINCRONIZAVEL'
+
+
+def test_run_48228643950_fusao_de_afirmacoes_do_mesmo_fato_nao_central():
+    """Second real take (voice 66.72 s): f6:2 was spoken in 4.4 s; its only
+    reviewed shots give 3.47-3.8 s (one) or 6.9-7.6 s (two): no subset fits.
+    The two claims of the calves' fact (not central) are voiced over their
+    joined shots; core claims keep per-claim sync."""
+    t = json.loads(Path('tests/dados/tabela_planejamento_jubartes_48228643950.json').read_text())
+    ends = [133, 283, 615, 897, 1071, 1174, 1539, 1694, 1797, 2002]
+    ini = {3: 722, 6: 1300, 9: 1870}
+    novo, chosen, _, _ = S.simular(t, 'jubartes')
+    starts = [0] + ends[:-1]; words = []
+    for k, ch in enumerate(novo['chapters']):
+        words += [{'w': w, 's': (starts[k] + 2 + i) / 30} for i, w in enumerate(ch['claims'][0]['text'].split()[:2])]
+        if k in ini:
+            words += [{'w': w, 's': (ini[k] + i) / 30} for i, w in enumerate(ch['claims'][1]['text'].split()[:2])]
+    adj, _ = RT.fronteiras_capitulos(novo, chosen, ends)
+    assert adj == [133, 266, 582, 894, 1070, 1174, 1564, 1693, 1797, 2002]       # recorded fronteiras_imagem
+    _, sync = RT.subdivisoes_por_afirmacao(novo, chosen, ends, words, imagem_ends=adj)
+    assert sync['capitulos_sem_sincronia'] == ['f3', 'f5', 'f6']
+    nucleo = novo['editorial_asset_first']['core_units']
+    c2, red = RT.reduzir_planos_para_sincronia(novo, chosen, ends, words, tri={n['id']: n for n in novo['necessidades']},
+                                               max_fracao_reconstrucao=.35, nucleo=nucleo)
+    assert red['status'] == 'SINCRONIZADO' and red['reducoes'] == [{'capitulo': 'f6', 'afirmacao': 'f6:1', 'fundida_com': 'f6:2'}]
+    f6 = c2['chapters'][-1]['claims']
+    assert len(f6) == 1 and f6[0]['units'] == ['f6:1', 'f6:2'] and f6[0]['needs'] == ['dyn-f6-1', 'n6_3']
+    # central claims are never fused
+    assert all(len(cl.get('units') or [cl['unit']]) == 1 or not set(cl['units']) & set(nucleo) for ch in c2['chapters'] for cl in ch['claims'])
+    from src.v4 import verificacao_factual_e405 as VF, contratos_editoriais_e405 as CE
+    vf = {'afirmacoes': [{'id': f['id'], 'texto': f['descricao'], 'estado_verificacao': CE.VERIFICADA} for f in S.caso_da_pauta('jubartes')['fatos']]}
+    assert VF.fala_verificada(c2, {'triagem': novo['necessidades']}, vf) == []

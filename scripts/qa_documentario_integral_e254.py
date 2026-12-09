@@ -266,7 +266,7 @@ def main():
         from src.v4.formatos import asset_first_e405 as AF
         palavras=D.palavras_de_caps(caps)
         tri_atual={n['id']:n for n in report['triagem']}
-        case_r,reducao=RT.reduzir_planos_para_sincronia(case,chosen,ends,palavras,tri=tri_atual,max_fracao_reconstrucao=AF.MAX_FRACAO_RECONSTRUCAO)
+        case_r,reducao=RT.reduzir_planos_para_sincronia(case,chosen,ends,palavras,tri=tri_atual,max_fracao_reconstrucao=AF.MAX_FRACAO_RECONSTRUCAO,nucleo=case['editorial_asset_first']['core_units'])
         claim_sync={**claim_sync,'sincronia_conjunta':reducao}
         if case_r is not None:
             ends_r,subs_r,conj=RT.sincronia_conjunta(case_r,chosen,ends,palavras)

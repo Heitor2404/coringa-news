@@ -565,6 +565,17 @@ def restringir_relatorio(report, verificacao):
         rep.update(triagem=[n for n in report['triagem'] if n['id'] in ids],
                    cobertura=[r for r in report['cobertura'] if r['necessidade_id'] in ids],
                    asset_first={**report['asset_first'],'options':[o for o in report['asset_first']['options'] if o['id'] in ids]})
+    # E406: sentences that may NOT be voiced (support sentences included).
+    sust = unidades_sustentadas(verificacao)
+    nao_verificadas = []
+    for f in case.get('fatos') or []:
+        for i, _ in enumerate(_frases_texto(f.get('descricao')), 1):
+            u_ = f"{f['id']}:{i}"
+            if est.get(f['id']) != CE.VERIFICADA and u_ not in sust:
+                nao_verificadas.append(u_)
+    if isinstance(case.get('editorial_asset_first'), dict):
+        case['editorial_asset_first']['unidades_sem_verificacao'] = nao_verificadas
+        rep['case'] = case
     diag = {'schema': SCHEMA, 'publicar': False, 'tema_preservado': case.get('tema'), 'capitulos_mantidos': mantidos, 'capitulos_removidos': removidos,
             'gancho_preservado': 0 in keep, 'texto_reescrito': False,
             'unidades_parciais_verificadas': sorted(u for u, (f, _) in unidades_sustentadas(verificacao).items() if est.get(f) != CE.VERIFICADA),

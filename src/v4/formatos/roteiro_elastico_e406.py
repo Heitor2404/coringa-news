@@ -110,13 +110,18 @@ def validar(case):
     return True
 
 
-def faixa_preferida(case):
-    f = politica(case).get('faixa_duracao_preferida_s') or FAIXA_PREFERIDA_S
-    return float(f[0]), float(f[1])
+def faixa_preferida(case, minimum=60):
+    """Explicit brief band, else the default band (65-75 s for the 60 s
+    minimum) scaled to the film minimum in use."""
+    f = politica(case).get('faixa_duracao_preferida_s')
+    if f:
+        return float(f[0]), float(f[1])
+    k = float(minimum) / 60.0
+    return FAIXA_PREFERIDA_S[0] * k, FAIXA_PREFERIDA_S[1] * k
 
 
 def faixa(case, palavras, taxa, minimum=60):
-    lo, hi = faixa_preferida(case)
+    lo, hi = faixa_preferida(case, minimum)
     est = palavras / taxa if taxa else 0
     estado = 'DENTRO' if lo - 1e-9 <= est <= hi + 1e-9 else ('ACIMA' if est > hi else ('ABAIXO' if est >= minimum else 'ABAIXO_DO_MINIMO'))
     return {'schema': SCHEMA, 'taxa_palavras_s': taxa, 'preferida_s': [lo, hi], 'minimo_s': minimum,

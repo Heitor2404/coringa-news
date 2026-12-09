@@ -730,6 +730,17 @@ def _acao(a: dict, t0: float, t1: float, k: int, atores, P, formas, trilhas, ext
         pc = (pos[de]['x'], pos[de]['y'])
         dest = (pos[para]['x'], pos[para]['y']) if para in pos else (pc[0], pc[1] + 200)
         meio = (pos[filtro]['x'], pos[filtro]['y']) if filtro else None
+        saida = False
+        if v == 'filtrar' and meio and (para == filtro or para not in pos):
+            saida = True
+            # E406: "filtrar" means part of the flow CROSSES the filter. When the
+            # proposal gives no destination beyond it (para == filtro), what
+            # passes leaves through the far side of the filter instead of
+            # stopping inside it (verb semantics, no new actor, no new fact).
+            dx, dy = meio[0] - pc[0], meio[1] - pc[1]
+            norma = math.hypot(dx, dy) or 1.0
+            alcance = pos[filtro]['s'] * 1.15
+            dest = (meio[0] + dx / norma * alcance, meio[1] + dy / norma * alcance)
         # trilha do caminho (desenhada progressivamente): mostra a rota causal, não só pontos soltos
         rota = [_ponto_borda(pc, pos[de]['s'], meio or dest)] + ([meio] if meio else []) + [dest]
         for s_i in range(len(rota) - 1):
@@ -783,6 +794,8 @@ def _acao(a: dict, t0: float, t1: float, k: int, atores, P, formas, trilhas, ext
                         tp.ir('x', tq0, tq1, x); tp.ir('y', tq0, tq1, y)
                 if v == 'fluxo' and modo != 'retido':           # absorvido pelo destino
                     tp.ir('scale', u1 - .15, u1, .2); tp.ir('opacity', u1 - .12, u1, 0)
+                elif saida and modo == 'passa':                  # atravessou e saiu do filtro
+                    tp.ir('opacity', u1 - .12, u1, 0)
                 extras.append({'id': pid, 'label': (info['rotulo'] if j == 0 else None), 'layer': 'particula', 'view': r['view'],
                                'size': TAM_PARTICULA, 'shapes': r['shapes'], 'curve': 'linear', 'origem': r['origem'], 'trilha': tp,
                                'label_t': [round(u0, 3), round(min(u1, u0 + 2.2), 3)]})

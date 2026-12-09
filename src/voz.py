@@ -571,3 +571,21 @@ def _narrar_edge(cenas: list[dict], pasta: Path, teste: bool = False):
     wav = pasta / 'voz.wav'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', *ent, '-filter_complex', ';'.join(fil), '-map', '[s]', str(wav)], check=True)
     return wav, tempos, caps, round(total, 3)
+
+
+def medir_gravacao(wav: Path, cenas: list[dict]):
+    """E406: re-mede uma narração JÁ gravada para o roteiro atual (sem nova voz).
+    Devolve (wav, tempos, legendas, duração) como ``narrar`` ou None quando a
+    gravação não corresponde ao roteiro (então uma nova voz é necessária)."""
+    falas = [c['fala'] for c in cenas]
+    pal = _palavras_do_audio(wav)
+    if len(pal) < 0.6 * sum(len(f.split()) for f in falas):
+        return None
+    dur = _duracao(wav)
+    if _conferir_fala(pal, falas, dur):
+        return None
+    tempos, por_cena = _tempos_por_cena(pal, falas, dur)
+    caps = []
+    for f, ws in zip(falas, por_cena):
+        caps += legendas(ws, destaques(f))
+    return wav, tempos, caps, round(dur, 3)

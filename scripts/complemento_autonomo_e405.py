@@ -64,7 +64,7 @@ Represente TODAS as entidades nomeadas na frase como atores distintos, com rótu
 A cena precisa mostrar a relação e a ação real do modelo, com elementos reconhecíveis, legíveis, ocupando a área útil.
 Não faça slide, setas isoladas, ícones decorativos, nem invente valores, geometria industrial, anatomia, escala ou dados.
 Crie 1 ou 2 beats; cada beat contém uma ação. Use rótulos curtos e contraste, sem títulos ou legendas no desenho.
-MOVIMENTO: o filme reprova qualquer trecho de 4,5 s em que o palco fique quase parado. As ações devem ocupar boa parte do palco e durar do início ao fim de cada beat (inicio perto de 0, fim perto de 1): fluxos com vários itens visíveis, deslocamentos ou transformações de atores grandes, nunca só um detalhe pequeno se mexendo.
+MOVIMENTO: o filme reprova qualquer trecho de 4,5 s em que o palco fique quase parado. Partículas pequenas passando entre atores parados NÃO bastam. O ator que realiza a ação da frase deve agir de forma visível enquanto o processo acontece (por exemplo "mover" o próprio ator pela cena, "afastar", "transformar" ou "revelar_interior"), junto com o fluxo, quando isso for fiel à frase. Use 2 beats com ações que durem do início ao fim de cada beat (inicio perto de 0, fim perto de 1).
 Use o vocabulário E202 e estrutura da cena do contrato. A fonte deve sustentar a demonstração.
 TIPO DE LACUNA: """+_tipo(n,unit)+'. '+ORIENTACAO_TIPO.get(_tipo(n,unit),'')+"""
 Retorne exclusivamente um objeto JSON com as chaves scene e reason. reason deve justificar em pelo menos 30 caracteres a relação conceitual. scene tem a estrutura abaixo, não um episódio ou lista de cenas. Use exatamente o id da necessidade e os ids dos fatos fornecidos.
@@ -151,10 +151,37 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
     for n,unit,central in obligations(report,packets):
         dest=root/'complementos-autonomos'/n['id'];dest.mkdir(parents=True,exist_ok=True)
         failure=None;answer=None;previous_scene=None
-        for attempt in (1,2):
+        # an archived proposal for the same obligation costs no model call:
+        # it does not consume one of the two model attempts
+        for attempt in ((1,2,3) if (dest/'proposta-reaproveitada.json').is_file() else (1,2)):
             try:
                 prompt=request(n,unit)
-                if failure:prompt+='\nCorrija a falha concreta da tentativa anterior ('+categoria_falha(failure)+'), sem alterar o fato. Uma proposta igual à anterior será recusada sem revisão: '+failure[:1500]+'\nProposta anterior: '+json.dumps(answer,ensure_ascii=False)[:12000]
+                anterior=dest/'proposta-reaproveitada.json'
+                if attempt==1 and not failure and anterior.is_file():
+                    prev=json.loads(anterior.read_text())
+                    if prev.get('need')==n['id'] and prev.get('fact')==unit['text'] and prev.get('publish') is False:
+                        answer=prev['response'];write(dest/'proposta-resposta-1.json',{'publish':False,'need':n['id'],'response':answer,'reaproveitada':True})
+                        p,frames=proposal(n,unit,answer);p['case_id']=case['id']
+                        previous_scene=_canonica(p['scene'])
+                        props,alerts=compile_proposal(case,n,p)
+                        if alerts:raise ValueError('GEOMETRIA '+json.dumps(alerts,ensure_ascii=False)[:1000])
+                        video=renderer(props,frames,unit,dest);q=technical(video,frames)
+                        review=review_pixels(n,unit,video,frames,ask);write(dest/'pixel-review.json',review)
+                        if review['status']!='PASS':raise ValueError('PIXELS regras_reprovadas='+','.join(k for k,v in review['rules'].items() if v!='PASS')+' '+review['observation'][:1000])
+                        key,entry,packet=register(n,unit,video,frames,review,q,run)
+                        PA.POLICY['external_candidates'][key]=entry
+                        row=next(r for r in report['cobertura'] if r['necessidade_id']==n['id'])
+                        try:E.entrega(n,row,packet,canonical=True)
+                        except Exception:
+                            PA.POLICY['external_candidates'].pop(key,None);raise
+                        entries[key]=entry;results[n['id']]=packet
+                        write(dest/'proof.json',{'publish':False,'coverage_credit':'CANONICAL_BRIDGE_REQUIRED','entry':entry,'packet':packet,'technical':q,'visual_review':review})
+                        audit.append({'id':n['id'],'status':'CANDIDATO_PRIVADO_VERIFICADO','attempt':attempt,'sha256':entry['reference_sha256'],'proposta_reaproveitada':True})
+                        break
+                if failure:
+                    prompt+='\nCorrija a falha concreta da tentativa anterior ('+categoria_falha(failure)+'), sem alterar o fato. Uma proposta igual à anterior será recusada sem revisão: '+failure[:1500]+'\nProposta anterior: '+json.dumps(answer,ensure_ascii=False)[:12000]
+                    if categoria_falha(failure)=='MOVIMENTO_INSUFICIENTE':
+                        prompt+='\nA tentativa anterior foi reprovada por ficar quase parada: faça o ator que realiza a ação se deslocar ou se transformar de modo visível durante todo o processo, em vez de só emitir partículas entre atores imóveis.'
                 answer=ask(prompt,[])
                 write(dest/f'proposta-resposta-{attempt}.json',{'publish':False,'need':n['id'],'response':answer})
                 p,frames=proposal(n,unit,answer);p['case_id']=case['id']

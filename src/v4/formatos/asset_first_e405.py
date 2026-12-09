@@ -468,7 +468,8 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     # claim records every unit it voices. Central and action sentences still
     # require their own evidence.
     def apoio_elegivel(k):
-        return p.get('apoio_narrativo') is not False and k not in core and k not in motion and not valid.get(k)
+        return (p.get('apoio_narrativo') is not False and k not in core and k not in motion and not valid.get(k)
+                and k not in set(p.get('unidades_sem_verificacao') or ()))
     def wcount(ks):return sum(len(u[x]['text'].split()) for x in ks)
     # E406: a spoken transition sentence leads to its target fact (or closes
     # the film); a reserve fact never sits between them.
@@ -498,7 +499,7 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
                 if apoio_elegivel(k):
                     apoio.append(k);continue
                 skipped.append({'unit':k,'reason':'SEM_EVIDENCIA_REVISADA'})
-                skipped+=[{'unit':x,'reason':'APOIO_SEM_EVIDENCIA_VIZINHA'} for x in apoio];apoio=[]
+                skipped+=[{'unit':x,'reason':'SEM_EVIDENCIA_REVISADA'} for x in apoio];apoio=[]
                 continue
             opening=not chapters and not selected
             chosen_ids={i:{**chosen[i],'need':tri[i]} for i in ids}
@@ -508,9 +509,9 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
                 if apoio:
                     # the sentence may itself depend on the dropped support
                     if any(d in apoio for d in deps[k]):
-                        skipped+=[{'unit':x,'reason':'CAPACIDADE_TEMPORAL_INCOMPATIVEL_APOIO'} for x in apoio]
+                        skipped+=[{'unit':x,'reason':'SEM_EVIDENCIA_REVISADA'} for x in apoio]
                         skipped.append({'unit':k,'reason':'DEPENDENCIA_SEMANTICA_AUSENTE','depends_on':list(deps[k])});apoio=[];continue
-                    skipped+=[{'unit':x,'reason':'CAPACIDADE_TEMPORAL_INCOMPATIVEL_APOIO'} for x in apoio];apoio=[]
+                    skipped+=[{'unit':x,'reason':'SEM_EVIDENCIA_REVISADA'} for x in apoio];apoio=[]
                 opt=combinations(ids,chosen_ids,len(v['text'].split()),opening=opening)
             if opt is None:
                 skipped.append({'unit':k,'reason':'SEM_GANCHO_FILMADO' if opening else 'CAPACIDADE_TEMPORAL_INCOMPATIVEL'});continue
@@ -538,10 +539,10 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
                 last.update(text=last['text']+' '+' '.join(extra),needs=list(opt[3]),units=nunits,apoio=last.get('apoio',[])+apoio)
                 spoken+=extra;used+=apoio
             else:
-                skipped+=[{'unit':x,'reason':'CAPACIDADE_TEMPORAL_INCOMPATIVEL_APOIO'} for x in apoio]
+                skipped+=[{'unit':x,'reason':'SEM_EVIDENCIA_REVISADA'} for x in apoio]
             apoio=[]
         elif apoio:
-            skipped+=[{'unit':x,'reason':'APOIO_SEM_EVIDENCIA_VIZINHA'} for x in apoio]
+            skipped+=[{'unit':x,'reason':'SEM_EVIDENCIA_REVISADA'} for x in apoio]
         if not selected:continue
         title=next((ch['title'] for ch in case['chapters'] if any(n['id'] in ch['needs'] and f['id'] in n['fatos'] for n in case['necessidades'])),f['id'])
         # P13: per-claim grouping lets the timeline bind evidence to the sentence it shows.
@@ -615,7 +616,7 @@ def _ajustar_faixa(report,case,prepare,res,*,minimum=60):
     from . import roteiro_elastico_e406 as RL
     a=res[4];fx=a.get('faixa_duracao') or {}
     if fx.get('estado')!='ACIMA':return res
-    lo,hi=RL.faixa_preferida(case)
+    lo,hi=RL.faixa_preferida(case,minimum)
     u,tri,rows,mapping=binding(case,report)
     def dist(r):
         e=r[4].get('fala_estimada_s') or 0
@@ -828,7 +829,8 @@ def lacunas_narrativas(case,tri,rows,prepare,*,minimum=60):
     return {'aplicado':a['applied'],'motivo':a['reason'],'capacidade_viavel_s':a.get('feasible_capacity_s',a.get('verified_capacity_s',0)),
             'unidades_faltantes':sorted(missing),'necessidades_prioritarias':needs,'precisa_gancho_filmado':gancho,
             'diagnostico_unidades':a.get('diagnostico_unidades',{}),'publicar':False,
-            'fala_estimada_s':a.get('fala_estimada_s'),'faixa_duracao':a.get('faixa_duracao')}
+            'fala_estimada_s':a.get('fala_estimada_s'),'faixa_duracao':a.get('faixa_duracao'),
+            'unidades_selecionadas':list(a.get('selected_units') or [])}
 
 def tri_by(tri):
     return {n['id']:n for n in tri}

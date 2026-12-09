@@ -166,17 +166,27 @@ def main():
             'voz_gerada':False,'publicar':False})
         return
     import os
-    if os.getenv('CORINGA_E405_CANONICAL')=='1':
+    # E406: a narration already recorded for THIS exact script is re-measured
+    # (word timestamps) instead of spending a new voice on a visual correction.
+    from src import voz
+    preservada=root/'voz-preservada'/'narracao48k-raw.wav'
+    reaproveitada=voz.medir_gravacao(preservada,[{'fala':ch['speech']} for ch in case['chapters']]) if preservada.is_file() else None
+    write(root/'voz-reaproveitamento-e406.json',{'publicar':False,'gravacao_preservada':preservada.is_file(),'reaproveitada':reaproveitada is not None})
+    if reaproveitada is None and os.getenv('CORINGA_E406_SEM_NOVA_VOZ')=='1':
+        write(root/'integral.json',{**gate,'motivo':'E406-ROTEIRO-MUDOU-NOVA-VOZ-NECESSARIA','pronto_para_render':False});return
+    if reaproveitada is None and os.getenv('CORINGA_E405_CANONICAL')=='1':
         from src.v4 import orcamento_visao as OV
         tts=os.environ['CORINGA_TTS_AUTORIZACAO']
         t=OV.saldo(tts)
         livre=os.getenv('CORINGA_SEM_COTA_DOCUMENTAL')=='1'
         if not tts.startswith('tts-') or (livre and (t.get('politica')!='CONTABILIZACAO_SEM_COTA' or t['reservas_nao_liquidadas'])) or (not livre and ((t['limite_logico'],t['limite_operacoes'],t['max_operacoes_por_chamada'])!=(2,2,1) or min(t['saldo_logico'],t['saldo_operacoes'])<1)):
             raise ValueError('E405-TTS-LIVRO-INDISPONIVEL')
-    from src.v3 import previa_telegram
-    previa_telegram.chat_autorizado()
-    from src import voz
-    wav,tempos,caps,dur=voz.narrar([{'fala':ch['speech']} for ch in case['chapters']],root/'voz',exigir_gemini=True,cfg=VOZ_DOCUMENTAL)
+    if reaproveitada is not None:
+        wav,tempos,caps,dur=reaproveitada
+    else:
+        from src.v3 import previa_telegram
+        previa_telegram.chat_autorizado()
+        wav,tempos,caps,dur=voz.narrar([{'fala':ch['speech']} for ch in case['chapters']],root/'voz',exigir_gemini=True,cfg=VOZ_DOCUMENTAL)
     raw_audio=root/'narracao48k-raw.wav'
     audio=root/'narracao48k.wav'
     subprocess.run(['ffmpeg','-v','error','-y','-i',str(wav),'-ar','48000','-ac','1',str(raw_audio)],check=True)

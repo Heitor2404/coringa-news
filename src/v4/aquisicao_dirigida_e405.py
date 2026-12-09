@@ -790,14 +790,34 @@ class DiretorAquisicao:
                 # E406: below the preferred band (but valid) only ALREADY ACQUIRED
                 # originals are reviewed for the still missing sentences; no new
                 # network search is opened just to lengthen a valid film.
+                # Then, for sentences of the authorized brief still without
+                # picture (never reserve), the normal route may continue: a
+                # valid film below the band keeps its relevant facts.
                 fx = (self.narr.get('faixa_duracao') or {}).get('estado')
-                acervo = [i for i in self.lacunas() if self._local_pendente(i)] if fx == 'ABAIXO' else []
+                abaixo = fx == 'ABAIXO'
+                acervo = [i for i in self.lacunas() if self._local_pendente(i)] if abaixo else []
                 if acervo and self.amb.pode_continuar():
                     nid = min(acervo, key=lambda i: (i not in self.prior_narr, self.ordem.get(i, 1 << 20)))
                     self.cont['margem_acervo'] = self.cont.get('margem_acervo', 0) + 1
                     if self.passo_acervo(nid) == 'APROVADA':
                         self.avaliar()
                     continue
+                # A fact of the authorized brief entirely absent from the film is
+                # a loss of content, not of duration: it is still searched even
+                # inside the band (reserve facts never are).
+                usados = {u.split(':')[0] for u in self.narr.get('unidades_selecionadas') or []}
+                ausente = lambda i: not ({*(self.S[i]['n'].get('fatos') or [])} & usados)
+                base = [i for i in self.lacunas() if i in self.prior_narr and not self._reserva(i) and not self.S[i]['esgotada']
+                        and (abaixo or ausente(i))]
+                if base and self.amb.pode_continuar():
+                    nid = self.proximo()
+                    if nid in base:
+                        self.cont['margem_base'] = self.cont.get('margem_base', 0) + 1
+                        r = self.passo(nid)
+                        if r == 'APROVADA':
+                            self.avaliar()
+                        if r != 'PARADA':
+                            continue
                 self.parada = self.parada or 'PLANO_EDITORIAL_VIAVEL'
                 self.log.append({'acao': 'ENCERRAR_AQUISICAO', 'motivo': 'PLANO_EDITORIAL_VIAVEL', 'capacidade_viavel_s': self.narr.get('capacidade_viavel_s'),
                                  'fala_estimada_s': self.narr.get('fala_estimada_s'), 'faixa': fx})

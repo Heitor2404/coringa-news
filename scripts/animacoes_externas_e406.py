@@ -85,7 +85,7 @@ def source_rect(width,height):
     x=(1080-w)//2
     return [x,456,x+w,456+h]
 
-def adapt(original,dest,*,minimum_px=600,window=None):
+def adapt(original,dest,*,minimum_px=600,window=None,focus_plan=None):
     duration,v=source_info(original)
     if min(v['width'],v['height'])<minimum_px:
         raise ValueError('E406-EXTERNAL-SOURCE-FORMAT')
@@ -104,9 +104,14 @@ def adapt(original,dest,*,minimum_px=600,window=None):
     frames=math.floor(duration*30+1e-6)
     x,y,r,b=rect=source_rect(v['width'],v['height'])
     vf=f'fps=30,scale={r-x}:{b-y}:flags=lanczos,pad=1080:1920:{x}:{y}:color=black,setsar=1,format=yuv420p'
-    subprocess.run(['ffmpeg','-v','error','-xerror','-y','-ss',str(start),'-i',str(original),'-map','0:v:0','-an','-sn','-dn','-vf',vf,'-frames:v',str(frames),'-c:v','libx264','-crf','18',str(dest)],check=True,timeout=180)
+    if focus_plan is not None:
+        from src.v4.formatos.foco_explicativo_e407 import render
+        render(original,dest,start,frames,rect,focus_plan,sha(original))
+    else:
+        subprocess.run(['ffmpeg','-v','error','-xerror','-y','-ss',str(start),'-i',str(original),'-map','0:v:0','-an','-sn','-dn','-vf',vf,'-frames:v',str(frames),'-c:v','libx264','-crf','18',str(dest)],check=True,timeout=180)
     q=technical(dest,frames)
     q['external_source_rect_1080']=rect
+    if focus_plan is not None:q['focus_plan']=focus_plan
     return frames,q
 
 def inspect(n,u,c,video,frames,ask):

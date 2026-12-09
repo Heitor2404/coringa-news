@@ -41,70 +41,8 @@ def preflight_focus(words,groups):
     return len(F.nonoverlapping(options))==2,diagnostics
 
 def voice():
-    libname=ctypes.util.find_library('espeak-ng') or ctypes.util.find_library('espeak')
-    if not libname:raise ValueError('E407-LOCAL-VOICE-UNAVAILABLE')
-    lib=C.CDLL(libname)
-    lib.espeak_Initialize.argtypes=[C.c_int,C.c_int,C.c_char_p,C.c_int]
-    lib.espeak_Initialize.restype=C.c_int
-    rate=lib.espeak_Initialize(2,0,None,0) # synchronous PCM callback
-    if rate<=0:raise ValueError('E407-LOCAL-VOICE-INIT')
-    lib.espeak_SetVoiceByName.argtypes=[C.c_char_p]
-    if lib.espeak_SetVoiceByName(b'pt-br')!=0 and lib.espeak_SetVoiceByName(b'pt')!=0:raise ValueError('E407-LOCAL-VOICE-PT')
-    lib.espeak_SetParameter(1,165,0)
-    callback=C.CFUNCTYPE(C.c_int,C.POINTER(C.c_short),C.c_int,C.POINTER(Event))
-    chunks=[];events=[]
-    @callback
-    def collect(p,n,e):
-        if p and n:chunks.append(np.ctypeslib.as_array(p,shape=(n,)).copy())
-        i=0
-        while e[i].type:
-            x=e[i]
-            if x.type==1 and x.length>0:events.append((x.text_position,x.audio_position/1000))
-            i+=1
-        return 0
-    lib.espeak_SetSynthCallback.argtypes=[callback];lib.espeak_SetSynthCallback(collect)
-    lib.espeak_Synth.argtypes=[C.c_void_p,C.c_size_t,C.c_uint,C.c_int,C.c_uint,C.c_uint,C.POINTER(C.c_uint),C.c_void_p]
-    master=np.zeros(DURATION*rate,dtype='<i2');words=[];receipt=[]
-    try:
-        for sid,idx,_,sentence in SCENES:
-            chunks.clear();events.clear()
-            raw=sentence.encode('utf-8')
-            if lib.espeak_Synth(raw,len(raw)+1,0,1,0,1|0x1000,None,None)!=0 or lib.espeak_Synchronize()!=0:raise ValueError('E407-LOCAL-SYNTH')
-            data=np.concatenate(chunks)
-            pos=round((len(receipt)*6+.18)*rate)
-            if pos+len(data)>(len(receipt)+1)*6*rate:raise ValueError('E407-LOCAL-VOICE-DOES-NOT-FIT')
-            master[pos:pos+len(data)]=data
-            tokens=list(re.finditer(r'\S+',sentence))
-            # Word positions are actual synthesizer events, not durations
-            # interpolated from word counts. Use last voiced sample for end.
-            if len(events)!=len(tokens) or any(a[0]!=b.start()+1 for a,b in zip(events,tokens)):raise ValueError('E407-LOCAL-WORD-EVENTS')
-            audible=np.flatnonzero(np.abs(data.astype(np.int32))>max(12,int(np.max(np.abs(data.astype(np.int32)))*.006)))
-            if not len(audible):raise ValueError('E407-LOCAL-SILENT')
-            last=(audible[-1]+1)/rate
-            for j,(m,(_,start)) in enumerate(zip(tokens,events)):
-                end=events[j+1][1] if j+1<len(events) else last
-                if end<=start:raise ValueError('E407-LOCAL-WORD-DURATION')
-                words.append({'w':m.group(),'s':pos/rate+start,'e':pos/rate+end,'hl':m.group().strip('.,') in ('energia','eixo','turbina'),'frase_inicio':j==0})
-            receipt.append({'source':sid,'window':idx,'sentence':sentence,'word_events':list(events),'duration_s':len(data)/rate})
-    finally:lib.espeak_Terminate()
-    wav=ROOT/'voice.wav'
-    with wave.open(str(wav),'wb') as out:
-        out.setnchannels(1);out.setsampwidth(2);out.setframerate(rate);out.writeframes(master.tobytes())
-    # Same unmodified sound and gate used by the real narration path.
-    mask=LS.mascara_fala(LS.energia(wav))
-    sync=LS.conferir_palavras(words,mask,maximo=3)
-    from src.v4.formatos.ritmo_narrado_e407 import medir
-    write(ROOT/'rhythm.json',medir(mask,words))
-    write(ROOT/'voice-events.json',{'publish':False,'origin':'LOCAL_ESPEAK_WORD_EVENTS_NOT_PRODUCTION_NARRATOR','voice_sha256':sha(wav),'words':words,'segments':receipt,'sync':sync})
-    if not sync['ok']:raise ValueError('E407-LOCAL-VOICE-SYNC '+json.dumps(sync,ensure_ascii=False))
-    groups=[]
-    for g in LS.grupos(words,maximo=3):
-        ws=words[g['i0']:g['i0']+g['n']];seen=False;items=[]
-        for w in ws:
-            mark=w['hl'] and not seen;seen=seen or mark;items.append({'w':w['w'],'hl':mark})
-        groups.append({'start':max(groups[-1]['end'] if groups else 0,g['ini']),'end':min(DURATION,g['fim']),'words':items})
-    asset='e202/'+sha(wav)+'.wav';dst=PUBLIC/asset;dst.parent.mkdir(exist_ok=True,parents=True);dst.write_bytes(wav.read_bytes())
-    return asset,words,groups,sync
+    raise RuntimeError('E407-VOZ-ROBOTICA-DESATIVADA: usar narracao Gemini da rota canonica E254, sem fallback de laboratorio')
+
 def scope():
     if os.environ.get('GITHUB_REF')!='refs/heads/chatgpt-direcao-artistica-20261209' or os.environ.get('CAIXA_TETO_USD')!='0':raise ValueError('E407-SCOPE')
     ROOT.mkdir(exist_ok=True)

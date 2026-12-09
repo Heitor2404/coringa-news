@@ -1,8 +1,8 @@
 name: E407 - integracao real de foco e palavras medidas
 on:
-  push:
-    branches: [chatgpt-direcao-artistica-20261209]
-    paths: ['.github/workflows/qa-e407-foco-narrado.yml']
+  workflow_dispatch:
+# Historical laboratory only. Owner rejected synthetic robotic narration.
+# Never run or deliver this old proof again.
 permissions:
   contents: read
 concurrency:
@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   proof:
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:

@@ -217,6 +217,7 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
                 audit.append({'id':n['id'],'status':'BLOCKED','attempt':attempt,'reason':failure,'categoria':categoria_falha(failure),'tipo_lacuna':_tipo(n,unit)})
                 (dest/'portrait.mp4').unlink(missing_ok=True)
                 if any(x in failure.lower() for x in ('429','resource_exhausted','quota','cota','faturamento','e405-pixel-resource','orcamento-reserva-nao-liquidada')):break
+                if categoria_falha(failure)=='PROPOSTA_REPETIDA':break   # the model is not converging: no further call
         if n['id'] not in results:write(dest/'blocked.json',{'publish':False,'coverage_credit':False,'reason':failure,'categoria':categoria_falha(failure),
                                                             'tipo_lacuna':_tipo(n,unit),'tentativas':[a for a in audit if a['id']==n['id']]})
     # Local-only policy consumed by the unchanged Python and TS checks.

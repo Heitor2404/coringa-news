@@ -34,3 +34,35 @@ jobs:
               return {'near_black_mean':round(statistics.mean(r['near_black_fraction'] for r in samples),4),'native_stage':{k:round(statistics.mean(r[k] for r in native),4) for k in native[0]} if native else None}
           print('E407 COMPARISON METRICS '+json.dumps([{'id':r['id'],'type':r['type'],'before':stats(r['before']),'after':stats(r['after'])} for r in x['metrics']]))
           PY
+      - name: Diagnosticar geometria efetivamente desenhada sem render
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo=Heitor2404/coringa-cofre
+          fetch_exact() {
+            local tag="$1" name="$2" dest="$3" id aid hash
+            id=$(gh api --paginate "repos/$repo/releases?per_page=100" --jq ".[] | select(.draft == true and .tag_name == \"$tag\") | .id")
+            test -n "$id"
+            gh api "repos/$repo/releases/$id/assets?per_page=100" > assets.json
+            aid=$(jq -er --arg n "$name" '.[] | select(.name==$n) | .id' assets.json)
+            hash=$(jq -er --arg n "$name" '.[] | select(.name==$n) | .digest' assets.json)
+            gh api -H 'Accept: application/octet-stream' "repos/$repo/releases/assets/$aid" > "$dest"
+            test "sha256:$(sha256sum "$dest" | cut -d' ' -f1)" = "$hash"
+          }
+          fetch_exact review-e407-art-short-jubartes-48392023333-1 text-probe.json text.json
+          fetch_exact review-e406-integral-jubartes-48272780955-1 props.json original.json
+          test "$(sha256sum original.json | cut -d' ' -f1)" = 956b35e0688480c2e3de7423b8134be9fdcd3e5e464be19f27da3777743de54d
+          python - <<'PY'
+          import json
+          p=json.load(open('original.json'));t=json.load(open('text.json'))
+          keys=('source_dimensions','video_context_layout','documentary_integral_required','documentary_viewport','documentary_taiwan_typography_trial','documentary_composition_v2','documentary_balance_trial','documentary_overlay_trial','documentary_roi_points','framing_positions')
+          rows=[]
+          for s in p['shots']:
+              if s['id'] not in ('n8_2','n5_1','dyn-exp-f4-1','n5_2'):continue
+              measured=[r for r in t if r.get('shot')==s['id']]
+              fields=('media','layout','roiStatus','centeredFit','safeTrialStatus','taiwanTrialBlocked','protected')
+              unique={json.dumps({k:r.get(k) for k in fields},sort_keys=True) for r in measured}
+              rows.append({'id':s['id'],'type':s['type'],'source_geometry':{k:s.get(k) for k in keys},'layouts':[json.loads(r) for r in sorted(unique)],'text_samples':len(measured),'text_overflow':sum(not r.get('fits') for r in measured),'evidence_collisions':sum(bool(r.get('evidenceCollision')) for r in measured)})
+          print('E407 GEOMETRY '+json.dumps(rows,ensure_ascii=False))
+          PY

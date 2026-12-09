@@ -4,7 +4,7 @@ This first integrated route is for registered external clean animation clips.
 """
 import copy,hashlib,json,math,re
 from pathlib import Path
-from .motion_postvoice_e3889 import measured_anchor,verified_asset,digest
+from .motion_postvoice_e3889 import measured_anchor,verified_asset,digest,token
 from . import politica_animacao as PA
 
 def box(b):
@@ -60,6 +60,43 @@ def local_box(b,rect):
     x,y,r,d=rect;w=r-x;h=d-y
     out=[(b[0]*1080-x)/w,(b[1]*1920-y)/h,(b[2]*1080-x)/w,(b[3]*1920-y)/h]
     return out if box(out) else None
+
+def observed_mark(shot,review,words,caps,sha):
+    """Project a reviewed referent through the already protected integral layout.
+    Static photos and explicitly stable screen targets only. No inferred tracking,
+    no crop, no new factual label and no fabricated motion path."""
+    from .aderencia_motor_e405 import _supplement_geometry,supplement_window
+    if not isinstance(review,dict):return None
+    if shot.get('type')!='photo' and review.get('target_motion')!='STATIC_SCREEN_TARGET_REVIEWED':return None
+    label=review.get('label')
+    if not isinstance(label,str) or not 1<=len(label.split())<=8:return None
+    wanted=[token(w) for w in label.split()]
+    if any(not w for w in wanted):return None
+    # Match the complete reviewed label literally to measured speech.
+    # Include adjacent word for a one-token label, never guess a time.
+    normalized=[token(w.get('w')) for w in words]
+    matches=[]
+    for i in range(len(words)-len(wanted)+1):
+        if normalized[i:i+len(wanted)]!=wanted:continue
+        if words[i]['s']<shot['start'] or words[i+len(wanted)-1]['e']>shot['end']:continue
+        matches.append(i)
+    if len(matches)!=1:return None
+    i=matches[0];j=i+len(wanted)
+    if j-i==1:
+        if i>0 and words[i-1]['s']>=shot['start']:i-=1;idx=1
+        elif j<len(words) and words[j]['e']<=shot['end']:j+=1;idx=0
+        else:return None
+    else:idx=0
+    anchor,_=measured_anchor(shot,{'anchor_phrase':[w['w'] for w in words[i:j]],'anchor_word_index':idx},words,caps)
+    if not anchor:return None
+    g=_supplement_geometry(shot,review,sha)
+    if not g:return None
+    window=supplement_window(shot,review,anchor,g)
+    if not window:return None
+    window={**window,'until':min(window['until'],anchor['at']+1.8)}
+    if window['until']-anchor['at']<1.4-1e-8:return None
+    return {'schema':'coringa.focus.observed.private.v1','publish':False,'asset':shot['asset'],'sha256':sha,
+            'anchor':anchor,'review':copy.deepcopy(review),'geometry':g,'window':window}
 
 def prepare(plan,props,identity,words,sync,public_root,*,lab_review=False):
     report={'publish':False,'route':'EXTERNAL_CLEAN_ANIMATION','rows':[],'applied':[]}
@@ -126,4 +163,27 @@ def prepare(plan,props,identity,words,sync,public_root,*,lab_review=False):
             r['additional_foci']=copy.deepcopy(selected[1:])
         row.update(status='PRIVATE_FOCUS',anchor=first['anchor'],window=[first['start_frame'],first['end_frame']],focus_count=len(selected),lab_only=lab_review)
         report['applied'].append(s['id'])
+    # Same post-voice pass also consumes existing observed geometry on other
+    # modalities. Optional: no new acquisition or provider call. A moving
+    # target without explicit stable-screen review never gets a fixed arrow.
+    if not lab_review:
+        for s in candidate['shots']:
+            if s.get('documentary_explanatory_focus') or s.get('documentary_motion_supplement') or s.get('documentary_observed_focus'):continue
+            nid=s['id'];r=routes.get(nid,{});n=needs.get(nid,{});old=original.get(nid,{})
+            review=(plan.get('motion_observed_reviews') or {}).get(nid)
+            if not isinstance(review,dict):continue
+            row={'id':nid,'status':'KEEP_EXISTING','reason':'NO_SAFE_OBSERVED_MARK'};report['rows'].append(row)
+            kind=s.get('type');route={'photo':'TAIWAN_MEDIA','video':'TAIWAN_MEDIA','atlas_map':'NATIVE_ATLAS','animation_clip':'CLEAN_ANIMATION'}.get(kind)
+            asset=s.get('asset','');h=review.get('sha256')
+            if not route or r.get('route')!=route or r.get('type')!=kind or old.get('type')!=kind or (old.get('start'),old.get('end'))!=(s['start'],s['end']) or review.get('need_id')!=nid or not n.get('fatos') or review.get('fact_ids')!=n['fatos']:continue
+            if not isinstance(h,str) or not re.fullmatch('[a-f0-9]{64}',h) or not re.fullmatch(r'(?:film_editorial|animation_e213)/[a-f0-9]{64}\\.(?:jpg|mp4)',asset) or Path(asset).stem!=h:continue
+            source=(plan.get('media') or {}).get(old.get('asset'),{})
+            if route=='TAIWAN_MEDIA' and source.get('expected_sha256')!=h or route!='TAIWAN_MEDIA' and r.get('sha256')!=h:continue
+            path=(root/asset).resolve()
+            if not path.is_relative_to(root) or not path.is_file() or digest(path)!=h:continue
+            mark=observed_mark(s,review,words,props.get('documentary_captions') or [],h)
+            if not mark:continue
+            s['documentary_observed_focus']=mark;r['observed_focus']=copy.deepcopy(mark)
+            row.update(status='PRIVATE_OBSERVED_FOCUS',reason='REVIEWED_SOURCE_AND_MEASURED_LABEL',anchor=mark['anchor'])
+            report['applied'].append(nid)
     return candidate,manifest,report

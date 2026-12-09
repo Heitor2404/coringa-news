@@ -19,6 +19,11 @@ def sample_times(s):
         mid=a+(focus['start_frame']+focus['end_frame']-1)/60
         if not a<=anchor<b or not a<=mid<b:raise ValueError('E407-FOCUS-PIXEL-TIME')
         times=sorted(set(times+[round(anchor,6),round(mid,6)]))
+    mark=s.get('documentary_observed_focus')
+    if mark:
+        anchor=a+mark['anchor']['at']
+        if not a<=anchor<b:raise ValueError('E407-OBSERVED-PIXEL-TIME')
+        times=sorted(set(times+[round(anchor,6)]))
     return times
 def extract(video,t):
     return subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',str(video),'-frames:v','1','-f','image2pipe','-vcodec','mjpeg','-q:v','3','pipe:1'],timeout=45)
@@ -70,6 +75,7 @@ def editorial_context(props,plan,shot):
             'native_renderer':(shot.get('animation_proof') or {}).get('renderer'),
             'explanatory_focus':shot.get('documentary_explanatory_focus'),
             'additional_foci':shot.get('documentary_additional_foci',[]),
+            'observed_focus':shot.get('documentary_observed_focus'),
             'factual_role':next((n.get('papel_visual') for n in plan.get('necessidades_direcao',[]) if n['id']==shot['id']),None)}
 
 ART_REVIEW="""CRITÉRIO EDITORIAL DO MOTOR (não confundir passagem técnica com qualidade).

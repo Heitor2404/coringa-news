@@ -28,6 +28,7 @@ export type FilmShot = {
   type: 'photo' | 'video' | 'comparison' | 'mechanism' | 'atlas_map' | 'cad_preview' | 'scene_graph' | 'animation_clip';
   documentary_explanatory_focus?: {schema:'coringa.focus.postvoice.private.v1';publish:false;asset:string;sha256:string;rect:number[];bbox:number[];essential_bbox:number[];mark:'ellipse'|'pointer';zoom:number;start_frame:number;end_frame:number;anchor:{at:number;word:string;publish:false};review_id:string};
   documentary_additional_foci?: {schema:'coringa.focus.postvoice.private.v1';publish:false;asset:string;sha256:string;rect:number[];bbox:number[];essential_bbox:number[];mark:'ellipse'|'pointer';zoom:number;start_frame:number;end_frame:number;anchor:{at:number;word:string;publish:false};review_id:string}[];
+  documentary_observed_focus?: {schema:'coringa.focus.observed.private.v1';publish:false;asset:string;sha256:string;anchor:{at:number;word:string;publish:false};review:{target_motion?:string;need_id:string;sha256:string};geometry:{rect:number[];target:number[];media:number[]};window:{from:number;until:number}};
   animation_proof?: {clean_layout?:string;schema:string;renderer:string;sha256:string;run:number;frames:number;fps:number;dimensions:number[];duration_s:number;status:string;publish:boolean;viewport:string;geometry_approval:string;acao:string;lacuna:string;motivo_lacuna:string;midia_adequada:boolean};
   scene_graph?: SceneData | SceneDataV2;
   cad_source_roi?: [number,number,number,number]; // private E28 stage ROI
@@ -1465,6 +1466,28 @@ export const MotionSupplement:React.FC<{shot:FilmShot;now:number;probe:boolean}>
   return <ContextualQuantity claim={v.claim} p={Math.min(1,Math.max(0,(at-reveal)/.45))} rect={g.rect} target={g.target} balanced sceneId={shot.id} sceneTime={at} probe={probe}/>;
 };
 
+// Same protected layout as the quantitative overlay; no new crop or title.
+export const ObservedFocus:React.FC<{shot:FilmShot;now:number}>=({shot,now})=>{
+  const v=shot.documentary_observed_focus;if(!v)return null;
+  const l=shot.type==='atlas_map'?atlasTaiwanLayout:shot.type==='animation_clip'?cleanAnimationLayout(shot):documentaryLayout(shot);
+  const native=shot.type==='atlas_map'||shot.type==='animation_clip';
+  const media=native?[0,0,1080,1920]:l.media,g=v.geometry,at=now-shot.start;
+  const valid=(r:readonly number[])=>r.length===4&&r.every(Number.isFinite)&&r[0]<r[2]&&r[1]<r[3];
+  const inside=(r:readonly number[])=>r[0]>=media[0]&&r[1]>=media[1]&&r[2]<=media[2]&&r[3]<=media[3];
+  if(!valid(g.rect)||!valid(g.target)||!valid(g.media)||media.some((x,i)=>Math.abs(x-g.media[i])>.01)||!inside(g.rect)||!inside(g.target)||intersects(g.rect,g.target)||(!native&&l.centeredFit==='cover'))throw Error('E407-OBSERVED-LAYOUT');
+  const [x,y,r,b]=g.rect,[L,T,R,B]=g.target;
+  const cx=(x+r)/2,cy=(y+b)/2,tx=(L+R)/2,ty=(T+B)/2;
+  const dx=tx-cx,dy=ty-cy;
+  const fraction=Math.min((R-L)/2/(Math.abs(dx)||1e-9),(B-T)/2/(Math.abs(dy)||1e-9));
+  const tipX=tx-dx*fraction,tipY=ty-dy*fraction;
+  const tailX=tipX-dx*Math.min(.2,85/Math.hypot(dx,dy)),tailY=tipY-dy*Math.min(.2,85/Math.hypot(dx,dy));
+  const path=[Math.min(tipX,tailX)-12,Math.min(tipY,tailY)-12,Math.max(tipX,tailX)+12,Math.max(tipY,tailY)+12];
+  if(docRects(l.slots).some(z=>intersects(z,path)||intersects(z,g.target)))throw Error('E407-OBSERVED-TEXT');
+  if(at<v.window.from||at>=v.window.until)return null;
+  const p=Math.max(0,Math.min(1,(at-v.window.from)/.25,(v.window.until-at)/.25));
+  return <svg width={1080} height={1920} style={{position:'absolute',inset:0,opacity:p,pointerEvents:'none'}}><defs><marker id="observed-arrow-e407" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#FFD34E"/></marker></defs><line x1={tailX} y1={tailY} x2={tipX} y2={tipY} stroke="#FFD34E" strokeWidth={7} markerEnd="url(#observed-arrow-e407)"/></svg>;
+};
+
 export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
   private_review_only=false,safe_zone_debug=false,subtitle_mode=false,reference_style_preview=false,portrait_experiment=false,cad_narration_asset,scene_narration_asset,documentary_captions,documentary_caption_origin,animation_policy_mode,documentary_media_preview=false,documentary_text_probe=false,documentary_contract_version}) => {
   const frame=useCurrentFrame(),fps=useVideoConfig().fps,t=frame/fps;
@@ -1493,6 +1516,10 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       if(!(L<=l&&t>=T&&r<=R&&b<=B)||v.start_frame<last+6||!Number.isFinite(anchor)||anchor-v.start_frame<6||v.end_frame-anchor<36)throw Error('E407-FOCUS-SEQUENCE');
       last=v.end_frame;
     }
+  }
+  for(const s of shots.filter(s=>s.documentary_observed_focus)){
+    const v=s.documentary_observed_focus!,at=v.anchor.at;
+    if(!preview||!private_review_only||legacyQA||documentary_contract_version!=='coringa.aderencia.e405.v1'||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||!scene_narration_asset||!['photo','video','atlas_map','animation_clip'].includes(s.type)||v.schema!=='coringa.focus.observed.private.v1'||v.publish!==false||v.asset!==s.asset||!s.asset?.endsWith(v.sha256+(s.type==='photo'?'.jpg':'.mp4'))||!(/^[a-f0-9]{64}$/).test(v.sha256)||v.review.sha256!==v.sha256||v.review.need_id!==s.id||(s.type!=='photo'&&v.review.target_motion!=='STATIC_SCREEN_TARGET_REVIEWED')||s.documentary_explanatory_focus||s.documentary_motion_supplement||v.anchor.publish!==false||!Number.isFinite(at)||!Number.isFinite(v.window.from)||!Number.isFinite(v.window.until)||v.window.from<0||v.window.from>at||v.window.until<at+1.4-1e-8||v.window.until>s.end-s.start+1e-8||!documentary_captions?.some(g=>g.start<=s.start+at+.034&&g.end>s.start+at&&g.words.some(w=>w.w===v.anchor.word)))throw Error('E407-OBSERVED-FOCUS');
   }
   for(const s of shots.filter(s=>s.documentary_motion_supplement)){
     const v=s.documentary_motion_supplement!;
@@ -1620,6 +1647,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     {scene_narration_asset&&<Audio src={staticFile(scene_narration_asset)}/>}
     {shot>=0&&<FilmShotView shot={shots[shot]} total={duracao} index={shot} subtitleMode={subtitle_mode||Boolean(documentary_captions?.length&&shots[shot].type!=='scene_graph')} legacyVisualPreview={Boolean(preview&&private_review_only&&reference_style_preview)} portraitExperiment={Boolean(preview&&private_review_only&&portrait_experiment)} mediaFirst={Boolean(preview&&private_review_only&&(documentary_captions?.length||documentary_media_preview))} textProbe={documentary_text_probe}/>}
     {shot>=0&&shots[shot].documentary_motion_supplement&&<MotionSupplement shot={shots[shot]} now={t} probe={documentary_text_probe}/>}
+    {shot>=0&&shots[shot].documentary_observed_focus&&<ObservedFocus shot={shots[shot]} now={t}/>}
     {docCap&&shots[shot].type==='animation_clip'&&!cleanAnimation(shots[shot])&&(()=>{throw new Error('E213-LEGENDA-NAO-RECERTIFICADA')})()}
     {docCap&&cleanAnimation(shots[shot])&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={cleanAnimationLayout(shots[shot]).slots.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={cleanAnimationLayout(shots[shot])}>{docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}</MeasuredDocText>}
     {docCap&&realMedia(shots[shot])&&!shots[shot].documentary_causal_stage&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={detailZoomActive(shots[shot],t)?DETAIL_ZOOM_SLOTS.subtitle:pairActive(shots[shot],t)?DOC_MEDIA.subtitle:documentaryLayout(shots[shot]).slots.subtitle}

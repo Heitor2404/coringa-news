@@ -69,3 +69,20 @@ def test_competing_or_duplicate_focus_is_not_forced():
     s=F.nonoverlapping([c,a])
     assert len(s)==2 and s[0]['end_frame']==102 and a['end_frame']==105
     assert F.validate_proposals([None]*4,[])==[]
+
+
+def test_observed_focus_uses_review_and_literal_measured_label(monkeypatch):
+    from src.v4.formatos import aderencia_motor_e405 as A
+    geometry={'rect':[100,700,500,900],'target':[600,760,730,850],'media':[0,450,1080,1057.5]}
+    monkeypatch.setattr(A,'_supplement_geometry',lambda *a:geometry)
+    monkeypatch.setattr(A,'supplement_window',lambda *a:{'from':.85,'until':5})
+    s={'id':'n','type':'photo','asset':'film_editorial/test.jpg','start':0,'end':5}
+    review={'label':'turbina','sha256':'h'}
+    words=[{'w':'a','s':1.1,'e':1.4},{'w':'turbina','s':1.5,'e':2.0}]
+    caps=[{'start':1.1,'end':2.1,'words':[{'w':'a'},{'w':'turbina'}]}]
+    v=F.observed_mark(s,review,words,caps,'h')
+    assert v['anchor']['word']=='turbina' and v['window']['until']==3.3 and v['geometry']==geometry
+    assert F.observed_mark({**s,'type':'video'},review,words,caps,'h') is None
+    assert F.observed_mark({**s,'type':'video'},{**review,'target_motion':'STATIC_SCREEN_TARGET_REVIEWED'},words,caps,'h')
+    assert F.observed_mark(s,{**review,'label':'gerador'},words,caps,'h') is None
+    assert F.observed_mark(s,review,words+[{**words[-1],'s':3,'e':3.4}],caps,'h') is None

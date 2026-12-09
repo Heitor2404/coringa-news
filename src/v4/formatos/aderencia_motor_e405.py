@@ -521,6 +521,18 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,
                     last=end
             except (ValueError,TypeError,KeyError):valid=False
             add('EXPLANATORY_FOCUS','PENDING' if valid else 'FAIL','BOUND_FOCUS_REQUIRES_ANCHORED_PIXEL_REVIEW' if valid else 'FOCUS_MANIFEST_DIVERGENCE')
+        mark=s.get('documentary_observed_focus')
+        if mark is not None or r.get('observed_focus') is not None:
+            valid=False
+            if isinstance(mark,dict) and mark==r.get('observed_focus') and mark.get('schema')=='coringa.focus.observed.private.v1' and mark.get('publish') is False and mark.get('asset')==s.get('asset') and not s.get('documentary_motion_supplement') and not s.get('documentary_explanatory_focus'):
+                review=mark.get('review') or {};anchor=mark.get('anchor') or {};h=mark.get('sha256');at=anchor.get('at')
+                if isinstance(h,str) and s.get('asset','').endswith(h+('.jpg' if kind=='photo' else '.mp4')) and review.get('need_id')==sid and (kind=='photo' or review.get('target_motion')=='STATIC_SCREEN_TARGET_REVIEWED'):
+                    g=_supplement_geometry(s,review,h)
+                    w=supplement_window(s,review,anchor,g) if g else None
+                    if w and type(at) in (int,float) and math.isfinite(at):
+                        w={**w,'until':min(w['until'],at+1.8)}
+                        valid=(g==mark.get('geometry') and w==mark.get('window') and w['until']-at>=1.4-1e-8 and props.get('documentary_caption_origin')=='PALAVRAS_MEDIDAS' and bool(props.get('scene_narration_asset')) and any(c['start']<=s['start']+at+.034 and c['end']>s['start']+at and any(v['w']==anchor.get('word') for v in c['words']) for c in props.get('documentary_captions',[])))
+            add('OBSERVED_FOCUS','PENDING' if valid else 'FAIL','REVIEWED_MARK_PIXELS_PENDING' if valid else 'OBSERVED_FOCUS_BINDING')
         status,reason=_static_reveal(s,r,[p for p in detail_probes if p.get('shot')==sid],q)
         add('STATIC_REVEAL',status,reason)
         rows.append({'id':sid,'kind':kind,'rules':rules})

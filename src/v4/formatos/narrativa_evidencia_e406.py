@@ -85,7 +85,9 @@ def expandir_slots(report, case, *, max_slots=MAX_SLOTS):
     mapped = AF.registered_scope(c, list(tri.values()))
     slots = {}
     for i, n in list(tri.items()):
-        if n.get('slot_de') or n.get('necessidade') != 'registro' or i not in mapped or i not in opts:
+        # E406: a complement need filled by reviewed REAL footage (not a native
+        # schematic) gains slots from its other approved windows too.
+        if n.get('slot_de') or n.get('necessidade') not in ('registro', 'lacuna_explicativa') or i not in mapped or i not in opts:
             continue
         row = rows.get(i) or {}
         if row.get('estado') != 'CANDIDATO_PRIVADO_REVISADO':
@@ -103,7 +105,9 @@ def expandir_slots(report, case, *, max_slots=MAX_SLOTS):
             rs = deepcopy(row); rs['necessidade_id'] = sid
             r['triagem'].append(ns); r['cobertura'].append(rs)
             r['asset_first']['options'].append({**deepcopy(opts[i]), 'id': sid})
-            if not i.startswith('af-'):
+            if n.get('necessidade') == 'lacuna_explicativa':
+                pol.setdefault('complement_units', {})[sid] = mapped[i]
+            elif not i.startswith('af-'):
                 pol.setdefault('review_units', {})[sid] = mapped[i]
             novos.append(sid)
         for lst in (c.get('necessidades'),):

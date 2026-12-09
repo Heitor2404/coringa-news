@@ -342,6 +342,19 @@ class DiretorAquisicao:
                 self.cont['replanejamentos'] += 1
                 self.log.append({'acao': 'REPLANEJAR_ALTERNATIVA', 'necessidade': nid, 'motivo': 'APROVADA_NAO_SELECIONADA_PELO_PLANO_GLOBAL',
                                  'originais_em_uso': sorted(usados)[:12]})
+        # E406: an action sentence the narrative selector still cannot voice
+        # (missing or too short for its words) first gets more reviewed
+        # windows of the action videos ALREADY approved for it (existing
+        # bytes, no new search). Only clips whose exploration still shows
+        # promising unseen windows are reopened; the planner rejects overlap.
+        faltam = {str(k).split(':')[0] for k in (self.narr or {}).get('unidades_faltantes') or []}
+        for nid, s in self.S.items():
+            if nid not in self.chosen or (s['n'].get('evidencia_visual') != 'movimento') or not (set(s['n'].get('fatos') or ()) & faltam):
+                continue
+            for c in s['aprovados']:
+                if c.get('tipo') == 'video' and c.get('revisao_adicional_possivel') is True and self._reabrir_video(s, c):
+                    self.cont['replanejamentos'] += 1
+                    self.log.append({'acao': 'REABRIR_ACAO_CURTA', 'necessidade': nid, 'motivo': 'UNIDADE_DE_ACAO_SEM_CAPACIDADE'})
 
     def deficit_capitulo(self, k):
         cap = sum(ch.get('cap', 0) for i, ch in self.chosen.items() if self.cap_de.get(i) == k)

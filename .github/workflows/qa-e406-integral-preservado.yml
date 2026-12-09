@@ -39,7 +39,7 @@ jobs:
           python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
           npm ci --prefix motor4 --no-audit --no-fund
       - name: Testes focais antes do cofre
-        run: python -m pytest -q tests/test_roteiro_elastico_e406.py tests/test_sincronia_conjunta_e406.py tests/test_legenda_pausa_natural_e406.py tests/test_reuso_nativos_e406.py tests/test_complemento_autonomo_e405.py tests/test_selecao_narrativa_e405.py tests/test_autonomia_pauta_inedita_e405.py
+        run: python -m pytest -q tests/test_roteiro_elastico_e406.py tests/test_sincronia_conjunta_e406.py tests/test_legenda_pausa_natural_e406.py tests/test_reuso_nativos_e406.py tests/test_complemento_autonomo_e405.py tests/test_selecao_narrativa_e405.py tests/test_autonomia_pauta_inedita_e405.py tests/test_acao_com_registros_e406.py
       - name: Fluxo integral com materiais preservados
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}

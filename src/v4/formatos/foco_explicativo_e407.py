@@ -46,7 +46,7 @@ def pose(cues,frame,width,height):
 def render(original,dest,start,frames,rect,plan,digest):
     import cv2,numpy as np
     cues=validate(plan,digest,start,frames)
-    x0,y0,r,b=rect;w=r-x0;h=b-y0
+    x0,y0,right,bottom=rect;w=right-x0;h=bottom-y0
     # Decode in the exact time base of the adapter. Transform source and
     # annotation together; never animate a separate disconnected card.
     dec=subprocess.Popen(['ffmpeg','-v','error','-ss',str(start),'-i',str(original),'-an','-vf',f'fps=30,scale={w}:{h}:flags=lanczos,format=bgr24','-frames:v',str(frames),'-f','rawvideo','pipe:1'],stdout=subprocess.PIPE)
@@ -77,7 +77,7 @@ def render(original,dest,start,frames,rect,plan,digest):
                     cv2.arrowedLine(layer,tail,tip,(16,16,16),13,cv2.LINE_AA,tipLength=.25)
                     cv2.arrowedLine(layer,tail,tip,(35,205,255),7,cv2.LINE_AA,tipLength=.25)
                 view=cv2.addWeighted(layer,opacity,view,1-opacity,0)
-            canvas=np.zeros((1920,1080,3),np.uint8);canvas[y0:b,x0:r]=view
+            canvas=np.zeros((1920,1080,3),np.uint8);canvas[y0:bottom,x0:right]=view
             enc.stdin.write(canvas.tobytes())
         enc.stdin.close()
         if dec.wait(timeout=30) or enc.wait(timeout=60):raise ValueError('E407-FOCUS-ENCODE')

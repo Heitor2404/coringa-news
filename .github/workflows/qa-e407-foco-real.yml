@@ -1,4 +1,4 @@
-name: E407 - foco explicativo real com zoom e marcacao
+name: E407 - foco explicativo real com regressao de codificacao
 on:
   push:
     branches: [chatgpt-direcao-artistica-20261209]

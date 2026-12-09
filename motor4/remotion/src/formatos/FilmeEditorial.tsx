@@ -25,6 +25,7 @@ export type FilmShot = {
   start: number;
   end: number;
   type: 'photo' | 'video' | 'comparison' | 'mechanism' | 'atlas_map' | 'cad_preview' | 'scene_graph' | 'animation_clip';
+  documentary_explanatory_focus?: {schema:'coringa.focus.postvoice.private.v1';publish:false;asset:string;sha256:string;rect:number[];bbox:number[];essential_bbox:number[];mark:'ellipse'|'pointer';zoom:number;start_frame:number;end_frame:number;anchor:{at:number;word:string;publish:false};review_id:string};
   animation_proof?: {clean_layout?:string;schema:string;renderer:string;sha256:string;run:number;frames:number;fps:number;dimensions:number[];duration_s:number;status:string;publish:boolean;viewport:string;geometry_approval:string;acao:string;lacuna:string;motivo_lacuna:string;midia_adequada:boolean};
   scene_graph?: SceneData | SceneDataV2;
   cad_source_roi?: [number,number,number,number]; // private E28 stage ROI
@@ -866,6 +867,22 @@ const Body: React.FC<{shot: FilmShot;p:number;t:number;portrait?:boolean;mediaFi
     }))} referenceAsset={shot.reference_asset}/>;
   if(shot.type==='mechanism'&&shot.mechanism==='lock_filling')
     return <LockFilling p={p}/>;
+  if(shot.type==='animation_clip'&&shot.documentary_explanatory_focus){
+    const v=shot.documentary_explanatory_focus,[x,y,r,b]=v.rect,w=r-x,h=b-y;
+    const local=Math.round(t*30),active=local>=v.start_frame&&local<v.end_frame;
+    let p=active?Math.max(0,Math.min(1,(local-v.start_frame)/12,(v.end_frame-1-local)/12)):0;
+    p=p*p*(3-2*p);
+    const z=1+(v.zoom-1)*p,[a,c,d,e]=v.essential_bbox,cw=w/z,ch=h/z;
+    const ox=Math.max(0,Math.min(w-cw,(a+d)*w/2-cw/2)),oy=Math.max(0,Math.min(h-ch,(c+e)*h/2-ch/2));
+    const [l,top,rr,bb]=v.bbox,xx=((l+rr)*w/2-ox)*z,yy=((top+bb)*h/2-oy)*z,rx=(rr-l)*w*z/2+8,ry=(bb-top)*h*z/2+8;
+    const side=xx<w/2?1:-1,tip=xx+side*rx,tail=Math.max(20,Math.min(w-20,tip+side*100)),ty=Math.max(20,Math.min(h-20,yy-70));
+    return <AbsoluteFill><Sequence from={Math.round(shot.start*30)} durationInFrames={Math.ceil((shot.end-shot.start)*30)}>
+      <div style={{position:'absolute',left:x,top:y,width:w,height:h,overflow:'hidden'}}>
+        <OffthreadVideo src={staticFile(shot.asset!)} muted style={{position:'absolute',width:1080*z,height:1920*z,left:-(x+ox)*z,top:-(y+oy)*z}}/>
+        {p>.03&&<svg width={w} height={h} style={{position:'absolute',inset:0,opacity:p}}><defs><marker id="focus-arrow-e407" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#FFD34E"/></marker></defs>{v.mark==='ellipse'?<ellipse cx={xx} cy={yy} rx={rx} ry={ry} fill="none" stroke="#FFD34E" strokeWidth={6}/>:<line x1={tail} y1={ty} x2={tip} y2={yy} stroke="#FFD34E" strokeWidth={7} markerEnd="url(#focus-arrow-e407)"/>}</svg>}
+      </div>
+    </Sequence></AbsoluteFill>;
+  }
   if(shot.type === 'animation_clip' || shot.type === 'atlas_map') {
     // É um MP4 do Formato/PalcoMapa ORIGINAL, com seu próprio raster, créditos,
     // destaques e câmera. Nunca redesenhar mapa, crop ou duplicar títulos.
@@ -1458,6 +1475,11 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       if(realMedia(s)&&!s.documentary_taiwan_typography_trial&&!s.documentary_static_reveal&&!s.documentary_comparison_panel&&!s.documentary_reported_fact&&!s.documentary_causal_stage)throw Error('E405-MEDIA-BYPASS '+s.id);
       if(s.type==='photo'&&s.graphic_original&&!s.documentary_chart_trial)throw Error('E405-GRAPHIC-BYPASS '+s.id);
     }
+  }
+  for(const s of shots.filter(s=>s.documentary_explanatory_focus)){
+    const v=s.documentary_explanatory_focus!,entry=(animationPolicy.external_candidates as Record<string,{reference_sha256?:string;external_source_rect_1080?:number[]}>)[s.animation_proof?.renderer||''];
+    const box=(b:number[])=>Array.isArray(b)&&b.length===4&&b.every(x=>Number.isFinite(x)&&x>=0&&x<=1)&&b[0]<b[2]&&b[1]<b[3];
+    if(!preview||!private_review_only||legacyQA||documentary_contract_version!=='coringa.aderencia.e405.v1'||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||!scene_narration_asset||s.type!=='animation_clip'||!s.animation_proof?.renderer.startsWith('external_e406_')||s.documentary_motion_supplement||v.schema!=='coringa.focus.postvoice.private.v1'||v.publish!==false||v.asset!==s.asset||v.sha256!==s.animation_proof?.sha256||entry?.reference_sha256!==v.sha256||JSON.stringify(v.rect)!==JSON.stringify(entry.external_source_rect_1080)||!box(v.bbox)||!box(v.essential_bbox)||!Number.isFinite(v.zoom)||v.zoom<1||v.zoom>1.9||!['ellipse','pointer'].includes(v.mark)||!Number.isInteger(v.start_frame)||!Number.isInteger(v.end_frame)||v.start_frame<12||v.end_frame>Math.round((s.end-s.start)*30)-12||v.end_frame-v.start_frame<48||v.anchor.publish!==false||!documentary_captions?.some(g=>g.start<=s.start+v.anchor.at+.034&&g.end>s.start+v.anchor.at&&g.words.some(w=>w.w===v.anchor.word)))throw Error('E407-FOCUS-POSTVOICE');
   }
   for(const s of shots.filter(s=>s.documentary_motion_supplement)){
     const v=s.documentary_motion_supplement!;

@@ -363,6 +363,15 @@ def main():
                 write(root/'motion-original-identity.json',identity)
             props=candidate
             write(root/'identidade-documental.json',manifest)
+    from src.v4.formatos.foco_postvoice_e407 import prepare as prepare_focus
+    identity=json.loads((root/'identidade-documental.json').read_text())
+    focused,focus_identity,focus_report=prepare_focus(plan,props,identity,words,sync,PUBLIC)
+    write(root/'focus-postvoice.json',focus_report)
+    if focus_report['applied']:
+        write(root/'focus-original-props.json',props)
+        write(root/'focus-original-identity.json',identity)
+        props=focused
+        write(root/'identidade-documental.json',focus_identity)
     write(root/'props.json',props)
     write(root/'integral.json',{**gate,'pronto_para_render_privado':True,'duracao_voz':duration,'sincronia_medida_ok':True,'publicar':False})
 if __name__=='__main__':main()

@@ -51,12 +51,14 @@ def editorial_context(props,plan,shot):
             'previous':brief(shots[i-1]) if i else None,'next':brief(shots[i+1]) if i+1<len(shots) else None,
             'same_asset_scenes':[brief(s) for s in shots if asset and s.get('asset')==asset and s['id']!=shot['id']],
             'native_renderer':(shot.get('animation_proof') or {}).get('renderer'),
+            'explanatory_focus':shot.get('documentary_explanatory_focus'),
             'factual_role':next((n.get('papel_visual') for n in plan.get('necessidades_direcao',[]) if n['id']==shot['id']),None)}
 
 ART_REVIEW="""CRITÉRIO EDITORIAL DO MOTOR (não confundir passagem técnica com qualidade).
 A marca e card precisam formar hierarquia legível, com o tema do documentário claro na abertura. Legendas em português, alinhadas à esquerda e sem competir com os elementos essenciais. Não trate nomes de etapas internas como títulos editoriais. Preserve textos de atribuição realmente obrigatórios; não confunda uma fonte científica em inglês com uma boa composição em português.
 Aproveitamento: observe o espaço visual efetivo dos referentes, não a caixa declarada do clipe. Reprove composição com faixas/áreas vazias evitáveis ou objeto pequeno sem justificativa factual. As métricas near_black_fraction e native_stage são sinais de diagnóstico, NÃO percentuais mínimos: cenas naturalmente escuras, rótulos e linhas finas podem ser legítimos. Não recomende corte que destrua informação ou atribuição.
 Em um esquema explicativo, identifique o objeto/agente, o mecanismo/causa e a consequência reconhecíveis nos pixels. Formas abstratas, caixas, círculos ou partículas sem correspondência compreensível com a ação são FAIL em quality e semantic, ainda que se movam, tenham rótulos ou satisfaçam o limiar de movimento. Um desenho simples pode passar se explica inequivocamente o fato; não invente anatomia, escala, nem mecanismo. Uma trajetória geográfica deve usar referência espacial fundamentada, não dois retângulos genéricos.
+Se houver foco explicativo, aponte se a região marcada corresponde à palavra, preserva o mecanismo e não encobre a peça. Reprove marca decorativa ou alvo incorreto.
 Em filmagem, verifique se a ação realmente aparece; uma imagem representativa não prova uma ação específica. Miniaturas científicas e mosaicos só passam se os detalhes relevantes forem legíveis e explicados. Se o mesmo arquivo aparece em outros planos, procure ganho informativo concreto; intervalos diferentes não garantem variedade editorial.
 Na observação identifique a evidência que sustenta o julgamento (objeto visível, ação e composição); não aceite elogio genérico ou apenas a existência de marca e legenda. Em caso de insuficiência visível, marque a regra FAIL. A revisão por amostras continua sem equivaler a homologação humana.
 """

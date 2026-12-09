@@ -1,0 +1,72 @@
+"""Automatic private focus handoff: one visual review, measured word anchor.
+Do not synthesize missing geometry, move the original audio or grant rights.
+This first integrated route is for registered external clean animation clips.
+"""
+import copy,hashlib,json,math,re
+from pathlib import Path
+from .motion_postvoice_e3889 import measured_anchor,verified_asset,digest
+from . import politica_animacao as PA
+
+def box(b):
+    return isinstance(b,list) and len(b)==4 and all(type(v) in (float,int) and math.isfinite(v) for v in b) and 0<=b[0]<b[2]<=1 and 0<=b[1]<b[3]<=1
+
+def validate_proposal(f,samples):
+    if f is None:return None
+    if not isinstance(f,dict) or set(f)!={'anchor_phrase','anchor_word_index','bbox','essential_bbox','mark','first_sample','last_sample','observation'}:return None
+    a,b=f['bbox'],f['essential_bbox'];phrase=f['anchor_phrase'];i=f['anchor_word_index'];lo,hi=f['first_sample'],f['last_sample']
+    if not box(a) or not box(b) or not (b[0]<=a[0]<a[2]<=b[2] and b[1]<=a[1]<a[3]<=b[3]):return None
+    if not isinstance(phrase,list) or not 2<=len(phrase)<=12 or any(not isinstance(x,str) or not x.strip() for x in phrase) or type(i) is not int or not 0<=i<len(phrase):return None
+    if f['mark'] not in ('ellipse','pointer') or type(lo) is not int or type(hi) is not int or not 0<=lo<hi<len(samples) or hi-lo<2:return None
+    if not isinstance(f['observation'],str) or len(f['observation'].strip())<40:return None
+    return copy.deepcopy(f)
+
+def local_box(b,rect):
+    x,y,r,d=rect;w=r-x;h=d-y
+    out=[(b[0]*1080-x)/w,(b[1]*1920-y)/h,(b[2]*1080-x)/w,(b[3]*1920-y)/h]
+    return out if box(out) else None
+
+def prepare(plan,props,identity,words,sync,public_root):
+    report={'publish':False,'route':'EXTERNAL_CLEAN_ANIMATION','rows':[],'applied':[]}
+    root=Path(public_root).resolve()
+    if (plan.get('publicar') is not False or identity.get('publish') is not False or props.get('documentary_contract_version')!='coringa.aderencia.e405.v1' or props.get('private_review_only') is not True or props.get('preview') is not True or props.get('documentary_caption_origin')!='PALAVRAS_MEDIDAS' or sync.get('ok') is not True or not verified_asset(root,props.get('scene_narration_asset'))):return props,identity,report
+    candidate=copy.deepcopy(props);manifest=copy.deepcopy(identity)
+    original={s['id']:s for s in plan.get('shots',[])}
+    routes={r['id']:r for r in manifest.get('routes',[])}
+    needs={n['id']:n for n in plan.get('necessidades_direcao',[])}
+    for s in candidate['shots']:
+        if s.get('type')!='animation_clip':continue
+        proof=s.get('animation_proof') or {};key=proof.get('renderer','')
+        if not key.startswith('external_e406_'):continue
+        row={'id':s['id'],'status':'KEEP_EXISTING'};report['rows'].append(row)
+        old=original.get(s['id'],{});r=routes.get(s['id'],{});n=needs.get(s['id'],{})
+        packet=old.get('animation_review') or {};review=packet.get('art_review') or {}
+        entry=PA.POLICY['external_candidates'].get(key,{})
+        rect=entry.get('external_source_rect_1080');h=proof.get('sha256');asset=s.get('asset')
+        samples=review.get('samples') or [];f=validate_proposal(review.get('focus'),samples)
+        if not f:row['reason']='NO_REVIEWED_FOCUS_BENEFIT';continue
+        if (not re.fullmatch('[a-f0-9]{64}',str(h)) or asset!='animation_e213/'+h+'.mp4' or entry.get('reference_sha256')!=h or r.get('route')!='CLEAN_ANIMATION' or r.get('sha256')!=h or packet.get('sha256')!=h or review.get('sha256')!=h or review.get('need_id')!=s['id'] or review.get('status')!='PASS' or review.get('publish') is not False or packet.get('fatos')!=n.get('fatos') or packet.get('acao')!=n.get('mostrar') or hashlib.sha256(json.dumps(review,sort_keys=True,ensure_ascii=False).encode()).hexdigest()!=packet.get('revisao_id') or (old.get('start'),old.get('end'))!=(s['start'],s['end']) or s.get('documentary_motion_supplement')):
+            row['reason']='UNBOUND_OR_CONFLICTING_REVIEW';continue
+        p=(root/asset).resolve()
+        if not p.is_relative_to(root) or not p.is_file() or digest(p)!=h:row['reason']='ASSET_BYTES';continue
+        if not isinstance(rect,list) or len(rect)!=4 or not all(type(x) is int for x in rect) or not (0<=rect[0]<rect[2]<=1080 and 450<=rect[1]<rect[3]<=1350):row['reason']='SOURCE_RECT';continue
+        target=local_box(f['bbox'],rect);essential=local_box(f['essential_bbox'],rect)
+        if target is None or essential is None:row['reason']='GEOMETRY_OUTSIDE_MEDIA';continue
+        anchor,reason=measured_anchor(s,f,words,props.get('documentary_captions') or [])
+        if not anchor:row['reason']=reason;continue
+        duration=s['end']-s['start'];frames=round(duration*30)
+        try:
+            lo=samples[f['first_sample']]['time'];hi=samples[f['last_sample']]['time']
+            if not all(type(v) in (float,int) and math.isfinite(v) for v in (lo,hi)) or not 0<=lo<hi<=duration:raise ValueError()
+        except (ValueError,TypeError,KeyError,IndexError):row['reason']='REVIEWED_SAMPLE_TIME';continue
+        a=round(anchor['at']*30)
+        # At the spoken word the focus is already visible, not arriving late.
+        start=max(12,math.ceil(lo*30),a-12)
+        end=min(frames-12,math.floor(hi*30),a+60)
+        if a-start<6 or end-a<36 or end-start<48:row['reason']='NO_STABLE_ANCHORED_WINDOW';continue
+        # Preserve every essential referent; use pointer only if widening
+        # would lose context. No arbitrary zoom just to fill the frame.
+        zoom=min(1.9,.82/(essential[2]-essential[0]),.82/(essential[3]-essential[1]))
+        focus={'schema':'coringa.focus.postvoice.private.v1','publish':False,'asset':asset,'sha256':h,'rect':rect,'bbox':target,'essential_bbox':essential,'mark':f['mark'],'zoom':max(1.,zoom),'start_frame':start,'end_frame':end,'anchor':anchor,'review_id':packet['revisao_id']}
+        s['documentary_explanatory_focus']=focus;r['explanatory_focus']=copy.deepcopy(focus)
+        row.update(status='PRIVATE_FOCUS',anchor=anchor,window=[start,end]);report['applied'].append(s['id'])
+    return candidate,manifest,report

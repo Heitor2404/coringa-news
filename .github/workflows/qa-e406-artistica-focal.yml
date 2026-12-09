@@ -39,4 +39,4 @@ jobs:
           bash scripts/preparar_ffmpeg_ci.sh
       - name: Validar contratos da direcao de esquemas
         run: |
-          python -m pytest -q tests/test_complemento_autonomo_e405.py tests/test_entregas_integral_e405.py tests/test_autonomia_pauta_inedita_e405.py tests/test_selecao_narrativa_e405.py tests/test_animacoes_externas_e406.py tests/test_geografia_artistica_e406.py tests/test_replay_artistico_e406.py tests/test_e202_diretor_visual.py -k 'not reconstrucao_de_comportamento'
+          python -m pytest -q tests/test_foco_postvoice_e407.py tests/test_complemento_autonomo_e405.py tests/test_entregas_integral_e405.py tests/test_autonomia_pauta_inedita_e405.py tests/test_selecao_narrativa_e405.py tests/test_animacoes_externas_e406.py tests/test_geografia_artistica_e406.py tests/test_replay_artistico_e406.py tests/test_e202_diretor_visual.py -k 'not reconstrucao_de_comportamento'

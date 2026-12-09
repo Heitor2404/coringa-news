@@ -1,0 +1,34 @@
+import hashlib,json
+from pathlib import Path
+from src.v4.formatos import foco_postvoice_e407 as F
+
+def test_focus_applies_only_to_reviewed_clip_and_measured_word(tmp_path,monkeypatch):
+    audio=tmp_path/'e202';audio.mkdir();a=b'voice';ah=hashlib.sha256(a).hexdigest();(audio/(ah+'.wav')).write_bytes(a)
+    media=tmp_path/'animation_e213';media.mkdir();b=b'clip';h=hashlib.sha256(b).hexdigest();(media/(h+'.mp4')).write_bytes(b)
+    asset='animation_e213/'+h+'.mp4';key='external_e406_fixture'
+    rect=[0,450,1080,1350]
+    monkeypatch.setitem(F.PA.POLICY['external_candidates'],key,{'reference_sha256':h,'external_source_rect_1080':rect})
+    s={'id':'n','type':'animation_clip','start':0,'end':6,'asset':asset,'animation_proof':{'renderer':key,'sha256':h}}
+    samples=[{'time':t} for t in (.2,.9,1.8,2.8,3.7,4.7,5.8)]
+    focus={'anchor_phrase':['a','turbina'],'anchor_word_index':1,'bbox':[.4,.36,.55,.46],'essential_bbox':[.3,.32,.65,.52],'mark':'ellipse','first_sample':0,'last_sample':6,'observation':'A região central permanece visível nas amostras consecutivas do clipe.'}
+    review={'sha256':h,'need_id':'n','status':'PASS','publish':False,'samples':samples,'focus':focus}
+    rid=hashlib.sha256(json.dumps(review,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+    plan={'publicar':False,'shots':[{**s,'animation_review':{'sha256':h,'art_review':review,'fatos':['f'],'acao':'mostrar','revisao_id':rid}}],'necessidades_direcao':[{'id':'n','fatos':['f'],'mostrar':'mostrar'}]}
+    props={'shots':[s],'documentary_contract_version':'coringa.aderencia.e405.v1','private_review_only':True,'preview':True,'documentary_caption_origin':'PALAVRAS_MEDIDAS','scene_narration_asset':'e202/'+ah+'.wav','documentary_captions':[{'start':1.3,'end':2.2,'words':[{'w':'a'},{'w':'turbina'}]}]}
+    identity={'publish':False,'routes':[{'id':'n','route':'CLEAN_ANIMATION','sha256':h}]}
+    words=[{'w':'a','s':1.3,'e':1.5},{'w':'turbina','s':1.5,'e':2.0}]
+    p,m,r=F.prepare(plan,props,identity,words,{'ok':True},tmp_path)
+    assert r['applied']==['n']
+    v=p['shots'][0]['documentary_explanatory_focus']
+    assert v['anchor']['word']=='turbina' and v==m['routes'][0]['explanatory_focus']
+    assert v['start_frame']<45<v['end_frame'] and p['scene_narration_asset']==props['scene_narration_asset']
+    assert 'documentary_explanatory_focus' not in props['shots'][0]
+    assert F.prepare(plan,props,identity,[],{'ok':True},tmp_path)[2]['applied']==[]
+    assert F.prepare(plan,props,identity,words,{'ok':False},tmp_path)[2]['applied']==[]
+    (media/(h+'.mp4')).write_bytes(b'changed')
+    assert F.prepare(plan,props,identity,words,{'ok':True},tmp_path)[2]['applied']==[]
+
+def test_bad_sample_and_essential_region_refused():
+    assert F.validate_proposal(None,[]) is None
+    f={'anchor_phrase':['a','b'],'anchor_word_index':1,'bbox':[.4,.4,.6,.6],'essential_bbox':[.45,.45,.5,.5],'mark':'ellipse','first_sample':0,'last_sample':3,'observation':'A região visual tem descrição suficiente mas não contém o alvo.'}
+    assert F.validate_proposal(f,[{}, {}, {}, {}]) is None

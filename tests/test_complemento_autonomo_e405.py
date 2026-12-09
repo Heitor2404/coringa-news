@@ -158,3 +158,27 @@ def test_prompt_receives_real_icon_keys(monkeypatch):
     p=A.request(n,u)
     assert 'Identificadores reais disponíveis' in p and 'water-wave' in p and 'whale' in p
     assert 'svg_ia' in p
+
+
+def test_physical_action_rejects_generic_protagonist_before_render(monkeypatch):
+    _,n,u=fixture()
+    n['reconstrucao_explicativa']=True
+    scene={'id':'n','modalidade':'cena_declarativa','atores':[
+        {'id':'agent','papel':'protagonista','forma':{'tipo':'primitiva','nome':'recipiente'}},
+        {'id':'decor','papel':'contexto','forma':{'tipo':'icone','termos_en':['fish']}}], 
+        'beats':[{'fatos':['f'],'acoes':[{'verbo':'mover','alvo':'agent'}]}]}
+    answer={'scene':scene,'reason':'Demonstração conceitual da ação física com base na fonte.'}
+    with pytest.raises(ValueError,match='E407-NATIVE-UNRECOGNIZABLE'):
+        A.proposal(n,u,answer)
+    scene['atores'][0]['forma']={'tipo':'icone','termos_en':['physical-agent'],'alternativa':'recipiente'}
+    from src.v4.formatos import formas_e202 as F
+    monkeypatch.setattr(F,'resolver',lambda f:({'origem':'primitiva'},'icone_ausente_usou_primitiva_declarada'))
+    with pytest.raises(ValueError,match='E407-NATIVE-UNRECOGNIZABLE'):
+        A.proposal(n,u,answer)
+    monkeypatch.setattr(F,'resolver',lambda f:({'origem':'icone'},'ok'))
+    assert A.proposal(n,u,answer)[0]['scene']==scene
+    scene['beats'][0]['acoes']=[{'verbo':'mover','alvo':'decor'}]
+    with pytest.raises(ValueError,match='E407-NATIVE-UNRECOGNIZABLE'):
+        A.proposal(n,u,answer)
+    n.pop('reconstrucao_explicativa')
+    assert A.proposal(n,u,answer)[0]['scene']==scene

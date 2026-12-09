@@ -86,7 +86,12 @@ def assess(props,plan,video,ask,frame=extract):
         for s in spec:
             x=by[s['id']]
             if any(x.get(k) not in ('PASS','FAIL') for k in RULES) or not isinstance(x.get('observation'),str) or len(x['observation'].strip())<25:raise ValueError('E405-PIXEL-RULES')
-            rows.append({**s,'rules':{k:x[k] for k in RULES},'observation':x['observation'],'status':'PASS' if all(x[k]=='PASS' for k in RULES) else 'FAIL'})
+            rules={k:x[k] for k in RULES}
+            observation=x['observation']
+            if any(sample.get('visual_metrics',{}).get('near_black_fraction',0)>=.995 for sample in s['samples']):
+                rules['quality']='FAIL'
+                observation+=' | Fiscal determinístico: quadro amostrado praticamente preto, independente do parecer assistido.'
+            rows.append({**s,'rules':rules,'observation':observation,'status':'PASS' if all(v=='PASS' for v in rules.values()) else 'FAIL'})
     return {'schema':SCHEMA,'publish':False,'review_method':'ASSISTED_DECODED_FRAME_SAMPLES','continuous_pixel_review':False,'human_approval':'PENDING','scenes':rows,'status':'PASS' if all(r['status']=='PASS' for r in rows) else 'FAIL'}
 def validate(report,props,video_sha,props_sha):
     if report.get('schema')!=SCHEMA or report.get('publish') is not False or report.get('video_sha256')!=video_sha or report.get('props_sha256')!=props_sha or report.get('status')!='PASS' or report.get('human_approval')!='PENDING' or report.get('continuous_pixel_review') is not False or report.get('review_method')!='ASSISTED_DECODED_FRAME_SAMPLES':raise ValueError('E405-PIXEL-REVIEW')

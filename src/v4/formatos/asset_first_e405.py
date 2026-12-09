@@ -1034,6 +1034,11 @@ def necessidade_explicativa(case,tri,need,reconstrucao=False):
        'lacuna':'Relação '+tipo.replace('_',' ')+' não demonstrada por mídia real após busca; complemento conceitual verificado necessário.',
        'tipo_lacuna':tipo,'exigir_evidencia_direta':True,'pesquisa':{'consultas_en':[],'consultas':[],'consultas_precisas':[]},
        'proposta_dinamica':{'origem':'ENCAMINHAMENTO_EXPLICATIVO_DO_DIRETOR','unidade':k,'necessidade_origem':need['id'],'publicar':False,'credito_cobertura':False}}
+    # Carry the original subject/action search hypotheses to asset-first animation discovery.
+    # The long Portuguese explanatory instruction is not a useful English query.
+    original_search=need.get('pesquisa') or {}
+    for field in ('consultas_en','consultas','consultas_precisas'):
+        n['pesquisa'][field]=list(dict.fromkeys(q.strip() for q in (original_search.get(field) or []) if isinstance(q,str) and 2<=len(q.strip())<=120))
     if reconstruir:
         n['mostrar']='Explicar em esquema conceitual identificado (não é filmagem nem reconstrução realista), sem inventar valores, escala ou geometria: '+u[k]['text']
         n['lacuna']='Comportamento real sem registro filmado utilizável; o esquema conceitual explica o processo ao lado de filmagem real do mesmo sujeito.'

@@ -28,12 +28,12 @@ ORIENTACAO_TIPO={
     'dado_quantitativo':'Use somente números, unidades e escopo presentes na frase; se faltar número na frase, devolva scene null.',
     'contexto':'Mostre a relação conceitual mínima que a frase afirma, sem acrescentar contexto não citado.',
     # E406: a real behaviour explained (never imitated) next to real footage.
-    'mecanismo_comportamento':'Explique o processo da frase como esquema conceitual simplificado (silhuetas ou ícones reconhecíveis, sem realismo, sem aparência de filmagem), uma etapa por beat, na ordem descrita. Não invente quantidades, profundidades, velocidades, escala ou anatomia; use rótulos curtos com os termos da frase.',
+    'mecanismo_comportamento':'Explique o processo da frase como esquema conceitual simplificado (silhuetas ou ícones reconhecíveis, sem realismo, sem aparência de filmagem), uma etapa por beat, na ordem descrita. Declare o agente físico como protagonista ativo e use um ícone existente ou SVG reconhecível, sem alternativa de primitiva para o protagonista. Não invente quantidades, profundidades, velocidades, escala ou anatomia; use rótulos curtos com os termos da frase.',
 }
 def _tipo(n,unit):
     return n.get('tipo_lacuna') if n.get('reconstrucao_explicativa') else AF.tipo_lacuna(n,unit['text'])
 FALHA_CATEGORIAS=(('E405-NATIVE-DECLINED','RECUSA_DO_MODELO'),('E405-NATIVE-PROPOSAL','FORMATO_DA_PROPOSTA'),('E405-NATIVE-SCENE','ESTRUTURA_DA_CENA'),
-    ('E405-NATIVE-FACTS','VINCULO_FACTUAL'),('GEOMETRIA','GEOMETRIA_DO_COMPILADOR'),('E405-NATIVE-FORMAT','FORMATO_TECNICO'),
+    ('E405-NATIVE-FACTS','VINCULO_FACTUAL'),('E407-NATIVE-UNRECOGNIZABLE','REPRESENTACAO_FISICA_INSUFICIENTE'),('GEOMETRIA','GEOMETRIA_DO_COMPILADOR'),('E405-NATIVE-FORMAT','FORMATO_TECNICO'),
     ('E405-NATIVE-LANES','FAIXAS_RESERVADAS'),('E405-NATIVE-EMPTY-OR-STATIC','PALCO_VAZIO_OU_ESTATICO'),('E405-NATIVE-QUASE-ESTATICA','MOVIMENTO_INSUFICIENTE'),('PIXELS','REVISAO_DE_PIXELS'),
     ('E405-NATIVE-REVIEW-FORMAT','FORMATO_DA_REVISAO'),('PROPOSTA_REPETIDA','PROPOSTA_REPETIDA'),('CalledProcessError','RENDER'),('TimeoutExpired','RENDER'))
 def indisponibilidade_provedor(texto):
@@ -98,6 +98,36 @@ Retorne exclusivamente um objeto JSON com as chaves scene e reason. reason deve 
 O exemplo de campos não é uma cena pronta: declare todos os atores usados e ajuste forma, ações e relações ao fato.
 """ + D.VOCABULARIO + '\n'+catalogo_disponivel(n,unit)+'\nUm desenho SVG próprio simples (svg_ia) é permitido quando baseado na forma visual reconhecível do referente, sem copiar referência protegida, inventar anatomia ou escala; não recuse por ausência de ícone se essa representação conceitual for fiel.\nNECESSIDADE: '+json.dumps({'id':n['id'],'mostrar':n['mostrar'],'fatos':n['fatos'],'fact':unit['text'],'source':unit['source']},ensure_ascii=False)
 
+def require_recognizable_action(n,scene):
+    """Physical behavior is not a flowchart. The actor performing the action
+    must resolve to a recognizable shape, not a primitive or a missing-icon
+    fallback. Abstract scientific relations keep the normal compiler route.
+    This is a necessary pre-render condition, not factual or aesthetic approval.
+    """
+    if n.get('reconstrucao_explicativa') is not True:
+        return
+    from src.v4.formatos import formas_e202 as F
+    actors={a.get('id'):a for a in (scene.get('atores') or []) if isinstance(a,dict)}
+    active=set()
+    for beat in scene.get('beats') or []:
+        for act in beat.get('acoes') or []:
+            if act.get('verbo') in ('aparecer','destacar'):
+                continue
+            active.update(v for k in ('alvo','de','para','a','b','filtro','interior') if isinstance((v:=act.get(k)),str))
+    # A recognisable decoration does not qualify. Require every active
+    # protagonist to resolve faithfully and at least one such protagonist.
+    principal=[a for i,a in actors.items() if i in active and a.get('papel')=='protagonista']
+    if not principal:
+        raise ValueError('E407-NATIVE-UNRECOGNIZABLE: declare o agente físico como protagonista ativo, não apenas partículas ou recipientes')
+    for actor in principal:
+        shape=actor.get('forma') or {}
+        if shape.get('tipo') not in ('icone','svg_ia'):
+            raise ValueError('E407-NATIVE-UNRECOGNIZABLE: protagonista físico não pode ser círculo, caixa ou grade genérica')
+        resolved,reason=F.resolver(shape)
+        if not resolved or reason!='ok':
+            raise ValueError('E407-NATIVE-UNRECOGNIZABLE: forma reconhecível ausente; não substituir ícone por primitiva')
+
+
 def proposal(n,unit,answer):
     # Normalize the one-scene E202 envelope accepted by the existing compiler.
     # Never discard a second scene, assign missing facts, or invent a reason.
@@ -116,6 +146,7 @@ def proposal(n,unit,answer):
         if isinstance(a,dict) and a.get('papel') in PAPEIS_SINONIMOS:a['papel']=PAPEIS_SINONIMOS[a['papel']]
     if scene.get('id')!=n['id'] or scene.get('modalidade')!='cena_declarativa' or not isinstance(beats,list) or not 1<=len(beats)<=2:raise ValueError('E405-NATIVE-SCENE')
     if any(not isinstance(x,dict) or not x.get('acoes') or x.get('fatos')!=n['fatos'] for x in beats):raise ValueError('E405-NATIVE-FACTS')
+    require_recognizable_action(n,scene)
     # Plan for natural narration; exact durations remain under the E254 gate.
     frames=min(240,max(90,round(len(unit['text'].split())/2.55*30)))
     duration=[(frames//len(beats)+(i<frames%len(beats)))/30 for i in range(len(beats))]

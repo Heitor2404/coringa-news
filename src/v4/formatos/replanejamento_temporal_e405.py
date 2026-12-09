@@ -215,3 +215,169 @@ def variante_real(case, report, chosen, tempos, duracao, verificacao):
         projected += est-fala
         changes.append({'capitulo':k,'afirmacao':f['id'],'original':original,'variante':txt,'estimativa_s':est})
     return (alt,changes) if changes else (None,[])
+
+
+def reduzir_planos_para_sincronia(case, chosen, fala_ends, words, *, tri=None, dinamicos=('video', 'animation_clip', 'atlas_map'),
+                                  max_fracao_reconstrucao=None, max_remocoes=6):
+    """E406 (run 48217051173): the MEASURED voice can speak a chapter faster
+    than the sum of the MINIMUM durations of the shots planned for it (the
+    pre-voice interval allowed up to words/1.85 s). Nothing may be retimed,
+    frozen or sped up, so the only honest repair with the preserved voice is
+    to use FEWER of the already reviewed shots of that claim.
+
+    For every chapter whose per-claim sync fails, the smallest set of shots to
+    leave out is searched (slots and optional shots first), keeping: at least
+    one shot per claim; a filmed/dynamic shot for motion claims that had one;
+    the opening shot of the film; the anchor of a labelled reconstruction in
+    the same or previous fact; the reconstruction share bound. The text, the
+    voice and the evidence of the remaining shots are unchanged.
+    Returns (case or None, report)."""
+    import copy
+    import itertools
+    tri = tri or {}
+    c = copy.deepcopy(case)
+
+    def fato(i):
+        f = (tri.get(i) or {}).get('fatos') or []
+        return f[0] if f else None
+
+    def dinamico(i):
+        return chosen[i].get('kind') in dinamicos
+
+    def reconstrucao(i):
+        return bool((tri.get(i) or {}).get('reconstrucao_explicativa'))
+
+    def admissivel(cs):
+        todos = [i for ch in cs['chapters'] for i in ch['needs']]
+        if not todos or todos[0] != c['chapters'][0]['needs'][0]:
+            return False
+        ordem = []
+        for ch in cs['chapters']:
+            for i in ch['needs']:
+                f = fato(i)
+                if f and f not in ordem:
+                    ordem.append(f)
+        reais = {fato(i) for i in todos if chosen[i].get('kind') == 'video' and not reconstrucao(i)}
+        for i in todos:
+            if reconstrucao(i):
+                f = fato(i); k = ordem.index(f) if f in ordem else -1
+                if f not in reais and not (k > 0 and ordem[k - 1] in reais):
+                    return False
+        if max_fracao_reconstrucao is not None:
+            tot = sum(chosen[i]['cap'] for i in todos) or 1
+            if sum(chosen[i]['cap'] for i in todos if reconstrucao(i)) / tot > max_fracao_reconstrucao + 1e-9:
+                return False
+        return True
+
+    def viavel(cs):
+        ends, subs, rep = sincronia_conjunta(cs, chosen, fala_ends, words)
+        return ends is not None
+
+    if viavel(c):
+        return c, {'schema': 'coringa.e406.reducao_sincronia.v1', 'publish': False, 'status': 'SINCRONIZADO', 'reducoes': [],
+                   'esticar_ou_congelar': False, 'narracao_preservada': True}
+    claims = [(k, j) for k, ch in enumerate(c['chapters']) for j, cl in enumerate(ch.get('claims') or []) if len(cl['needs']) > 1]
+    cand = [(k, j, i) for k, j in claims for i in c['chapters'][k]['claims'][j]['needs']]
+    # extra slots and optional shots go first; within a claim the shot listed
+    # LAST in the brief goes first (the brief lists the primary picture first)
+    cand.sort(key=lambda x: (not (tri.get(x[2]) or {}).get('slot_de'), not (tri.get(x[2]) or {}).get('opcional'),
+                             -c['chapters'][x[0]]['claims'][x[1]]['needs'].index(x[2])))
+    for r in range(1, min(max_remocoes, len(cand)) + 1):
+        for fora in itertools.combinations(cand, r):
+            cs = copy.deepcopy(c)
+            ok = True
+            for k, j, i in fora:
+                cl = cs['chapters'][k]['claims'][j]
+                cl['needs'] = [x for x in cl['needs'] if x != i]
+            for k, j in {(k, j) for k, j, _ in fora}:
+                antes = c['chapters'][k]['claims'][j]['needs']; cl = cs['chapters'][k]['claims'][j]
+                if not cl['needs'] or (any(dinamico(i) for i in antes) and not any(dinamico(i) for i in cl['needs'])):
+                    ok = False; break
+            if not ok:
+                continue
+            for k in {k for k, _, _ in fora}:
+                cs['chapters'][k]['needs'] = [i for cl in cs['chapters'][k]['claims'] for i in cl['needs']]
+            if not admissivel(cs) or not viavel(cs):
+                continue
+            rel = [{'capitulo': c['chapters'][k].get('title'), 'afirmacao': c['chapters'][k]['claims'][j].get('unit'), 'plano_retirado': i} for k, j, i in fora]
+            return cs, {'schema': 'coringa.e406.reducao_sincronia.v1', 'publish': False, 'status': 'SINCRONIZADO', 'reducoes': rel,
+                        'esticar_ou_congelar': False, 'narracao_preservada': True}
+    return None, {'schema': 'coringa.e406.reducao_sincronia.v1', 'publish': False, 'status': 'SEM_SUBCONJUNTO_SINCRONIZAVEL', 'reducoes': [],
+                  'esticar_ou_congelar': False, 'narracao_preservada': True}
+
+
+def ajustar_variavel(limites, ends, desvios, inicio=0):
+    """``ajustar`` with one tolerance per boundary (last end fixed)."""
+    k_n = len(ends)
+    if k_n != len(limites) or k_n != len(desvios) or not k_n:
+        return None
+    reach, prev = [], (inicio, inicio)
+    for k, ((lo, hi), e, d) in enumerate(zip(limites, ends, desvios)):
+        a, b = prev[0] + lo, prev[1] + hi
+        w0, w1 = (e, e) if k == k_n - 1 else (e - d, e + d)
+        a, b = max(a, w0), min(b, w1)
+        if a > b:
+            return None
+        reach.append((a, b)); prev = (a, b)
+    out = [0] * k_n
+    out[-1] = ends[-1]
+    for k in range(k_n - 2, -1, -1):
+        lo, hi = limites[k + 1]
+        a = max(reach[k][0], out[k + 1] - hi)
+        b = min(reach[k][1], out[k + 1] - lo)
+        if a > b:
+            return None
+        out[k] = min(max(ends[k], a), b)
+    return out
+
+
+def sincronia_conjunta(case, chosen, fala_ends, words, *, desvio_capitulo=MAX_DESVIO_CAPITULO, desvio_afirmacao=MAX_DESVIO_AFIRMACAO):
+    """E406 (run 48217051173): chapter cut points were fixed first and the
+    claims were then fitted INSIDE them, so a chapter could pass while its
+    claims could not, although a schedule satisfying BOTH tolerances existed.
+    Here every claim of every chapter is one segment of a single schedule:
+    chapter boundaries keep their tolerance (J/L cut, 1.2 s), claim boundaries
+    keep theirs (0.5 s from the MEASURED start of the spoken claim), every
+    segment stays within its reviewed [min, cap]. Nothing is stretched.
+    Returns (image chapter ends or None, {chapter_index: [(needs, end)]}, report)."""
+    segs, alvos, desv, donos = [], [], [], []
+    f_starts = [0] + list(fala_ends[:-1])
+    rows = []
+    for idx, (ch, fs, fe) in enumerate(zip(case['chapters'], f_starts, fala_ends)):
+        claims = ch.get('claims') or []
+        partes = None
+        if len(claims) >= 2 and [i for c in claims for i in c['needs']] == list(ch['needs']):
+            ws = [w for w in words if fs / FPS - 0.05 <= float(w['s']) < fe / FPS]
+            bounds, off = [], 0
+            for j, c in enumerate(claims):
+                if not j:
+                    continue
+                alvo = [_normal(x) for x in c['text'].split()[:2] if _normal(x)]
+                k = next((k for k in range(off + 1, len(ws)) if [_normal(w['w']) for w in ws[k:k + len(alvo)]] == alvo), None)
+                if k is None:
+                    bounds = None; break
+                bounds.append(round(float(ws[k]['s']) * FPS)); off = k
+            if bounds and ws:
+                partes = [(c['needs'], b) for c, b in zip(claims, bounds + [fe])]
+            else:
+                rows.append({'capitulo': ch.get('title'), 'status': 'PALAVRAS_MEDIDAS_NAO_CORRESPONDEM'})
+                return None, {}, {'status': 'SINCRONIA_INCOMPLETA', 'capitulos': rows, 'capitulos_sem_sincronia': [ch.get('title')]}
+        if partes is None:
+            partes = [(list(ch['needs']), fe)]
+        for j, (needs, e) in enumerate(partes):
+            segs.append(_limites(chosen, needs)); alvos.append(e)
+            desv.append(desvio_capitulo if j == len(partes) - 1 else desvio_afirmacao)
+            donos.append((idx, needs, j == len(partes) - 1))
+    adj = ajustar_variavel(segs, alvos, desv)
+    if adj is None:
+        return None, {}, {'schema': 'coringa.sincronia_conjunta.v1', 'status': 'SINCRONIA_INCOMPLETA', 'capitulos': rows,
+                          'capitulos_sem_sincronia': ['CONJUNTA_SEM_SOLUCAO']}
+    ends, subs = [], {}
+    for (idx, needs, ultimo), x in zip(donos, adj):
+        subs.setdefault(idx, []).append((needs, x))
+        if ultimo:
+            ends.append(x)
+    subs = {k: v for k, v in subs.items() if len(v) >= 2}
+    return ends, subs, {'schema': 'coringa.sincronia_conjunta.v1', 'publish': False, 'status': 'SINCRONIZADO', 'fronteiras_imagem': ends,
+                        'capitulos_sem_sincronia': [], 'esticar_ou_congelar': False, 'narracao_preservada': True,
+                        'desvio_capitulo_quadros': desvio_capitulo, 'desvio_afirmacao_quadros': desvio_afirmacao}

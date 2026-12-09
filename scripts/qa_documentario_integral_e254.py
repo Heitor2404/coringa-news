@@ -259,6 +259,22 @@ def main():
     if adjusted is None:
         write(root/'integral.json',{**gate,'motivo':'FALA_EXCEDE_EVIDENCIA_REPLANEJAR','capitulos_a_corrigir':temporal['capitulos_a_corrigir'],'duracao_voz':duration,'voz_preservada':True,'proxima_acao':'COMPLEMENTO_OU_AJUSTE_SELETIVO_DA_FALA','pronto_para_render':False});return
     subdivisoes,claim_sync=RT.subdivisoes_por_afirmacao(case,chosen,ends,D.palavras_de_caps(caps),imagem_ends=adjusted)
+    if claim_sync['status']!='SINCRONIZADO':
+        # E406: one joint schedule for chapter AND claim boundaries (each with
+        # its own tolerance); if still infeasible, use FEWER of the reviewed
+        # shots of a claim (never stretch, freeze or retime; voice preserved).
+        from src.v4.formatos import asset_first_e405 as AF
+        palavras=D.palavras_de_caps(caps)
+        tri_atual={n['id']:n for n in report['triagem']}
+        case_r,reducao=RT.reduzir_planos_para_sincronia(case,chosen,ends,palavras,tri=tri_atual,max_fracao_reconstrucao=AF.MAX_FRACAO_RECONSTRUCAO)
+        claim_sync={**claim_sync,'sincronia_conjunta':reducao}
+        if case_r is not None:
+            ends_r,subs_r,conj=RT.sincronia_conjunta(case_r,chosen,ends,palavras)
+            r_r,_=AF.subset(report,case,case_r['chapters'])
+            fiel=os.getenv('CORINGA_E405_CANONICAL')!='1' or not VF.fala_verificada(case_r,r_r,json.loads((root/'verificacao-factual.json').read_text()))
+            if ends_r is not None and fiel:
+                case,adjusted,subdivisoes=case_r,ends_r,subs_r
+                claim_sync={**claim_sync,**conj,'status':'SINCRONIZADO','metodo':'SINCRONIA_CONJUNTA_E406'}
     write(root/'sincronia-afirmacoes.json',claim_sync)
     if claim_sync['status']!='SINCRONIZADO':
         # Never silently fall back to an even split disconnected from speech.

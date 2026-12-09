@@ -1,0 +1,64 @@
+"""E406 regression of run 48217051173 (jubartes): plan applied, real voice
+61.79 s, blocked by SINCRONIA_POR_AFIRMACAO_INCOMPLETA in chapters f3 and f5.
+Planning reproduced EXACTLY from the run's sanitized table (chapter limits
+equal the recorded replanejamento-temporal.json); speech boundaries and claim
+starts are the MEASURED values printed by the read-only replay 48227265868."""
+import json
+from pathlib import Path
+
+from src.v4.formatos import simulacao_tabela_e406 as S, replanejamento_temporal_e405 as RT
+
+T = json.loads(Path('tests/dados/tabela_planejamento_jubartes_48217051173.json').read_text())
+ENDS = [134, 284, 606, 864, 1027, 1130, 1491, 1653, 1753, 1854]
+INICIOS = {3: 703, 6: 1255}
+LIMITES_REGISTRADOS = [(126, 238), (104, 187), (316, 326), (312, 342), (176, 176), (104, 191), (250, 424), (129, 129), (104, 114), (42, 114)]
+
+
+def cenario():
+    novo, chosen, _, a = S.simular(T, 'jubartes')
+    starts = [0] + ENDS[:-1]
+    words = []
+    for k, ch in enumerate(novo['chapters']):
+        words += [{'w': w, 's': (starts[k] + 2 + i) / 30} for i, w in enumerate(ch['claims'][0]['text'].split()[:2])]
+        if k in INICIOS:
+            words += [{'w': w, 's': (INICIOS[k] + i) / 30} for i, w in enumerate(ch['claims'][1]['text'].split()[:2])]
+    return novo, chosen, words, a
+
+
+def test_reproduz_o_plano_e_a_falha_reais():
+    novo, chosen, words, a = cenario()
+    assert a['applied'] and [RT._limites(chosen, ch['needs']) for ch in novo['chapters']] == LIMITES_REGISTRADOS
+    adj, rep = RT.fronteiras_capitulos(novo, chosen, ENDS)
+    assert adj == [134, 254, 570, 882, 1058, 1162, 1520, 1649, 1753, 1854]          # recorded fronteiras_imagem
+    _, sync = RT.subdivisoes_por_afirmacao(novo, chosen, ENDS, words, imagem_ends=adj)
+    assert sync['capitulos_sem_sincronia'] == ['f3', 'f5']
+
+
+def test_um_plano_a_menos_na_frase_rapida_sincroniza_o_filme_inteiro_sem_esticar():
+    novo, chosen, words, _ = cenario()
+    tri = {n['id']: n for n in novo['necessidades']}
+    c2, red = RT.reduzir_planos_para_sincronia(novo, chosen, ENDS, words, tri=tri, max_fracao_reconstrucao=.35)
+    assert red['status'] == 'SINCRONIZADO' and red['esticar_ou_congelar'] is False and red['narracao_preservada'] is True
+    assert red['reducoes'] == [{'capitulo': 'f3', 'afirmacao': 'f3:2', 'plano_retirado': 'n3_3'}]   # the brief's primary picture stays
+    ends, subs, rep = RT.sincronia_conjunta(c2, chosen, ENDS, words)
+    assert ends[-1] == ENDS[-1] and rep['status'] == 'SINCRONIZADO'
+    # every segment within its reviewed [min, cap]; claim starts within 0.5 s of the spoken claim
+    for k, gs in subs.items():
+        ini = ([0] + ends[:-1])[k]
+        for j, (needs, fim) in enumerate(gs):
+            lo, hi = RT._limites(chosen, needs)
+            assert lo <= fim - ini <= hi
+            if j:
+                assert abs(ini - INICIOS[k]) <= RT.MAX_DESVIO_AFIRMACAO
+            ini = fim
+    # texts untouched; each claim still has picture; motion claim keeps a video
+    assert all(cl['needs'] for ch in c2['chapters'] for cl in ch['claims'])
+    f32 = next(cl for ch in c2['chapters'] for cl in ch['claims'] if cl['unit'] == 'f3:2')
+    assert f32['needs'] == ['n3_2'] and chosen['n3_2']['kind'] == 'video'
+
+
+def test_sem_subconjunto_valido_nao_inventa_sincronia():
+    novo, chosen, words, _ = cenario()
+    ends = list(ENDS); ends[3] = 700          # f3 spoken absurdly fast: nothing reviewed fits
+    c2, red = RT.reduzir_planos_para_sincronia(novo, chosen, ends, words, tri={n['id']: n for n in novo['necessidades']})
+    assert c2 is None and red['status'] == 'SEM_SUBCONJUNTO_SINCRONIZAVEL'

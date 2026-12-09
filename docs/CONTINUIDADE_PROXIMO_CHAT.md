@@ -2829,3 +2829,29 @@ Produção real das jubartes disparada: run 48188664750 (pedido `E406_HOMOLOGACA
 Simulação na tabela real com planos únicos de 3,8 s: 62,7–75,0 s.
 
 **Política combinada com o dono:** uma única nova execução das jubartes. Se falhar: parar, trazer a causa exata e só relançar com a correção provada localmente.
+
+## §780 — 09/12/2026, ~01h40 BRT — jubartes 48217051173: plano aplicado e voz de 61,79 s; bloqueio na sincronia por afirmação corrigido
+
+**Resultado do run:**
+- Plano APLICADO: 14 frases (incluindo f7, f8, f9 e f10 da reserva), 68,7 s de capacidade viável, 23,1% de reconstrução, promessa central demonstrada.
+- Aquisição: 8 chamadas de visão, parada `PLANO_EDITORIAL_VIAVEL`.
+- **Voz real de 61,79 s.** É a primeira vez acima de 60 s.
+- Portão: `SINCRONIA_POR_AFIRMACAO_INCOMPLETA` nos capítulos f3 ("A armadilha de bolhas") e f5 ("Uma viagem enorme").
+
+**Causa exata** (replay somente leitura 48227265868, que agora imprime o diagnóstico pós-voz, e reprodução exata local com a tabela do run; os limites por capítulo são idênticos aos registrados):
+- A voz falou f3:2 (18 palavras) em 5,4 s, enquanto os dois planos revisados da frase somam mínimo de 6,9 s.
+- As fronteiras de capítulo eram fixadas antes e as afirmações eram encaixadas depois. Assim, o capítulo passava e as afirmações não.
+
+**Correção (genérica, sem esticar, congelar ou retemporizar; voz preservada):**
+- `sincronia_conjunta`: um único cronograma para fronteiras de capítulo (tolerância de 1,2 s) e de afirmação (0,5 s do início MEDIDO da frase), com cada segmento dentro do [mín, cap] revisado.
+- `reduzir_planos_para_sincronia`: se ainda for inviável, usa MENOS planos já revisados de uma afirmação. A ordem de retirada é: slots e opcionais primeiro; depois, dentro da frase, o plano listado por último no brief. Restrições preservadas:
+  - pelo menos um plano por afirmação;
+  - vídeo mantido em afirmação de ação;
+  - plano de abertura mantido;
+  - âncora real das reconstruções;
+  - limite de 35% de reconstrução;
+  - `fala_verificada` revalidada.
+- No caso real: retirar n3_3 (f3:2 fica com n3_2, a rede de bolhas) sincroniza o filme inteiro, inclusive f5.
+- Testes: `tests/test_sincronia_conjunta_e406.py`.
+
+**Próximo:** produção das jubartes retomando 48217051173 (9f87a40f05e1).

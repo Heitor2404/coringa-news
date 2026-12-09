@@ -31,7 +31,7 @@ jobs:
           python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
           bash scripts/preparar_ffmpeg_ci.sh
       - name: Testes do replay antes do cofre
-        run: python -m pytest -q tests/test_narrativa_evidencia_e406.py tests/test_reuso_nativos_e406.py tests/test_tabela_planejamento_e406.py tests/test_planejamento_real_jubartes_e406.py
+        run: python -m pytest -q tests/test_narrativa_evidencia_e406.py tests/test_reuso_nativos_e406.py tests/test_tabela_planejamento_e406.py tests/test_planejamento_real_jubartes_e406.py tests/test_roteiro_elastico_e406.py
       - name: Replay somente leitura
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}

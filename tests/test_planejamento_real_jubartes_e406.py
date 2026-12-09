@@ -35,7 +35,13 @@ def test_taxa_medida_da_voz_exige_mais_frases_antes_de_gastar_tts():
     TTS and names the sentences still lacking picture."""
     _, _, _, a = S.simular(T, 'jubartes', mesclar=True, nativos_extra=F41)
     assert a['reason'] == 'FALA_VERIFICADA_CURTA_PARA_MINIMO' and a['speech_words'] == 141 and a['palavras_necessarias'] == 156
-    assert {x['unit'] for x in a['skipped_units']} == {'f1:2', 'f6:3'}
+    base = {x['unit'] for x in a['skipped_units'] if x['unit'].split(':')[0] in {'f1', 'f2', 'f3', 'f4', 'f5', 'f6'}}
+    assert base == {'f1:2', 'f6:3'}
+    # E406 reserve facts of the brief have no reviewed picture in this table yet
+    reserva = {x['unit']: x['reason'] for x in a['skipped_units'] if x['unit'] not in base}
+    assert set(reserva) == {'f7:1', 'f8:1', 'f9:1', 'f10:1', 'f10:2'}
+    assert set(reserva.values()) <= {'SEM_EVIDENCIA_REVISADA', 'APOIO_SEM_EVIDENCIA_VIZINHA'}
+    assert a['faixa_duracao']['estado'] == 'ABAIXO_DO_MINIMO' and a['faixa_duracao']['restricao_rigida'] is False
 
 
 def test_roteiro_adaptado_usa_mais_de_60s_validos_preservando_fatos_e_promessa():

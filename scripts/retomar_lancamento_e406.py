@@ -118,6 +118,41 @@ def coletar_nativos(client, case, prog, old, stage, attempt=1):
     return len(itens)
 
 
+def brief_compativel(client, commit, prior, op, *, repo='Heitor2404/coringa-news'):
+    """E406 elastic script: a brief that changed ONLY by its reserve (facts the
+    director may add or drop, never central) keeps every journaled review
+    valid: the base facts, needs and policy must be identical. The previous
+    spec is read at the exact commit of the resumed run and bound to the
+    recorded SHA-256; anything else stops the resumption."""
+    import base64
+    import hashlib
+    from src.v4.formatos import roteiro_elastico_e406 as RL
+    if not isinstance(commit, str) or not commit or not all(ch in '0123456789abcdef' for ch in commit):
+        raise ValueError('E406-RETOMADA-BRIEF')
+    path = f"/repos/{repo}/contents/{op['spec']}?ref={commit}"
+    try:
+        doc = client.get(path)
+    except Exception:
+        import requests   # public repository: same content without the vault credential
+        r = requests.get('https://api.github.com' + path, headers={'Accept': 'application/vnd.github+json'}, timeout=(10, 60))
+        if r.status_code != 200:
+            raise ValueError('E406-RETOMADA-BRIEF-ANTERIOR')
+        doc = r.json()
+    raw = base64.b64decode(doc.get('content') or '')
+    if hashlib.sha256(raw).hexdigest() != prior.get('spec_sha256'):
+        raise ValueError('E406-RETOMADA-BRIEF-ANTERIOR')
+    antigo = next((c for c in json.loads(raw)['cases'] if c['id'] == op['case_id']), None)
+    novo = next((c for c in json.loads((ROOT / op['spec']).read_text())['cases'] if c['id'] == op['case_id']), None)
+    if antigo is None or novo is None:
+        raise ValueError('E406-RETOMADA-BRIEF')
+    if antigo == novo:
+        return 'CASO_IDENTICO_OUTROS_CASOS_ALTERADOS'
+    RL.validar(novo)
+    if RL.sem_reserva(antigo) != RL.sem_reserva(novo):
+        raise ValueError('E406-RETOMADA-BRIEF')
+    return 'AMPLIADO_SOMENTE_NA_RESERVA'
+
+
 def restaurar_diario(client, case, prog, stage, op):
     tag = f"review-objetos-e405-rota-{_slug(case)}-{prog['run_id']}-{prog['commit']}"
     if prog['release_id']:
@@ -142,8 +177,11 @@ def restaurar_diario(client, case, prog, stage, op):
         if obj.invalidos:
             raise ValueError('E406-RETOMADA-MANIFESTO')
         prior = read(old / 'operacao.json')
-        if any(prior.get(k) != op.get(k) for k in ('case_id', 'spec', 'spec_sha256', 'publish')):
+        if any(prior.get(k) != op.get(k) for k in ('case_id', 'spec', 'publish')):
             raise ValueError('E406-RETOMADA-BRIEF')
+        brief = 'IDENTICO'
+        if prior.get('spec_sha256') != op.get('spec_sha256'):
+            brief = brief_compativel(client, prog['commit'], prior, op)
         src = old / PersistenciaAquisicao.DIR; dst = stage / PersistenciaAquisicao.DIR
         journal = read(src / 'progresso.json')
         if journal.get('schema') != PersistenciaAquisicao.SCHEMA or journal.get('publicar') is not False or dst.exists():
@@ -154,7 +192,7 @@ def restaurar_diario(client, case, prog, stage, op):
         if der.is_file():
             # obligations derived by the previous run's planner (re-validated on use)
             shutil.copyfile(der, stage / 'complementos-derivados-e406.json')
-        return {'nativos_reutilizaveis': nativos, 'tag': tag, 'release_id': rel['id'], 'revisoes': len(journal.get('concluidas') or []),
+        return {'brief': brief, 'nativos_reutilizaveis': nativos, 'tag': tag, 'release_id': rel['id'], 'revisoes': len(journal.get('concluidas') or []),
                 'pacotes': sum((p / 'index.json').is_file() for p in (dst / 'pacotes').glob('*'))}
 
 

@@ -440,7 +440,11 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     # immediate antecedent) to the opening; do not discard earlier central
     # facts merely because their evidence is a map or animation. No move is
     # needed when the hook already is the first selectable sentence.
-    hook=next(((k,o) for k in u if not deps[k] for o in [option(k,True)] if o is not None),None)
+    # E406: a reserve sentence opens the film only when no base sentence can.
+    from . import roteiro_elastico_e406 as RL
+    reserva=RL.reserva(case);trans=RL.transicoes(case)
+    ordem_gancho=[k for k in u if u[k]['fact'] not in reserva]+[k for k in u if u[k]['fact'] in reserva]
+    hook=next(((k,o) for k in ordem_gancho if not deps[k] for o in [option(k,True)] if o is not None),None)
     first_viable=next((k for k in u if not deps[k] and valid.get(k)),None)
     if hook and hook[0]!=first_viable:
         k,opt=hook;v=u[k];s=opt[3]
@@ -466,8 +470,18 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     def apoio_elegivel(k):
         return p.get('apoio_narrativo') is not False and k not in core and k not in motion and not valid.get(k)
     def wcount(ks):return sum(len(u[x]['text'].split()) for x in ks)
+    # E406: a spoken transition sentence leads to its target fact (or closes
+    # the film); a reserve fact never sits between them.
+    def pendencia(ks,atual):
+        for x in ks:
+            if x in trans:atual=trans[x] or 'FIM'
+        return atual
+    transicao=pendencia(covered,None)
     for f in case['fatos']:
         selected=[];spoken=[];used=[];frames=0;claims=[];apoio=[];cf=[]
+        if f['id'] in reserva and transicao is not None and transicao!=f['id']:
+            skipped+=[{'unit':k,'reason':'RESERVA_INTERROMPERIA_TRANSICAO','transicao_para':transicao} for k,v in u.items() if v['fact']==f['id'] and k not in covered]
+            continue
         for k,v in u.items():
             if v['fact']!=f['id'] or k in covered:continue
             # P02: semantic dependencies instead of mandatory prefixes. A sentence
@@ -533,9 +547,12 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
         # P13: per-claim grouping lets the timeline bind evidence to the sentence it shows.
         chapters.append({'title':title,'speech':' '.join(spoken),'source':f['fonte'],'needs':selected,'claims':claims})
         covered+=used;cap+=frames/30;words+=sum(len(s.split()) for s in spoken)
+        if f['id'] not in reserva and transicao not in (None,'FIM'):transicao=None
+        transicao=pendencia(used,transicao)
     audit.update(selected_units=covered,skipped_units=skipped,feasible_capacity_s=round(cap,3),speech_words=words,missing_core_units=sorted(core-set(covered)))
     taxa=float(p.get('taxa_fala_medida') or TAXA_FALA_DOCUMENTAL)
-    audit.update(taxa_fala_palavras_s=taxa,palavras_necessarias=math.ceil(minimum*taxa),fala_estimada_s=round(words/taxa,2))
+    audit.update(taxa_fala_palavras_s=taxa,palavras_necessarias=math.ceil(minimum*taxa),fala_estimada_s=round(words/taxa,2),
+                 faixa_duracao=RL.faixa(case,words,taxa,minimum),unidades_reserva_selecionadas=[k for k in covered if u[k]['fact'] in reserva])
     if not chapters or not core<=set(covered) or cap<minimum:
         audit['reason']='INSUFFICIENT_MATCHED_FACTS_OR_TEMPORAL_CAPACITY';return blocked(r,c,chosen,gate)
     if words/taxa<minimum:
@@ -584,11 +601,39 @@ def _realocar_evidencia(report,case,prepare,original,*,minimum=60,rodadas=3):
     best[4]['realocacao_evidencia']={'liberadas':excl,'tentativas':tentativas}
     return best
 
+def _ajustar_faixa(report,case,prepare,res,*,minimum=60):
+    """E406: above the preferred band the director drops the least relevant
+    optional facts (reserve first) while the edit stays applied and >= the
+    minimum. The band guides; a film outside it but valid is kept."""
+    from . import roteiro_elastico_e406 as RL
+    a=res[4];fx=a.get('faixa_duracao') or {}
+    if fx.get('estado')!='ACIMA':return res
+    lo,hi=RL.faixa_preferida(case)
+    u,tri,rows,mapping=binding(case,report)
+    def dist(r):
+        e=r[4].get('fala_estimada_s') or 0
+        return 0 if lo<=e<=hi else (e-hi if e>hi else lo-e)
+    best=res;excl=[];cortes=[]
+    for f in RL.candidatos_corte(case,a.get('selected_units') or []):
+        ids=[i for i,k in mapping.items() if u[k]['fact']==f]
+        r=_choose_one(report,case,prepare,minimum=minimum,excluir=excl+ids)
+        ok=r[4]['applied'] and (r[4].get('fala_estimada_s') or 0)>=minimum and dist(r)<dist(best)
+        cortes.append({'fato':f,'aceito':ok,'fala_estimada_s':r[4].get('fala_estimada_s'),'motivo':r[4]['reason']})
+        if ok:
+            excl+=ids;best=r
+            if dist(best)==0:break
+    best[4]['ajuste_faixa']={'cortes':cortes,'fatos_cortados':[c['fato'] for c in cortes if c['aceito']],'restricao_rigida':False}
+    for k in ('slots_e406','realocacao_evidencia'):
+        if k in a and k not in best[4]:best[4][k]=a[k]
+    return best
+
 def choose(report,case,prepare,*,minimum=60,allow_alternative=True):
     """Select a viable pre-authorized angle, not a substitute for missing evidence.
     The original report and source brief remain immutable. Fixed-title briefs
     have no alternatives. Every alternative independently passes the same gate.
     """
+    from . import roteiro_elastico_e406 as RL
+    RL.validar(case)
     # E406: every independently approved window becomes an optional shot slot
     # of its own registered need (capacity from evidence, not from the brief).
     if (case.get('editorial_asset_first') or {}).get('slots_por_evidencia') is not False:
@@ -596,9 +641,15 @@ def choose(report,case,prepare,*,minimum=60,allow_alternative=True):
         report,case,slots=expandir_slots(report,case)
     else:slots={'aplicado':False,'motivo':'DESATIVADO_NA_PAUTA'}
     original=_choose_one(report,case,prepare,minimum=minimum)
-    if not original[4]['applied'] and (case.get('editorial_asset_first') or {}).get('apoio_narrativo') is not False:
+    if (case.get('editorial_asset_first') or {}).get('apoio_narrativo') is not False and (
+            not original[4]['applied'] or (original[4].get('faixa_duracao') or {}).get('estado')=='ABAIXO'):
+        # E406: also when the edit is valid but below the preferred band, the
+        # media the global planner gave to a sentence that can be voiced as
+        # support is offered to a sentence that cannot (strict gains only).
         original=_realocar_evidencia(report,case,prepare,original,minimum=minimum)
     original[4]['slots_e406']=slots
+    if original[4]['applied']:
+        original=_ajustar_faixa(report,case,prepare,original,minimum=minimum)
     policy=case['editorial_asset_first']
     fixed=policy.get('pauta')=='fixa'
     original[4]['pauta']='FIXA' if fixed else 'ABERTA'
@@ -767,7 +818,8 @@ def lacunas_narrativas(case,tri,rows,prepare,*,minimum=60):
     needs=[i for i,k in mapped.items() if k in missing and (not gancho or k not in motion or tri_by(tri)[i].get('evidencia_visual')=='movimento')]
     return {'aplicado':a['applied'],'motivo':a['reason'],'capacidade_viavel_s':a.get('feasible_capacity_s',a.get('verified_capacity_s',0)),
             'unidades_faltantes':sorted(missing),'necessidades_prioritarias':needs,'precisa_gancho_filmado':gancho,
-            'diagnostico_unidades':a.get('diagnostico_unidades',{}),'publicar':False}
+            'diagnostico_unidades':a.get('diagnostico_unidades',{}),'publicar':False,
+            'fala_estimada_s':a.get('fala_estimada_s'),'faixa_duracao':a.get('faixa_duracao')}
 
 def tri_by(tri):
     return {n['id']:n for n in tri}

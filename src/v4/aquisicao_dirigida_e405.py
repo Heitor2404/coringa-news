@@ -157,6 +157,9 @@ class DiretorAquisicao:
         self.mapa_unidades = mapping
         self.prioridade_unidades = priority
         self.unidades_centrais = set(policy.get('core_units', []))
+        # E406: reserve facts (elastic script) are searched on the network only
+        # after base needs; already acquired originals are reviewed first.
+        self.fatos_reserva = set((policy.get('fatos_reserva') or {}))
         self._indices()
         prog = (progresso or {}).get('concluidas') or {}
         self.prog = prog
@@ -716,6 +719,38 @@ class DiretorAquisicao:
         (fresh download or fresh vision); batch free cache-only reuse."""
         return resultado == 'APROVADA' or c.get('fonte') != 'biblioteca_v3' or not c.get('revisao_reutilizada')
 
+    def _reserva(self, nid):
+        f = (self.S[nid]['n'].get('fatos') or [])
+        return bool(f) and set(f) <= self.fatos_reserva
+
+    def _local_pendente(self, nid):
+        """Already acquired originals still unreviewed for this need (no download)."""
+        s = self.S[nid]
+        return not s['esgotada'] and ('local' in s['rotas'] or any(
+            c.get('fonte') == 'biblioteca_v3' and identidade(c) not in s['vistos'] for c in s['fila']))
+
+    def passo_acervo(self, nid):
+        """One acervo-only step: open the local route or review one local original."""
+        s = self.S[nid]
+        if 'local' in s['rotas']:
+            s['rotas'].remove('local')
+            self._rota(s, 'local')
+            return 'ROTA'
+        loc = [c for c in s['fila'] if c.get('fonte') == 'biblioteca_v3' and identidade(c) not in s['vistos']]
+        if not loc:
+            return 'ESGOTADA'
+        c = loc[0]
+        s['fila'].remove(c)
+        s['acoes'] += 1
+        self.cont['acoes'] += 1
+        r = self._inspecionar(s, c)
+        s['vistos'].add(identidade(c))
+        feitas = s.setdefault('feitas', {'local': 0, 'externo': 0})
+        feitas['local'] += 1
+        if self.persist is not None:
+            self.persist.concluir_inspecao(s['n'], c, c.get('decisao'), urgente=self._custosa(r, c))
+        return r
+
     def proximo(self):
         """Next need: real gaps of the global plan, fairness (fewest actions),
         largest estimated temporal deficit of its chapter, story order."""
@@ -732,7 +767,8 @@ class DiretorAquisicao:
             unidades_cobertas = {self.mapa_unidades.get(j) for j in self.chosen}
             exact = bool(self.prog_aprovados.get(i)) and not st['aprovados'] and ('local' in st['rotas'] or any(c.get('sha_catalogo') in self.prog_aprovados.get(i, ()) for c in st['fila']))
             central = unit in self.unidades_centrais and unit not in unidades_cobertas
-            return (not exact, not central, i not in self.prior_narr,
+            rede_reserva = self._reserva(i) and not self._local_pendente(i)
+            return (not exact, not central, rede_reserva, i not in self.prior_narr,
                     bool(st['aprovados']) and i in self.chosen,
                     st['acoes'], i not in self.prioridade_editorial,
                     -self.deficit_capitulo(self.cap_de.get(i, -1)), self.ordem.get(i, 1 << 20))
@@ -751,8 +787,20 @@ class DiretorAquisicao:
             # selector already composes a valid >= minimum edit from reviewed
             # evidence, further searches/vision only cost time and bytes.
             if (self.narr or {}).get('aplicado') is True:
+                # E406: below the preferred band (but valid) only ALREADY ACQUIRED
+                # originals are reviewed for the still missing sentences; no new
+                # network search is opened just to lengthen a valid film.
+                fx = (self.narr.get('faixa_duracao') or {}).get('estado')
+                acervo = [i for i in self.lacunas() if self._local_pendente(i)] if fx == 'ABAIXO' else []
+                if acervo and self.amb.pode_continuar():
+                    nid = min(acervo, key=lambda i: (i not in self.prior_narr, self.ordem.get(i, 1 << 20)))
+                    self.cont['margem_acervo'] = self.cont.get('margem_acervo', 0) + 1
+                    if self.passo_acervo(nid) == 'APROVADA':
+                        self.avaliar()
+                    continue
                 self.parada = self.parada or 'PLANO_EDITORIAL_VIAVEL'
-                self.log.append({'acao': 'ENCERRAR_AQUISICAO', 'motivo': 'PLANO_EDITORIAL_VIAVEL', 'capacidade_viavel_s': self.narr.get('capacidade_viavel_s')})
+                self.log.append({'acao': 'ENCERRAR_AQUISICAO', 'motivo': 'PLANO_EDITORIAL_VIAVEL', 'capacidade_viavel_s': self.narr.get('capacidade_viavel_s'),
+                                 'fala_estimada_s': self.narr.get('fala_estimada_s'), 'faixa': fx})
                 break
             nid = self.proximo()
             if nid is None:

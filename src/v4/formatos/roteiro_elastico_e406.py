@@ -1,0 +1,143 @@
+"""E406 — elastic script: the editorial director sizes the film from evidence.
+
+A fixed brief written before any media exists either over-promises (sentences
+without picture) or under-fills (verified picture with nothing to say over it).
+This module gives the existing asset-first selector three generic, theme
+independent capabilities. Nothing here writes text: every sentence still
+comes from a curated fact whose anchors are confirmed in a network document
+by ``verificacao_factual_e405`` at run time.
+
+1. RESERVE FACTS (``editorial_asset_first.fatos_reserva``). A brief may carry
+   additional curated facts (same contract as ``fatos``: curadoria with
+   anchors, needs, chapter). They are never central; the director voices one
+   only when it has its own reviewed picture, and drops it first when the film
+   would be too long. Their position in ``fatos`` is their narrative place.
+
+2. ACERVO FIRST. Reserve needs are ordinary registered needs: reviews are
+   never transferred between needs (a review binds one sentence). The
+   acquisition director reviews ALREADY ACQUIRED originals (local route, no
+   download) for them before any network search, and never opens a network
+   search for a reserve need while a base need still lacks picture.
+
+3. DURATION BAND. The target is computed from the MEASURED narrator rate:
+   preferred band (default 65-75 s) in words = band x rate. Below the band the
+   film is still valid when >= the minimum (60 s); above it, the director drops
+   the least relevant optional facts (reserve first) while the edit stays
+   applied. The band guides choices; it never blocks a valid film.
+
+A brief may also mark TRANSITION units (``unidades_de_transicao``): a sentence
+that bridges to a given next fact (or closes the film, target ``null``). A
+reserve fact is never inserted between a spoken transition and its target.
+"""
+from __future__ import annotations
+
+import math
+import re
+from copy import deepcopy
+
+SCHEMA = 'coringa.e406.roteiro_elastico.v1'
+FAIXA_PREFERIDA_S = (65.0, 75.0)
+RELEVANCIA_RESERVA = 1
+
+
+def politica(case):
+    return case.get('editorial_asset_first') or {}
+
+
+def reserva(case):
+    """{fact_id: relevance} of reserve facts (higher = more relevant)."""
+    r = politica(case).get('fatos_reserva') or {}
+    if not isinstance(r, dict):
+        raise ValueError('E406-RESERVA-FORMATO')
+    out = {}
+    for f, v in r.items():
+        rel = v.get('relevancia', RELEVANCIA_RESERVA) if isinstance(v, dict) else v
+        if not isinstance(f, str) or type(rel) is not int or rel < 0:
+            raise ValueError('E406-RESERVA-RELEVANCIA')
+        out[f] = rel
+    return out
+
+
+def transicoes(case):
+    t = politica(case).get('unidades_de_transicao') or {}
+    if not isinstance(t, dict) or any(not isinstance(k, str) or (v is not None and not isinstance(v, str)) for k, v in t.items()):
+        raise ValueError('E406-TRANSICAO-FORMATO')
+    return t
+
+
+def validar(case):
+    """Structural contract of the elastic brief (raises on violation)."""
+    pol = politica(case)
+    fatos = {f['id'] for f in case.get('fatos') or []}
+    res = reserva(case)
+    if not set(res) <= fatos:
+        raise ValueError('E406-RESERVA-FATO-AUSENTE')
+    nucleo = {u.split(':')[0] for u in pol.get('core_units') or []}
+    if nucleo & set(res):
+        raise ValueError('E406-RESERVA-CENTRAL')
+    for a in pol.get('authorized_angles') or []:
+        if {u.split(':')[0] for u in a.get('core_units') or []} & set(res):
+            raise ValueError('E406-RESERVA-CENTRAL')
+    for f in case.get('fatos') or []:
+        if f['id'] in res and (f.get('curadoria_documental') or {}).get('estado') != 'REVISADA':
+            raise ValueError('E406-RESERVA-SEM-CURADORIA')
+    unidades = set()
+    for f in case.get('fatos') or []:
+        for i, s in enumerate(re.split(r'(?<=[.!?])\s+', (f.get('descricao') or '').strip()), 1):
+            if s:
+                unidades.add(f"{f['id']}:{i}")
+    for k, alvo in transicoes(case).items():
+        if k not in unidades or (alvo is not None and alvo not in fatos):
+            raise ValueError('E406-TRANSICAO-ALVO')
+    faixa = faixa_preferida(case)
+    if not (0 < faixa[0] <= faixa[1]):
+        raise ValueError('E406-FAIXA')
+    return True
+
+
+def faixa_preferida(case):
+    f = politica(case).get('faixa_duracao_preferida_s') or FAIXA_PREFERIDA_S
+    return float(f[0]), float(f[1])
+
+
+def faixa(case, palavras, taxa, minimum=60):
+    lo, hi = faixa_preferida(case)
+    est = palavras / taxa if taxa else 0
+    estado = 'DENTRO' if lo - 1e-9 <= est <= hi + 1e-9 else ('ACIMA' if est > hi else ('ABAIXO' if est >= minimum else 'ABAIXO_DO_MINIMO'))
+    return {'schema': SCHEMA, 'taxa_palavras_s': taxa, 'preferida_s': [lo, hi], 'minimo_s': minimum,
+            'palavras_preferidas': [math.ceil(lo * taxa), math.floor(hi * taxa)], 'palavras': palavras,
+            'fala_estimada_s': round(est, 2), 'estado': estado, 'restricao_rigida': False}
+
+
+def sem_reserva(case):
+    """The brief as it was before its reserve was added (resumption check):
+    reserve facts, their needs, chapters, mappings and the elastic policy keys
+    removed. Everything else must be byte-identical for a resumption."""
+    c = deepcopy(case)
+    res = set(reserva(c))
+    ids = {n['id'] for n in c.get('necessidades') or [] if set(n.get('fatos') or []) & res}
+    c['fatos'] = [f for f in c.get('fatos') or [] if f['id'] not in res]
+    c['necessidades'] = [n for n in c.get('necessidades') or [] if n['id'] not in ids]
+    c['chapters'] = [ch for ch in c.get('chapters') or [] if not set(ch.get('needs') or []) & ids]
+    pol = c.get('editorial_asset_first')
+    if isinstance(pol, dict):
+        for k in ('fatos_reserva', 'unidades_de_transicao', 'faixa_duracao_preferida_s'):
+            pol.pop(k, None)
+        for k in ('review_units', 'complement_units'):
+            if isinstance(pol.get(k), dict):
+                pol[k] = {i: u for i, u in pol[k].items() if i not in ids and u.split(':')[0] not in res}
+    return c
+
+
+def candidatos_corte(case, selecionadas):
+    """Optional facts the director may drop when the film is above the band:
+    reserve facts and facts with an explicitly declared relevance, never a
+    fact carrying a central unit; least relevant and latest first."""
+    pol = politica(case)
+    res = reserva(case)
+    rel = {**{f: int(v) for f, v in (pol.get('relevancia_fatos') or {}).items()}, **res}
+    nucleo = {u.split(':')[0] for u in pol.get('core_units') or []}
+    ordem = [f['id'] for f in case['fatos']]
+    usados = {u.split(':')[0] for u in selecionadas}
+    cand = [f for f in rel if f in usados and f not in nucleo]
+    return sorted(cand, key=lambda f: (rel[f], f not in res, -ordem.index(f)))

@@ -33,6 +33,29 @@
           }
         },
         {
+          "id": "f7",
+          "tipo": "fato_documental",
+          "descricao": "Estuários também concentram pessoas: das 32 maiores cidades do mundo, 22 ficam em estuários.",
+          "fonte": "https://oceanservice.noaa.gov/facts/estuary.html",
+          "curadoria_documental": {
+            "texto_revisado": "Estuários também concentram pessoas: das 32 maiores cidades do mundo, 22 ficam em estuários.",
+            "metodo": "Curadoria editorial de página oficial consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
+            "fontes": [
+              {
+                "url": "https://oceanservice.noaa.gov/facts/estuary.html",
+                "ancoras": [
+                  "Of the 32 largest cities in the world, 22 are located on estuaries"
+                ],
+                "frases": [
+                  1
+                ]
+              }
+            ],
+            "estado": "REVISADA",
+            "metodo_frases": "Cada frase declara a âncora literal da página oficial que a sustenta."
+          }
+        },
+        {
           "id": "f2",
           "tipo": "fato_documental",
           "descricao": "A água do mar contém sais dissolvidos. Em muitos estuários, a água mais salgada pode avançar por baixo da água menos salgada, dependendo das condições locais.",
@@ -155,6 +178,54 @@
           }
         },
         {
+          "id": "f8",
+          "tipo": "fato_documental",
+          "descricao": "Como essas áreas de transição mudam o tempo todo, plantas e animais de um estuário precisam se adaptar a condições muito variadas.",
+          "fonte": "https://coast.noaa.gov/nerrs/about/what-is-an-estuary.html",
+          "curadoria_documental": {
+            "texto_revisado": "Como essas áreas de transição mudam o tempo todo, plantas e animais de um estuário precisam se adaptar a condições muito variadas.",
+            "metodo": "Curadoria editorial de página oficial consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
+            "fontes": [
+              {
+                "url": "https://coast.noaa.gov/nerrs/about/what-is-an-estuary.html",
+                "ancoras": [
+                  "constantly changing transition areas",
+                  "adapt to living in a wide range of conditions"
+                ],
+                "frases": [
+                  1
+                ]
+              }
+            ],
+            "estado": "REVISADA",
+            "metodo_frases": "Cada frase declara a âncora literal da página oficial que a sustenta."
+          }
+        },
+        {
+          "id": "f9",
+          "tipo": "fato_documental",
+          "descricao": "O estuário do rio Hudson, nos Estados Unidos, abriga mais de 200 espécies de peixes e serve de berçário para várias delas.",
+          "fonte": "https://oceanservice.noaa.gov/education/tutorial_estuaries/welcome.html",
+          "curadoria_documental": {
+            "texto_revisado": "O estuário do rio Hudson, nos Estados Unidos, abriga mais de 200 espécies de peixes e serve de berçário para várias delas.",
+            "metodo": "Curadoria editorial de página oficial consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
+            "fontes": [
+              {
+                "url": "https://oceanservice.noaa.gov/education/tutorial_estuaries/welcome.html",
+                "ancoras": [
+                  "more than 200 species of fish",
+                  "Hudson River Estuary serves as a nursery ground"
+                ],
+                "frases": [
+                  1
+                ]
+              }
+            ],
+            "estado": "REVISADA",
+            "metodo_frases": "Cada frase declara a âncora literal da página oficial que a sustenta."
+          }
+        },
+        {
           "id": "f6",
           "tipo": "fato_documental",
           "descricao": "A mistura muda com o lugar e as condições do momento. Um estuário é uma região de circulação e transição, não uma fronteira imóvel entre dois tipos de água.",
@@ -239,6 +310,22 @@
             "estuary channel coastline"
           ],
           "dominio_busca": "costeiro"
+        },
+        {
+          "id": "n7_1",
+          "fatos": [
+            "f7"
+          ],
+          "sujeito": "Cidade no estuário",
+          "mostrar": "Mostrar cidade grande junto à foz de um rio, identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "city on estuary aerial",
+            "river mouth city aerial view"
+          ]
         },
         {
           "id": "n2_1",
@@ -457,6 +544,38 @@
           "dominio_busca": "costeiro"
         },
         {
+          "id": "n8_1",
+          "fatos": [
+            "f8"
+          ],
+          "sujeito": "Vida no estuário",
+          "mostrar": "Mostrar plantas ou animais de um estuário identificado",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "estuary salt marsh wildlife",
+            "estuary birds marsh"
+          ]
+        },
+        {
+          "id": "n9_1",
+          "fatos": [
+            "f9"
+          ],
+          "sujeito": "Rio Hudson",
+          "mostrar": "Mostrar o estuário do rio Hudson identificado",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "Hudson River estuary",
+            "Hudson River aerial"
+          ]
+        },
+        {
           "id": "n6_1",
           "fatos": [
             "f6"
@@ -521,6 +640,14 @@
           "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
         },
         {
+          "title": "Cidades na foz",
+          "speech": "Estuários também concentram pessoas: das 32 maiores cidades do mundo, 22 ficam em estuários.",
+          "needs": [
+            "n7_1"
+          ],
+          "source": "https://oceanservice.noaa.gov/facts/estuary.html"
+        },
+        {
           "title": "A água salgada",
           "speech": "A água do mar contém sais dissolvidos. Em muitos estuários, a água mais salgada pode avançar por baixo da água menos salgada, dependendo das condições locais.",
           "needs": [
@@ -559,6 +686,22 @@
             "n5_3"
           ],
           "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/est05_circulation.html"
+        },
+        {
+          "title": "Vida em transição",
+          "speech": "Como essas áreas de transição mudam o tempo todo, plantas e animais de um estuário precisam se adaptar a condições muito variadas.",
+          "needs": [
+            "n8_1"
+          ],
+          "source": "https://coast.noaa.gov/nerrs/about/what-is-an-estuary.html"
+        },
+        {
+          "title": "Um berçário",
+          "speech": "O estuário do rio Hudson, nos Estados Unidos, abriga mais de 200 espécies de peixes e serve de berçário para várias delas.",
+          "needs": [
+            "n9_1"
+          ],
+          "source": "https://oceanservice.noaa.gov/education/tutorial_estuaries/welcome.html"
         },
         {
           "title": "Uma região dinâmica",
@@ -705,8 +848,29 @@
           "n5_1": "f5:2",
           "n5_2": "f5:2",
           "n6_1": "f6:1",
-          "n6_2": "f6:2"
-        }
+          "n6_2": "f6:2",
+          "n7_1": "f7:1",
+          "n8_1": "f8:1",
+          "n9_1": "f9:1"
+        },
+        "fatos_reserva": {
+          "f7": {
+            "relevancia": 1
+          },
+          "f8": {
+            "relevancia": 2
+          },
+          "f9": {
+            "relevancia": 1
+          }
+        },
+        "unidades_de_transicao": {
+          "f6:2": null
+        },
+        "faixa_duracao_preferida_s": [
+          65,
+          75
+        ]
       }
     },
     {
@@ -735,6 +899,61 @@
               }
             ],
             "estado": "REVISADA"
+          }
+        },
+        {
+          "id": "f7",
+          "tipo": "fato_documental",
+          "descricao": "Os primeiros usos conhecidos dessa tecnologia aconteceram na Itália e na Suíça, na década de 1890. Nos Estados Unidos, ela foi usada pela primeira vez em 1930.",
+          "fonte": "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower",
+          "curadoria_documental": {
+            "texto_revisado": "Os primeiros usos conhecidos dessa tecnologia aconteceram na Itália e na Suíça, na década de 1890. Nos Estados Unidos, ela foi usada pela primeira vez em 1930.",
+            "metodo": "Curadoria editorial de página oficial consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
+            "fontes": [
+              {
+                "url": "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower",
+                "ancoras": [
+                  "first known use cases of PSH were found in Italy and Switzerland in the 1890s"
+                ],
+                "frases": [
+                  1
+                ]
+              },
+              {
+                "url": "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower",
+                "ancoras": [
+                  "first used in the United States in 1930"
+                ],
+                "frases": [
+                  2
+                ]
+              }
+            ],
+            "estado": "REVISADA",
+            "metodo_frases": "Cada frase declara a âncora literal da página oficial que a sustenta."
+          }
+        },
+        {
+          "id": "f8",
+          "tipo": "fato_documental",
+          "descricao": "Alguns sistemas, chamados de circuito aberto, ligam um reservatório a um curso de água natural por meio de um túnel.",
+          "fonte": "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower",
+          "curadoria_documental": {
+            "texto_revisado": "Alguns sistemas, chamados de circuito aberto, ligam um reservatório a um curso de água natural por meio de um túnel.",
+            "metodo": "Curadoria editorial de página oficial consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
+            "fontes": [
+              {
+                "url": "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower",
+                "ancoras": [
+                  "connect a reservoir to a naturally flowing water feature via a tunnel"
+                ],
+                "frases": [
+                  1
+                ]
+              }
+            ],
+            "estado": "REVISADA",
+            "metodo_frases": "Cada frase declara a âncora literal da página oficial que a sustenta."
           }
         },
         {
@@ -851,6 +1070,30 @@
           }
         },
         {
+          "id": "f9",
+          "tipo": "fato_documental",
+          "descricao": "Segundo um relatório de 2024 do Departamento de Energia dos Estados Unidos, essas usinas respondem por 88% do armazenamento de energia em escala de rede do país.",
+          "fonte": "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower",
+          "curadoria_documental": {
+            "texto_revisado": "Segundo um relatório de 2024 do Departamento de Energia dos Estados Unidos, essas usinas respondem por 88% do armazenamento de energia em escala de rede do país.",
+            "metodo": "Curadoria editorial de página oficial consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
+            "fontes": [
+              {
+                "url": "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower",
+                "ancoras": [
+                  "2024 edition of the Hydropower Market Report",
+                  "88% of all utility-scale energy storage in the United States"
+                ],
+                "frases": [
+                  1
+                ]
+              }
+            ],
+            "estado": "REVISADA",
+            "metodo_frases": "Cada frase declara a âncora literal da página oficial que a sustenta."
+          }
+        },
+        {
           "id": "f6",
           "tipo": "fato_documental",
           "descricao": "O sistema alterna entre geração e bombeamento de acordo com a operação da instalação. A energia usada para bombear não é criada pela água; ela é armazenada para uso posterior.",
@@ -937,6 +1180,38 @@
             "hydroelectric upper storage basin"
           ],
           "dominio_busca": "energia"
+        },
+        {
+          "id": "n7_1",
+          "fatos": [
+            "f7"
+          ],
+          "sujeito": "Usina reversível",
+          "mostrar": "Mostrar instalação de usina hidrelétrica reversível identificada",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "pumped storage hydropower plant",
+            "pumped storage power station aerial"
+          ]
+        },
+        {
+          "id": "n8_1",
+          "fatos": [
+            "f8"
+          ],
+          "sujeito": "Reservatório e rio",
+          "mostrar": "Mostrar reservatório de usina reversível junto a um rio ou lago natural identificado",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "open loop pumped storage reservoir river",
+            "pumped storage upper reservoir lake"
+          ]
         },
         {
           "id": "n2_1",
@@ -1151,6 +1426,22 @@
           "dominio_busca": "energia"
         },
         {
+          "id": "n9_1",
+          "fatos": [
+            "f9"
+          ],
+          "sujeito": "Escala da usina",
+          "mostrar": "Mostrar vista ampla de usina reversível identificada com seus reservatórios",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "pumped storage hydroelectric station aerial view",
+            "pumped storage reservoirs aerial"
+          ]
+        },
+        {
           "id": "n6_1",
           "fatos": [
             "f6"
@@ -1215,6 +1506,22 @@
           "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
         },
         {
+          "title": "Mais de um século",
+          "speech": "Os primeiros usos conhecidos dessa tecnologia aconteceram na Itália e na Suíça, na década de 1890. Nos Estados Unidos, ela foi usada pela primeira vez em 1930.",
+          "needs": [
+            "n7_1"
+          ],
+          "source": "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower"
+        },
+        {
+          "title": "Circuito aberto",
+          "speech": "Alguns sistemas, chamados de circuito aberto, ligam um reservatório a um curso de água natural por meio de um túnel.",
+          "needs": [
+            "n8_1"
+          ],
+          "source": "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower"
+        },
+        {
           "title": "A geração",
           "speech": "Durante a geração, a água desce do reservatório superior por uma passagem hidráulica. Esse fluxo aciona uma turbina ligada ao gerador.",
           "needs": [
@@ -1253,6 +1560,14 @@
             "n5_3"
           ],
           "source": "https://www.energy.gov/cmei/water/pumped-storage-hydropower"
+        },
+        {
+          "title": "A maior bateria",
+          "speech": "Segundo um relatório de 2024 do Departamento de Energia dos Estados Unidos, essas usinas respondem por 88% do armazenamento de energia em escala de rede do país.",
+          "needs": [
+            "n9_1"
+          ],
+          "source": "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower"
         },
         {
           "title": "O ciclo",
@@ -1363,8 +1678,29 @@
           "n5_1": "f5:2",
           "n5_3": "f5:1",
           "n6_2": "f6:1",
-          "n6_3": "f6:1"
-        }
+          "n6_3": "f6:1",
+          "n7_1": "f7:1",
+          "n8_1": "f8:1",
+          "n9_1": "f9:1"
+        },
+        "fatos_reserva": {
+          "f7": {
+            "relevancia": 1
+          },
+          "f8": {
+            "relevancia": 2
+          },
+          "f9": {
+            "relevancia": 2
+          }
+        },
+        "unidades_de_transicao": {
+          "f6:2": null
+        },
+        "faixa_duracao_preferida_s": [
+          65,
+          75
+        ]
       }
     },
     {
@@ -1407,6 +1743,29 @@
             ],
             "estado": "REVISADA",
             "metodo_frases": "Frases sustentadas por fonte declaradas na revisão §737 a partir das âncoras já curadas; nenhuma âncora nova."
+          }
+        },
+        {
+          "id": "f7",
+          "tipo": "fato_documental",
+          "descricao": "As longas nadadeiras peitorais da jubarte inspiraram o nome científico da espécie, Megaptera.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
+          "curadoria_documental": {
+            "texto_revisado": "As longas nadadeiras peitorais da jubarte inspiraram o nome científico da espécie, Megaptera.",
+            "metodo": "Curadoria editorial de página oficial NOAA Fisheries consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
+            "fontes": [
+              {
+                "url": "https://www.fisheries.noaa.gov/species/humpback-whale",
+                "ancoras": [
+                  "long pectoral fins inspired its scientific name"
+                ],
+                "frases": [
+                  1
+                ]
+              }
+            ],
+            "estado": "REVISADA",
+            "metodo_frases": "Cada frase declara a âncora literal da página oficial que a sustenta."
           }
         },
         {
@@ -1519,6 +1878,30 @@
           }
         },
         {
+          "id": "f8",
+          "tipo": "fato_documental",
+          "descricao": "Uma jubarte adulta pode chegar a cerca de 18 metros de comprimento e 40 toneladas.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
+          "curadoria_documental": {
+            "texto_revisado": "Uma jubarte adulta pode chegar a cerca de 18 metros de comprimento e 40 toneladas.",
+            "metodo": "Curadoria editorial de página oficial NOAA Fisheries consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
+            "fontes": [
+              {
+                "url": "https://www.fisheries.noaa.gov/species/humpback-whale",
+                "ancoras": [
+                  "Up to about 60 feet",
+                  "Up to about 40 tons"
+                ],
+                "frases": [
+                  1
+                ]
+              }
+            ],
+            "estado": "REVISADA",
+            "metodo_frases": "Cada frase declara a âncora literal da página oficial que a sustenta."
+          }
+        },
+        {
           "id": "f5",
           "tipo": "fato_documental",
           "descricao": "As jubartes migram entre regiões de alimentação e reprodução. Algumas populações percorrem milhares de quilômetros. No Pacífico Norte, certas baleias viajam entre o Alasca e o Havaí.",
@@ -1538,6 +1921,62 @@
               }
             ],
             "estado": "REVISADA"
+          }
+        },
+        {
+          "id": "f9",
+          "tipo": "fato_documental",
+          "descricao": "Algumas jubartes completam uma viagem de cerca de 4.800 quilômetros em apenas 28 dias.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
+          "curadoria_documental": {
+            "texto_revisado": "Algumas jubartes completam uma viagem de cerca de 4.800 quilômetros em apenas 28 dias.",
+            "metodo": "Curadoria editorial de página oficial NOAA Fisheries consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
+            "fontes": [
+              {
+                "url": "https://www.fisheries.noaa.gov/species/humpback-whale",
+                "ancoras": [
+                  "3,000 mile trip in as few as 28 days"
+                ],
+                "frases": [
+                  1
+                ]
+              }
+            ],
+            "estado": "REVISADA",
+            "metodo_frases": "Cada frase declara a âncora literal da página oficial que a sustenta."
+          }
+        },
+        {
+          "id": "f10",
+          "tipo": "fato_documental",
+          "descricao": "A cauda de uma jubarte pode ter até cerca de cinco metros e meio de largura. As marcas de cada cauda são únicas e permitem identificar cada indivíduo.",
+          "fonte": "https://www.fisheries.noaa.gov/species/humpback-whale",
+          "curadoria_documental": {
+            "texto_revisado": "A cauda de uma jubarte pode ter até cerca de cinco metros e meio de largura. As marcas de cada cauda são únicas e permitem identificar cada indivíduo.",
+            "metodo": "Curadoria editorial de página oficial NOAA Fisheries consultada em 2026-12-08 para a reserva do roteiro elástico (E406); âncoras literais confirmadas em execução",
+            "fontes": [
+              {
+                "url": "https://www.fisheries.noaa.gov/species/humpback-whale",
+                "ancoras": [
+                  "flukes can be up to 18 feet wide"
+                ],
+                "frases": [
+                  1
+                ]
+              },
+              {
+                "url": "https://www.fisheries.noaa.gov/species/humpback-whale",
+                "ancoras": [
+                  "unique to each animal",
+                  "to identify individuals"
+                ],
+                "frases": [
+                  2
+                ]
+              }
+            ],
+            "estado": "REVISADA",
+            "metodo_frases": "Cada frase declara a âncora literal da página oficial que a sustenta."
           }
         },
         {
@@ -1611,6 +2050,22 @@
           "consultas_en": [
             "humpback whale diving underwater",
             "Megaptera novaeangliae dive fluke"
+          ]
+        },
+        {
+          "id": "n7_1",
+          "fatos": [
+            "f7"
+          ],
+          "sujeito": "Nadadeira peitoral",
+          "mostrar": "Mostrar a longa nadadeira peitoral de uma jubarte, visível na água ou fora dela",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale pectoral fin",
+            "humpback whale long flipper"
           ]
         },
         {
@@ -1764,6 +2219,22 @@
           ]
         },
         {
+          "id": "n8_1",
+          "fatos": [
+            "f8"
+          ],
+          "sujeito": "Corpo inteiro",
+          "mostrar": "Mostrar uma jubarte adulta com grande parte do corpo visível",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale full body underwater",
+            "adult humpback whale body"
+          ]
+        },
+        {
           "id": "n5_1",
           "fatos": [
             "f5"
@@ -1809,6 +2280,54 @@
           "consultas_en": [
             "humpback whale Hawaii winter",
             "Hawaiian humpback whale swimming"
+          ]
+        },
+        {
+          "id": "n9_1",
+          "fatos": [
+            "f9"
+          ],
+          "sujeito": "Deslocamento",
+          "mostrar": "Mostrar jubarte nadando em deslocamento no oceano",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale swimming migration",
+            "humpback whale traveling ocean"
+          ]
+        },
+        {
+          "id": "n10_1",
+          "fatos": [
+            "f10"
+          ],
+          "sujeito": "Cauda erguida",
+          "mostrar": "Mostrar a cauda de uma jubarte erguida acima da água",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale fluke dive",
+            "humpback whale tail raised"
+          ]
+        },
+        {
+          "id": "n10_2",
+          "fatos": [
+            "f10"
+          ],
+          "sujeito": "Marcas da cauda",
+          "mostrar": "Mostrar a parte de baixo da cauda de uma jubarte com suas marcas",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "humpback whale fluke underside identification",
+            "humpback whale tail fluke pattern"
           ]
         },
         {
@@ -1872,6 +2391,14 @@
           "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
         {
+          "title": "Grandes asas",
+          "speech": "As longas nadadeiras peitorais da jubarte inspiraram o nome científico da espécie, Megaptera.",
+          "needs": [
+            "n7_1"
+          ],
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        },
+        {
           "title": "Em busca de comida",
           "speech": "Nas águas de alimentação, as jubartes procuram pequenos peixes e krill. Elas se alimentam filtrando a água do mar, em vez de mastigar suas presas como muitos outros mamíferos.",
           "needs": [
@@ -1902,12 +2429,37 @@
           "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
         {
+          "title": "Um gigante",
+          "speech": "Uma jubarte adulta pode chegar a cerca de 18 metros de comprimento e 40 toneladas.",
+          "needs": [
+            "n8_1"
+          ],
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        },
+        {
           "title": "Uma viagem enorme",
           "speech": "As jubartes migram entre regiões de alimentação e reprodução. Algumas populações percorrem milhares de quilômetros. No Pacífico Norte, certas baleias viajam entre o Alasca e o Havaí.",
           "needs": [
             "n5_1",
             "n5_2",
             "n5_3"
+          ],
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        },
+        {
+          "title": "Viagem rápida",
+          "speech": "Algumas jubartes completam uma viagem de cerca de 4.800 quilômetros em apenas 28 dias.",
+          "needs": [
+            "n9_1"
+          ],
+          "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
+        },
+        {
+          "title": "A assinatura na cauda",
+          "speech": "A cauda de uma jubarte pode ter até cerca de cinco metros e meio de largura. As marcas de cada cauda são únicas e permitem identificar cada indivíduo.",
+          "needs": [
+            "n10_1",
+            "n10_2"
           ],
           "source": "https://www.fisheries.noaa.gov/species/humpback-whale"
         },
@@ -1983,8 +2535,35 @@
           "n5_3": "f5:3",
           "n6_1": "f6:2",
           "n6_2": "f6:2",
-          "n6_3": "f6:2"
-        }
+          "n6_3": "f6:2",
+          "n7_1": "f7:1",
+          "n8_1": "f8:1",
+          "n9_1": "f9:1",
+          "n10_1": "f10:1",
+          "n10_2": "f10:2"
+        },
+        "fatos_reserva": {
+          "f7": {
+            "relevancia": 1
+          },
+          "f8": {
+            "relevancia": 1
+          },
+          "f9": {
+            "relevancia": 2
+          },
+          "f10": {
+            "relevancia": 2
+          }
+        },
+        "unidades_de_transicao": {
+          "f1:2": "f2",
+          "f6:3": null
+        },
+        "faixa_duracao_preferida_s": [
+          65,
+          75
+        ]
       }
     }
   ]

@@ -3023,3 +3023,19 @@ Hidro e estuário não foram relançados nesta madrugada.
 **Produção:**
 - Hidro retomando 48287799764 → `E406_HOMOLOGACAO_HIDRO_4_20261209.json`, run 48322354004.
 - Estuário depois, uma tentativa.
+
+## §787 — 09/12/2026, ~14h30 BRT — hidro 48322354004: frases centrais de ação resolvidas; faltam 2 palavras; continuação
+
+**Resultado da produção:**
+- f2:1 e f4:1 entraram, com o vídeo de ação e as fotos revisadas contra a frase. As unidades centrais estão completas e a capacidade é de 72,6 s.
+- Bloqueio: `FALA_VERIFICADA_CURTA_PARA_MINIMO`, 154 palavras ≈ 59,2 s, 2 palavras abaixo das 156 necessárias (taxa 2,6 mantida; não foi ajustada para passar).
+- O replay local reproduz exatamente.
+
+**Causa do déficit:**
+- f7:1 (reserva) perdeu sua única foto (n7_1). É a mesma foto do registro n4_1, agora usada por f4:1, que precisa de 3 planos para 23 palavras (n4_2 + n4_3 = 7,6 s < 7,67 s).
+- A realocação genérica testou todas as exclusões e não achou ganho estrito. Uma extensão da realocação foi testada e revertida: sem efeito.
+- A aquisição parou por `PROVEDOR_OU_TEMPO`: 503 do Gemini e o orçamento de tempo da sessão. Ficaram 186 candidatos já descobertos sem revisão.
+
+**Próximo:** `E406_HOMOLOGACAO_HIDRO_ESTUARIO_5_20261209.json`, com uma tentativa por caso e em sequência:
+- hidro retoma 48322354004 (análises e bytes reaproveitados; continua revisando os pendentes);
+- estuário retoma 48141200450.

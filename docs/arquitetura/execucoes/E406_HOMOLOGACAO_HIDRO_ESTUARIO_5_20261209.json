@@ -1,0 +1,13 @@
+{
+  "schema": "coringa.validation.private.launch.v2",
+  "id": "e406-homologacao-hidro-estuario-5-20261209",
+  "cases": ["hidro_reversivel", "estuario"],
+  "mode": "private_validation",
+  "publish": false,
+  "production_release": false,
+  "progresso": {
+    "hidro_reversivel": {"run_id": 48322354004, "commit": "3d4952d90915", "release_id": 0},
+    "estuario": {"run_id": 48141200450, "commit": "06096a443d5e", "release_id": 0}
+  },
+  "originais": {}
+}

@@ -186,8 +186,6 @@ def _main(t):
             'evidencia':n['evidencia_visual'],'direta':n.get('exigir_evidencia_direta',False),
             'legibilidade':n.get('exigir_legibilidade',False),'modelos':list(gemini.MODELOS_LEVES)}
         if n.get('representacao_documentada') is True:scope['representacao_documentada']='E405.v1'
-        # E407: a review that asked the true-context subject question is a different analysis.
-        if CTX.aceita_contexto(n):scope['contexto_verdadeiro']='E407.v1'
         return 'documental:'+hashlib.sha256(json.dumps(scope,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
     def inspect(c,n,*,cache_only=False):
         nonlocal reuses,cache_hits
@@ -269,6 +267,11 @@ def _main(t):
                     try:
                         q=R.revisar_foto(m,im,n,lambda prompt,images:old['resposta'])
                         cache_hits+=1;c['revisao_reutilizada']=True;reuse_ids.append(q.get('revisao_id'))
+                        # E407: a preserved review is reused as is; only a preserved NEGATIVE made
+                        # before the true-context question is asked again (approvals are never repeated).
+                        if (CTX.aceita_contexto(n) and 'sujeito_visivel' not in (old.get('resposta') or {}) and not cache_only and calls<budget
+                                and R.decidir(n,c,q,tipo='foto')['estado']!='PERTINENTE_PRIVADO'):
+                            q=R.revisar_foto(m,im,n,ask);c['revisao_reutilizada']=False;c['revisao_contexto_e407']=True
                     except (ValueError,KeyError,TypeError):
                         if cache_only or calls>=budget:return {'estado':'ORCAMENTO','motivo':'ANALISE_COMPATIVEL_NAO_DISPONIVEL'}
                         q=R.revisar_foto(m,im,n,ask)
@@ -373,6 +376,17 @@ def _main(t):
                             stored[pk.get('revisao_id')]=q0['resposta_bruta']
                 entries={};fresh=[]
                 for i,(pk,frames) in enumerate(windows):
+                    # E407: a window reviewed before the true-context question keeps its
+                    # approval (legacy identity); a preserved negative is asked again.
+                    legado=DE.revisao_id_legado(pk) if pk.get('aceita_contexto') else None
+                    if pk['revisao_id'] not in stored and legado in stored:
+                        try:
+                            q0=DE.revisar_janela_visao(pk,frames,lambda prompt,images:stored[legado],permitir_chamada=True,evidencia_visual=n['evidencia_visual'],exigir_evidencia_direta=n.get('exigir_evidencia_direta',False))
+                            if R.decidir(n,c,{**q0,'sha256_origem':meta['sha256'],'necessidade_id':n['id']},tipo='video')['estado']=='PERTINENTE_PRIVADO':
+                                entries[i]={'revisao':{**q0,'chamadas_logicas':0,'provedor':'reuso_privado'},'cache':True}
+                                cache_hits+=1;reuse_ids.append(legado)
+                                continue
+                        except (ValueError,TypeError,KeyError,AttributeError):pass
                     if pk['revisao_id'] in stored:
                         try:
                             q0=DE.revisar_janela_visao(pk,frames,lambda prompt,images:stored[pk['revisao_id']],permitir_chamada=True,evidencia_visual=n['evidencia_visual'],exigir_evidencia_direta=n.get('exigir_evidencia_direta',False))

@@ -241,6 +241,13 @@ def pacote_observacao(midia, inicio, duracao, frames, *, fato_id, necessidade, f
     return {**base,'revisao_id':key,'estado':'PENDENTE','publicar':False}
 
 
+def revisao_id_legado(pacote):
+    """Identity of the same packet as reviewed before E407 (no true-context question)."""
+    import hashlib,json
+    base={k:pacote[k] for k in ('sha256_origem','inicio_s','duracao_s','fato_id','necessidade','amostras')}
+    return hashlib.sha256(json.dumps(base,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+
+
 def aceitar_observacao(pacote, resposta):
     """Validate an external reviewer response, never invent a positive verdict.
     An assisted opinion remains pending human review. A refusal stays usable

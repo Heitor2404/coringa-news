@@ -2772,3 +2772,40 @@ Produção real das jubartes disparada: run 48188664750 (pedido `E406_HOMOLOGACA
 **Hidrelétrica reversível — 48191858572 terminal FAILURE, confirmado 08/12 21h59 BRT:** pela primeira vez sem unidades centrais faltantes (bomba/reservatórios/ciclo, conforme relato Claude); 59,1 s de capacidade bruta selecionada (29,133 s reais em 7 planos +29,967 s complementares em 5 planos), apenas 49,3 s de capacidade editorial viável; sem TTS/render. Omitidas f2:2 (CAPACIDADE_TEMPORAL_INCOMPATIVEL_APOIO), f5:1 e f5:2 (APOIO_SEM_EVIDENCIA_VIZINHA). 69 inspeções, 14 aprovações, 40 rejeições, 55 buscas, 42 chamadas de visão, 23 HTTP/24.189.372 bytes, 23 duplicatas evitadas na fila, 49 reusos de bytes, 19 reusos de análises; 34 candidatos sem revisão, parada PROVEDOR_OU_TEMPO (não atribuir automaticamente a cota externa). Archive 9/0 improdutiva; biblioteca 33/12; Commons 13/2. Diferença bruta/viável 9,8 s; roteiro elástico pode reduzir desperdício mas não cria segundos de evidência inexistente. Priorizar candidatos pendentes pertinentes antes de novas buscas extensas. Estuário permanece no resultado de §775, 7,6 s reais +20,8 s nativos (28,4 s brutos, não afirmar capacidade editorial viável), promessa/filme não homologados. 0/3 documentários aprovados.
 
 **Próximo trabalho autorizado e assumido pelo Claude (relato nesta conversa; implementação ainda não comprovada):** capacidade genérica do diretor de ampliar/reduzir/reordenar roteiro com fatos novos extraídos e verificados das fontes oficiais registradas, preferência por acervo já adquirido e pertinente, duração estimada dinamicamente pela taxa medida do narrador com faixa preferencial 65–75 s (margem operacional, NÃO nova trava). O proprietário encaminhou a orientação de autorizar ampliação do brief das jubartes, não solução artesanal por tema. Não inventar fatos, preencher por repetição, prolongar artificialmente imagem/voz ou trocar promessa. Toda afirmação nova exige verificação documental e vínculo visual; confirmar duração real pós-TTS e capacidade de imagem. Claude informou correção da viabilidade pela taxa real e devolução de f1:2/f6:3 ao diretor; último CI focal 48194735595 SUCCESS, mas não certifica suíte inteira nem comprova roteiro elástico. Validar localmente e replay sem buscas/visão/voz desnecessárias antes de nova produção. Sequenciar jubartes, hidro e estuário conforme progresso e livros, um único escritor do cofre; não rodar matriz paralela que esgote credencial. Na próxima conversa: consultar branch ativa claude-motor-assetfirst-20261208 e HEAD atualizado, §776/§777 e eventuais seções posteriores; confirmar runs atuais e alterações do Claude antes de editar. Não reiniciar do zero nem disparar nova execução enquanto outra estiver ativa. ChatGPT apenas verificou resultados e registrou checkpoint nesta intervenção; nenhum código, brief, gate ou workflow alterado por ChatGPT. Macrobloco 1 ABERTO até homologação real.
+
+## §778 — 08/12/2026, ~22h45 BRT — Claude: roteiro elástico genérico (E406) implementado e produção das jubartes disparada
+
+**Capacidade genérica (commit ee8df80; módulo `src/v4/formatos/roteiro_elastico_e406.py`):**
+- **Reserva de fatos** (`editorial_asset_first.fatos_reserva`, com relevância): fatos curados no mesmo contrato dos fatos do brief (curadoria `REVISADA`, âncora literal por frase, confirmada em rede pelo verificador existente). A reserva nunca é central. O diretor só narra uma frase de reserva com imagem revisada própria; a ordem em `fatos` é a posição narrativa.
+- **Faixa preferida de 65–75 s** (`faixa_duracao_preferida_s`) convertida em palavras pela taxa MEDIDA do narrador (2,6 palavras/s). Não é trava: um filme válido ≥60 s fora da faixa continua aplicado.
+  - Acima da faixa: `_ajustar_faixa` corta primeiro os fatos opcionais menos relevantes (reserva antes; nunca fato com unidade central).
+  - Abaixo da faixa: a realocação narrativa de evidência também roda (corrigiu a perda do capítulo final quando o planejador global dava a foto compartilhada a uma frase que podia ser apoio).
+- **Transições** (`unidades_de_transicao`): uma frase-ponte falada (ex.: f1:2 → f2) ou de fechamento (`null`) nunca recebe reserva entre ela e o alvo.
+- **Aquisição:**
+  - Necessidade de reserva só vai à rede depois das necessidades base.
+  - Com plano válido abaixo da faixa, o diretor revisa SOMENTE originais já adquiridos (rota local, sem download) e encerra sem abrir busca de rede (`margem_acervo`).
+- **Retomada com brief ampliado:** `brief_compativel` lê o spec anterior no commit exato do run retomado e confere o SHA-256 registrado. Exige que o brief sem a reserva seja idêntico ao anterior (as revisões do diário continuam válidas). Casos não alterados retomam normalmente.
+- **Decisão rejeitada por integridade:** transferir revisões de uma necessidade para outra ("evidência equivalente"). A revisão vincula a frase factual (`mostrar` + `fato_id`), por isso a reserva usa o acervo por revisão local própria.
+
+**Reservas nos briefs (âncoras literais de páginas oficiais):**
+- **Jubartes**, NOAA Fisheries `species/humpback-whale`:
+  - f7: nadadeiras/Megaptera;
+  - f8: 18 m / 40 t;
+  - f9: 4.800 km em 28 dias;
+  - f10: cauda de ~5,5 m e marcas únicas.
+  - Transições: f1:2 → f2 e f6:3 fechamento.
+- **Hidrelétrica**, DOE `old-pumped-storage-hydropower`:
+  - f7: Itália/Suíça 1890 e EUA 1930;
+  - f8: circuito aberto;
+  - f9: 88% do armazenamento em escala de rede, relatório 2024.
+- **Estuário**, NOAA:
+  - f7: 22 das 32 maiores cidades;
+  - f8: adaptação da vida às condições variáveis;
+  - f9: Hudson, mais de 200 espécies de peixes, berçário.
+
+**Validação local:**
+- 12 testes novos (`tests/test_roteiro_elastico_e406.py`), com janelas hipotéticas declaradas como tal sobre a tabela real 48158497866.
+- Com evidência para f9 e f10, o plano real das jubartes passa de 54,2 s (FALA_CURTA) para 65,8 s DENTRO da faixa, com o capítulo dos filhotes recuperado.
+- Suíte inteira: 2945 passed; 34 failed + 38 errors = falhas preexistentes/ambiente (numba ausente). Conferido sem as mudanças: mesmas falhas nos módulos tocados.
+
+**Produção:** run 48205543476, pedido `E406_HOMOLOGACAO_JUBARTES_ELASTICO_20261208`, progresso 48191823846 / df12a333137d. Hidro e estuário em seguida, um de cada vez.

@@ -2994,3 +2994,32 @@ Hidro e estuário não foram relançados nesta madrugada.
 **Estado:**
 - Jubartes comprovado de ponta a ponta (§784).
 - Hidro e estuário sem filme: falta acervo de ação para as frases centrais. Exigem uma nova produção com a correção acima comprovada antes.
+
+## §786 — 09/12/2026, ~12h30 BRT — as duas soluções genéricas para frases de ação implementadas e comprovadas no replay; hidro relançada
+
+**Decisão do Heitor (10:44):**
+- Implementar as duas soluções, aproveitando primeiro o acervo, e comprovar no replay antes de produzir.
+- Responsabilidade aqui: só a parte técnica do macrobloco 1 nas três temáticas.
+- A qualidade artística fica com o ChatGPT numa branch independente. Não alterar a identidade nem criar soluções artísticas.
+- Jubartes está APROVADO como prova técnica e REPROVADO artisticamente.
+- O macrobloco 1 NÃO está encerrado.
+
+**Implementado (commit f6f7bef):**
+1. **Registros estáticos acompanham a ação.**
+   - `registered_scope` passa a vincular à frase de ação o registro estático do brief. Com isso, a aquisição o revisa contra a própria frase: o cache é chaveado pelo `mostrar` e a ponte já exige a revisão do `mostrar` atual.
+   - `valid` e `combinations(acao=True)`: a frase de ação continua exigindo ≥1 plano dinâmico, e o registro estático nunca evidencia a ação sozinho.
+2. **Mais janelas do clipe de ação já aprovado.**
+   - Na aquisição dirigida (`avaliar`), uma unidade de ação ainda faltante reabre as janelas promissoras do vídeo de ação já aprovado (bytes existentes) antes de buscar na rede.
+   - `expandir_slots` também cria slots das janelas aprovadas de filmagem real de complemento (`lacuna_explicativa` → `complement_units`).
+- Testes: `tests/test_acao_com_registros_e406.py` (4) e mais 129 focais passando; memória íntegra.
+
+**Comprovação no replay** (`scripts/replay_planejamento_e406.py` local com `GITHUB_REF` do ramo; apagar `stage_documental/e254` antes, porque o replay preserva arquivos existentes):
+- Hidro 48287799764, só com o código: 54,2 s, inalterado. Nada é aceito sem revisão contra a frase.
+- Hidro simulando a aprovação das 3 fotos (n2_1, n4_1, n4_3) contra a frase (`/tmp/rp/whatif_replay.py`):
+  - plano aplicado, f2:1 e f4:1 incluídas, 165 palavras;
+  - 75,4 s viáveis, pronto para voz.
+- Jubartes 48228643950: idêntico ao baseline sem a mudança. Sem regressão.
+
+**Produção:**
+- Hidro retomando 48287799764 → `E406_HOMOLOGACAO_HIDRO_4_20261209.json`, run 48322354004.
+- Estuário depois, uma tentativa.

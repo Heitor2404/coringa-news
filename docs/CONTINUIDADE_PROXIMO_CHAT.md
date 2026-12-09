@@ -2953,4 +2953,17 @@ Hidro e estuário não foram relançados nesta madrugada.
   - os esquemas são diagramas simples identificados "esquema conceitual · sem escala";
   - um grupo de legenda atravessa a fronteira de frase ("QUENTES NASCEM FILHOTES ELES").
 
-**Generalização:** hidro (48191858572) disparado como `E406_INTEGRAL_HIDRO_1` (run 48276688916). Estuário em seguida.
+**Generalização com materiais preservados (sem aquisição):**
+- Hidro: `E406_INTEGRAL_HIDRO_1`, run 48276688916, materiais 48191858572.
+  - Não havia narração preservada.
+  - Os 4 nativos antigos foram recusados como quase estáticos (portão correto).
+  - Recriados pelo modelo com a regra de movimento: n2_2 e n4_2 passaram (2ª tentativa).
+  - Ficaram bloqueados n3_2, n5_2, f2-2, f3-1 e f6-2. Causas: revisão de pixels factual, recusas do compilador (C-GIRO/C-PAPEL/C-ROTULO/G-VAZIO) e 503 do Gemini.
+  - Plano: 75 palavras ≈ 28,9 s → `ABAIXO_DO_MINIMO`. As reservas f7–f9 não têm evidência no acervo de 48191858572.
+- Estuário: `E406_INTEGRAL_ESTUARIO_1`, run 48281332574, materiais 48141200450 (79 objetos).
+  - Não havia narração preservada.
+  - Nenhum gancho filmado (`SEM_GANCHO_FILMADO`): 0 unidades.
+- Conclusão: o motor atravessa o fluxo nos dois casos e recusa corretamente em vez de encher. O limite é o acervo preservado, por isso hidro e estuário precisam de aquisição, ou seja, de produção real.
+- Correção genérica derivada: o pedido de cena nativa agora traz os limites do compilador E202, lidos das constantes. Antes, 5/16 tentativas da hidro foram gastas em recusas do compilador.
+
+**Produção real (após a prova das jubartes):** hidro retomando 48191858572 → `E406_HOMOLOGACAO_HIDRO_3_20261209.json`, run 48287799764, uma tentativa.

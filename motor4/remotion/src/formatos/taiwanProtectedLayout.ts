@@ -7,7 +7,7 @@ export type TaiwanSlots={brand:Rect;section:Rect;subtitle:Rect;source:Rect};
 const intersects=(a:Rect,b:Rect)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 export function protectedTaiwanSlots(protectedBoxes:readonly Rect[],credit:boolean):TaiwanSlots|null{
   if(protectedBoxes.some(b=>b.length!==4||!b.every(Number.isFinite)||b[0]>=b[2]||b[1]>=b[3]))return null;
-  const head={brand:[64,300,520,342],section:[64,370,1008,440]};
+  const head={brand:[64,300,690,356],section:[64,370,1008,440]};
   const lanes=[{subtitle:[64,1190,906,1340],source:[64,1350,906,1438]},
     {subtitle:[64,1360,906,1510],source:[64,1520,906,1580]},
     {subtitle:[64,1100,906,1250],source:[64,1260,906,1348]}];
@@ -92,7 +92,7 @@ export function maximumObservedViewport(height:number,baseline:Rect,project:(sta
     if(!goodRect(stage))continue;
     const boxes=project(stage);
     if(!boxes?.length||!boxes.every(b=>goodRect(b)&&contains(stage,b)))continue;
-    const brand=[64,300,520,342],section=[64,370,1008,440];
+    const brand=[64,300,690,356],section=[64,370,1008,440];
     for(const sub of [[64,1190,906,1340],[64,1360,906,1510],[64,1100,906,1250]]){
       const slots={brand,section,subtitle:sub,source:[64,sub[3]+10,906,sub[3]+98]};
       const reserved=[brand,[64,346,204,351],...(hasSection?[section]:[]),sub,...(credit?[slots.source]:[])];

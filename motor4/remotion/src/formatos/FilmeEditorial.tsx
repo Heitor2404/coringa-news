@@ -1,4 +1,5 @@
 import {SourceStageView} from './SourceStageE389';
+import {focusViewport} from './focusViewportE407';
 import {chartPresentation} from './chartPresentationE405';
 import {protectedTaiwanSlots,denseReferenceStage,maximumIntegralStage,maximumChartLayout,maximumObservedViewport,contextualFactSlot,adaptiveTaiwanCaption} from './taiwanProtectedLayout';
 import {validateSourceStage} from './SourceStageCoreE389';
@@ -529,9 +530,9 @@ const existingDocumentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:stri
   return {...base,safeTrialStatus:'BLOCKED_EVIDENCE'};
 };
 // E386: typography only, no change to source geometry or published safety profile.
-const TAIWAN_TEXT:DocSlots={brand:[64,300,520,342],section:[64,370,1008,440],
+const TAIWAN_TEXT:DocSlots={brand:[64,300,690,356],section:[64,370,1008,440],
   subtitle:[64,1190,906,1340],source:[64,1350,906,1438]};
-const CLEAN_TEXT:DocSlots={brand:[66,300,520,342],section:[66,370,1008,440],
+const CLEAN_TEXT:DocSlots={brand:[66,300,690,356],section:[66,370,1008,440],
   subtitle:[66,1190,905,1340],source:[66,1350,905,1438]};
 const TAIWAN_STAT_RECT=[66,370,905,507] as const;
 const cleanCredit=(shot:FilmShot)=>Boolean(shot.documentary_clean_credit);
@@ -644,7 +645,9 @@ const cleanAnimationLayout=(shot:FilmShot)=>{
   if(base===expandedCleanLayout&&entry?.reference_sha256===shot.animation_proof?.sha256&&external?.length===4&&external.every(Number.isFinite)){
     const [l,t,r,b]=external;
     if(l>=0&&t>=450&&r<=1080&&b<=1350&&r>l&&b>t){
-      return {...base,media:external,protected:[external],slots:adaptiveTaiwanCaption(external,[external],base.slots,true)};
+      const v=shot.documentary_explanatory_focus;
+      const stage=v?focusViewport(external,v.essential_bbox,v.zoom,1).stage:external;
+      return {...base,media:stage,protected:[stage],slots:adaptiveTaiwanCaption(stage,[stage],base.slots,true),subtitleFont:72};
     }
   }
   const rect=entry?.source_rect_720;
@@ -654,7 +657,7 @@ const cleanAnimationLayout=(shot:FilmShot)=>{
   const media=[x*1.5,y*1.5,(x+w)*1.5,(y+h)*1.5];
   return {...base,protected:[media],slots:adaptiveTaiwanCaption(media,[media],base.slots,false)};
 };
-const TaiwanBrand:React.FC<{slots:DocSlots;overlay?:boolean}>=({slots,overlay=false})=><><div data-safe-role="brand" style={{...rectStyle(slots.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',fontSize:38,lineHeight:1,fontWeight:900,color:OFF_WHITE,letterSpacing:1.2,background:overlay?'rgba(4,11,20,.84)':'transparent'}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div><div style={{position:'absolute',left:slots.brand[0],top:slots.brand[3]+4,width:140,height:5,background:GOLD}}/></>;
+const TaiwanBrand:React.FC<{slots:DocSlots;overlay?:boolean}>=({slots,overlay=false})=><><div data-safe-role="brand" style={{...rectStyle(slots.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',fontSize:Math.min(52,slots.brand[3]-slots.brand[1]-2,(slots.brand[2]-slots.brand[0])/9.4),lineHeight:1,fontWeight:900,color:OFF_WHITE,letterSpacing:1.2,background:overlay?'rgba(4,11,20,.84)':'transparent'}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div><div style={{position:'absolute',left:slots.brand[0],top:slots.brand[3]+4,width:140,height:5,background:GOLD}}/></>;
 const taiwanText=(layout:DocLayout&{safeTrialStatus?:string})=>['E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE','E386_TAIWAN_UI_REVIEW_PENDING','E387_TAIWAN_CLEAN_PENDING','E388_TAIWAN_OVERLAY_PENDING','E3881_TAIWAN_FACT_PENDING','E3885_TAIWAN_CHART_PENDING','E403_TAIWAN_PROTECTED_PENDING','E403_TAIWAN_DENSE_REFLOW_PENDING','E405_ATLAS_TAIWAN_PENDING'].includes(layout.safeTrialStatus||'');
 // E309: bracket the observed static detail, never shade or paint its pixels.
  // Project through the ACTUAL selected photo viewport, including crop fallback.
@@ -706,7 +709,7 @@ const MeasuredDocText:React.FC<{role:'section'|'subtitle'|'source';shot:FilmShot
   const measuredLayout=layoutOverride??documentaryLayout(shot);
   const fact=role==='section'&&measuredLayout.safeTrialStatus==='E342_REPORTED_FACT_LANE'&&text===shot.documentary_reported_fact?.value;
   const taiwan=taiwanText(measuredLayout);
-  const size=taiwan?(role==='subtitle'?[measuredLayout.subtitleFont??63,46]:role==='source'?[21,19]:[37,28]):role==='subtitle'?[52,36]:role==='source'?[30,24]:fact?[58,38]:[30,22];
+  const size=taiwan?(role==='subtitle'?[Math.max(68,measuredLayout.subtitleFont??63),46]:role==='source'?[21,19]:[43,28]):role==='subtitle'?[52,36]:role==='source'?[30,24]:fact?[58,38]:[30,22];
   const overlaps=(r:readonly number[])=>layoutOverride?layoutOverride.protected.some(b=>intersects(b,r)):documentaryOverlay(shot,r);
   const overlay=overlaps(rect);
   const signature=rect.join(',')+'|'+measuredLayout.mode;
@@ -872,14 +875,13 @@ const Body: React.FC<{shot: FilmShot;p:number;t:number;portrait?:boolean;mediaFi
     const local=Math.round(t*30),active=local>=v.start_frame&&local<v.end_frame;
     let p=active?Math.max(0,Math.min(1,(local-v.start_frame)/12,(v.end_frame-1-local)/12)):0;
     p=p*p*(3-2*p);
-    const z=1+(v.zoom-1)*p,[a,c,d,e]=v.essential_bbox,cw=w/z,ch=h/z;
-    const ox=Math.max(0,Math.min(w-cw,(a+d)*w/2-cw/2)),oy=Math.max(0,Math.min(h-ch,(c+e)*h/2-ch/2));
+    const camera=focusViewport(v.rect,v.essential_bbox,v.zoom,p),{z,ox,oy}=camera,viewH=camera.h;
     const [l,top,rr,bb]=v.bbox,xx=((l+rr)*w/2-ox)*z,yy=((top+bb)*h/2-oy)*z,rx=(rr-l)*w*z/2+8,ry=(bb-top)*h*z/2+8;
-    const side=xx<w/2?1:-1,tip=xx+side*rx,tail=Math.max(20,Math.min(w-20,tip+side*100)),ty=Math.max(20,Math.min(h-20,yy-70));
+    const side=xx<w/2?1:-1,tip=xx+side*rx,tail=Math.max(20,Math.min(w-20,tip+side*100)),ty=Math.max(20,Math.min(viewH-20,yy-70));
     return <AbsoluteFill><Sequence from={Math.round(shot.start*30)} durationInFrames={Math.ceil((shot.end-shot.start)*30)}>
-      <div style={{position:'absolute',left:x,top:y,width:w,height:h,overflow:'hidden'}}>
+      <div style={{position:'absolute',left:x,top:y,width:w,height:viewH,overflow:'hidden'}}>
         <OffthreadVideo src={staticFile(shot.asset!)} muted style={{position:'absolute',width:1080*z,height:1920*z,left:-(x+ox)*z,top:-(y+oy)*z}}/>
-        {p>.03&&<svg width={w} height={h} style={{position:'absolute',inset:0,opacity:p}}><defs><marker id="focus-arrow-e407" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#FFD34E"/></marker></defs>{v.mark==='ellipse'?<ellipse cx={xx} cy={yy} rx={rx} ry={ry} fill="none" stroke="#FFD34E" strokeWidth={6}/>:<line x1={tail} y1={ty} x2={tip} y2={yy} stroke="#FFD34E" strokeWidth={7} markerEnd="url(#focus-arrow-e407)"/>}</svg>}
+        {p>.03&&<svg width={w} height={viewH} style={{position:'absolute',inset:0,opacity:p}}><defs><marker id="focus-arrow-e407" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#FFD34E"/></marker></defs>{v.mark==='ellipse'?<ellipse cx={xx} cy={yy} rx={rx} ry={ry} fill="none" stroke="#FFD34E" strokeWidth={6}/>:<line x1={tail} y1={ty} x2={tip} y2={yy} stroke="#FFD34E" strokeWidth={7} markerEnd="url(#focus-arrow-e407)"/>}</svg>}
       </div>
     </Sequence></AbsoluteFill>;
   }

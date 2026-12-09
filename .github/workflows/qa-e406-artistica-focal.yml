@@ -1,4 +1,4 @@
-name: E407 - fiscal de foco sincronizado e regressao artistica
+name: E407 - composicao explicativa e hierarquia global
 on:
   push:
     branches: [chatgpt-direcao-artistica-20261209]
@@ -32,6 +32,8 @@ jobs:
         run: |
           npx --yes --package typescript@5.9.3 tsc motor4/remotion/src/formatos/SceneGraphCoreE201.ts --module commonjs --target ES2022 --outDir /tmp/e406-art --skipLibCheck
           node --test motor4/remotion/tests/clean-stage-fit-e406.test.cjs
+          npx --yes --package typescript@5.9.3 tsc motor4/remotion/src/formatos/focusViewportE407.ts --module commonjs --target ES2022 --outDir /tmp/e407-focus --skipLibCheck
+          node --test motor4/remotion/tests/focus-viewport-e407.test.cjs
       - name: Preparar dependencias do compilador e verificar compositor
         run: |
           npm ci --prefix motor4 --no-audit --no-fund

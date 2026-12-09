@@ -73,7 +73,8 @@ def prepare(plan,props,identity,words,sync,public_root,*,lab_review=False):
         if a-start<6 or end-a<36 or end-start<48:row['reason']='NO_STABLE_ANCHORED_WINDOW';continue
         # Preserve every essential referent; use pointer only if widening
         # would lose context. No arbitrary zoom just to fill the frame.
-        zoom=min(1.9,.82/(essential[2]-essential[0]),.82/(essential[3]-essential[1]))
+        available=min(1320-rect[1],(rect[3]-rect[1])*1.55)/(rect[3]-rect[1])
+        zoom=min(1.9,.82/(essential[2]-essential[0]),.82*available/(essential[3]-essential[1]))
         focus={'schema':'coringa.focus.postvoice.private.v1','publish':False,'asset':asset,'sha256':h,'rect':rect,'bbox':target,'essential_bbox':essential,'mark':f['mark'],'zoom':max(1.,zoom),'start_frame':start,'end_frame':end,'anchor':anchor,'review_id':packet['revisao_id']}
         s['documentary_explanatory_focus']=focus;r['explanatory_focus']=copy.deepcopy(focus)
         row.update(status='PRIVATE_FOCUS',anchor=anchor,window=[start,end],lab_only=lab_review);report['applied'].append(s['id'])

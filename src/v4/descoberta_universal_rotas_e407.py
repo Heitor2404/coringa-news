@@ -137,9 +137,12 @@ def descobrir(subject, transporte, caminho, *, provedores=None):
         def search(kind, q, fn=fn):
             k2 = TIPO_DA_CONSULTA.get(kind, kind)
             rows = []
+            # The contract phrases queries for web engines ("... footage b-roll");
+            # catalogue APIs AND every word (run 48428036700: 0 results on all 5).
+            # Catalogues get the bare subject; the media kind goes in the API filter.
             # The 5th contract query asks 3D/vector: route it to the right kinds.
             for kk in ((k2,) if k2 else ('model3d', 'vector')):
-                rows += fn(transporte, kk, q)
+                rows += fn(transporte, kk, subject)
             return rows
         vistos += port.discover(subject, search, provider=nome)
     leads = U.rank(U.dedupe(vistos), subject)
@@ -148,7 +151,7 @@ def descobrir(subject, transporte, caminho, *, provedores=None):
         h = (x.get('license_hint') or '').lower()
         if not h:
             return 'desconhecida'
-        if any(s in h for s in ('-nc', ' nc', 'noncommercial', 'non-commercial', 'nd', 'all rights', 'view-only')):
+        if any(s in h for s in ('-nc', ' nc', 'noncommercial', 'non-commercial', '-nd', ' nd', 'all rights', 'view-only')):
             return 'restrita_referencia'
         if any(s in h for s in ('cc0', 'public domain', 'pdm', 'cc by', 'by-sa', 'by ', 'creativecommons.org/licenses/by', 'publicdomain', 'nasa')):
             return 'aberta_pendente_recibo'

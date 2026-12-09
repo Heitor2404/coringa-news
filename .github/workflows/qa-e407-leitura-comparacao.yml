@@ -1,0 +1,36 @@
+name: E407 - leitura de comparacao artistica preservada
+on:
+  push:
+    branches: [chatgpt-direcao-artistica-20261209]
+    paths: ['.github/workflows/qa-e407-leitura-comparacao.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Ler somente relatorio da sequencia ja arquivada
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo=Heitor2404/coringa-cofre
+          tag=review-e407-art-short-jubartes-48392023333-1
+          test "$(gh api repos/$repo --jq '.private and .id == 1454059520')" = true
+          id=$(gh api --paginate "repos/$repo/releases?per_page=100" --jq ".[] | select(.draft == true and .tag_name == \"$tag\") | .id" | head -1)
+          test -n "$id"
+          gh api "repos/$repo/releases/$id/assets?per_page=100" > assets.json
+          aid=$(jq -er '.[] | select(.name=="comparison.json") | .id' assets.json)
+          hash=$(jq -er '.[] | select(.name=="comparison.json") | .digest' assets.json)
+          gh api -H 'Accept: application/octet-stream' "repos/$repo/releases/assets/$aid" > comparison.json
+          test "sha256:$(sha256sum comparison.json | cut -d' ' -f1)" = "$hash"
+          jq -e '.publish==false and .production_approval==false and .baseline_run==48272780955 and .range==[915,1427] and .candidate.sha256=="7c0853a37f64a63b73e5a54f1f491d6c33842fd42ccf3787d657398a94eb6d8d"' comparison.json >/dev/null
+          python - <<'PY'
+          import json,statistics
+          x=json.load(open('comparison.json'))
+          def stats(samples):
+              native=[r['native_stage'] for r in samples if 'native_stage' in r]
+              return {'near_black_mean':round(statistics.mean(r['near_black_fraction'] for r in samples),4),'native_stage':{k:round(statistics.mean(r[k] for r in native),4) for k in native[0]} if native else None}
+          print('E407 COMPARISON METRICS '+json.dumps([{'id':r['id'],'type':r['type'],'before':stats(r['before']),'after':stats(r['after'])} for r in x['metrics']]))
+          PY

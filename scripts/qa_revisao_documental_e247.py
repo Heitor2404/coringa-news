@@ -10,6 +10,11 @@ from src.v4.aquisicao_documental import Transporte
 from src.v4 import politica_aquisicao as PA
 from src.v4 import evidencia_contexto_e407 as CTX
 
+def CTX_STOCK(c):
+    """E407: platform stock with its own valid receipt (context only)."""
+    from src.v4 import fontes_stock_e407 as FS
+    return c.get('fonte') in ('pexels_video','pixabay_video') and FS.recibo_valido(c)
+
 def main():
     from scripts.orcamento_documental_e405 import executar
     return executar(sys.argv,_main)
@@ -192,7 +197,7 @@ def _main(t):
         if (replay or revisar_acervo) and c.get('fonte')!='biblioteca_v3':return {'estado':'ORCAMENTO','motivo':'REPLAY_SEM_REDE'}
         if calls>=budget and not (progressive and c.get('fonte')=='biblioteca_v3'):return {'estado':'ORCAMENTO','motivo':'VISAO_ESGOTADA'}
         if integral and c.get('tipo')!='video' and c.get('pagina') in used_pages:return {'estado':'INSUFICIENTE','motivo':'FONTE_JA_SELECIONADA_NO_FILME'}
-        if c.get('fonte') not in ('nasa','nasa_video','archive_video','usgs_pagina','nps_gallery','biblioteca_v3') and (c.get('direitos')!='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA' or not list(Q.variants(c))):
+        if not CTX_STOCK(c) and c.get('fonte') not in ('nasa','nasa_video','archive_video','usgs_pagina','nps_gallery','biblioteca_v3') and (c.get('direitos')!='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA' or not list(Q.variants(c))):
             return {'estado':'INSUFICIENTE','motivo':'PROCEDENCIA_OU_VARIANTE_PENDENTE'}
         try:
             if c.get('fonte')=='biblioteca_v3':
@@ -709,7 +714,7 @@ def _main(t):
                 import io
                 from src.v3.pacote_biblioteca import sha as file_sha
                 if c.get('tipo')!='video':raise ValueError('E405-OBS-TIPO')
-                if c.get('fonte') not in ('nasa','nasa_video','archive_video','usgs_pagina','nps_gallery','biblioteca_v3') and (c.get('direitos')!='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA' or not list(Q.variants(c))):raise ValueError('E405-OBS-PROCEDENCIA')
+                if not CTX_STOCK(c) and c.get('fonte') not in ('nasa','nasa_video','archive_video','usgs_pagina','nps_gallery','biblioteca_v3') and (c.get('direitos')!='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA' or not list(Q.variants(c))):raise ValueError('E405-OBS-PROCEDENCIA')
                 identity=(c.get('fonte'),c.get('source_id') or c.get('url'))
                 if identity in observation_failures:raise ValueError('E405-OBS-AQUISICAO-JA-FALHOU')
                 try:

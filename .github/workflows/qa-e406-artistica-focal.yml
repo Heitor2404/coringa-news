@@ -1,0 +1,46 @@
+name: E407 - foco observado multimeios
+on:
+  push:
+    branches: [chatgpt-direcao-artistica-20261209]
+    paths: ['src/v4/formatos/revisao_documental.py','src/v4/formatos/aderencia_motor_e405.py','src/v4/formatos/ritmo_narrado_e407.py','tests/test_ritmo_narrado_e407.py','src/v4/formatos/replanejamento_temporal_e405.py','src/v4/formatos/foco_postvoice_e407.py','tests/test_foco_postvoice_e407.py','src/v4/formatos/legenda_sync.py','tests/test_legenda_fronteira_e407.py','scripts/qa_pixels_finais_e405.py','tests/test_qa_pixels_finais_e405.py','src/v4/formatos/filme_editorial.py','src/v4/formatos/ponte_cobertura_filme.py','src/v4/formatos/asset_first_e405.py','motor4/remotion/src/formatos/FilmeEditorial.tsx','motor4/remotion/src/formatos/SceneGraphCoreE201.ts','motor4/remotion/src/e405-clean-graph-index.tsx','motor4/remotion/tests/clean-stage-fit-e406.test.cjs','scripts/complemento_autonomo_e405.py','scripts/entregas_integral_e405.py','src/v4/formatos/complemento_integral_e314.py','scripts/animacoes_externas_e406.py','src/midia.py','scripts/integral_preservado_e406.py','scripts/qa_replay_artistico_e406.py','scripts/qa_documentario_integral_e254.py','tests/test_replay_artistico_e406.py','.github/workflows/qa-e406-artistica-real.yml','tests/test_animacoes_externas_e406.py','src/v4/formatos/geografia_documental_e406.py','src/v4/formatos/cena_declarativa_e202.py','scripts/prova_complemento_novo_e405.py','tests/test_geografia_artistica_e406.py','tests/test_complemento_autonomo_e405.py','tests/test_entregas_integral_e405.py','tests/test_video_framing_multitema.py','.github/workflows/qa-e406-artistica-focal.yml']
+permissions:
+  contents: read
+concurrency:
+  group: e406-artistica-focal
+  cancel-in-progress: false
+jobs:
+  focal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CORINGA_CI_OFFLINE: '1'
+      CAIXA_TETO_USD: '0'
+      USAR_CLAUDE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Testes de contrato e fiscal de pixels
+        run: |
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
+          python -m compileall -q scripts/qa_pixels_finais_e405.py src/v4/formatos/filme_editorial.py
+          python -m pytest -q tests/test_qa_pixels_finais_e405.py tests/test_aderencia_motor_e405.py tests/test_filme_editorial.py tests/test_video_framing_multitema.py tests/test_ponte_multimodal_e256.py tests/test_legenda_fronteira_e407.py tests/test_legenda_pausa_natural_e406.py tests/test_ritmo_narrado_e407.py tests/test_fiscal_progressao.py
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Validar enquadramento temporal do palco nativo
+        run: |
+          npx --yes --package typescript@5.9.3 tsc motor4/remotion/src/formatos/SceneGraphCoreE201.ts --module commonjs --target ES2022 --outDir /tmp/e406-art --skipLibCheck
+          node --test motor4/remotion/tests/clean-stage-fit-e406.test.cjs
+          npx --yes --package typescript@5.9.3 tsc motor4/remotion/src/formatos/focusViewportE407.ts --module commonjs --target ES2022 --outDir /tmp/e407-focus --skipLibCheck
+          node --test motor4/remotion/tests/focus-viewport-e407.test.cjs
+          node --experimental-strip-types --test motor4/remotion/tests/taiwan-max-integral-e405.test.mjs
+          node --experimental-strip-types motor4/scripts/test_taiwan_protected_layout.mjs
+      - name: Preparar dependencias do compilador e verificar compositor
+        run: |
+          npm ci --prefix motor4 --no-audit --no-fund
+          ./motor4/node_modules/.bin/tsc -p motor4/remotion/tsconfig.json --noEmit
+          bash scripts/preparar_ffmpeg_ci.sh
+      - name: Validar contratos da direcao de esquemas
+        run: |
+          python -m pytest -q tests/test_foco_postvoice_e407.py tests/test_complemento_autonomo_e405.py tests/test_entregas_integral_e405.py tests/test_autonomia_pauta_inedita_e405.py tests/test_selecao_narrativa_e405.py tests/test_animacoes_externas_e406.py tests/test_geografia_artistica_e406.py tests/test_replay_artistico_e406.py tests/test_e202_diretor_visual.py -k 'not reconstrucao_de_comportamento'

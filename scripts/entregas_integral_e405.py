@@ -12,11 +12,14 @@ def review_scope(n,m,case_id):
     if (n.get('necessidade')!='territorio' or objective not in ('localizacao','relevo')
         or m.get('case_id')!=case_id or m.get('need_id')!=n['id'] or m.get('fatos')!=n['fatos']
         or m.get('mostrar')!=n['mostrar'] or m.get('objective')!=objective
-        or m.get('publish') is not False or m.get('origin')!='INSPECAO_ASSISTIDA_PRIVADA'
+        or m.get('publish') is not False or m.get('origin') not in ('INSPECAO_ASSISTIDA_PRIVADA','COORDENADAS_DOCUMENTAIS_VERIFICADAS')
         or m.get('require_clean_editorial') is not True or m.get('restore') is not None
         or not re.fullmatch('[a-z0-9_]{1,40}',str(m.get('id','')))
         or not isinstance(m.get('scope'),str) or len(m['scope'])<25):
         raise ValueError('E405-ATLAS-ESCOPO')
+    if m.get('origin')=='COORDENADAS_DOCUMENTAIS_VERIFICADAS':
+        r=m.get('coordinate_receipt') or {}
+        if objective!='localizacao' or r.get('schema')!='coringa.geo.coordinate.v1' or r.get('publish') is not False or r.get('fact') not in n['fatos'] or r.get('source')!=m.get('fonte_localizacao') or any(not re.fullmatch('[a-f0-9]{64}',str(r.get(k,''))) for k in ('original_sha256','text_sha256')):raise ValueError('E406-ATLAS-RECIBO')
     for key in ('fonte_localizacao','fonte_regiao'):
         u=urlsplit(m.get(key,''))
         if u.scheme!='https' or not u.hostname or u.username or u.password or u.port not in (None,443):
@@ -48,6 +51,8 @@ def map_render(n,m,root,transport):
     finally:Geo.MAP=old
     qproof=json.loads(proof.read_text())
     if qproof.get('editorial_title_baked') is not False:raise ValueError('E405-ATLAS-LAYOUT')
+    if m.get('coordinate_receipt'):
+        qproof['coordinate_receipt']=m['coordinate_receipt'];proof.write_text(json.dumps(qproof,ensure_ascii=False,indent=2))
     if m.get('objective')=='relevo':
         from src.v4.formatos import relevo_documental as RD
         qproof['relief_comparison']={**cam['relief_comparison'],'need_id':n['id'],'facts':n['fatos'],'show':n['mostrar']}
@@ -114,6 +119,65 @@ def registered_sources(report,reviews,root,fetch):
             except (ValueError,RuntimeError,OSError,AssertionError,subprocess.SubprocessError) as exc:audit.append({'id':i,'status':'RESTAURACAO_FALHOU','renderer':k,'error':type(exc).__name__})
     return sources,audit
 
+def reusar_registrados_autonomo(report,packets,root,fetch,*,review=None):
+    """Use the existing clean, rights-bound E314 library before new geometry.
+    The exact registered action is only a search filter; the current factual
+    and artistic review of decoded pixels must pass independently.
+    Never give credit to metadata or turn provider failure into a negative.
+    """
+    import hashlib
+    from scripts.complemento_autonomo_e405 import obligations,review_pixels,accounted_ask
+    from src.v4.formatos import ponte_animacao_editorial as B
+    from src.v4.formatos import fiscal_progressao as FP
+    review=review or (lambda n,u,p,f:review_pixels(n,u,p,f,accounted_ask))
+    result=dict(packets);audit=[]
+    used={p.get('sha256') for p in packets.values()}
+    rows={r['necessidade_id']:r for r in report['cobertura']}
+    for n,u,_ in obligations(report,result):
+        i=n['id'];row=rows[i]
+        for key,entry in sorted(PA.POLICY['external_candidates'].items()):
+            if not entry.get('review_folder') or entry.get('reference_sha256') in used:
+                continue
+            try:PA.exigir_acao_canonica(key,n['mostrar'])
+            except ValueError:continue
+            dest=Path(root)/'complementos-registrados'/i/key
+            dest.mkdir(parents=True,exist_ok=True)
+            try:
+                video=E.source_path(str(fetch(entry['review_folder'],'portrait.mp4',entry['reference_sha256'],dest)))
+                proof=B.verificar(key,video)
+                if proof.get('fps')!=30:raise ValueError('E406-REGISTRADO-FPS')
+                motion=FP.diagnosticar_nativo(video,proof['duration_s'])
+                if motion.get('status')=='REVISAR_CENA_QUASE_ESTATICA':raise ValueError('E406-REGISTRADO-QUASE-ESTATICO')
+            except (ValueError,RuntimeError,OSError,KeyError,AssertionError,subprocess.SubprocessError) as exc:
+                audit.append({'id':i,'renderer':key,'status':'ATIVO_INDISPONIVEL_OU_INVALIDO','reason':str(exc)[:180]})
+                continue
+            # This uses the existing accounted visual reviewer. A transient
+            # provider error propagates, instead of falling through to generation.
+            r=review(n,u,video,proof['frames'])
+            (dest/'revisao-atual.json').write_text(json.dumps(r,ensure_ascii=False,indent=2))
+            from scripts.complemento_autonomo_e405 import RULES,ART_REVIEW_VERSION
+            if (r.get('status')!='PASS' or r.get('publish') is not False or
+                r.get('review_version')!=ART_REVIEW_VERSION or r.get('sha256')!=proof['sha256'] or
+                r.get('need_id')!=i or r.get('fact')!=u['text'] or r.get('source')!=u['source'] or
+                set(r.get('rules',{}))!=set(RULES) or any(v!='PASS' for v in r['rules'].values()) or
+                not isinstance(r.get('observation'),str) or len(r['observation'].strip())<40):
+                audit.append({'id':i,'renderer':key,'status':'REVISAO_ARTISTICA_NAO_APROVADA'})
+                continue
+            packet={'publicar':False,'direitos_aprovados':False,'origem':'INSPECAO_ASSISTIDA_PRIVADA',
+                    'necessidade_id':i,'fatos':n['fatos'],'acao':n['mostrar'],'lacuna':n['lacuna'],
+                    'midia_adequada':False,'motivo_lacuna':'IMPOSSIVEL_FILMAR',
+                    'revisao_id':hashlib.sha256(json.dumps(r,sort_keys=True,ensure_ascii=False).encode()).hexdigest(),
+                    'justificativa':r['observation'],'renderer':key,'sha256':proof['sha256'],
+                    'referencia':proof['source'],'local_source':str(video),'art_review':r}
+            try:E.entrega(n,row,packet,canonical=True)
+            except (ValueError,KeyError,TypeError,OSError,RuntimeError) as exc:
+                audit.append({'id':i,'renderer':key,'status':'PONTE_RECUSOU','reason':str(exc)[:180]});continue
+            result[i]=packet;used.add(proof['sha256'])
+            audit.append({'id':i,'renderer':key,'status':'REUSO_REGISTRADO_VERIFICADO','sha256':proof['sha256']})
+            break
+    return result,audit
+
+
 def animation_leads(report,packets,search):
     """Discover existing explanatory clips before requesting new geometry.
     This metadata lane is separate from literal footage and cannot earn coverage.
@@ -153,7 +217,7 @@ def animation_leads(report,packets,search):
                 if lic['licenca'] not in ('CC0','domínio público','CC BY','CC BY-SA'):continue
                 leads[c['source_id']]={**c,'natureza_preliminar':'REPRESENTACAO_DECLARADA',
                     'estado':'PISTA_ANIMACAO_NAO_INSPECIONADA','revisao_direitos':lic,
-                    'exige_revisao_adaptacao':True,'literal_identity':False}
+                    'exige_revisao_adaptacao':True,'literal_identity':False,'autor_integral':raw.get('autor_integral')}
         status=('REVISAR_ANIMACAO_EXISTENTE' if leads else
                 'BUSCA_INTERROMPIDA' if blocked else 'AMPLIAR_BUSCA_OU_REVISAR_ATIVO_EXISTENTE')
         audit.append({'id':i,'fatos':n['fatos'],'acao':n['mostrar'],'status':status,
@@ -161,11 +225,12 @@ def animation_leads(report,packets,search):
             'publicar':False,'credita_cobertura':False,'autoriza_geometria':False})
     return audit
 
-def commons_animation_search(query):
+def commons_animation_search(query,*,transport=None):
     from src import midia
-    return midia.candidatos_arquivo(query,estrito=True,preferir_vertical=True,explicativo=True)
+    kw={'transport':transport} if transport is not None else {}
+    return midia.candidatos_arquivo(query,estrito=True,preferir_vertical=True,explicativo=True,**kw)
 
-def prepare(report,operation,root,*,map_producer,fetch,animation_search=None):
+def prepare(report,operation,root,*,map_producer,fetch,animation_search=None,geography_resolver=None):
     case=report['case'];cid=case['id']
     if report.get('publish') is not False or operation.get('publish') is not False or operation.get('case_id')!=cid or operation.get('authorization',{}).get('mode')!='private_validation':
         raise ValueError('E405-ENTREGAS-ESCOPO')
@@ -176,13 +241,15 @@ def prepare(report,operation,root,*,map_producer,fetch,animation_search=None):
     spec={m['need_id']:m for m in specs}
     atlas={};audit=[]
     for i,n in needs.items():
-        if rows[i]['estado']!='DELEGAR_ATLAS':continue
-        if i not in spec:audit.append({'id':i,'status':'SEM_GEOGRAFIA_REVISADA'});continue
+        if rows[i]['estado']!='DELEGAR_ATLAS' or rows[i].get('bloqueio_factual'):continue
         try:
-            m=review_scope(n,spec[i],cid)
+            m=spec.get(i)
+            if m is None and geography_resolver is not None:m=geography_resolver(n,case,root)
+            if m is None:audit.append({'id':i,'status':'SEM_GEOGRAFIA_REVISADA'});continue
+            m=review_scope(n,m,cid)
             atlas[i]=map_producer(n,m,root,operation)
             audit.append({'id':i,'status':'COMPROVANTE_GERADO'})
-        except (ValueError,RuntimeError,OSError,AssertionError,subprocess.SubprocessError) as exc:
+        except (ValueError,RuntimeError,OSError,AssertionError,KeyError,TypeError,subprocess.SubprocessError) as exc:
             audit.append({'id':i,'status':'ATLAS_BLOQUEADO','reason':str(exc)[:200]})
     reviews=case.get('revisoes_complemento') or {}
     sources,ar=registered_sources(report,reviews,root,fetch)
@@ -213,7 +280,17 @@ def main():
     if (root/'retomada-integral.json').is_file():
         from scripts.retomar_integral_e405 import restore_map
         map_producer=restore_map
-    if previous:
+    preserved='--preservado' in sys.argv[2:]
+    if preserved:
+        from src.v4.formatos import ponte_mapa_atlas as B
+        def map_producer(n,m,root,operation):
+            p=Path('stage_atlas/e405-integral')/m['case_id']/n['id']
+            clip=p/'mapa.mp4';proof=p/'comprovante_atlas.json';planning=p/'planejamento.json'
+            if not (clip.is_file() and proof.is_file() and planning.is_file()) or json.loads(planning.read_text()).get('review')!=m:raise ValueError('E406-REPLAY-ATLAS-ESCOPO')
+            prior={'necessidade_id':n['id'],'fatos':n['fatos'],'mostrar':n['mostrar'],'origem':'CURADORIA_GEOGRAFICA_VERIFICADA','local_source':str(clip),'atlas_proof':str(proof),'expected_sha256':B.sha256(clip)}
+            if B.validar_comprovante(prior):raise ValueError('E406-REPLAY-ATLAS-AUSENTE')
+            return prior
+    if previous and not preserved:
         from src.v4.formatos import ponte_mapa_atlas as B
         original_producer=map_producer
         def map_producer(n,m,root,operation):
@@ -221,9 +298,16 @@ def main():
             if prior and prior.get('fatos')==n['fatos'] and prior.get('mostrar')==n['mostrar'] and prior.get('necessidade_id')==n['id'] and not B.validar_comprovante(prior):
                 return prior
             return original_producer(n,m,root,operation)
-    deliveries,audit=prepare(report,op,root,map_producer=map_producer,fetch=acquire,animation_search=None if '--autonomo' in sys.argv[2:] else commons_animation_search)
+    geography_resolver=None
+    if '--autonomo' in sys.argv[2:] and not preserved and not (root/'retomada-integral.json').is_file():
+        from src.v4.formatos.geografia_documental_e406 import resolve
+        vf=root/'verificacao-factual.json'
+        if vf.is_file():
+            verification=json.loads(vf.read_text())
+            geography_resolver=lambda n,c,r:resolve(n,c,r,verification)
+    deliveries,audit=prepare(report,op,root,map_producer=map_producer,fetch=acquire,animation_search=None if '--autonomo' in sys.argv[2:] else commons_animation_search,geography_resolver=geography_resolver)
     if '--autonomo' in sys.argv[2:]:
-        from scripts.complemento_autonomo_e405 import produce
+        from scripts.complemento_autonomo_e405 import produce,revalidar_arte_reutilizada
         packets={p['necessidade_id']:p for p in deliveries['complementos_revisados']}
         rows={r['necessidade_id']:r for r in report['cobertura']}
         needs={n['id']:n for n in report['triagem']}
@@ -237,6 +321,18 @@ def main():
             try:E.entrega(needs[i],rows[i],p,canonical=True)
             except (ValueError,KeyError,TypeError,OSError,RuntimeError):continue
             packets[i]=p;deliveries['complementos_revisados'].append(p)
+        packets,art_audit=revalidar_arte_reutilizada(report,packets,root)
+        audit['revisao_artistica_reuso']=art_audit
+        packets,registered_audit=reusar_registrados_autonomo(report,packets,root,acquire)
+        audit['reuso_registrado_autonomo']=registered_audit
+        # Preserved-material comparison remains strictly without external
+        # acquisition. Normal production uses the existing acquisition ledger.
+        if '--preservado' not in sys.argv[2:] and not (root/'retomada-integral.json').is_file():
+            from scripts.animacoes_externas_e406 import reserved
+            packets,external_audit=reserved(report,packets,root,op)
+            audit['animacoes_externas']=external_audit
+        else:audit['animacoes_externas']={'status':'SEM_REDE_REPLAY'}
+        deliveries['complementos_revisados']=list(packets.values())
         added,native_audit=produce(report,packets,root)
         deliveries['complementos_revisados'].extend(added.values());audit['complementos_autonomos']=native_audit
     (root/'roteamento-entregas.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2))

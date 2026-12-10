@@ -355,7 +355,7 @@ def _cenas_decl(plano: dict) -> list[dict]:
 
 
 def filme(resultado: dict, caso: dict, duracoes: list[float] | None = None, palavras: list[dict] | None = None,
-          audio: str | None = None) -> dict:
+          audio: str | None = None, *, hierarquia=False) -> dict:
     """Cenas declarativas em sequência → props do FilmeEditorial (mesmo compositor das outras modalidades).
     `duracoes` = um valor por beat de TODAS as cenas, na ordem; `palavras` em tempo absoluto do áudio."""
     plano = resultado['plano']
@@ -375,7 +375,7 @@ def filme(resultado: dict, caso: dict, duracoes: list[float] | None = None, pala
         pal = None
         if palavras:
             pal = [{**w, 's': round(w['s'] - t0, 3), 'e': round(w['e'] - t0, 3)} for w in palavras if t0 - 1e-6 <= w['s'] < t1 - 1e-6]
-        comp = CD.compilar(c, d_c, caso['fatos'], pal, titulo=str(plano.get('titulo') or ''))
+        comp = CD.compilar(c, d_c, caso['fatos'], pal, titulo=str(plano.get('titulo') or ''), hierarquia=hierarquia)
         sg = comp['scene_graph']
         ini = round(t0, 4)
         fim = round(t0 + comp['duracao'], 4)            # mesmo arredondamento dos estados (t ≤ duração)

@@ -1,6 +1,7 @@
 import {SourceStageView} from './SourceStageE389';
+import {focusViewport} from './focusViewportE407';
 import {chartPresentation} from './chartPresentationE405';
-import {protectedTaiwanSlots,denseReferenceStage,maximumIntegralStage,maximumChartLayout,maximumObservedViewport,contextualFactSlot,adaptiveTaiwanCaption} from './taiwanProtectedLayout';
+import {protectedTaiwanSlots,denseReferenceStage,maximumIntegralStage,maximumChartLayout,maximumObservedViewport,contextualFactSlot,adaptiveTaiwanCaption,unifiedTaiwanSlots} from './taiwanProtectedLayout';
 import {validateSourceStage} from './SourceStageCoreE389';
 /** FILME EDITORIAL — compositor visual-first independente do ATLAS de cartões.
  * Stage 0: documentação real preenchendo a tela; câmera e revelações de cada assunto.
@@ -21,10 +22,14 @@ import {AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, staticFile, useCurre
 
 export type Cue = {at: number; label: string; kind?: 'callout' | 'fact'; x?: number; y?: number; action?: 'closed' | 'water_enter' | 'rise' | 'equalize' | 'release' | 'enter' | 'seal' | 'valves' | 'open' | 'exit'};
 export type FilmShot = {
+  documentary_art_direction?:'E407_UNIFIED_PRIVATE';
   id: string;
   start: number;
   end: number;
   type: 'photo' | 'video' | 'comparison' | 'mechanism' | 'atlas_map' | 'cad_preview' | 'scene_graph' | 'animation_clip';
+  documentary_explanatory_focus?: {schema:'coringa.focus.postvoice.private.v1';publish:false;asset:string;sha256:string;rect:number[];bbox:number[];essential_bbox:number[];mark:'ellipse'|'pointer';zoom:number;start_frame:number;end_frame:number;anchor:{at:number;word:string;publish:false};review_id:string};
+  documentary_additional_foci?: {schema:'coringa.focus.postvoice.private.v1';publish:false;asset:string;sha256:string;rect:number[];bbox:number[];essential_bbox:number[];mark:'ellipse'|'pointer';zoom:number;start_frame:number;end_frame:number;anchor:{at:number;word:string;publish:false};review_id:string}[];
+  documentary_observed_focus?: {schema:'coringa.focus.observed.private.v1';publish:false;asset:string;sha256:string;anchor:{at:number;word:string;publish:false};review:{target_motion?:string;need_id:string;sha256:string};geometry:{rect:number[];target:number[];media:number[]};window:{from:number;until:number}};
   animation_proof?: {clean_layout?:string;schema:string;renderer:string;sha256:string;run:number;frames:number;fps:number;dimensions:number[];duration_s:number;status:string;publish:boolean;viewport:string;geometry_approval:string;acao:string;lacuna:string;motivo_lacuna:string;midia_adequada:boolean};
   scene_graph?: SceneData | SceneDataV2;
   cad_source_roi?: [number,number,number,number]; // private E28 stage ROI
@@ -85,6 +90,7 @@ export type FilmShot = {
   source_dimensions?: [number,number]; // actual decoded dimensions; no assumed aspect ratio
   focusB?: [number, number];
   lead: string;
+  documentary_opening_title?: string; // editorial title on the opening card; chapter stays in lead
   headline: string;
   highlight?: string;
   cues?: Cue[];
@@ -337,7 +343,7 @@ const centeredLandscape=(shot:FilmShot):DocLayout|null=>{
   }
   // Explicit factual full-source contracts always win. Unobserved photos
   // remain integral; ordinary landscape videos may propose a private crop.
-  if(shot.type!=='video'||shot.documentary_integral_required||shot.video_context_layout==='quadro_integral'||pixels[3]-pixels[1]>=900-1)return full;
+  if(shot.type!=='video'||shot.documentary_integral_required||shot.video_context_layout==='quadro_integral'||(shot.documentary_taiwan_typography_trial&&shot.video_context_layout==='cena_integral')||pixels[3]-pixels[1]>=900-1)return full;
   const observed=documentaryProtected(shot,stage);
   if(observed){
     // Sweep all sampled ROI/position combinations; reject a crop that would
@@ -527,13 +533,13 @@ const existingDocumentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:stri
   return {...base,safeTrialStatus:'BLOCKED_EVIDENCE'};
 };
 // E386: typography only, no change to source geometry or published safety profile.
-const TAIWAN_TEXT:DocSlots={brand:[64,300,520,342],section:[64,370,1008,440],
+const TAIWAN_TEXT:DocSlots={brand:[64,300,690,356],section:[64,370,1008,440],
   subtitle:[64,1190,906,1340],source:[64,1350,906,1438]};
-const CLEAN_TEXT:DocSlots={brand:[66,300,520,342],section:[66,370,1008,440],
+const CLEAN_TEXT:DocSlots={brand:[66,300,690,356],section:[66,370,1008,440],
   subtitle:[66,1190,905,1340],source:[66,1350,905,1438]};
 const TAIWAN_STAT_RECT=[66,370,905,507] as const;
 const cleanCredit=(shot:FilmShot)=>Boolean(shot.documentary_clean_credit);
-const documentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
+const taiwanDocumentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
   const base=existingDocumentaryLayout(shot);
   if(!shot.documentary_taiwan_typography_trial)return base;
   if(shot.documentary_dense_reference){
@@ -561,10 +567,16 @@ const documentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
     return {...base,taiwanTrialBlocked:'SPECIALIZED_LANE'};
   // E405 A: use the largest already validated aspect ratio, not an older
   // 900px text-driven stage. Never infer a crop from missing observations.
-  if(cleanCredit(shot)&&shot.type==='video'&&!shot.documentary_integral_required&&shot.video_context_layout==='recorte_relacional_seguro'&&shot.documentary_roi_points?.length&&shot.framing_positions?.length){
+  if(shot.type==='video'&&!shot.documentary_integral_required&&shot.video_context_layout==='recorte_relacional_seguro'&&shot.documentary_roi_points?.length&&shot.framing_positions?.length){
+    const credit=!cleanCredit(shot);
     const height=shot.documentary_viewport==='4:5'?1350:shot.documentary_viewport==='1:1'?1080:1920;
-    const chosen=maximumObservedViewport(height,base.media,stage=>documentaryProtected(shot,stage),false,Boolean(shot.lead?.trim()));
-    if(chosen)return {...base,mode:'CENTERED_CROP_OBSERVED',media:chosen.stage,protected:chosen.protected.map(b=>Array.from(b)),slots:adaptiveTaiwanCaption(chosen.stage,chosen.protected,chosen.slots,false,true),roiStatus:'OBSERVED',centeredStage:chosen.stage,centeredFit:'cover',separateStage:undefined,ordinaryOverlayReview:true,subtitleFont:60,safeTrialStatus:'E388_TAIWAN_OVERLAY_PENDING'};
+    const chosen=maximumObservedViewport(height,base.media,stage=>documentaryProtected(shot,stage),credit,Boolean(shot.lead?.trim()||shot.documentary_opening_title));
+    if(chosen)return {...base,mode:'CENTERED_CROP_OBSERVED',media:chosen.stage,protected:chosen.protected.map(b=>Array.from(b)),slots:adaptiveTaiwanCaption(chosen.stage,chosen.protected,chosen.slots,credit,true),roiStatus:'OBSERVED',centeredStage:chosen.stage,centeredFit:'cover',separateStage:undefined,ordinaryOverlayReview:true,subtitleFont:60,safeTrialStatus:'E388_TAIWAN_OVERLAY_PENDING'};
+    // Positions were calculated for the selected aspect, not for the old 900px stage.
+    // If text and ROI cannot coexist, preserve the complete source instead of a mismatched crop.
+    const integral=shot.source_dimensions?maximumIntegralStage(shot.source_dimensions,credit,true):null;
+    if(integral)return {...base,mode:'CENTERED_INTEGRAL',slots:integral.slots,media:integral.media,protected:[Array.from(integral.media)],roiStatus:'FULL_SOURCE_PROTECTED',centeredStage:integral.stage,centeredFit:'contain',separateStage:undefined,subtitleFont:60,safeTrialStatus:'E403_TAIWAN_PROTECTED_PENDING'};
+    return {...base,taiwanTrialBlocked:'PROTECTED_REGION'};
   }
   // For reviewed integral landscape stills, try full source width before
   // allowing text over unobserved image content. No crop or aspect distortion.
@@ -613,6 +625,15 @@ const documentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string}=>{
     return protectedFallback(true);
   return {...base,slots:TAIWAN_TEXT,safeTrialStatus:'E386_TAIWAN_UI_REVIEW_PENDING'};
 };
+const unifiedLayout=(shot:FilmShot,base:DocLayout&{safeTrialStatus?:string},credit:boolean):DocLayout&{safeTrialStatus?:string}=>{
+  if(shot.documentary_art_direction!=='E407_UNIFIED_PRIVATE'||!taiwanText(base)||base.taiwanTrialBlocked||shot.documentary_motion_supplement||shot.documentary_observed_focus||shot.documentary_reported_fact||shot.documentary_static_reveal||shot.documentary_comparison_panel||shot.documentary_chart_trial||shot.documentary_causal_stage)return base;
+  const known=base.roiStatus==='OBSERVED';
+  const blockers=known?base.protected:base.roiStatus==='FULL_SOURCE_PROTECTED'?[base.media]:[];
+  if(!blockers.length)return base;
+  const slots=unifiedTaiwanSlots(base.media,blockers,base.slots,credit,Boolean(shot.documentary_opening_title||shot.lead),known);
+  return {...base,slots,subtitleFont:Math.max(base.subtitleFont??60,68)};
+};
+const documentaryLayout=(shot:FilmShot)=>unifiedLayout(shot,taiwanDocumentaryLayout(shot),!cleanCredit(shot));
 // Preserve the reserved native map geometry and its baked attribution.
 // The real map pixels and platform UI still need a separate visual review.
 const atlasTaiwanSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1260,905,1410]};
@@ -626,12 +647,22 @@ const referenceNative=(shot:FilmShot)=>shot.animation_proof?.clean_layout==='E40
 // Lower fallback is only needed when the observed explanatory panel intersects the default caption.
 const referenceNativeSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1345,905,1495]};
 const referenceNativeLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:referenceNativeSlots,media:[0,0,1080,1920],protected:[[0,490,1080,1335]],roiStatus:'UNKNOWN_REVIEW',ordinaryOverlayReview:true,subtitleFont:60,safeTrialStatus:'E402_REFERENCE_NATIVE_PRIVATE'};
-const cleanAnimationLayout=(shot:FilmShot)=>{
+const baseCleanAnimationLayout=(shot:FilmShot)=>{
   const base=referenceNative(shot)?referenceNativeLayout:shot.animation_proof?.clean_layout==='E402_EXPANDED_TAIWAN_PRIVATE'?expandedCleanLayout:originalCleanAnimationLayout;
   // Registered external source rectangle is bound to the clip's SHA by E213.
   // Never mistake the full padded portrait canvas for the actual content.
-  const entries=animationPolicy.external_candidates as Record<string,{source_rect_720?:number[];reference_sha256?:string}>;
+  const entries=animationPolicy.external_candidates as Record<string,{source_rect_720?:number[];external_source_rect_1080?:number[];reference_sha256?:string}>;
   const entry=entries[shot.animation_proof?.renderer||''];
+  const external=entry?.external_source_rect_1080;
+  if(base===expandedCleanLayout&&entry?.reference_sha256===shot.animation_proof?.sha256&&external?.length===4&&external.every(Number.isFinite)){
+    const [l,t,r,b]=external;
+    if(l>=0&&t>=450&&r<=1080&&b<=1350&&r>l&&b>t){
+      const v=shot.documentary_explanatory_focus;
+      const stages=v?[v,...(shot.documentary_additional_foci||[])].map(f=>focusViewport(external,f.essential_bbox,f.zoom,1).stage):[external];
+      const stage=[l,t,r,Math.max(...stages.map(s=>s[3]))];
+      return {...base,media:stage,protected:[stage],slots:adaptiveTaiwanCaption(stage,[stage],base.slots,true),subtitleFont:72};
+    }
+  }
   const rect=entry?.source_rect_720;
   if(!referenceNative(shot)||entry?.reference_sha256!==shot.animation_proof?.sha256||!rect||rect.length!==4||!rect.every(Number.isFinite))return base;
   const [x,y,w,h]=rect;
@@ -639,7 +670,8 @@ const cleanAnimationLayout=(shot:FilmShot)=>{
   const media=[x*1.5,y*1.5,(x+w)*1.5,(y+h)*1.5];
   return {...base,protected:[media],slots:adaptiveTaiwanCaption(media,[media],base.slots,false)};
 };
-const TaiwanBrand:React.FC<{slots:DocSlots;overlay?:boolean}>=({slots,overlay=false})=><><div data-safe-role="brand" style={{...rectStyle(slots.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',fontSize:38,lineHeight:1,fontWeight:900,color:OFF_WHITE,letterSpacing:1.2,background:overlay?'rgba(4,11,20,.84)':'transparent'}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div><div style={{position:'absolute',left:slots.brand[0],top:slots.brand[3]+4,width:140,height:5,background:GOLD}}/></>;
+const cleanAnimationLayout=(shot:FilmShot)=>unifiedLayout(shot,baseCleanAnimationLayout(shot),!referenceNative(shot));
+const TaiwanBrand:React.FC<{slots:DocSlots;overlay?:boolean}>=({slots,overlay=false})=><><div data-safe-role="brand" style={{...rectStyle(slots.brand),display:'flex',alignItems:'center',fontFamily:'Inter,Arial,sans-serif',fontSize:Math.min(74,slots.brand[3]-slots.brand[1]-2,(slots.brand[2]-slots.brand[0])/9.4),lineHeight:1,fontWeight:900,color:OFF_WHITE,letterSpacing:1.2,background:overlay?'rgba(4,11,20,.84)':'transparent'}}>CORINGA <span style={{color:GOLD,marginLeft:7}}>EXPLICA</span></div><div style={{position:'absolute',left:slots.brand[0],top:slots.brand[3]+4,width:140,height:5,background:GOLD}}/></>;
 const taiwanText=(layout:DocLayout&{safeTrialStatus?:string})=>['E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE','E386_TAIWAN_UI_REVIEW_PENDING','E387_TAIWAN_CLEAN_PENDING','E388_TAIWAN_OVERLAY_PENDING','E3881_TAIWAN_FACT_PENDING','E3885_TAIWAN_CHART_PENDING','E403_TAIWAN_PROTECTED_PENDING','E403_TAIWAN_DENSE_REFLOW_PENDING','E405_ATLAS_TAIWAN_PENDING'].includes(layout.safeTrialStatus||'');
 // E309: bracket the observed static detail, never shade or paint its pixels.
  // Project through the ACTUAL selected photo viewport, including crop fallback.
@@ -691,7 +723,7 @@ const MeasuredDocText:React.FC<{role:'section'|'subtitle'|'source';shot:FilmShot
   const measuredLayout=layoutOverride??documentaryLayout(shot);
   const fact=role==='section'&&measuredLayout.safeTrialStatus==='E342_REPORTED_FACT_LANE'&&text===shot.documentary_reported_fact?.value;
   const taiwan=taiwanText(measuredLayout);
-  const size=taiwan?(role==='subtitle'?[measuredLayout.subtitleFont??63,46]:role==='source'?[21,19]:[37,28]):role==='subtitle'?[52,36]:role==='source'?[30,24]:fact?[58,38]:[30,22];
+  const size=taiwan?(role==='subtitle'?[Math.max(68,measuredLayout.subtitleFont??63),46]:role==='source'?[21,19]:[45,28]):role==='subtitle'?[52,36]:role==='source'?[30,24]:fact?[58,38]:[30,22];
   const overlaps=(r:readonly number[])=>layoutOverride?layoutOverride.protected.some(b=>intersects(b,r)):documentaryOverlay(shot,r);
   const overlay=overlaps(rect);
   const signature=rect.join(',')+'|'+measuredLayout.mode;
@@ -852,6 +884,22 @@ const Body: React.FC<{shot: FilmShot;p:number;t:number;portrait?:boolean;mediaFi
     }))} referenceAsset={shot.reference_asset}/>;
   if(shot.type==='mechanism'&&shot.mechanism==='lock_filling')
     return <LockFilling p={p}/>;
+  if(shot.type==='animation_clip'&&shot.documentary_explanatory_focus){
+    const local=Math.round(t*30),seq=[shot.documentary_explanatory_focus,...(shot.documentary_additional_foci||[])];
+    const v=seq.find(f=>local>=f.start_frame&&local<f.end_frame)||seq[0],[x,y,r,b]=v.rect,w=r-x,h=b-y;
+    const active=local>=v.start_frame&&local<v.end_frame;
+    let p=active?Math.max(0,Math.min(1,(local-v.start_frame)/12,(v.end_frame-1-local)/12)):0;
+    p=p*p*(3-2*p);
+    const camera=focusViewport(v.rect,v.essential_bbox,v.zoom,p),{z,ox,oy}=camera,viewH=camera.h;
+    const [l,top,rr,bb]=v.bbox,xx=((l+rr)*w/2-ox)*z,yy=((top+bb)*h/2-oy)*z,rx=(rr-l)*w*z/2+8,ry=(bb-top)*h*z/2+8;
+    const side=xx<w/2?1:-1,tip=xx+side*rx,tail=Math.max(20,Math.min(w-20,tip+side*100)),ty=Math.max(20,Math.min(viewH-20,yy-70));
+    return <AbsoluteFill><Sequence from={Math.round(shot.start*30)} durationInFrames={Math.ceil((shot.end-shot.start)*30)}>
+      <div style={{position:'absolute',left:x,top:y,width:w,height:viewH,overflow:'hidden'}}>
+        <OffthreadVideo src={staticFile(shot.asset!)} muted style={{position:'absolute',width:1080*z,height:1920*z,left:-(x+ox)*z,top:-(y+oy)*z}}/>
+        {p>.03&&<svg width={w} height={viewH} style={{position:'absolute',inset:0,opacity:p}}><defs><marker id="focus-arrow-e407" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#FFD34E"/></marker></defs>{v.mark==='ellipse'?<ellipse cx={xx} cy={yy} rx={rx} ry={ry} fill="none" stroke="#FFD34E" strokeWidth={6}/>:<line x1={tail} y1={ty} x2={tip} y2={yy} stroke="#FFD34E" strokeWidth={7} markerEnd="url(#focus-arrow-e407)"/>}</svg>}
+      </div>
+    </Sequence></AbsoluteFill>;
+  }
   if(shot.type === 'animation_clip' || shot.type === 'atlas_map') {
     // É um MP4 do Formato/PalcoMapa ORIGINAL, com seu próprio raster, créditos,
     // destaques e câmera. Nunca redesenhar mapa, crop ou duplicar títulos.
@@ -1259,7 +1307,7 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     const showFact=['E342_REPORTED_FACT_LANE','E3881_TAIWAN_FACT_PENDING'].includes(layout.safeTrialStatus||'')&&fact&&now-shot.start>=fact.at;
     const clean=['E387_TAIWAN_CLEAN_PENDING','E388_TAIWAN_OVERLAY_PENDING','E3881_TAIWAN_FACT_PENDING'].includes(layout.safeTrialStatus||'')||(layout.safeTrialStatus==='E403_TAIWAN_PROTECTED_PENDING'&&cleanCredit(shot));
     const motion=Boolean(shot.documentary_fact_motion_trial&&showFact&&fact);
-    const subjectSection=showFact?fact.value:(showStatic?reveal?.label:showObserved?observed?.label:shot.lead)?.toUpperCase();
+    const subjectSection=showFact?fact.value:(showStatic?reveal?.label:showObserved?observed?.label:shot.documentary_opening_title||shot.lead)?.toUpperCase();
     const section=clean&&shot.documentary_clean_credit?.context_label?
       [subjectSection,shot.documentary_clean_credit.context_label].filter(Boolean).join(' · '):subjectSection;
     const brandOverlay=documentaryOverlay(shot,slots.brand),taiwan=taiwanText(layout);
@@ -1284,7 +1332,7 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     if(cleanAnimation(shot))return <AbsoluteFill style={{background:'#000'}}>
       <Body shot={shot} p={p} t={now-shot.start}/>
       <TaiwanBrand slots={cleanAnimationLayout(shot).slots}/>
-      <MeasuredDocText role="section" shot={shot} rect={cleanAnimationLayout(shot).slots.section} text={shot.lead.toUpperCase()} probe={textProbe} layoutOverride={cleanAnimationLayout(shot)}/>
+      <MeasuredDocText role="section" shot={shot} rect={cleanAnimationLayout(shot).slots.section} text={(shot.documentary_opening_title||shot.lead).toUpperCase()} probe={textProbe} layoutOverride={cleanAnimationLayout(shot)}/>
       {!referenceNative(shot)&&<MeasuredDocText role="source" shot={shot} rect={cleanAnimationLayout(shot).slots.source} text={shot.source_display||''} probe={textProbe} layoutOverride={cleanAnimationLayout(shot)}/>}
     </AbsoluteFill>;
     return <AbsoluteFill style={{background:'#08101A'}}><Body shot={shot} p={p} t={now-shot.start}/></AbsoluteFill>;
@@ -1293,7 +1341,7 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     if(shot.documentary_atlas_taiwan)return <AbsoluteFill style={{background:'#000'}}>
       <Body shot={shot} p={p} t={now-shot.start}/>
       <TaiwanBrand slots={atlasTaiwanSlots} overlay/>
-      {shot.lead&&<MeasuredDocText role="section" shot={shot} rect={atlasTaiwanSlots.section} text={shot.lead.toUpperCase()} probe={textProbe} layoutOverride={atlasTaiwanLayout}/>}
+      {(shot.documentary_opening_title||shot.lead)&&<MeasuredDocText role="section" shot={shot} rect={atlasTaiwanSlots.section} text={(shot.documentary_opening_title||shot.lead).toUpperCase()} probe={textProbe} layoutOverride={atlasTaiwanLayout}/>}
     </AbsoluteFill>;
     // O clip ATLAS antigo tem tipografia/attribution rasterizadas internamente.
     // Não fingir que o render está homologado pela área segura nova.
@@ -1429,6 +1477,28 @@ export const MotionSupplement:React.FC<{shot:FilmShot;now:number;probe:boolean}>
   return <ContextualQuantity claim={v.claim} p={Math.min(1,Math.max(0,(at-reveal)/.45))} rect={g.rect} target={g.target} balanced sceneId={shot.id} sceneTime={at} probe={probe}/>;
 };
 
+// Same protected layout as the quantitative overlay; no new crop or title.
+export const ObservedFocus:React.FC<{shot:FilmShot;now:number}>=({shot,now})=>{
+  const v=shot.documentary_observed_focus;if(!v)return null;
+  const l=shot.type==='atlas_map'?atlasTaiwanLayout:shot.type==='animation_clip'?cleanAnimationLayout(shot):documentaryLayout(shot);
+  const native=shot.type==='atlas_map'||shot.type==='animation_clip';
+  const media=native?[0,0,1080,1920]:l.media,g=v.geometry,at=now-shot.start;
+  const valid=(r:readonly number[])=>r.length===4&&r.every(Number.isFinite)&&r[0]<r[2]&&r[1]<r[3];
+  const inside=(r:readonly number[])=>r[0]>=media[0]&&r[1]>=media[1]&&r[2]<=media[2]&&r[3]<=media[3];
+  if(!valid(g.rect)||!valid(g.target)||!valid(g.media)||media.some((x,i)=>Math.abs(x-g.media[i])>.01)||!inside(g.rect)||!inside(g.target)||intersects(g.rect,g.target)||(!native&&l.centeredFit==='cover'))throw Error('E407-OBSERVED-LAYOUT');
+  const [x,y,r,b]=g.rect,[L,T,R,B]=g.target;
+  const cx=(x+r)/2,cy=(y+b)/2,tx=(L+R)/2,ty=(T+B)/2;
+  const dx=tx-cx,dy=ty-cy;
+  const fraction=Math.min((R-L)/2/(Math.abs(dx)||1e-9),(B-T)/2/(Math.abs(dy)||1e-9));
+  const tipX=tx-dx*fraction,tipY=ty-dy*fraction;
+  const tailX=tipX-dx*Math.min(.2,85/Math.hypot(dx,dy)),tailY=tipY-dy*Math.min(.2,85/Math.hypot(dx,dy));
+  const path=[Math.min(tipX,tailX)-12,Math.min(tipY,tailY)-12,Math.max(tipX,tailX)+12,Math.max(tipY,tailY)+12];
+  if(docRects(l.slots).some(z=>intersects(z,path)||intersects(z,g.target)))throw Error('E407-OBSERVED-TEXT');
+  if(at<v.window.from||at>=v.window.until)return null;
+  const p=Math.max(0,Math.min(1,(at-v.window.from)/.25,(v.window.until-at)/.25));
+  return <svg width={1080} height={1920} style={{position:'absolute',inset:0,opacity:p,pointerEvents:'none'}}><defs><marker id="observed-arrow-e407" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#FFD34E"/></marker></defs><line x1={tailX} y1={tailY} x2={tipX} y2={tipY} stroke="#FFD34E" strokeWidth={7} markerEnd="url(#observed-arrow-e407)"/></svg>;
+};
+
 export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
   private_review_only=false,safe_zone_debug=false,subtitle_mode=false,reference_style_preview=false,portrait_experiment=false,cad_narration_asset,scene_narration_asset,documentary_captions,documentary_caption_origin,animation_policy_mode,documentary_media_preview=false,documentary_text_probe=false,documentary_contract_version}) => {
   const frame=useCurrentFrame(),fps=useVideoConfig().fps,t=frame/fps;
@@ -1444,6 +1514,23 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       if(realMedia(s)&&!s.documentary_taiwan_typography_trial&&!s.documentary_static_reveal&&!s.documentary_comparison_panel&&!s.documentary_reported_fact&&!s.documentary_causal_stage)throw Error('E405-MEDIA-BYPASS '+s.id);
       if(s.type==='photo'&&s.graphic_original&&!s.documentary_chart_trial)throw Error('E405-GRAPHIC-BYPASS '+s.id);
     }
+  }
+  for(const s of shots.filter(s=>s.documentary_explanatory_focus||s.documentary_additional_foci!==undefined)){
+    const entry=(animationPolicy.external_candidates as Record<string,{reference_sha256?:string;external_source_rect_1080?:number[]}>)[s.animation_proof?.renderer||''];
+    const box=(b:number[])=>Array.isArray(b)&&b.length===4&&b.every(x=>Number.isFinite(x)&&x>=0&&x<=1)&&b[0]<b[2]&&b[1]<b[3];
+    if(!s.documentary_explanatory_focus|| (s.documentary_additional_foci!==undefined&&(!Array.isArray(s.documentary_additional_foci)||s.documentary_additional_foci.length>2)))throw Error('E407-FOCUS-SEQUENCE');
+    let last=0;
+    for(const v of [s.documentary_explanatory_focus,...(s.documentary_additional_foci||[])]){
+      if(!preview||!private_review_only||legacyQA||documentary_contract_version!=='coringa.aderencia.e405.v1'||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||!scene_narration_asset||s.type!=='animation_clip'||!s.animation_proof?.renderer.startsWith('external_e406_')||s.documentary_motion_supplement||v.schema!=='coringa.focus.postvoice.private.v1'||v.publish!==false||v.asset!==s.asset||v.sha256!==s.animation_proof?.sha256||entry?.reference_sha256!==v.sha256||JSON.stringify(v.rect)!==JSON.stringify(entry.external_source_rect_1080)||!box(v.bbox)||!box(v.essential_bbox)||!Number.isFinite(v.zoom)||v.zoom<1||v.zoom>1.9||!['ellipse','pointer'].includes(v.mark)||!Number.isInteger(v.start_frame)||!Number.isInteger(v.end_frame)||v.start_frame<12||v.end_frame>Math.round((s.end-s.start)*30)-12||v.end_frame-v.start_frame<48||v.anchor.publish!==false||!documentary_captions?.some(g=>g.start<=s.start+v.anchor.at+.034&&g.end>s.start+v.anchor.at&&g.words.some(w=>w.w===v.anchor.word)))throw Error('E407-FOCUS-POSTVOICE');
+      const [l,t,r,b]=v.bbox,[L,T,R,B]=v.essential_bbox;
+      const anchor=Math.round(v.anchor.at*30);
+      if(!(L<=l&&t>=T&&r<=R&&b<=B)||v.start_frame<last+6||!Number.isFinite(anchor)||anchor-v.start_frame<6||v.end_frame-anchor<36)throw Error('E407-FOCUS-SEQUENCE');
+      last=v.end_frame;
+    }
+  }
+  for(const s of shots.filter(s=>s.documentary_observed_focus)){
+    const v=s.documentary_observed_focus!,at=v.anchor.at;
+    if(!preview||!private_review_only||legacyQA||documentary_contract_version!=='coringa.aderencia.e405.v1'||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||!scene_narration_asset||!['photo','video','atlas_map','animation_clip'].includes(s.type)||v.schema!=='coringa.focus.observed.private.v1'||v.publish!==false||v.asset!==s.asset||!s.asset?.endsWith(v.sha256+(s.type==='photo'?'.jpg':'.mp4'))||!(/^[a-f0-9]{64}$/).test(v.sha256)||v.review.sha256!==v.sha256||v.review.need_id!==s.id||(s.type!=='photo'&&v.review.target_motion!=='STATIC_SCREEN_TARGET_REVIEWED')||s.documentary_explanatory_focus||s.documentary_motion_supplement||v.anchor.publish!==false||!Number.isFinite(at)||!Number.isFinite(v.window.from)||!Number.isFinite(v.window.until)||v.window.from<0||v.window.from>at||v.window.until<at+1.4-1e-8||v.window.until>s.end-s.start+1e-8||!documentary_captions?.some(g=>g.start<=s.start+at+.034&&g.end>s.start+at&&g.words.some(w=>w.w===v.anchor.word)))throw Error('E407-OBSERVED-FOCUS');
   }
   for(const s of shots.filter(s=>s.documentary_motion_supplement)){
     const v=s.documentary_motion_supplement!;
@@ -1571,6 +1658,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     {scene_narration_asset&&<Audio src={staticFile(scene_narration_asset)}/>}
     {shot>=0&&<FilmShotView shot={shots[shot]} total={duracao} index={shot} subtitleMode={subtitle_mode||Boolean(documentary_captions?.length&&shots[shot].type!=='scene_graph')} legacyVisualPreview={Boolean(preview&&private_review_only&&reference_style_preview)} portraitExperiment={Boolean(preview&&private_review_only&&portrait_experiment)} mediaFirst={Boolean(preview&&private_review_only&&(documentary_captions?.length||documentary_media_preview))} textProbe={documentary_text_probe}/>}
     {shot>=0&&shots[shot].documentary_motion_supplement&&<MotionSupplement shot={shots[shot]} now={t} probe={documentary_text_probe}/>}
+    {shot>=0&&shots[shot].documentary_observed_focus&&<ObservedFocus shot={shots[shot]} now={t}/>}
     {docCap&&shots[shot].type==='animation_clip'&&!cleanAnimation(shots[shot])&&(()=>{throw new Error('E213-LEGENDA-NAO-RECERTIFICADA')})()}
     {docCap&&cleanAnimation(shots[shot])&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={cleanAnimationLayout(shots[shot]).slots.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={cleanAnimationLayout(shots[shot])}>{docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}</MeasuredDocText>}
     {docCap&&realMedia(shots[shot])&&!shots[shot].documentary_causal_stage&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={detailZoomActive(shots[shot],t)?DETAIL_ZOOM_SLOTS.subtitle:pairActive(shots[shot],t)?DOC_MEDIA.subtitle:documentaryLayout(shots[shot]).slots.subtitle}

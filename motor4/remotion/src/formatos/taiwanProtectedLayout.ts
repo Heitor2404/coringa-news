@@ -7,13 +7,13 @@ export type TaiwanSlots={brand:Rect;section:Rect;subtitle:Rect;source:Rect};
 const intersects=(a:Rect,b:Rect)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 export function protectedTaiwanSlots(protectedBoxes:readonly Rect[],credit:boolean):TaiwanSlots|null{
   if(protectedBoxes.some(b=>b.length!==4||!b.every(Number.isFinite)||b[0]>=b[2]||b[1]>=b[3]))return null;
-  const head={brand:[64,300,520,342],section:[64,370,1008,440]};
+  const head={brand:[64,300,690,356],section:[64,370,1008,440]};
   const lanes=[{subtitle:[64,1190,906,1340],source:[64,1350,906,1438]},
     {subtitle:[64,1360,906,1510],source:[64,1520,906,1580]},
     {subtitle:[64,1100,906,1250],source:[64,1260,906,1348]}];
   for(const lane of lanes){
     const slots={...head,...lane};
-    const rects=[slots.brand,[64,346,204,351],slots.section,slots.subtitle,...(credit?[slots.source]:[])];
+    const rects=[slots.brand,[slots.brand[0],slots.brand[3]+4,slots.brand[0]+140,slots.brand[3]+9],slots.section,slots.subtitle,...(credit?[slots.source]:[])];
     if(rects.every(r=>protectedBoxes.every(b=>!intersects(r,b)))&&rects.every((r,i)=>rects.slice(i+1).every(b=>!intersects(r,b))))return slots;
   }
   return null;
@@ -92,10 +92,10 @@ export function maximumObservedViewport(height:number,baseline:Rect,project:(sta
     if(!goodRect(stage))continue;
     const boxes=project(stage);
     if(!boxes?.length||!boxes.every(b=>goodRect(b)&&contains(stage,b)))continue;
-    const brand=[64,300,520,342],section=[64,370,1008,440];
+    const brand=[64,300,690,356],section=[64,370,1008,440];
     for(const sub of [[64,1190,906,1340],[64,1360,906,1510],[64,1100,906,1250]]){
       const slots={brand,section,subtitle:sub,source:[64,sub[3]+10,906,sub[3]+98]};
-      const reserved=[brand,[64,346,204,351],...(hasSection?[section]:[]),sub,...(credit?[slots.source]:[])];
+      const reserved=[brand,[brand[0],brand[3]+4,brand[0]+140,brand[3]+9],...(hasSection?[section]:[]),sub,...(credit?[slots.source]:[])];
       if(reserved.every(goodRect)&&reserved.every(r=>boxes.every(b=>!intersects(r,b)))&&reserved.every((r,i)=>reserved.slice(i+1).every(b=>!intersects(r,b)))){
         out.push({stage,protected:boxes,slots,score:Math.abs(y+height/2-930)});break;
       }
@@ -125,4 +125,41 @@ export function contextualFactSlot(media:Rect,protectedBoxes:readonly Rect[],slo
   }
   candidates.sort((a,b)=>a.score-b.score);
   return candidates[0]??null;
+}
+
+
+/** Shared E407 typography solver: maximize hierarchy and bring the caption
+ * to the real edge, without reducing media or moving a reviewed camera.
+ * Only known safe rectangles are eligible; unknown/collision cases keep
+ * the previous composition. A fixed footer is preferable to floating credits.
+ * These are private candidate lanes, not platform-safe certification. */
+export function unifiedTaiwanSlots(media:Rect,protectedBoxes:readonly Rect[],base:TaiwanSlots,credit:boolean,hasSection=true,allowOverlay=false):TaiwanSlots{
+  if(!goodRect(media)||!protectedBoxes.every(goodRect)||!Object.values(base).every(goodRect))return base;
+  const blockers=protectedBoxes.length?protectedBoxes:[media];
+  const underline=(r:Rect)=>[r[0],r[3]+4,r[0]+140,r[3]+9];
+  const heads=[
+    {brand:[64,300,906,376],section:[64,390,1008,447]},
+    {brand:[64,300,906,365],section:[64,380,1008,447]},
+    {brand:base.brand,section:base.section}
+  ];
+  const height=150, left=64,right=906;
+  const adjacent=Math.ceil(media[3]+12);
+  const tops=[adjacent,Math.min(1360,Math.floor(media[3]-height-12)),1190,1100,1360,base.subtitle[1]];
+  const candidates:{slots:TaiwanSlots;score:number}[]=[];
+  for(const head of heads)for(const top of [...new Set(tops)]){
+    const subtitle=[left,top,right,top+height];
+    if(top<450||subtitle[3]>1510||!goodRect(subtitle))continue;
+    const source=[64,1520,906,1580];
+    const slots={...head,subtitle,source};
+    const used=[head.brand,underline(head.brand),...(hasSection?[head.section]:[]),subtitle,...(credit?[source]:[])];
+    if(used.some(r=>!goodRect(r)||blockers.some(b=>intersects(r,b)))||used.some((r,i)=>used.slice(i+1).some(q=>intersects(r,q))))continue;
+    if(intersects(subtitle,media)&&(!allowOverlay||!protectedBoxes.length))continue;
+    if(credit&&intersects(source,media)&&(!allowOverlay||!protectedBoxes.length))continue;
+    const headHeight=head.brand[3]-head.brand[1];
+    const gap=intersects(subtitle,media)?8:Math.abs(subtitle[1]-media[3]);
+    // Keep a large brand, then minimize the separation of text and media.
+    candidates.push({slots,score:-headHeight*15+gap+(intersects(subtitle,media)?20:0)});
+  }
+  candidates.sort((a,b)=>a.score-b.score);
+  return candidates[0]?.slots??base;
 }

@@ -278,6 +278,24 @@ def planejar_enquadramento_video(cena: dict, midia: dict, dimensoes: tuple[int,i
 
 
 
+def resolver_roi_video_canonico(cena,midia,dimensoes):
+    """Largest reviewed viewport for an ordinary ROI, same as a relation.
+    Only geometric fit errors permit trying a different aspect. Invalid
+    source, timing, annotation or extra zoom never become crop permission.
+    """
+    last=None
+    for viewport,ratio in (((1080,1920),None),((1080,1350),'4:5'),((1080,1080),'1:1')):
+        try:
+            pos=planejar_enquadramento_video(cena,midia,dimensoes,viewport=viewport)
+            result={'layout':'recorte_relacional_seguro','framing_positions':pos}
+            if ratio:result['documentary_viewport']=ratio
+            return result
+        except ValueError as exc:
+            if not str(exc).startswith('F-ROI-NAO-CABE:'):raise
+            last=exc
+    raise last
+
+
 def resolver_relacao_video(cena:dict, midia:dict, dimensoes:tuple[int,int], *, adaptativo:bool=False)->dict:
     """Determina apresentação de um clipe REAL com 1+ referentes observados.
 
@@ -640,6 +658,8 @@ def avaliar(plano: dict, *, fragmento_misto=False) -> dict:
                             adaptativo=privado and plano.get('publicar') is False and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1')
                     elif contrato_roi.get('modo')=='fonte_integral':
                         proteger_fonte_integral(cena,origem_enquadramento,(largura,altura))
+                    elif privado and plano.get('publicar') is False and plano.get('documentary_identity')=='TAIWAN_CURRENT_PRIVATE' and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1':
+                        resolver_roi_video_canonico(cena,origem_enquadramento,(largura,altura))
                     else:
                         planejar_enquadramento_video(cena,origem_enquadramento,(largura,altura))
                 except (ValueError,TypeError) as exc:
@@ -917,6 +937,10 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
             row['static_reveal']=deepcopy(reveal)
         if source.get('panel_derivation') is not None:
             row['panel_derivation']=source['panel_derivation']
+        title=plano.get('titulo')
+        if (plano.get('documentary_identity')==A.IDENTITY and s['id']==result['shots'][0]['id']
+                and isinstance(title,str) and title.strip() and kind in ('atlas_map','animation_clip')):
+            s['documentary_opening_title']=title.strip()
         if kind=='animation_clip':
             proof=s.get('animation_proof') or {}
             if proof.get('clean_layout') not in ('E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE'):
@@ -927,6 +951,11 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
                        animation_renderer=proof.get('renderer'),animation_action=proof.get('acao'),
                        explanatory_evidence=PA.evidencia_explicativa_registrada(proof),
                        phase_evidence=PA.evidencia_fases_registrada(proof))
+            entry=PA.exigir_acao_canonica(proof.get('renderer'),proof.get('acao'))
+            if entry.get('external_origin'):
+                row['external_origin']=deepcopy(entry['external_origin'])
+                row['license']=entry['external_origin']['license']
+                row['rights_status']=entry['external_origin']['rights_status']
         elif kind=='atlas_map':
             if s.get('documentary_atlas_layout') is not True:
                 raise ValueError('E403-ATLAS-SEM-LAYOUT-DOCUMENTAL '+s['id'])
@@ -940,6 +969,12 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
                 row['route']='PROTECTED_SPECIALIZED_LANE'
             else:
                 s['documentary_taiwan_typography_trial']=True
+                # The opening card identifies the documentary, not the internal chapter.
+                # Preserve the original chapter, factual binding and representative-media disclosure.
+                title=plano.get('titulo')
+                if (plano.get('documentary_identity')==A.IDENTITY and s['id']==result['shots'][0]['id']
+                        and isinstance(title,str) and title.strip() and s.get('lead')):
+                    s['documentary_opening_title']=title.strip()
                 row['route']='TAIWAN_MEDIA'
                 placement,reason=A.politica_credito(source,permissions.get(original.get('asset')))
                 row['placement_reason']=reason
@@ -960,6 +995,9 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
             # Existing capability remains available to its own reviewed route,
             # but cannot silently become a uniform E403 composition.
             raise ValueError('E403-ROTA-NAO-INTEGRADA '+s['id']+' '+kind)
+        if plano.get('documentary_identity')==A.IDENTITY and row['route'] in ('TAIWAN_MEDIA','CLEAN_ANIMATION','NATIVE_ATLAS'):
+            s['documentary_art_direction']='E407_UNIFIED_PRIVATE'
+            row['art_direction']='E407_UNIFIED_PRIVATE'
         rows.append(row)
     PA.exigir(result['shots'],modo=result.get('animation_policy_mode'),privado=True)
     return result,{'publish':False,'status':'PREPARED_NOT_VISUALLY_APPROVED','routes':rows,
@@ -1199,6 +1237,11 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
                     x['video_context_layout']=proteger_fonte_integral(
                         c,plano['media'][c['asset']],dimensoes_reais)
                     x['framing_positions']=[]
+                elif privado and plano.get('publicar') is False and plano.get('documentary_identity')=='TAIWAN_CURRENT_PRIVATE' and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1':
+                    strategy=resolver_roi_video_canonico(c,plano['media'][c['asset']],dimensoes_reais)
+                    x['video_context_layout']=strategy['layout']
+                    x['framing_positions']=strategy['framing_positions']
+                    if strategy.get('documentary_viewport'):x['documentary_viewport']=strategy['documentary_viewport']
                 else:
                     x['framing_positions']=planejar_enquadramento_video(
                         c,plano['media'][c['asset']],dimensoes_reais

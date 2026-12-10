@@ -77,6 +77,41 @@ def distinct_action_receipts(a,b):
     return not set(a['pixels'])&set(b['pixels'])
 
 
+def enquadramento_da_janela_revisada(window, revisao_id, aquisicao, inicio, span):
+    """Reuse only geometry bound to the selected review and original interval.
+    Progression and framing are independent: an unchanged cut need not lose
+    its observed ROI just because motion was also established. A shifted or
+    extended cut needs a new observation; never invent or extrapolate one.
+    """
+    try:
+        if not revisao_id or window.get('revisao_id') != revisao_id:
+            return None
+        origem=window.get('source_in_seconds')
+        limite=window.get('duracao_s')
+        if not all(type(v) in (int,float) and math.isfinite(v) for v in (origem,limite,inicio,span)):
+            return None
+        if origem<0 or span<=0 or abs(inicio-origem)>1e-6 or span>limite+1e-6:
+            return None
+        framing=window.get('video_framing')
+        if not isinstance(framing,dict):
+            return None
+        trial={'type':'video','start':0,'end':span,'source_in_seconds':inicio,'video_zoom':1,'video_framing':framing}
+        media={'expected_sha256':aquisicao['sha256']}
+        dims=(aquisicao['width'],aquisicao['height'])
+        modo=framing.get('modo')
+        if modo=='fonte_integral':
+            F.proteger_fonte_integral(trial,media,dims)
+        elif modo=='roi_observada':
+            F.resolver_roi_video_canonico(trial,media,dims)
+        elif modo=='relacao_observada':
+            F.resolver_relacao_video(trial,media,dims,adaptativo=True)
+        else:
+            return None
+        return framing
+    except (ValueError,TypeError,KeyError,AttributeError):
+        return None
+
+
 def duracao_minima_revisada(c,window,cap,framing=None):
     """Keep the last reviewed sample inside the actual cut, not just inside
     the acquisition window. Without a matched review do not shorten it.
@@ -91,7 +126,7 @@ def duracao_minima_revisada(c,window,cap,framing=None):
             obs=DE.aceitar_observacao(pk,pk['revisao_assistida']['resposta_observada'])
             if obs['veredito']!='pertinente':continue
             times=[a['at'] for a in pk['amostras']]
-            if framing:times.extend(pt['at'] for pt in framing['pontos'])
+            if framing:times.extend(pt['at'] for pt in framing.get('pontos',[]))
             if any(type(v) not in (int,float) or not math.isfinite(v) or v<0 for v in times):continue
             # The final displayed frame must be at or after the last sample;
             # the end-exclusive timestamp is one frame beyond that frame.
@@ -265,15 +300,7 @@ def _tentar(i,n,c,state,*,progressao):
             return None,[{'id':i,'motivo':'REVISAR_ACAO_ESPECIFICA'}]
     cap=3.8 if kind=='photo' else min(3.8,float(window.get('duracao_s') or 0))
     framing=None
-    if kind=='video' and window.get('revisao_id')==d.get('revisao_id') and window.get('video_framing'):
-        trial={'type':'video','start':0,'end':cap,'source_in_seconds':window.get('source_in_seconds'),'video_zoom':1,'video_framing':window['video_framing']}
-        try:
-            if window['video_framing'].get('modo')=='fonte_integral':
-                F.proteger_fonte_integral(trial,{'expected_sha256':a['sha256']},(a['width'],a['height']))
-            else:
-                F.resolver_relacao_video(trial,{'expected_sha256':a['sha256']},(a['width'],a['height']),adaptativo=True)
-            framing=window['video_framing']
-        except (ValueError,TypeError,KeyError):pass
+    reviewed_window=window
     progression=None
     pgr=progressao.get(i) or {}
     if kind=='video' and pgr.get('necessidade_id')==i and pgr.get('revisao_id')==d.get('revisao_id'):
@@ -294,10 +321,11 @@ def _tentar(i,n,c,state,*,progressao):
         if seq:
             trial={'type':'video','evidence':'representative','start':0,'end':seq['duracao_s'],'source_in_seconds':seq['inicio_s'],'progressao_visual':seq}
             if not T.validar_janela_origem(trial,a['duration_s']) and not T.validar_progressao_video(trial,seq['duracao_s'],{'expected_sha256':a['sha256']}):
-                cap=seq['duracao_s'];progression=seq;framing=None
+                cap=seq['duracao_s'];progression=seq
                 window={**window,'source_in_seconds':seq['inicio_s'],'duracao_s':cap}
     if kind=='video':
         cap=math.floor(cap*30+1e-6)/30
+        framing=enquadramento_da_janela_revisada(reviewed_window,d.get('revisao_id'),a,window.get('source_in_seconds'),cap)
         minimum=cap if progression else duracao_minima_revisada(c,window,cap,framing)
     else:minimum=1.4
     if minimum is None or cap<1.4 or (kind=='video' and p.suffix.lower() not in ('.mp4','.webm')):

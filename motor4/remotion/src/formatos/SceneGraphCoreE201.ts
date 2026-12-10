@@ -74,3 +74,48 @@ export function worldToScreen(c:CamKey,x:number,y:number):[number,number]{
   const cx=(BOX_V2[0]+BOX_V2[2])/2,cy=(BOX_V2[1]+BOX_V2[3])/2;
   return [cx+(x-c.x)*c.zoom,cy+(y-c.y)*c.zoom];
 }
+
+
+/** E406 ART: fit the visible, time-varying graph to the clean Taiwan stage.
+ * One transform for the ENTIRE clip; no per-frame zoom, no distortion.
+ * Include all visible actors, strokes and possible labels; the existing
+ * graph mask remains authoritative. Reserved footer/header are untouched.
+ * The estimate is conservative geometry, not a pixel or factual approval.
+ */
+export function cleanStageFit(data:SceneDataV2,frames:number){
+  if(!Number.isInteger(frames)||frames<1||frames>240)throw Error('E406-ART-FRAMES');
+  const target=[36,475,1044,1280] as const;
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  const include=(l:number,t:number,r:number,b:number)=>{
+    l=Math.max(0,l);t=Math.max(0,t);r=Math.min(1080,r);b=Math.min(1920,b);
+    if(r<=l||b<=t)return;
+    x0=Math.min(x0,l);y0=Math.min(y0,t);x1=Math.max(x1,r);y1=Math.max(y1,b);
+  };
+  for(let f=0;f<frames;f++){
+    const t=f/30,cam=cameraAt(data.camera,t);
+    for(const a of data.actors){
+      const k=stateAtV2(a,t);
+      if(k.opacity<=.003)continue;
+      const [x,y]=worldToScreen(cam,k.x,k.y);
+      const [, ,w,h]=a.view;
+      const z=a.size/Math.max(w,h)*cam.zoom*k.scale;
+      const rad=k.angle*Math.PI/180,hw=w*z*k.sx/2,hh=h*z*k.sy/2;
+      const rx=Math.abs(Math.cos(rad))*hw+Math.abs(Math.sin(rad))*hh;
+      const ry=Math.abs(Math.sin(rad))*hw+Math.abs(Math.cos(rad))*hh;
+      const stroke=Math.max(0,...a.shapes.map(s=>s.sw||0))*z*Math.max(k.sx,k.sy)/2;
+      const pad=24+stroke; // shadow and stroke envelope
+      include(x-rx-pad,Math.max(480,y-ry-pad),x+rx+pad,Math.min(1500,y+ry+pad));
+      if(a.label&&a.layer!=='contexto'&&k.opacity>.5&&(!a.label_t||t>=a.label_t[0]&&t<=a.label_t[1])){
+        const lw=Math.min(620,a.label.length*15.5+34);
+        const lx=Math.min(870-lw/2,Math.max(150+lw/2,x));
+        const ly=y+ry+60<=1240?y+ry+12:Math.max(BOX_V2[1],y-ry-52);
+        if(ly+48<=1240&&ly-4>=BOX_V2[1]-20)include(lx-lw/2-8,ly-6,lx+lw/2+8,ly+50);
+      }
+    }
+  }
+  if(![x0,y0,x1,y1].every(Number.isFinite)||x1<=x0||y1<=y0)throw Error('E406-ART-NO-VISIBLE-STAGE');
+  const scale=Math.min(1.35,(target[2]-target[0])/(x1-x0),(target[3]-target[1])/(y1-y0));
+  const x=(target[0]+target[2]-scale*(x0+x1))/2;
+  const y=(target[1]+target[3]-scale*(y0+y1))/2;
+  return {scale,x,y,bounds:[x0,y0,x1,y1],target};
+}

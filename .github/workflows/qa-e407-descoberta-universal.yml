@@ -1,0 +1,26 @@
+name: E407 - descoberta universal e prova publica de metadados
+on:
+  push:
+    branches: [chatgpt-direcao-artistica-20261209]
+    paths: ['src/v4/descoberta_universal_e407.py','scripts/qa_descoberta_universal_e407.py','tests/test_descoberta_universal_e407.py','benchmarks/e407/descoberta_web_publica.json','.github/workflows/qa-e407-descoberta-universal.yml']
+permissions:
+  contents: read
+concurrency:
+  group: e407-discovery-metadata
+  cancel-in-progress: false
+jobs:
+  discovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      CAIXA_TETO_USD: '0'
+      USAR_CLAUDE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: python -m pip install -q requests beautifulsoup4 pytest
+      - run: python -m pytest -q tests/test_descoberta_universal_e407.py
+      - name: Prova real de paginas publicas, somente metadados
+        run: python -m scripts.qa_descoberta_universal_e407

@@ -13,8 +13,11 @@ def acquire(folder,name,digest,target):
     tag='review-'+folder
     assert json.loads(Q.gh('release','view',tag,'--repo',Q.COFRE,'--json','isDraft'))['isDraft'] is True
     target.mkdir(parents=True,exist_ok=True)
+    p=target/name
+    if p.is_file() and sha(p)==digest:return p
+    if p.exists():raise ValueError('E406-REGISTRADO-BYTES-DIVERGENTES')
     subprocess.run(['gh','release','download',tag,'--repo',Q.COFRE,'--pattern',name,'--dir',str(target)],check=True)
-    p=target/name;assert sha(p)==digest
+    if sha(p)!=digest:raise ValueError('E406-REGISTRADO-HASH')
     return p
 def main():
     ROOT.mkdir(exist_ok=True)

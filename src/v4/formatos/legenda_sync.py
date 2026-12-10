@@ -216,12 +216,46 @@ def nomes_do_plano(pl: dict) -> tuple[set[str], set[str]]:
     return {n for n in nomes if n.lower() not in minus}, siglas
 
 
+def marcar_fronteiras(palavras, falas):
+    """Bind sentence boundaries to matching measured words, not estimated time.
+    Do not alter measured text or timestamps. On ASR mismatch only transfer a
+    boundary when both adjacent words align in order.
+    """
+    import re,unicodedata
+    from difflib import SequenceMatcher
+    def norm(s):
+        s=unicodedata.normalize('NFKD',str(s)).encode('ascii','ignore').decode().casefold()
+        return re.sub(r'[^a-z0-9]','',s)
+    def terminal(s):
+        return str(s).rstrip(chr(34)+chr(39)+'”)]').endswith(('.', '!', '?'))
+    script=[];breaks=set()
+    for fala in falas:
+        for raw in str(fala).split():
+            k=norm(raw)
+            if not k:continue
+            script.append(k)
+            if terminal(raw):breaks.add(len(script))
+        if script:breaks.add(len(script))
+    measured=[norm(w['w']) for w in palavras]
+    mapping={}
+    for a,b,n in SequenceMatcher(None,script,measured,autojunk=False).get_matching_blocks():
+        mapping.update({a+i:b+i for i in range(n)})
+    out=[dict(w) for w in palavras]
+    for i in breaks:
+        if i<len(script) and i-1 in mapping and i in mapping and mapping[i]==mapping[i-1]+1:
+            out[mapping[i]]['frase_inicio']=True
+    for i in range(1,len(out)):
+        if terminal(out[i-1]['w']):
+            out[i]['frase_inicio']=True
+    return out
+
+
 def grupos(palavras: list[dict], maximo: int = 4, pausa: float = .25, dur_max: float = 1.6, dur_min: float = .35) -> list[dict]:
     """agrupamento da legenda (MESMA regra da Camada.tsx): quebra na pausa real, em 4 palavras ou 1,6 s; grupo curto
     demais (< 0,35 s, troca brusca) é fundido com o vizinho que ainda tem espaço"""
     gs, cur = [], []
     for w in palavras:
-        if cur and (w['s'] - cur[-1]['e'] >= pausa or len(cur) >= maximo or w['e'] - cur[0]['s'] > dur_max):
+        if cur and (w.get('frase_inicio') or w['s'] - cur[-1]['e'] >= pausa or len(cur) >= maximo or w['e'] - cur[0]['s'] > dur_max):
             gs.append(cur); cur = []
         cur.append(w)
     if cur:
@@ -233,7 +267,7 @@ def grupos(palavras: list[dict], maximo: int = 4, pausa: float = .25, dur_max: f
             if g[-1]['e'] - g[0]['s'] >= dur_min or len(gs) == 1:
                 continue
             viz = [k for k in (i - 1, i + 1) if 0 <= k < len(gs) and len(gs[k]) + len(g) <= maximo + 1]
-            viz = [k for k in viz if gs[max(i,k)][0]['s'] - gs[min(i,k)][-1]['e'] < pausa
+            viz = [k for k in viz if not gs[max(i,k)][0].get('frase_inicio') and gs[max(i,k)][0]['s'] - gs[min(i,k)][-1]['e'] < pausa
                    and gs[max(i,k)][-1]['e'] - gs[min(i,k)][0]['s'] <= dur_max]
             if viz:
                 k = min(viz, key=lambda k: abs((gs[k][0]['s'] if k > i else gs[k][-1]['e']) - (g[0]['s'] if k > i else g[-1]['e'])))
@@ -241,7 +275,15 @@ def grupos(palavras: list[dict], maximo: int = 4, pausa: float = .25, dur_max: f
                 del gs[max(i, k)]
                 mudou = True
                 break
-    out = [{'ini': g[0]['s'] - .06, 'fim': g[-1]['e'] + .12, 'txt': ' '.join(x['w'] for x in g), 'n': len(g), 'i0': palavras.index(g[0])} for g in gs]
+    # If the final word of a sentence would flash, move one adjacent
+    # word from the previous group, without crossing a sentence boundary.
+    # Preserve all measured word times and the existing duration limits.
+    for i in range(1,len(gs)):
+        g,prev=gs[i],gs[i-1]
+        if g[0].get('frase_inicio') or g[-1]['e']-g[0]['s']>=dur_min or len(prev)<3 or len(g)>=maximo:continue
+        if g[0]['s']-prev[-1]['e']>=pausa or g[-1]['e']-prev[-1]['s']>dur_max or prev[-2]['e']-prev[0]['s']<dur_min:continue
+        gs[i]=[prev.pop()]+g
+    out = [{'ini': max(0.,g[0]['s'] - .06), 'fim': g[-1]['e'] + .12, 'txt': ' '.join(x['w'] for x in g), 'n': len(g), 'i0': palavras.index(g[0])} for g in gs]
     for a_, b_ in zip(out, out[1:]):
         a_['fim'] = min(a_['fim'], b_['ini'])
     return out

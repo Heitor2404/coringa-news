@@ -88,7 +88,7 @@ def quadro_do_meio(clipe: Path) -> bytes | None:
 
 
 # ───────────────────────── candidatos de cada fonte ─────────────────────────
-def _commons(busca: str, video: bool, *, portrait_search=False, titles=None, discovery_pool=False) -> list[dict]:
+def _commons(busca: str, video: bool, *, portrait_search=False, titles=None, discovery_pool=False, transport=None) -> list[dict]:
     params = {'action': 'query', 'format': 'json', 'formatversion': 2, 'generator': 'search', 'gsrnamespace': 6,
               'gsrlimit': 50 if discovery_pool else 15, 'gsrsearch': f'{busca} filetype:{"video" if video else "bitmap"}'}
     if titles is not None:
@@ -106,9 +106,14 @@ def _commons(busca: str, video: bool, *, portrait_search=False, titles=None, dis
                       viextmetadatafilter=filtro)
     else:
         params.update(prop='imageinfo', iiprop='url|size|mime|extmetadata', iiurlwidth=1400, iiextmetadatafilter=filtro)
-    r = requests.get(COMMONS, params=params, headers=UA, timeout=30)
-    r.raise_for_status()
-    body = r.json()
+    if transport is None:
+        r = requests.get(COMMONS, params=params, headers=UA, timeout=30)
+        r.raise_for_status()
+        body = r.json()
+    else:
+        import json
+        from urllib.parse import urlencode
+        body=json.loads(transport.get(COMMONS+'?'+urlencode(params),{'commons.wikimedia.org'},4_000_000))
     if 'error' in body:
         raise ValueError('MEDIAWIKI_API:' + str(body['error'].get('code', 'unknown')))
     return sorted(body.get('query', {}).get('pages', []), key=lambda p: p.get('index', 99))
@@ -169,10 +174,11 @@ def candidatos_foto(busca: str, ano_max=None) -> list[dict]:
     return out
 
 
-def candidatos_arquivo(busca: str, *, estrito=False, preferir_vertical=False, pesquisa_retrato=False, titulos=None, explicativo=False, discovery_pool=False) -> list[dict]:
+def candidatos_arquivo(busca: str, *, estrito=False, preferir_vertical=False, pesquisa_retrato=False, titulos=None, explicativo=False, discovery_pool=False, transport=None) -> list[dict]:
     out = []
     try:
-        pages=_commons(busca,video=True,titles=titulos) if titulos is not None else (_commons(busca,video=True,portrait_search=pesquisa_retrato,discovery_pool=True) if discovery_pool else (_commons(busca,video=True,portrait_search=True) if pesquisa_retrato else _commons(busca,video=True)))
+        if transport is not None and (titulos is not None or pesquisa_retrato or discovery_pool):raise ValueError('E406-ANIMATION-SEARCH-SCOPE')
+        pages=_commons(busca,video=True,transport=transport) if transport is not None else _commons(busca,video=True,titles=titulos) if titulos is not None else (_commons(busca,video=True,portrait_search=pesquisa_retrato,discovery_pool=True) if discovery_pool else (_commons(busca,video=True,portrait_search=True) if pesquisa_retrato else _commons(busca,video=True)))
         for p in pages:
             info = (p.get('videoinfo') or [{}])[0]
             meta = info.get('extmetadata') or {}
@@ -213,7 +219,7 @@ def candidatos_arquivo(busca: str, *, estrito=False, preferir_vertical=False, pe
                         'credito': f"{titulo} — {_txt(meta, 'Artist')[:60] or 'autor desconhecido'} ({lic}), Wikimedia Commons",
                         'pagina': info.get('descriptionurl'), 'licenca': lic,
                         'url_master': info.get('url'), 'derivado': url!=info.get('url'),
-                        'source_id': p.get('pageid'), 'source_title':p.get('title'),
+                        'source_id': p.get('pageid'), 'source_title':p.get('title'), 'autor_integral':_txt(meta,'Artist'),
                         'licenca_url':_txt(meta,'LicenseUrl'), 'restricoes':_txt(meta,'Restrictions'),
                         'descricao':_txt(meta,'ImageDescription') or titulo,
                         'descricao_integral':_txt(meta,'ImageDescription')[:8000], 'source':_txt(meta,'Source')[:4000],

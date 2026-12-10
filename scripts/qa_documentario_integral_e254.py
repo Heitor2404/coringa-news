@@ -225,7 +225,7 @@ def main():
                 if adjusted is not None:case,chosen,report=c2,chosen2,r2
     # Only after visual alternatives fail, attempt one reviewed textual variant.
     # Gemini regenerates the whole narration; the first take remains intact.
-    if adjusted is None and os.getenv('CORINGA_E405_CANONICAL')=='1':
+    if adjusted is None and os.getenv('CORINGA_E405_CANONICAL')=='1' and os.getenv('CORINGA_E406_SEM_NOVA_VOZ')!='1':
         alternativa,ajustes=RT.variante_real(case,report,chosen,tempos,duration,json.loads(vf_path.read_text()))
         if alternativa is not None:
             retry=root/'voz-recuperacao'
@@ -289,10 +289,30 @@ def main():
     if claim_sync['status']!='SINCRONIZADO':
         # Never silently fall back to an even split disconnected from speech.
         write(root/'integral.json',{**gate,'motivo':'SINCRONIA_POR_AFIRMACAO_INCOMPLETA','capitulos':claim_sync['capitulos_sem_sincronia'],'duracao_voz':duration,'voz_preservada':True,'pronto_para_render':False});return
+    # Prefer a cut inside a real pause only when the same joint factual and
+    # capacity constraints still pass. Do not change speech or retry TTS.
+    from src.v4.formatos import ritmo_narrado_e407 as R407
+    from src.v4.formatos.fiscal_progressao import revisar_ganho_semantico
+    ritmo=R407.medir(LS.mascara_fala(LS.energia(audio)),D.palavras_de_caps(caps))
+    ritmo['cut_selection']='ORIGINAL'
+    if any(x['safe_cut'] for x in ritmo['intervals']):
+        er,sr,rr=RT.sincronia_conjunta(case,chosen,ends,D.palavras_de_caps(caps),ritmo=ritmo)
+        if er is not None and rr['preferencias_ritmo_quadros']!=rr['alvos_fala_quadros']:
+            try:
+                candidate=P.plano(case,chosen,er,subdivisoes=sr)
+                if F.avaliar(candidate)['pronto']:
+                    adjusted,subdivisoes=er,sr
+                    claim_sync={**claim_sync,**rr,'metodo':'SINCRONIA_CONJUNTA_RITMO_E407'}
+                    ritmo['cut_selection']='REVIEWED_PAUSE_PREFERENCE'
+            except (ValueError,KeyError,TypeError):
+                ritmo['cut_selection']='ORIGINAL_CANDIDATE_INVALID'
+    write(root/'ritmo-narrado-e407.json',ritmo)
+    write(root/'sincronia-afirmacoes.json',claim_sync)
     try:plan=P.plano(case,chosen,adjusted,subdivisoes=subdivisoes)
     except ValueError as e:
         write(root/'integral.json',{**gate,'motivo':str(e),'duracao_voz':duration,'pronto_para_render':False});return
     write(root/'plano.json',plan)
+    write(root/'ganho-narrativo-e407.json',{'publish':False,'diagnostics':revisar_ganho_semantico(plan)})
     check=F.avaliar(plan);write(root/'preflight-real.json',check)
     if not check['pronto']:
         write(root/'integral.json',{**gate,'motivo':'PREFLIGHT_REAL','bloqueios':check['bloqueios'],'pronto_para_render':False});return
@@ -304,6 +324,7 @@ def main():
     shutil.copyfile(root/'documental'/'identidade-documental.json',root/'identidade-documental.json')
     words=D.palavras_de_caps(caps);groups=[]
     contexto = {'titulo': case.get('tema'), 'narracao': {'fatos': case.get('fatos', [])}}
+    words = LS.marcar_fronteiras(words,[ch['speech'] for ch in case['chapters']])
     words = LS.destacar_atlas(words, contexto, maximo=3)
     words,alignment=LS.alinhar_documental(words,audio,maximo=3)
     write(root/'realinhamento.json',alignment)
@@ -362,6 +383,15 @@ def main():
                 write(root/'motion-original-identity.json',identity)
             props=candidate
             write(root/'identidade-documental.json',manifest)
+    from src.v4.formatos.foco_postvoice_e407 import prepare as prepare_focus
+    identity=json.loads((root/'identidade-documental.json').read_text())
+    focused,focus_identity,focus_report=prepare_focus(plan,props,identity,words,sync,PUBLIC)
+    write(root/'focus-postvoice.json',focus_report)
+    if focus_report['applied']:
+        write(root/'focus-original-props.json',props)
+        write(root/'focus-original-identity.json',identity)
+        props=focused
+        write(root/'identidade-documental.json',focus_identity)
     write(root/'props.json',props)
     write(root/'integral.json',{**gate,'pronto_para_render_privado':True,'duracao_voz':duration,'sincronia_medida_ok':True,'publicar':False})
 if __name__=='__main__':main()

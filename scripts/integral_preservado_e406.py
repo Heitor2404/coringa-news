@@ -30,6 +30,7 @@ from scripts.retomar_lancamento_e406 import coletar_nativos, _slug
 from scripts.replay_planejamento_e406 import restaurar
 
 SCHEMA = 'coringa.e406.integral_preservado.v1'
+ART_BRANCH = 'chatgpt-direcao-artistica-20261209'
 
 
 def validar(doc):
@@ -125,9 +126,14 @@ def run(cmd, env=None):
 
 def main(a=None):
     a = list(sys.argv[1:] if a is None else a)
-    if os.environ.get('GITHUB_REF') != 'refs/heads/' + STRUCT_BRANCH:
-        raise ValueError('E406-INTEGRAL-REF')
     doc = validar(json.loads(Path(a[0]).read_text()))
+    ref=os.environ.get('GITHUB_REF')
+    art=ref=='refs/heads/'+ART_BRANCH
+    if ref!='refs/heads/'+STRUCT_BRANCH and not art:raise ValueError('E406-INTEGRAL-REF')
+    if art:
+        from scripts.qa_replay_artistico_e406 import validar_pedido
+        validar_pedido(doc)
+        if os.environ.get('CORINGA_E406_SEM_NOVA_VOZ')!='1' or os.environ.get('CAIXA_TETO_USD')!='0':raise ValueError('E406-ART-REPLAY-RECURSOS')
     client = LeituraExata()
     meta = client.get('/repos/' + C.REPO)
     if meta.get('private') is not True or meta.get('id') != 1454059520:
@@ -142,6 +148,9 @@ def main(a=None):
             (stage / 'voz-preservada').mkdir(exist_ok=True)
             shutil.copyfile(stage / nome, stage / 'voz-preservada' / nome)
     say('VOZ PRESERVADA', {'existe': (stage / 'voz-preservada' / 'narracao48k-raw.wav').is_file()})
+    if art:
+        from scripts.qa_replay_artistico_e406 import preparar_baseline
+        preparar_baseline(client,stage)
     for f in ('integral.json', 'props.json', 'filme.mp4', 'qa.json'):
         (stage / f).unlink(missing_ok=True)
     nat = coletar_nativos(client, doc['case'], {'run_id': doc['run_id']}, stage, stage)
@@ -155,13 +164,22 @@ def main(a=None):
            'GITHUB_RUN_ID': os.environ.get('GITHUB_RUN_ID', '0'), 'E405_CASE': doc['case'], 'E405_CASE_SLUG': _slug(doc['case']),
            'E405_CASE_REQUEST': doc['case'], 'E405_OPERATION_MODE': 'private_validation', 'E405_SPEC': 'benchmarks/e405/validacao_integral_nova.json',
            'CORINGA_AUTORIZACAO_VISAO': base, 'CORINGA_TTS_AUTORIZACAO': 'tts-' + base, 'CORINGA_ACQUISITION_SCOPE': base}
-    rc = run([sys.executable, '-m', 'scripts.entregas_integral_e405', str(stage), '--autonomo'], env)
+    if art:
+        env.update(CORINGA_E406_SEM_NOVA_VOZ='1',CORINGA_ART_REPLAY_BASELINE=str(stage/'baseline-artistica'/'props.json'))
+    rc = run([sys.executable, '-m', 'scripts.entregas_integral_e405', str(stage), '--autonomo', '--preservado'], env)
+    if art and rc:raise SystemExit('E406-ART-COMPLEMENTOS-BLOQUEADOS')
     ent = ler(stage / 'entregas_verificadas.json') or {}
     rot = ler(stage / 'roteamento-entregas.json') or {}
     say('COMPLEMENTOS', {'rc': rc, 'revisados': [(p.get('necessidade_id'), p.get('renderer')) for p in ent.get('complementos_revisados') or []],
                          'autonomos': [{k: x.get(k) for k in ('id', 'status', 'attempt', 'categoria', 'reason', 'proposta_reaproveitada')} for x in rot.get('complementos_autonomos') or []]})
     rc = run([sys.executable, '-m', 'scripts.qa_documentario_integral_e254', str(stage)], env)
     integ = ler(stage / 'integral.json') or {}
+    if art:
+        from scripts.qa_replay_artistico_e406 import confirmar_voz
+        if rc or integ.get('pronto_para_render_privado') is not True:
+            say('ART-BLOQUEIO',{'stage':'preflight','reason':integ.get('motivo'),'rc':rc})
+            raise SystemExit('E406-ART-PREFLIGHT-BLOQUEADO')
+        confirmar_voz(stage)
     say('ROTEIRO E VOZ', {'rc': rc, 'voz': ler(stage / 'voz-reaproveitamento-e406.json'),
                           **{k: integ.get(k) for k in ('motivo', 'duracao_voz', 'pronto_para_render_privado', 'capitulos', 'bloqueios')},
                           'plano': {k: (ler(stage / 'plano-adaptativo-e405.json') or {}).get(k) for k in ('applied', 'reason', 'selected_units', 'skipped_units', 'fala_estimada_s', 'faixa_duracao', 'fracao_reconstrucao')},
@@ -174,8 +192,15 @@ def main(a=None):
         say('FILME', {'rc': rc, 'qa': qa, 'deterministico': ler(stage / 'qa-deterministico.json'),
                       'pixels_finais': {k: (ler(stage / 'qa-pixels-finais.json') or {}).get(k) for k in ('status', 'ok', 'aprovado', 'bloqueios', 'motivo')},
                       'aderencia': (ler(stage / 'aderencia-cenas.json') or {}).get('status'), 'audio': ler(stage / 'audio-final.json')})
+        if art:
+            from scripts.qa_replay_artistico_e406 import comparar
+            comparar(stage)
+            if rc:raise SystemExit('E406-ART-FISCAL-FINAL-REPROVADO')
+            from scripts.documentario_telegram import validar as validar_entrega
+            validar_entrega(stage,canonical=True)
     else:
         say('FILME', {'renderizado': False})
+        if art:raise SystemExit('E406-ART-SEM-FILME')
 
 
 if __name__ == '__main__':

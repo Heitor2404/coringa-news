@@ -147,3 +147,45 @@ def test_explanatory_search_does_not_inherit_footage_exclusions(monkeypatch):
     assert midia.candidatos_arquivo('hydraulic animation',estrito=True,preferir_vertical=True)==[]
     rows=commons_animation_search('hydraulic animation')
     assert len(rows)==1 and rows[0]['source_id']==123
+
+
+
+def test_registered_autonomous_reuse_requires_current_pixels(monkeypatch,tmp_path):
+    from scripts import entregas_integral_e405 as M,complemento_autonomo_e405 as N
+    from src.v4.formatos import ponte_animacao_editorial as B,fiscal_progressao as FP
+    n={'id':'n1','mostrar':'ação exata','fatos':['f1'],'lacuna':'mecanismo','necessidade':'lacuna_explicativa'}
+    unit={'text':'frase factual','source':'https://example.org/fact'}
+    report={'cobertura':[{'necessidade_id':'n1','estado':'LACUNA_PENDENTE'}]}
+    digest='a'*64
+    entry={'status':'CANDIDATO','clean_layout':'E402_REFERENCE_NATIVE_PRIVATE','review_folder':'private-folder','reference_sha256':digest,'allowed_actions':[n['mostrar']]}
+    monkeypatch.setitem(M.PA.POLICY,'external_candidates',{'wrong':{**entry,'allowed_actions':['outra ação']},'match':entry})
+    monkeypatch.setattr(N,'obligations',lambda r,p:[] if 'n1' in p else [(n,unit,True)])
+    monkeypatch.setattr(M.E,'source_path',lambda x:Path(x))
+    monkeypatch.setattr(B,'verificar',lambda k,p:{'sha256':digest,'frames':180,'fps':30,'duration_s':6,'source':'https://example.org/asset'})
+    monkeypatch.setattr(FP,'diagnosticar_nativo',lambda *a:{'status':'OK'})
+    calls=[]
+    def fetch(folder,name,h,dest):
+        calls.append(folder)
+        return dest/name
+    monkeypatch.setattr(M.E,'entrega',lambda n,r,p,**kw:calls.append('bridge'))
+    review={'status':'PASS','publish':False,'review_version':N.ART_REVIEW_VERSION,'sha256':digest,'need_id':'n1','fact':unit['text'],'source':unit['source'],'rules':{k:'PASS' for k in N.RULES},'observation':'A ação exata está visível e claramente demonstrada na representação.'}
+    out,audit=M.reusar_registrados_autonomo(report,{},tmp_path,fetch,review=lambda *a:review)
+    assert out['n1']['renderer']=='match' and calls==['private-folder','bridge']
+    assert audit[0]['status']=='REUSO_REGISTRADO_VERIFICADO'
+    calls.clear()
+    out,audit=M.reusar_registrados_autonomo(report,{},tmp_path,fetch,review=lambda *a:{**review,'fact':'outra frase'})
+    assert not out and calls==['private-folder']
+    assert audit[0]['status']=='REVISAO_ARTISTICA_NAO_APROVADA'
+    with pytest.raises(RuntimeError,match='provider'):
+        def blocked(*a):raise RuntimeError('provider')
+        M.reusar_registrados_autonomo(report,{},tmp_path,fetch,review=blocked)
+
+
+def test_blocked_atlas_never_renders(tmp_path):
+    case,report=fixture()
+    for row in report['cobertura']:
+        if row['estado']=='DELEGAR_ATLAS':row['bloqueio_factual']=True
+    result,_=prepare(report,{'publish':False,'case_id':'estuario','authorization':{'mode':'private_validation'}},tmp_path,
+        map_producer=lambda *a:pytest.fail('blocked fact cannot render'),
+        fetch=lambda *a:pytest.fail('unexpected restore'))
+    assert result['atlas']=={}

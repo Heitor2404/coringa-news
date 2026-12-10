@@ -1,0 +1,57 @@
+name: E407 - sequencia artistica real curta privada
+on:
+  push:
+    branches: [chatgpt-direcao-artistica-20261209]
+    paths: ['docs/arquitetura/execucoes/E407_ART_SHORT_*.json']
+permissions:
+  contents: read
+jobs:
+  short:
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: e405-acquisition-private-cofre-unico
+      cancel-in-progress: false
+    timeout-minutes: 22
+    env:
+      CAIXA_TETO_USD: '0'
+      USAR_CLAUDE: '0'
+      REMOTION_CHROME: /usr/bin/google-chrome
+      CORINGA_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+      DO_NOT_TRACK: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 2}
+      - name: Escopo privado e pedido unico
+        run: |
+          changed="$(git diff --name-status HEAD^ HEAD)"
+          [[ "$changed" =~ ^A[[:space:]]+(docs/arquitetura/execucoes/E407_ART_SHORT_[A-Z0-9_]+\.json)$ ]]
+          jq -e '.publish == false and .case == "jubartes" and .baseline_run == 48272780955 and .new_voice == false and .new_media == false' "${BASH_REMATCH[1]}"
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
+          npm ci --prefix motor4 --no-audit --no-fund
+          python -m pytest -q tests/test_sequencia_artistica_e407.py
+          node --check motor4/scripts/qa_clean_compositor_e4022.mjs
+      - name: Recuperar somente sequencia real e renderizar intervalo
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.qa_sequencia_artistica_e407
+      - name: Arquivar comparacao privada sem publicar ou enviar
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          d=qa_e407_artistica_real
+          files=()
+          for n in comparison.json baseline.mp4 candidate.mp4 baseline.jpg candidate.jpg range.json text-probe.json detail-probe.json; do
+            [[ -s "$d/$n" ]] && files+=("$d/$n")
+          done
+          if (( ${#files[@]} )); then
+            bash scripts/arquivar_cofre_review.sh "review-e407-art-short-jubartes-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+          fi

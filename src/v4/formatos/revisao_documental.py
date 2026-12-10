@@ -590,6 +590,7 @@ def prompt_ancoragem():
             'regiões livres devem ser explicitamente observadas e não ocultar informação. '
             'Para três quadros, use somente regiões livres e recortes válidos em TODOS os quadros, '
             'target deve abranger a posição do mesmo referente nos três, não inferir rastreamento contínuo. '
+            'Opcional target_motion: "STATIC_SCREEN_TARGET_REVIEWED" exclusivamente se referente permanece na mesma região de tela em todas as amostras, sem corte ou movimento de câmera; omita caso contrário. '
             'Se incerto ou não houver espaço, omita o campo. Não invente medida, causa ou identidade.')
 
 def extrair_ancoragem(need,candidate,window=None):
@@ -627,5 +628,6 @@ def extrair_ancoragem(need,candidate,window=None):
         return {'schema':'coringa.motion.attached.review.v1','publish':False,'sha256':sha,'review_ref':rid,
             'target':deepcopy(target),'protected':deepcopy(protected),'overlay_safe_regions':deepcopy(safe),'crop_candidates':deepcopy(crops),
             'label':name.strip(),'need_id':need['id'],'fact_ids':list(need.get('fatos',[])),
-            'sample_sha256':samples,'source_in':start,'reviewed_span':span,'continuous_pixel_review':False}
+            'sample_sha256':samples,'source_in':start,'reviewed_span':span,'continuous_pixel_review':False,
+            **({'target_motion':'STATIC_SCREEN_TARGET_REVIEWED'} if g.get('target_motion')=='STATIC_SCREEN_TARGET_REVIEWED' else {})}
     except (KeyError,TypeError,ValueError,StopIteration,AttributeError):return None

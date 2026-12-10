@@ -247,3 +247,53 @@ def test_adaptive_relationship_does_not_weaken_sha_binding():
     shot["video_framing"].update(modo="relacao_observada",sha256_origem="b"*64)
     with pytest.raises(ValueError,match="F-RELACAO-SHA"):
         F.resolver_relacao_video(shot,p["media"]["video-acervo"],(1360,720),adaptativo=True)
+
+
+@pytest.mark.parametrize("width,ratio",[(.20,None),(.39,'4:5'),(.49,'1:1')])
+def test_canonical_ordinary_roi_uses_largest_reviewed_viewport(width,ratio):
+    p=plano()
+    s=p['shots'][0];m=p['media']['video-acervo'];m.update(width=1280,height=720)
+    for point in s['video_framing']['pontos']:
+        point['area_essencial']=[.5-width/2,.2,.5+width/2,.8]
+    r=F.resolver_roi_video_canonico(s,m,(1280,720))
+    assert r['layout']=='recorte_relacional_seguro'
+    assert r.get('documentary_viewport')==ratio
+    assert len(r['framing_positions'])==2
+
+def test_canonical_ordinary_roi_does_not_hide_invalid_later_annotation():
+    p=plano();s=p['shots'][0];m=p['media']['video-acervo'];m.update(width=1280,height=720)
+    s['video_framing']['pontos'][0]['area_essencial']=[.3,.2,.7,.8]
+    s['video_framing']['pontos'][1]['fonte_s']=19
+    with pytest.raises(ValueError,match='F-ROI-FONTE'):
+        F.resolver_roi_video_canonico(s,m,(1280,720))
+
+def test_canonical_ordinary_roi_preserves_refusal_if_no_aspect_fits():
+    p=plano();s=p['shots'][0];m=p['media']['video-acervo']
+    s['video_framing']['pontos'][0]['area_essencial']=[.1,.1,.9,.9]
+    with pytest.raises(ValueError,match='F-ROI-NAO-CABE'):
+        F.resolver_roi_video_canonico(s,m,(1360,720))
+
+
+@pytest.mark.parametrize("mode",["roi_observada","relacao_observada","fonte_integral"])
+def test_bridge_keeps_geometry_only_on_same_reviewed_window(mode):
+    from src.v4.formatos import ponte_cobertura_filme as P
+    p=plano()
+    shot=p["shots"][0]; framing=shot["video_framing"]
+    a={"sha256":"a"*64,"width":1360,"height":720}
+    if mode=="relacao_observada":
+        framing={**framing,"modo":mode,"inspecao":"Fixture de geometria observada em vários quadros originais da fonte",
+                 "pontos":[{"at":q["at"],"fonte_s":q["fonte_s"],"elementos":[{"nome":"referente","bbox":q["area_essencial"]}]} for q in framing["pontos"]]}
+    elif mode=="fonte_integral":
+        framing={"modo":mode,"sha256_origem":a["sha256"],
+                 "inspecao":"Fixture de inspeção do contexto integral da filmagem original",
+                 "motivo":"Referentes separados exigem a fonte completa"}
+    window={"source_in_seconds":0.0,"duracao_s":3.8,"revisao_id":"r","video_framing":framing}
+    f=P.enquadramento_da_janela_revisada
+    assert f(window,"r",a,0.0,3.8)==framing
+    assert f(window,"r",a,0.0,3.0)==framing
+    assert f(window,"r",a,.1,3.7) is None
+    assert f(window,"r",a,0.0,4.0) is None
+    assert f(window,"outra",a,0.0,3.8) is None
+    assert f(window,"r",{**a,"sha256":"b"*64},0.0,3.8) is None
+    if mode!="fonte_integral":
+        assert f(window,"r",a,0.0,1.4) is None

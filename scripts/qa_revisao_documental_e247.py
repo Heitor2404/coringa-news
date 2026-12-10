@@ -24,10 +24,19 @@ def modo_contabilizacao_integral(integral,replay,env):
     # accounting policy, not the historical numeric budget.
     return integral and env.get('CORINGA_E405_CANONICAL')=='1' and env.get('CORINGA_SEM_COTA_DOCUMENTAL')=='1' and not replay
 
+def validar_brief_antes_da_rede(case):
+    if case.get('editorial_asset_first'):
+        from src.v4.formatos import asset_first_e405 as _AF,roteiro_elastico_e406 as _RL
+        u=_AF.units(case);_AF.dependencias(case,u);_RL.validar(case)
+    return True
+
 def _main(t):
     spec=E.read(sys.argv[1]);out=Path(sys.argv[2]);caseid=sys.argv[3]
     if spec.get('publish') is not False:raise ValueError('PRIVATE_ONLY')
     case=next(c for c in spec['cases'] if c['id']==caseid)
+    # E407: structural brief contracts are checked BEFORE any network or vision
+    # (run 48448832832 lost 21 min of acquisition to a reserve-sentence error).
+    validar_brief_antes_da_rede(case)
     out.mkdir(parents=True,exist_ok=True);assets=out/'originais';assets.mkdir(exist_ok=True)
     progressive='--progressiva' in sys.argv[4:]
     somente_acervo='--somente-acervo' in sys.argv[4:]
@@ -600,9 +609,12 @@ def _main(t):
             if os.getenv('CORINGA_E407_DESCOBERTA')=='1' and case.get('editorial_asset_first'):
                 try:
                     from src.v4 import descoberta_universal_rotas_e407 as DU
-                    assunto=((case['editorial_asset_first'].get('subject_queries') or [case.get('tema')])[0])
+                    # Every declared subject (run 48448832832: only the first, long
+                    # phrase was searched -> 11 leads, 0 Commons). Cached per query.
+                    assuntos=list(dict.fromkeys(case['editorial_asset_first'].get('subject_queries') or [case.get('tema')]))[:4]
+                    assunto=assuntos[0]
                     t0u=t.clock() if hasattr(t,'clock') else 0
-                    leads_u,resumo_u=DU.descobrir(assunto,t,universal_cache)
+                    leads_u,resumo_u=DU.descobrir_varios(assuntos,t,universal_cache)
                     resumo_u['segundos']=round((t.clock() if hasattr(t,'clock') else 0)-t0u,2)
                     (out/'descoberta-universal-e407.json').write_text(json.dumps({**resumo_u,'leads':leads_u[:300]},ensure_ascii=False))
                     print('E407 DESCOBERTA UNIVERSAL '+json.dumps(resumo_u,ensure_ascii=False)[:1500],flush=True)

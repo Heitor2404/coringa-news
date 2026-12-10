@@ -2783,10 +2783,10 @@
         {
           "id": "f8",
           "tipo": "fato_documental",
-          "descricao": "As montanhas também provocam turbulência. O planalto tibetano é considerado uma zona frequente de turbulência para aviões.",
+          "descricao": "As montanhas também provocam turbulência. O planalto é considerado uma zona frequente de turbulência.",
           "fonte": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/",
           "curadoria_documental": {
-            "texto_revisado": "As montanhas também provocam turbulência. O planalto tibetano é considerado uma zona frequente de turbulência para aviões.",
+            "texto_revisado": "As montanhas também provocam turbulência. O planalto é considerado uma zona frequente de turbulência.",
             "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
             "fontes": [
               {
@@ -3310,7 +3310,7 @@
         },
         {
           "title": "Turbulência",
-          "speech": "As montanhas também provocam turbulência. O planalto tibetano é considerado uma zona frequente de turbulência para aviões.",
+          "speech": "As montanhas também provocam turbulência. O planalto é considerado uma zona frequente de turbulência.",
           "needs": [
             "n8_1",
             "n8_2"
@@ -3424,8 +3424,10 @@
           "f1:1"
         ],
         "subject_queries": [
-          "airplane flying over Himalaya mountains",
-          "Tibetan Plateau aerial view"
+          "Tibetan Plateau",
+          "Himalaya airplane",
+          "Mount Everest aerial",
+          "Lhasa airport"
         ],
         "complement_units": {
           "n2_1": "f2:1",

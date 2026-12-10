@@ -42,3 +42,16 @@ def test_official_api_metadata_only():
     b=U.from_youtube({'items':[{'id':{'videoId':'abcdefghijk'},'snippet':{'title':'animation'}}]})
     assert len(a)==len(b)==1 and a[0]['media_hint'].endswith('.jpg') and b[0]['media_hint'] is None
     assert all(U.valid(x) for x in a+b)
+
+
+def test_descobrir_varios_junta_assuntos_sem_duplicar(tmp_path, monkeypatch):
+    from src.v4 import descoberta_universal_rotas_e407 as DU
+    def fake(a, t, c, provedores=None):
+        base = {'id': 'x1', 'provider': 'commons', 'kind': 'image', 'page': 'https://commons.wikimedia.org/wiki/File:A.jpg'}
+        extra = {'id': 'x2' if a == 'b' else 'x1', 'provider': 'nasa', 'kind': 'video', 'page': 'https://images.nasa.gov/details/b'}
+        return [base, extra], {'provedores': {'commons': 1}, 'licencas': {'aberta_pendente_recibo': 2}, 'consultas': 5}
+    monkeypatch.setattr(DU, 'descobrir', fake)
+    monkeypatch.setattr(DU.U, 'dedupe', lambda xs: list({x['id']: x for x in xs}.values()))
+    monkeypatch.setattr(DU.U, 'summary', lambda xs: {'leads': len(xs)})
+    leads, r = DU.descobrir_varios(['a', 'b'], None, tmp_path / 'c.json')
+    assert len(leads) == 2 and r['consultas'] == 10 and r['provedores'] == {'commons': 2} and r['assunto'] == ['a', 'b']

@@ -163,3 +163,23 @@ def descobrir(subject, transporte, caminho, *, provedores=None):
                                  'youtube': 'CONFIGURADO' if os.getenv('YOUTUBE_API_KEY') else 'NAO_CONFIGURADO_SEM_CUSTO_AUTORIZADO'},
                   assunto=subject)
     return leads, resumo
+
+
+def descobrir_varios(assuntos, transporte, caminho, *, provedores=None):
+    """Several subjects of the same documentary into ONE cached portfolio
+    (same file, per-query cache keys); leads deduplicated across subjects."""
+    vistos, resumos = [], []
+    for a in assuntos:
+        leads, r = descobrir(a, transporte, caminho, provedores=provedores)
+        vistos += leads
+        resumos.append(r)
+    leads = U.dedupe(vistos)
+    if len(resumos) == 1:
+        return leads, resumos[0]
+    from collections import Counter
+    r = U.summary(leads)
+    soma = lambda k: dict(sum((Counter(x.get(k) or {}) for x in resumos), Counter()))
+    r.update(provedores=soma('provedores'), licencas=soma('licencas'), consultas=sum(x.get('consultas', 0) for x in resumos),
+             consultas_cache=sum(x.get('consultas_cache', 0) for x in resumos), erros=[e for x in resumos for e in x.get('erros') or []],
+             web_universal=resumos[0].get('web_universal'), assunto=assuntos)
+    return leads, r

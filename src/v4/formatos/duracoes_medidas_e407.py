@@ -4,8 +4,8 @@ Antes da voz, o seletor estima o tempo de fala de uma frase por um intervalo
 genérico (1,85–3,0 palavras/s). Quando a narração preservada desta pauta já
 foi medida (palavras com tempo, mesmo áudio), o tempo REAL de cada frase de
 texto idêntico é conhecido: o planejamento, a aquisição dirigida e o ensaio
-passam a exigir a capacidade de imagem que a frase realmente ocupa (±0,5 s,
-a tolerância de fronteira de afirmação), e não a do intervalo genérico.
+passam a exigir a capacidade de imagem que a frase realmente ocupa (± os
+dois cortes J/L que a cercam, condição necessária), e não a do intervalo genérico.
 
 Chave = texto normalizado da frase: frase alterada volta ao intervalo genérico
 (nunca usa tempo obsoleto). Só medições reais (``PALAVRAS_MEDIDAS``) entram.
@@ -22,7 +22,11 @@ from pathlib import Path
 SCHEMA = 'coringa.e407.duracoes_medidas.v1'
 ARQUIVO = 'duracoes-medidas-e407.json'
 ENV = 'CORINGA_E407_DURACOES_MEDIDAS'
-TOLERANCIA_S = 0.5  # = MAX_DESVIO_AFIRMACAO (15 quadros)
+# Necessary condition only: a claim's picture may move at BOTH of its
+# boundaries, by up to a chapter J/L cut (36 frames) each. The post-voice joint
+# solver remains the authority; a tighter band here wrongly discarded
+# sentences in run 48622138653 (±0,5 s excluded 6 feasible units).
+TOLERANCIA_S = 2 * 36 / 30
 _CACHE: dict = {}
 
 

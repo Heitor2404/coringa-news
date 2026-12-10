@@ -351,7 +351,11 @@ jobs:
         run: |
           python -m scripts.medicao_preservada_e407 persistir "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
           shopt -s nullglob
-          files=(stage_documental/medicao-e407/*.json stage_documental/e254/ensaio-final-e407.json stage_documental/e254/replanejamento-temporal.json stage_documental/e254/preflight-real.json stage_documental/e254/integral.json)
+          files=(stage_documental/medicao-e407/*.json)
+          for f in ensaio-final-e407.json replanejamento-temporal.json preflight-real.json integral.json selecao-voz-preservada-e407.json; do
+            [[ -s "stage_documental/e254/$f" ]] && files+=("stage_documental/e254/$f")
+          done
+          # run 48622138653: a missing optional report failed the archive ("Arquivo ausente")
           bash scripts/arquivar_cofre_review.sh "review-e407-medicao-voz-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
       - name: Registrar lacunas explicativas sem render de laboratorio nem envio
         if: ${{ steps.coverage_scope.outputs.only != 'true' && (success() && matrix.operation_mode == 'private_validation') }}

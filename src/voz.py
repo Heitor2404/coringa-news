@@ -433,6 +433,20 @@ def gravar_medicao(destino: Path, wav: Path, palavras: list[dict], origem: str):
     return destino
 
 
+def _medidor_aceito(med: dict) -> bool:
+    """The same measurer as this machine's, or the APPROVED pinned measurer
+    (revision + manifest hash): a measurement it recorded is a fact about that
+    exact audio and is reused even where the model is not installed."""
+    if med == identidade_medicao():
+        return True
+    try:
+        from scripts import modelo_whisper_e407 as MW
+    except Exception:
+        return False
+    return (med.get('modelo') == 'base' and med.get('revisao') == MW.REVISAO_APROVADA
+            and med.get('manifesto_sha256') == MW.MANIFESTO_APROVADO)
+
+
 def ler_medicao(cache: Path, wav: Path):
     """Palavras já medidas para ESTE áudio (sha256) pelo MESMO medidor, ou None."""
     import hashlib
@@ -444,7 +458,7 @@ def ler_medicao(cache: Path, wav: Path):
     except ValueError:
         return None
     if (d.get('schema') != 'coringa.e407.palavras_medidas.v1' or d.get('audio_sha256') != hashlib.sha256(Path(wav).read_bytes()).hexdigest()
-            or (d.get('medidor') or {}) != identidade_medicao()):
+            or not _medidor_aceito(d.get('medidor') or {})):
         return None
     pal = d.get('palavras')
     if not isinstance(pal, list) or not all(isinstance(p, dict) and {'w', 'start', 'end'} <= set(p) for p in pal):

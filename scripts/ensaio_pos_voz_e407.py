@@ -81,6 +81,12 @@ def restaurar_imutavel(case: str, run_id: int, commit: str) -> tuple[Path, dict]
     if imut.exists():
         shutil.rmtree(imut)
     shutil.move(str(stage), str(imut))
+    # the run's own ATLAS maps travel with its snapshot: the shared ATLAS
+    # folder is rewritten by any later restore of another run (stale maps
+    # failed their expected SHA and silently left the cut).
+    atlas = ROOT / 'stage_atlas/e405-integral' / case
+    if atlas.is_dir():
+        shutil.copytree(atlas, imut / '_atlas')
     arquivos = {p.relative_to(imut).as_posix(): sha(p) for p in imut.rglob('*') if p.is_file()}
     manifesto.write_text(json.dumps({'run_id': run_id, 'commit': commit, 'case': case, 'arquivos': arquivos}))
     _somente_leitura(imut)
@@ -91,15 +97,25 @@ def preparar_trabalho(imut: Path) -> Path:
     stage = ROOT / 'stage_documental' / 'e254'
     if stage.exists():
         shutil.rmtree(stage)
-    shutil.copytree(imut, stage, ignore=shutil.ignore_patterns('.manifesto-ensaio.json'))
+    shutil.copytree(imut, stage, ignore=shutil.ignore_patterns('.manifesto-ensaio.json', '_atlas'))
+    m = json.loads((imut / '.manifesto-ensaio.json').read_text()) if (imut / '.manifesto-ensaio.json').is_file() else {}
+    if (imut / '_atlas').is_dir() and m.get('case'):
+        atlas = ROOT / 'stage_atlas/e405-integral' / m['case']
+        if atlas.exists():
+            shutil.rmtree(atlas)
+        shutil.copytree(imut / '_atlas', atlas)
+        for p in atlas.rglob('*'):
+            if p.is_file():
+                p.chmod(p.stat().st_mode | stat.S_IWUSR)
     for p in stage.rglob('*'):
         if p.is_file():
             p.chmod(p.stat().st_mode | stat.S_IWUSR)
     (stage / 'voz-preservada').mkdir(exist_ok=True)
     if (stage / 'narracao48k-raw.wav').is_file():
         shutil.copyfile(stage / 'narracao48k-raw.wav', stage / 'voz-preservada' / 'narracao48k-raw.wav')
-        if (stage / 'narracao-palavras-medidas.json').is_file():
-            shutil.copyfile(stage / 'narracao-palavras-medidas.json', stage / 'voz-preservada' / 'narracao-palavras-medidas.json')
+        for n in ('narracao-palavras-medidas.json', 'duracoes-medidas-e407.json'):
+            if (stage / n).is_file():
+                shutil.copyfile(stage / n, stage / 'voz-preservada' / n)
     # fronteiras de capítulo MEDIDAS na execução original (envelope do ensaio)
     if (stage / 'replanejamento-temporal.json').is_file():
         rt = json.loads((stage / 'replanejamento-temporal.json').read_text())

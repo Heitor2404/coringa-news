@@ -682,6 +682,12 @@ class DiretorAquisicao:
 
     ROTAS_REDE = ('referencias', 'catalogos', 'assunto', 'necessidade')
 
+    def _armazenado(self, c):
+        if c.get('fonte') == 'biblioteca_v3':
+            return True
+        h = self.prog_identidades.get(identidade(c))
+        return bool(h and self.amb.local_por_sha and self.amb.local_por_sha(h, c))
+
     def _escolher(self, s):
         """Fair share between unreviewed local originals and external leads.
         An exact-scope earlier approval is always reused first; otherwise the
@@ -709,8 +715,10 @@ class DiretorAquisicao:
         self.cont['acoes'] += 1
         s['fila'] = [c for c in s['fila'] if identidade(c) not in s['vistos'] and not self._excluido_uso(s,c)]
         if os.getenv('CORINGA_E407_SOMENTE_ACERVO') == '1':
-            # E407: only originals already stored in the library are reviewed
-            s['fila'] = [c for c in s['fila'] if c.get('fonte') == 'biblioteca_v3']
+            # E407: only originals already stored are reviewed: library items and
+            # remote leads whose original bytes were restored with the journal
+            # (run 48622138653 dropped the latter and lost an approved need).
+            s['fila'] = [c for c in s['fila'] if self._armazenado(c)]
             s['rotas'] = [r for r in s['rotas'] if r == 'local']
             if not s['fila'] and not s['rotas']:
                 s['esgotada'] = True

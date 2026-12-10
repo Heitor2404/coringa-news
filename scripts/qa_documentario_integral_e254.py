@@ -172,10 +172,42 @@ def pre_voz(root):
             'vf_path':root/'verificacao-factual.json'}
 
 
+def selecionar_preservando_voz(root):
+    """E407: a narration already recorded for the script the generic planner
+    selects is KEPT (its real timing is then judged by the post-voice joint
+    solver, the authority). Measured sentence durations steer the selection
+    only when that recording cannot be reused (changed script, new pauta)
+    and always steer acquisition. Without this, the measurement itself
+    changed the script of run 8 and forced a new voice (run 48622138653)."""
+    import os
+    from src.v4.formatos import duracoes_medidas_e407 as DM
+    from src import voz
+    preservada=root/'voz-preservada'/'narracao48k-raw.wav'
+    dm=os.environ.get(DM.ENV)
+    if not dm or not preservada.is_file():
+        return pre_voz(root)
+    os.environ.pop(DM.ENV)
+    try:
+        ctx=pre_voz(root)
+    finally:
+        os.environ[DM.ENV]=dm
+    if ctx is not None:
+        cenas=[{'fala':ch['speech']} for ch in ctx['case']['chapters']]
+        try:
+            ok=voz.medir_gravacao(preservada,cenas,cache=root/'voz-preservada'/'narracao-palavras-medidas.json') is not None
+        except Exception:
+            ok=False
+        if ok:
+            write(root/'selecao-voz-preservada-e407.json',{'publicar':False,'voz_preservada_reaproveitavel':True,'selecao':'GENERICA_COM_VOZ_EXISTENTE'})
+            return ctx
+    write(root/'selecao-voz-preservada-e407.json',{'publicar':False,'voz_preservada_reaproveitavel':False,'selecao':'DURACOES_MEDIDAS'})
+    return pre_voz(root)
+
+
 def main():
     import os
     root=Path(sys.argv[1])
-    ctx=pre_voz(root)
+    ctx=selecionar_preservando_voz(root)
     if ctx is None:return
     report,case,chosen,gate,bridge=ctx['report'],ctx['case'],ctx['chosen'],ctx['gate'],ctx['bridge']
     vf_path=ctx['vf_path']

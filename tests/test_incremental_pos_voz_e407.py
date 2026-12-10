@@ -177,11 +177,15 @@ def test_duracao_medida_da_frase_exige_a_capacidade_real_no_planejamento(tmp_pat
     assert DM.segundos(['Um avião voa bem acima das montanhas aqui.']) == round(140 / 30, 3)
     assert DM.segundos(['Outra frase diferente.']) is None  # texto alterado: intervalo genérico
     um = {'x': {'kind': 'video', 'min': 3.47, 'cap': 3.8, 'need': {'evidencia_visual': 'movimento'}}}
-    # genérico (8 palavras): um plano de 3,8 s basta; medido (4,67 s): não basta
+    # generic (8 words, 2.7-4.3 s): one 3.8 s shot is enough; measured 7.0 s
+    # (slow delivery): even with both J/L cuts (2.4 s) it needs a second shot
     assert AF.combinations(['x'], um, 8, opening=True) is not None
-    assert AF.combinations(['x'], um, 8, opening=True, medido_s=DM.segundos(['Um avião voa bem acima das montanhas aqui.'])) is None
+    assert AF.combinations(['x'], um, 8, opening=True, medido_s=7.0) is None
     dois = {**um, 'y': {'kind': 'video', 'min': 1.4, 'cap': 3.8, 'need': {'evidencia_visual': 'contexto'}}}
-    assert AF.combinations(['x', 'y'], dois, 8, opening=True, medido_s=4.67)[3] == ['x', 'y']
+    assert AF.combinations(['x', 'y'], dois, 8, opening=True, medido_s=7.0)[3] == ['x', 'y']
+    # a sentence measured SHORTER than the generic band is not discarded by the
+    # minimum of its shot when the J/L cuts can absorb it (necessary condition)
+    assert AF.combinations(['x'], um, 8, opening=True, medido_s=2.0) is not None
 
 
 def test_pedido_de_medicao_pos_voz_so_dentro_de_aquisicao_isolada():
@@ -209,11 +213,15 @@ def test_revisao_pontual_do_acervo_nao_abre_busca_nem_download(monkeypatch):
     case = {'fatos': [{'id': 'f1', 'descricao': 'x', 'fonte': 'https://example.org'}], 'chapters': [{'title': 'f1', 'needs': ['n1']}]}
     n = {'id': 'n1', 'necessidade': 'registro', 'fatos': ['f1'], 'sujeito': 'montanhas', 'mostrar': 'cordilheira', 'evidencia_visual': 'estatica',
          'pesquisa': {'consultas_en': ['himalaya aerial']}}
+    amb.local_por_sha = lambda h, lead: {'fonte': 'biblioteca_v3', 'tipo': 'video', 'pagina': 'p2', 'source_id': 'restaurado', 'sha_catalogo': h}
     d = AQ.DiretorAquisicao(case, [n], amb)
     s = d.S['n1']
-    s['fila'] = [{'fonte': 'commons', 'tipo': 'video', 'pagina': 'https://commons.wikimedia.org/wiki/File:x', 'source_id': 'externo'},
+    ja = {'fonte': 'commons', 'tipo': 'video', 'pagina': 'https://commons.wikimedia.org/wiki/File:y', 'source_id': 'ja-baixado'}
+    d.prog_identidades[AQ.identidade(ja)] = 'h2'
+    s['fila'] = [{'fonte': 'commons', 'tipo': 'video', 'pagina': 'https://commons.wikimedia.org/wiki/File:x', 'source_id': 'externo'}, ja,
                  {'fonte': 'biblioteca_v3', 'tipo': 'video', 'pagina': 'p', 'source_id': 'acervo', 'sha_catalogo': 'h'}]
     s['rotas'] = ['pool', 'necessidade']
-    for _ in range(4):
+    for _ in range(5):
         d.passo('n1')
-    assert inspecionados == ['acervo'] and buscas == [] and s['esgotada']
+    # library item AND the remote lead whose original was restored are reviewed (from local bytes)
+    assert sorted(inspecionados) == ['acervo', 'ja-baixado'] and buscas == [] and s['esgotada']

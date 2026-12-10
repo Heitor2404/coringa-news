@@ -3637,3 +3637,46 @@ e a revisão seria cega. Mecanismo canônico pronto: duração medida (§836) �
 **Para destravar (decisão do Heitor, uma das opções):** liberar `huggingface.co` (e seu CDN de arquivos), OU liberar o
 host de artefatos do Actions (`*.blob.core.windows.net`), OU pedir explicitamente o rascunho de release com token do
 job. Com o modelo aqui: `importar` → `guardar` (cofre imutável) → medir WAV → ensaio 2 passagens.
+
+## §838 — 10/12/2026 ~17h30 — Claude: palavras REAIS medidas no CI; viabilidade pós-voz da produção 8 comprovada offline; déficit do gancho NÃO confirmado
+
+Autorização do Heitor (15:48): execução isolada para medir no GitHub com o modelo preparado e a narração da produção 8;
+revisão pontual do acervo. NÃO autorizados: nona produção, nova narração, publicação. §835-ART lido e seguido.
+
+**Execução 48622138653** (workflow canônico E254, pedido `E406_TIBETE_MEDICAO_VOZ_1`, `somente_aquisicao` +
+`medicao_pos_voz`; sem voz nova, render, entrega ou publicação):
+- Modelo: artefato da semeadura 48610611552 baixado pelo próprio executor (`actions/download-artifact`, token do job,
+  `actions: read`), conferido: revisão ebe41f70…, manifesto 087ffa97… (rejeição explícita se divergir).
+- Narração da produção 8 lida pela restauração do cofre já usada pelo replay; 181 palavras medidas; WAV sha 43479c94….
+- Persistido como objetos da execução (tag `review-objetos-e405-rota-tibete-avioes-48622138653-40042852ed5f`):
+  `narracao48k-raw.wav`, `narracao-palavras-medidas.json` (medidor com revisão + hash do manifesto),
+  `duracoes-medidas-e407.json` (16 frases). Retomadas futuras: pedido `medicoes: {tibete_avioes: {run_id:
+  48622138653, commit: 40042852ed5f}}` restaura-as só para o MESMO WAV (sha).
+- O arquivamento dos relatórios falhou ("Arquivo ausente": relatório opcional inexistente) → lista agora só com
+  existentes. A revisão do acervo foi disparada por um falso bloqueio (abaixo) — 59 inspeções locais, 0 downloads.
+
+**Gancho (f1:1) — medição real:** frase vai de 0,00 s a 4,26 s (início de f1:2) → 4,27 s. Um plano de 3,8 s com a
+tolerância de fronteira de afirmação (0,5 s) cobre [3,77; 4,77] → VIÁVEL. O "déficit ~0,37 s" era artefato do
+envelope. Nenhuma segunda filmagem é necessária para o gancho.
+
+**Defeitos genéricos encontrados pela medição real e corrigidos (commit dae1b63):**
+1. Banda de duração medida ±0,5 s era estreita demais (excluiu 6 frases viáveis): agora condição NECESSÁRIA
+   (±2 cortes J/L = ±2,4 s); o solver conjunto pós-voz segue como autoridade.
+2. A medição mudava o roteiro selecionado e forçava voz nova: `selecionar_preservando_voz` — a seleção genérica que
+   reproduz a narração gravada é mantida; duração medida só guia a seleção quando a voz não serve (e sempre a aquisição).
+3. `SOMENTE_ACERVO` descartava leads remotos cujo original já foi restaurado com o diário (perdeu n11_2):
+   `_armazenado` aceita biblioteca + original restaurado.
+4. Ensaio: mapas ATLAS de outra execução sobrescreviam os da execução ensaiada (SHA divergente, mapa saía do corte):
+   instantâneo imutável guarda `_atlas` próprio.
+5. Medição do medidor APROVADO é reaproveitada onde o modelo não está instalado (fato sobre o mesmo áudio).
+
+**Prova (ensaio offline, produção 8 + palavras reais, 71 s, 0 rede/TTS/visão/render):** TODAS as etapas APROVADAS —
+cobertura, preflight previsto, voz reaproveitada (PALAVRAS_MEDIDAS), replanejamento temporal (conflito FALA_CURTA
+caps 8–10 de 10 quadros → redução: retira a foto n10_2; Lhasa fica com o mapa ATLAS), sincronia por afirmação
+(conjunta/ritmo), preflight real (0 bloqueios), direção short real, sincronia medida (176 palavras, atraso 0,0 s,
+0 sem fala), composição estrutural (props). Narração 69,25 s. Não autoriza filme: pixels/áudio finais e aprovação
+visual são do Heitor.
+
+**Próximo passo (requer autorização do Heitor):** nona produção = `progresso` produção 8 (48544407970/fb7e4b1c9298)
++ `medicoes` 48622138653/40042852ed5f + `reter_entrega: true`; reaproveita a voz (sem TTS), render privado retido para
+revisão. Antes: repetir o ensaio local (71 s) no commit final.

@@ -2577,10 +2577,10 @@
         {
           "id": "f1",
           "tipo": "fato_documental",
-          "descricao": "Um avião consegue voar acima do Himalaia. O problema começa se ele precisar descer.",
+          "descricao": "Um avião comercial consegue voar bem acima das montanhas do Himalaia. O problema começa se ele precisar descer.",
           "fonte": "https://www.slashgear.com/1834856/why-planes-dont-fly-over-tibet-reason",
           "curadoria_documental": {
-            "texto_revisado": "Um avião consegue voar acima do Himalaia. O problema começa se ele precisar descer.",
+            "texto_revisado": "Um avião comercial consegue voar bem acima das montanhas do Himalaia. O problema começa se ele precisar descer.",
             "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
             "fontes": [
               {
@@ -3331,7 +3331,7 @@
       "chapters": [
         {
           "title": "O problema da descida",
-          "speech": "Um avião consegue voar acima do Himalaia. O problema começa se ele precisar descer.",
+          "speech": "Um avião comercial consegue voar bem acima das montanhas do Himalaia. O problema começa se ele precisar descer.",
           "needs": [
             "n1_1",
             "n1_2"

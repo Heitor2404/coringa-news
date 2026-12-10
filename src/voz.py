@@ -372,20 +372,21 @@ _FIXADO: dict = {}
 
 
 def _modelo_fixado():
-    """E407: o modelo 'base' FIXADO (revisão + SHA por arquivo) guardado nesta
-    máquina, se existir; ``CORINGA_WHISPER_FIXADO=0`` desliga; sem cópia
-    local usa o hub como antes."""
+    """E407: o modelo 'base' FIXADO (manifesto: procedência, revisão, conjunto
+    exato de arquivos e SHA-256) instalado nesta máquina.
+    - cópia presente e válida → usada;
+    - cópia presente e corrompida/divergente → ERRO explícito (nunca o hub);
+    - sem cópia: ``CORINGA_WHISPER_FIXADO=exigir`` → erro; senão hub (legado).
+    ``CORINGA_WHISPER_FIXADO=0`` desliga."""
     if 'r' in _FIXADO:
         return _FIXADO['r']
+    modo = os.getenv('CORINGA_WHISPER_FIXADO', '1')
     r = None
-    if os.getenv('CORINGA_WHISPER_FIXADO', '1') != '0' and os.getenv('WHISPER_MODELO', 'base') == 'base':
-        try:
-            from scripts import modelo_whisper_e407 as MW
-            pasta = Path(os.getenv('CORINGA_WHISPER_DIR') or MW.LOCAL)
-            m = MW.conferir(pasta)
-            r = (pasta, m) if m else None
-        except Exception:
-            r = None
+    if modo != '0' and os.getenv('WHISPER_MODELO', 'base') == 'base':
+        from scripts import modelo_whisper_e407 as MW
+        r = MW.local(os.getenv('CORINGA_WHISPER_REVISAO') or None)  # ModeloInvalido propaga
+        if r is None and modo == 'exigir':
+            raise MW.ModeloInvalido('E407-WHISPER-FIXADO-AUSENTE')
     _FIXADO['r'] = r
     return r
 
@@ -410,9 +411,17 @@ def identidade_medicao() -> dict:
         fw = version('faster-whisper')
     except Exception:
         fw = None
+    try:
+        from importlib.metadata import version as _v
+        ct2 = _v('ctranslate2')
+    except Exception:
+        ct2 = None
     fix = _modelo_fixado()
-    return {'modelo': os.getenv('WHISPER_MODELO', 'base'), 'faster_whisper': fw, 'idioma': 'pt', 'beam_size': 1,
-            'compute_type': 'int8', 'revisao': fix[1]['revisao'] if fix else None}
+    if fix:
+        from scripts import modelo_whisper_e407 as MW
+    return {'modelo': os.getenv('WHISPER_MODELO', 'base'), 'faster_whisper': fw, 'ctranslate2': ct2, 'idioma': 'pt',
+            'beam_size': 1, 'compute_type': 'int8', 'revisao': fix[1]['revisao'] if fix else None,
+            'manifesto_sha256': MW.hash_manifesto(fix[1]) if fix else None}
 
 
 def gravar_medicao(destino: Path, wav: Path, palavras: list[dict], origem: str):
@@ -435,7 +444,7 @@ def ler_medicao(cache: Path, wav: Path):
     except ValueError:
         return None
     if (d.get('schema') != 'coringa.e407.palavras_medidas.v1' or d.get('audio_sha256') != hashlib.sha256(Path(wav).read_bytes()).hexdigest()
-            or d.get('medidor', {}).get('modelo') != identidade_medicao()['modelo']):
+            or (d.get('medidor') or {}) != identidade_medicao()):
         return None
     pal = d.get('palavras')
     if not isinstance(pal, list) or not all(isinstance(p, dict) and {'w', 'start', 'end'} <= set(p) for p in pal):

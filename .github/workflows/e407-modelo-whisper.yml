@@ -1,0 +1,40 @@
+name: E407 - preparar modelo Whisper fixado (isolado, sem segredos, somente leitura)
+# Downloads the public MIT model Systran/faster-whisper-base at one revision,
+# writes a manifest (exact file set, SHA-256, sizes, provenance) and exposes it
+# ONLY as a workflow artifact. No secrets, no write permission, no vault access;
+# the owner's session verifies the artifact and stores it immutably.
+on:
+  push:
+    branches: [claude-motor-assetfirst-20261208]
+    paths: ['docs/arquitetura/execucoes/E407_WHISPER_*.json']
+permissions:
+  contents: read
+jobs:
+  semear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -q huggingface_hub==0.27.1
+      - name: Baixar a revisao da origem oficial e gerar manifesto
+        run: python -m scripts.modelo_whisper_e407 semear "$RUNNER_TEMP/whisper-base"
+      - name: Conferir o manifesto antes de expor o artefato
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from scripts import modelo_whisper_e407 as MW
+          m = MW.conferir(Path(os.environ['RUNNER_TEMP']) / 'whisper-base', None)
+          print('revisao', m['revisao'], 'manifesto', MW.hash_manifesto(m))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: whisper-base-fixado
+          path: ${{ runner.temp }}/whisper-base/
+          retention-days: 7
+          if-no-files-found: error

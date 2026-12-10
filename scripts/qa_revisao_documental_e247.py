@@ -135,6 +135,9 @@ def _main(t):
     global_http,global_bytes=t.max_http,t.max_bytes
     hold_http,hold_bytes=(0,0) if livre else reserva_rede_encadeamento(global_http,global_bytes,len(reserved))
     t.max_http-=hold_http;t.max_bytes-=hold_bytes
+    import time
+    from collections import defaultdict as _dd
+    tempos_e407=_dd(float)
     format_repairs=set();telemetry=[];calls=0;boards=[];results=[];acquired={};window_history={};saved_ids=set();cache_hits=0;reuse_ids=[];deferred_angles=[];checkpoint_rows=[];seen_bytes=set();reuses=0;aggregate=None;used_pages=set();used_sha=set();video_reservations={}
     from src.v4.descoberta_compartilhada_e405 import Discovery,editorial_diagnostic,seed_for
     discovery=Discovery(diretor=os.getenv('CORINGA_E405_CANONICAL')=='1') if livre and integral and progressive else None
@@ -146,6 +149,10 @@ def _main(t):
     def fresh_ok():
         return not livre or (not provider_stopped and (t.deadline is None or t.clock()<t.deadline))
     def ask(prompt,images):
+        _t0=time.monotonic()
+        try:return _ask(prompt,images)
+        finally:tempos_e407['visao_s']+=time.monotonic()-_t0
+    def _ask(prompt,images):
         nonlocal calls,provider_failures,provider_stopped
         if not fresh_ok():raise RuntimeError('E405-PARADA-PROVEDOR-OU-TEMPO')
         if livre:
@@ -205,7 +212,9 @@ def _main(t):
                 if progressive and identity in acquired:
                     meta,im,p,receipt=acquired[identity];im=im.copy();c.update(receipt);reuses+=1
                 else:
-                    meta,im,p=Q.sample(c,assets,t,progressivo=progressive,min_video_px=FE.MIN_VIDEO_COMPOSITION_PX if integral else 360,necessidade=n)
+                    _t0=time.monotonic()
+                    try:meta,im,p=Q.sample(c,assets,t,progressivo=progressive,min_video_px=FE.MIN_VIDEO_COMPOSITION_PX if integral else 360,necessidade=n)
+                    finally:tempos_e407['download_s']+=time.monotonic()-_t0
                     if progressive:acquired[identity]=(meta,im.copy(),p,{k:c[k] for k in ('recibo_nasa','recibo_archive','recibo_cientifico','recibo_usgs','recibo_nps','licenca','credito') if k in c})
         except Exception as e:return {'estado':'FALHA_AQUISICAO','motivo':str(e)[:200],'categoria_falha':PV.classificar(e),'falha_tecnica':True}
         c['aquisicao']=meta
@@ -364,10 +373,16 @@ def _main(t):
                 if hints:c['pistas_temporais_memoria']={'inicios_s':sorted(hints),'publicar':False,'nova_revisao_obrigatoria':True}
             shared_scan=None
             if discovery is not None and history['exploracao'] is None:
-                shared_scan=discovery.scan(meta['sha256'],lambda:AD.varrer(m['local_source'],m['duration_s'],largura_origem=m['width'],altura_origem=m['height']))
+                def _varrer():
+                    _t0=time.monotonic()
+                    try:return AD.varrer(m['local_source'],m['duration_s'],largura_origem=m['width'],altura_origem=m['height'])
+                    finally:tempos_e407['varredura_s']+=time.monotonic()-_t0
+                shared_scan=discovery.scan(meta['sha256'],_varrer)
                 # A failed technical scan is recorded once, not repeatedly decoded.
                 if shared_scan is None:m['varredura_local']=False
+            _t0=time.monotonic()
             exploration,windows=AD.preparar_lote(m,n,E.frame,exploracao=history['exploracao'],excluir=history['vistos'],priorizar_cache=sampling_starts,inicios_exatos=sampling_exact,janela_elegivel=admissivel,**({'varredura_compartilhada':shared_scan} if shared_scan is not None else {}))
+            tempos_e407['amostragem_janelas_s']+=time.monotonic()-_t0
             history['exploracao']=exploration
             c['exploracao_temporal']=exploration;c['janelas']=history['janelas']
             if not windows:return {'estado':'INSUFICIENTE' if history['vistos'] else 'FALHA_AQUISICAO','motivo':'SEM_JANELAS_NOVAS' if history['vistos'] else 'SEM_AMOSTRAS_DECODIFICADAS'}
@@ -1165,7 +1180,9 @@ def _main(t):
     from scripts.relatorio_documental_e405 import write_standard
     write_standard(out/'revisao.json',{'case':case,'triagem':tri,'pesquisa':reports,'cobertura':results,
         **({'asset_first':asset_first_result['asset_first']} if asset_first_result is not None else {}),
-        **({'diretor_aquisicao':{k:relatorio_diretor[k] for k in ('autoridade','laco_legado_executado','plano_global','parada','contadores','persistencia','deficit_temporal_estimado_s')}} if relatorio_diretor is not None else {}),
+        **({'diretor_aquisicao':{**{k:relatorio_diretor[k] for k in ('autoridade','laco_legado_executado','plano_global','parada','contadores','persistencia','deficit_temporal_estimado_s')},
+                                 'fases_s':(relatorio_diretor.get('telemetria') or {}).get('fases_s')}} if relatorio_diretor is not None else {}),
+        'tempos_e407':{k:round(v,2) for k,v in tempos_e407.items()},
         'restauracao':rest,'rede_aquisicao':t.resumo(),'visao_chamadas_logicas':calls,
         'visao_limite':None if livre and budget==float('inf') else budget,'politica_recursos':'CONTABILIZACAO_SEM_COTA' if livre else 'COTA_LEGADA','provedor_interrompido':provider_stopped,'provedor_falhas':provider_route.resumo(),'telemetria_visao':telemetry,'reusos_analises':cache_hits,'reusos_observacoes_pixels':len(nonlocal_hits) if 'nonlocal_hits' in locals() else 0,'reusos_ids':reuse_ids,'angulos_adiados':deferred_angles,'checkpoints':checkpoint_rows,'modo_adaptativo':adaptive,'modo_progressivo':progressive,'modo_replay_privado':replay,'modo_somente_acervo':somente_acervo,'modo_revisar_acervo':revisar_acervo,'modo_multicenas':multi,'modo_qualidade':qualidade,'replanejamento_editorial':replanejamento,'cobertura_documentario':aggregate,'reuso_bytes_validado':reuses>0,'reusos_bytes':reuses,'publish':False,'pronto_para_render':False})
     for i,(c,ims,verdict) in enumerate(boards):

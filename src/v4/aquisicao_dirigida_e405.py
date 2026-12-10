@@ -152,6 +152,7 @@ class DiretorAquisicao:
         self.classes = {k: 0 for k in CLASSES}
         self.tel = {}          # (fonte, necessidade) -> métricas
         self.fases = {'descoberta_s': 0.0, 'inspecao_local_s': 0.0, 'inspecao_externa_s': 0.0, 'planejamento_s': 0.0}
+        self.t_inicio = self.amb.relogio()
         policy=case.get('editorial_asset_first') or {}
         priority=set(policy.get('core_units',[]))|{u for a in policy.get('authorized_angles',[]) for u in a.get('core_units',[])}
         mapping={**policy.get('review_units',{}),**policy.get('complement_units',{})}
@@ -319,6 +320,9 @@ class DiretorAquisicao:
             except Exception as e:  # never bypass: record and keep the planner's gaps
                 self.narr = {'erro': type(e).__name__ + ':' + str(e)[:160]}
             self.prior_narr = {i for i in self.narr.get('necessidades_prioritarias') or [] if i in self.S}
+            # E407: when the edit first became viable (time-to-viable plan).
+            if self.narr.get('aplicado') and 'viavel_em_s' not in self.cont:
+                self.cont['viavel_em_s'] = round(self.amb.relogio() - self.t_inicio, 1)
             self.fases['planejamento_s'] += self.amb.relogio() - t0
             self.log.append({'acao': 'REALIMENTACAO_NARRATIVA', 'motivo': self.narr.get('motivo') or self.narr.get('erro'),
                              'capacidade_viavel_s': self.narr.get('capacidade_viavel_s'),
@@ -971,6 +975,13 @@ class PersistenciaAquisicao:
 
     # called by Checkpoints after a package export (before the local ZIP)
     def pacote(self, mid, stage):
+        _t0 = time.monotonic()
+        try:
+            return self._pacote(mid, stage)
+        finally:
+            self.cont['tempo_persistencia_s'] = round(self.cont.get('tempo_persistencia_s', 0) + time.monotonic() - _t0, 2)
+
+    def _pacote(self, mid, stage):
         from src.v4.checkpoint_incremental_e405 import escrever_atomico  # noqa: F401 (same atomic contract)
         dst = self.dir / 'pacotes' / mid
         tmp = dst.with_name(dst.name + '.novo')
@@ -1022,6 +1033,13 @@ class PersistenciaAquisicao:
     antes_descarregar = None  # optional: the executor saves its resumable search state in the same manifest
 
     def descarregar(self):
+        _t0 = time.monotonic()
+        try:
+            return self._descarregar()
+        finally:
+            self.cont['tempo_persistencia_s'] = round(self.cont.get('tempo_persistencia_s', 0) + time.monotonic() - _t0, 2)
+
+    def _descarregar(self):
         # §737: always (content-addressed: unchanged state is not re-sent). With
         # ``and self.pendentes`` searches made after the last inspection were
         # lost and repeated on resume.

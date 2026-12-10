@@ -66,7 +66,9 @@ def main():
             'missing_core_units':audit.get('missing_core_units'),'reason':audit.get('reason'),'selected_units':audit.get('selected_units'),
             'skipped_units':audit.get('skipped_units'),'comparacao':comp,'taxas':taxas,'director':d,'consumo':consumo,
             'planejamento_s':round(time.monotonic()-t0,2),'fonte_plano':fonte_plano,'faixa_duracao':audit.get('faixa_duracao'),
-            'descoberta_universal':_ler(root/'descoberta-universal-e407.json'),'parada':(report.get('diretor_aquisicao') or {}).get('parada')}
+            'descoberta_universal':_ler(root/'descoberta-universal-e407.json'),
+            'tempos':{'etapas_s':report.get('tempos_e407'),'fases_diretor_s':(report.get('diretor_aquisicao') or {}).get('fases_s'),
+                      'persistencia':(report.get('diretor_aquisicao') or {}).get('persistencia'),'viavel_em_s':d.get('viavel_em_s')},'parada':(report.get('diretor_aquisicao') or {}).get('parada')}
     (root/'cobertura-isolada.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
     print('E407 COBERTURA ISOLADA',json.dumps(result,ensure_ascii=False),flush=True)
 

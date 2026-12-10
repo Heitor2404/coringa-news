@@ -274,6 +274,11 @@ def _tentar(i,n,c,state,*,progressao):
         from . import revisao_documental as R
         if not R.permite_representacao(n) or c.get('tipo')!='foto' or R.decidir(n,c,c.get('revisao') or {},tipo='foto').get('representacao_documentada') is not True or R.decidir(n,c,c.get('revisao') or {},tipo='foto').get('estado')!='PERTINENTE_PRIVADO':
             return None,[{'id':i,'motivo':'REPRESENTACAO_SEM_REVISAO_VINCULADA'}]
+    # E407: an explanatory gap (relation, comparison, mechanism) is never
+    # filled by mere context footage of the subject (run 48460897199: a
+    # grouse video "altitude 3000m" approved for an altitude comparison).
+    if d.get('grau_evidencia')=='contexto' and n.get('necessidade')=='lacuna_explicativa':
+        return None,[{'id':i,'motivo':'LACUNA_EXPLICATIVA_NAO_ACEITA_CONTEXTO'}]
     rights=licenca_documental(c,a)
     if rights is None:
         return None,[{'id':i,'motivo':'PROCEDENCIA_PENDENTE_COMPATIBILIDADE_FILME'}]

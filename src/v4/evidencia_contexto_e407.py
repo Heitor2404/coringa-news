@@ -61,7 +61,7 @@ def aceita_contexto(n: dict, texto: str | None = None) -> bool:
     sentence that states an agent's specific observable behaviour, unless the
     brief declares the footage is filmed FROM that agent: then the view is the
     behaviour, with provenance checked against the source text)."""
-    if n.get('necessidade') == 'territorio' or n.get('papel_visual') == 'localizacao':
+    if n.get('necessidade') in ('territorio', 'lacuna_explicativa') or n.get('papel_visual') == 'localizacao':
         return False
     if ponto_de_vista(n):
         return True

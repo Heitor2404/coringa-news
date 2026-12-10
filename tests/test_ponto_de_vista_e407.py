@@ -51,3 +51,7 @@ def test_decisao_de_contexto_exige_procedencia():
     a = R.decidir(n, bom, rev, tipo='foto'); b = R.decidir(n, ruim, rev, tipo='foto')
     assert a['estado'] == 'PERTINENTE_PRIVADO' and a['grau_evidencia'] == 'contexto'
     assert b['estado'] != 'PERTINENTE_PRIVADO' and b['motivo'] == 'PONTO_DE_VISTA_SEM_PROCEDENCIA'
+
+
+def test_lacuna_explicativa_nunca_aceita_contexto():
+    assert not E.aceita_contexto({'necessidade': 'lacuna_explicativa', 'papel_visual': 'comparacao', 'mostrar': 'Comparar altitudes'})

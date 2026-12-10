@@ -38,3 +38,12 @@ def test_native_original_rescues_608px_derivative(monkeypatch):
     p['videoinfo'][0]['size']=80000001
     c=midia.candidatos_arquivo('train',estrito=True,preferir_vertical=True,pesquisa_retrato=True)[0]
     assert c['w']==608 and c['derivado']
+
+
+def test_original_horizontal_resgata_transcode_480p(monkeypatch):
+    p={'title':'File:Himalaya.webm','pageid':2,'videoinfo':[{'url':'https://upload.wikimedia.org/orig.webm','width':1280,'height':720,'size':17860000,'duration':202,'descriptionurl':'https://commons.wikimedia.org/wiki/File:Himalaya.webm','extmetadata':{'LicenseShortName':{'value':'CC BY 3.0'}},'derivatives':[{'src':'https://upload.wikimedia.org/480.webm','width':854,'height':480,'size':9000000}]}]}
+    monkeypatch.setattr(midia,'_commons',lambda *a,**kw:[p])
+    monkeypatch.setattr(midia,'_relevante',lambda *a:True)
+    monkeypatch.setattr(midia,'_licenca_ok',lambda *a:True)
+    c=midia.candidatos_arquivo('himalaya',estrito=True,preferir_vertical=True)[0]
+    assert (c['w'],c['h'])==(1280,720) and not c['derivado'] and c['variantes'][1]['height']==480

@@ -202,8 +202,10 @@ def candidatos_arquivo(busca: str, *, estrito=False, preferir_vertical=False, pe
                 # identity and the declared byte ceiling; do not upscale.
                 from src.v4.formatos.filme_editorial import MIN_VIDEO_COMPOSITION_PX
                 w0,h0,size0=info.get('width'),info.get('height'),info.get('size')
+                # E407: also landscape originals (run 48501062718: "Beautiful footage
+                # of the Himalayas", 1280x720 original, only a 480p transcode).
                 if (min(ders[0]['width'],ders[0]['height'])<MIN_VIDEO_COMPOSITION_PX and
-                    type(w0) is int and type(h0) is int and h0>w0>=MIN_VIDEO_COMPOSITION_PX and
+                    type(w0) is int and type(h0) is int and min(w0,h0)>=MIN_VIDEO_COMPOSITION_PX and
                     type(size0) is int and 0<size0<=80_000_000 and info.get('url') and
                     all(d['src']!=info['url'] for d in ders)):
                     ders.insert(0,{'src':info['url'],'width':w0,'height':h0,'size':size0})

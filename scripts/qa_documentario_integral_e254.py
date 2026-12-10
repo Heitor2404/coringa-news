@@ -300,6 +300,10 @@ def main():
                                     fiel=lambda x:fiel(x,estado.get('report_alt') if {i for k in x['chapters'] for i in k['needs']}-ids_originais else None))
     ids_originais={n['id'] for n in report['triagem']}
     words_medidas=D.palavras_de_caps(caps)
+    # E407: the MEASURED duration of every narrated sentence (real words only)
+    # feeds the next planning/acquisition of this pauta (unchanged text only).
+    from src.v4.formatos import duracoes_medidas_e407 as DM
+    DM.gravar(root/DM.ARQUIVO,case,ends,words_medidas,audio_sha256=P.sha(raw_audio),medicao=medicao)
     res=resolver(case,chosen,ends,words_medidas)
     voz.TEMPOS['solver_pos_voz_s']=round(time.monotonic()-t_solver,3)
     temporal={**res['temporal'],'recuperacao':{'status':res['status'],'metodo':res.get('metodo'),'tentativas':res['tentativas']}}

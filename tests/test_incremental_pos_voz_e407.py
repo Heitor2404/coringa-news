@@ -163,3 +163,22 @@ def test_planejador_aceita_meta_por_afirmacao():
                     {'chave': 'a#m0', 'reserva': {}, 'cap': 7.6, 'min': 3.4, 'qualidade': 1, 'modalidade': 'video'}]}
     r = PG.planejar(needs, opcoes, lambda x, y: False, minimo_s=0, metas_capitulos={(0, 0): 4.7})
     assert r['escolha'] == {'a': 1}  # the measured 4.7 s claim gets the longer reviewed option
+
+
+def test_duracao_medida_da_frase_exige_a_capacidade_real_no_planejamento(tmp_path, monkeypatch):
+    from src.v4.formatos import duracoes_medidas_e407 as DM
+    from src.v4.formatos import asset_first_e405 as AF
+    case = {'chapters': [{'title': 'A', 'needs': ['x'], 'claims': [{'unit': 'f1:1', 'text': 'Um avião voa bem acima das montanhas aqui.', 'needs': ['x']}]}]}
+    words = [{'w': w, 's': 0.2 + 0.4 * i} for i, w in enumerate('Um avião voa bem acima das montanhas aqui.'.split())]
+    arq = tmp_path / DM.ARQUIVO
+    assert DM.gravar(arq, case, [140], words, audio_sha256='x', medicao='ENVELOPE') is None  # só medição real
+    DM.gravar(arq, case, [140], words, audio_sha256='x', medicao='PALAVRAS_MEDIDAS')
+    monkeypatch.setenv(DM.ENV, str(arq))
+    assert DM.segundos(['Um avião voa bem acima das montanhas aqui.']) == round(140 / 30, 3)
+    assert DM.segundos(['Outra frase diferente.']) is None  # texto alterado: intervalo genérico
+    um = {'x': {'kind': 'video', 'min': 3.47, 'cap': 3.8, 'need': {'evidencia_visual': 'movimento'}}}
+    # genérico (8 palavras): um plano de 3,8 s basta; medido (4,67 s): não basta
+    assert AF.combinations(['x'], um, 8, opening=True) is not None
+    assert AF.combinations(['x'], um, 8, opening=True, medido_s=DM.segundos(['Um avião voa bem acima das montanhas aqui.'])) is None
+    dois = {**um, 'y': {'kind': 'video', 'min': 1.4, 'cap': 3.8, 'need': {'evidencia_visual': 'contexto'}}}
+    assert AF.combinations(['x', 'y'], dois, 8, opening=True, medido_s=4.67)[3] == ['x', 'y']

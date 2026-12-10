@@ -849,6 +849,10 @@ def executar_real(raiz, etapa, *, env=None, transporte=None, obter_documento=Non
     from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes
     raiz = Path(raiz)
     e = dict(os.environ if env is None else env)
+    # E407: measured durations of the preserved narration guide every stage
+    dm = raiz / 'voz-preservada' / 'duracoes-medidas-e407.json'
+    if dm.is_file():
+        e.setdefault('CORINGA_E407_DURACOES_MEDIDAS', str(dm.resolve()))
     # Request only private external operations, never production/publication.
     # Orquestrador intersects the request with the existing gate. Check it
     # before instantiating storage (its constructor reads the remote vault).
@@ -905,7 +909,7 @@ def executar_real(raiz, etapa, *, env=None, transporte=None, obter_documento=Non
                               'narracao48k.wav','audio-master.json',
                               # E407: measured words of that recording (reuse without a second
                               # transcription) and the per-subphase voice timing
-                              'narracao-palavras-medidas.json','tempos-voz-e407.json') if (raiz/n).is_file()]
+                              'narracao-palavras-medidas.json','tempos-voz-e407.json','duracoes-medidas-e407.json') if (raiz/n).is_file()]
         for n in ('narracao48k-raw.wav','narracao48k.wav','audio-master.json'):
             p = raiz / 'voz-recuperacao' / n
             if p.is_file():

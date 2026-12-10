@@ -185,7 +185,8 @@ def restaurar_diario(client, case, prog, stage, op):
                     # E407: the recorded narration and its measured words; the
                     # canonical flow re-measures/re-checks it against the CURRENT
                     # script and only then reuses it (no TTS for a visual change)
-                    or k in ('stage_documental/e254/narracao48k-raw.wav', 'stage_documental/e254/narracao-palavras-medidas.json')}
+                    or k in ('stage_documental/e254/narracao48k-raw.wav', 'stage_documental/e254/narracao-palavras-medidas.json',
+                             'stage_documental/e254/duracoes-medidas-e407.json')}
         obj._carregar = lambda: selected
         obj.mapa = selected
         obj.restaurar(root)
@@ -244,7 +245,7 @@ def restaurar_diario(client, case, prog, stage, op):
         voz_prev = 0
         if (old / 'narracao48k-raw.wav').is_file():
             (stage / 'voz-preservada').mkdir(exist_ok=True)
-            for n in ('narracao48k-raw.wav', 'narracao-palavras-medidas.json'):
+            for n in ('narracao48k-raw.wav', 'narracao-palavras-medidas.json', 'duracoes-medidas-e407.json'):
                 if (old / n).is_file():
                     shutil.copyfile(old / n, stage / 'voz-preservada' / n); voz_prev += 1
         der = old / 'complementos-derivados-e406.json'

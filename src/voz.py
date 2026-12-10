@@ -368,6 +368,28 @@ def _marcar(nome: str, inicio: float):
     TEMPOS[nome] = round(TEMPOS.get(nome, 0.0) + time.monotonic() - inicio, 3)
 
 
+_FIXADO: dict = {}
+
+
+def _modelo_fixado():
+    """E407: o modelo 'base' FIXADO (revisão + SHA por arquivo) guardado nesta
+    máquina, se existir; ``CORINGA_WHISPER_FIXADO=0`` desliga; sem cópia
+    local usa o hub como antes."""
+    if 'r' in _FIXADO:
+        return _FIXADO['r']
+    r = None
+    if os.getenv('CORINGA_WHISPER_FIXADO', '1') != '0' and os.getenv('WHISPER_MODELO', 'base') == 'base':
+        try:
+            from scripts import modelo_whisper_e407 as MW
+            pasta = Path(os.getenv('CORINGA_WHISPER_DIR') or MW.LOCAL)
+            m = MW.conferir(pasta)
+            r = (pasta, m) if m else None
+        except Exception:
+            r = None
+    _FIXADO['r'] = r
+    return r
+
+
 def _modelo_whisper():
     """Um modelo por processo (somente leitura; mesma configuração)."""
     import time
@@ -375,7 +397,8 @@ def _modelo_whisper():
     if nome not in _MODELOS:
         t0 = time.monotonic()
         from faster_whisper import WhisperModel
-        _MODELOS[nome] = WhisperModel(nome, device='cpu', compute_type='int8')
+        fix = _modelo_fixado()
+        _MODELOS[nome] = WhisperModel(str(fix[0]) if fix else nome, device='cpu', compute_type='int8')
         _marcar('whisper_carga_s', t0)
     return _MODELOS[nome]
 
@@ -387,8 +410,9 @@ def identidade_medicao() -> dict:
         fw = version('faster-whisper')
     except Exception:
         fw = None
+    fix = _modelo_fixado()
     return {'modelo': os.getenv('WHISPER_MODELO', 'base'), 'faster_whisper': fw, 'idioma': 'pt', 'beam_size': 1,
-            'compute_type': 'int8'}
+            'compute_type': 'int8', 'revisao': fix[1]['revisao'] if fix else None}
 
 
 def gravar_medicao(destino: Path, wav: Path, palavras: list[dict], origem: str):

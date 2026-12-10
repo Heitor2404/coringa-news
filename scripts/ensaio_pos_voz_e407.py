@@ -106,6 +106,9 @@ def preparar_trabalho(imut: Path) -> Path:
         if rt.get('fronteiras_fala'):
             (stage / 'voz-preservada' / 'fronteiras-medidas.json').write_text(json.dumps({'fronteiras_fala': rt['fronteiras_fala']}))
     # palavras medidas desta mesma gravação por um ensaio anterior (mesmo sha)
+    dcache = ROOT / 'stage_documental' / f'duracoes-{imut.name}.json'
+    if dcache.is_file():
+        shutil.copyfile(dcache, stage / 'voz-preservada' / 'duracoes-medidas-e407.json')
     cache = ROOT / 'stage_documental' / f'palavras-{imut.name}.json'
     if cache.is_file() and not (stage / 'voz-preservada' / 'narracao-palavras-medidas.json').is_file():
         shutil.copyfile(cache, stage / 'voz-preservada' / 'narracao-palavras-medidas.json')
@@ -156,8 +159,22 @@ def main(argv=None):
                 'http_proxy': 'http://127.0.0.1:9', 'HF_HUB_OFFLINE': '1', 'CORINGA_E405_CANONICAL': '1',
                 'CORINGA_SEM_COTA_DOCUMENTAL': '1', 'CAIXA_TETO_USD': '0', 'USAR_CLAUDE': '0', 'CORINGA_E406_SEM_NOVA_VOZ': '1',
                 'GITHUB_REF': 'refs/heads/claude-motor-assetfirst-20261208', 'PYTHONPATH': str(ROOT)})
+    dm = stage / 'voz-preservada' / 'duracoes-medidas-e407.json'
+    if dm.is_file():
+        env['CORINGA_E407_DURACOES_MEDIDAS'] = str(dm.resolve())
     r = subprocess.run([sys.executable, '-m', 'scripts.qa_documentario_integral_e254', 'stage_documental/e254', '--ensaio-pos-voz'],
                        cwd=ROOT, env=env, capture_output=True, text=True)
+    passes = 1
+    # E407: the first pass measured this narration for the first time; the
+    # planning is re-run ONCE with the real sentence durations (as the next
+    # production would, since the measurement is persisted with the voice).
+    if not dm.is_file() and (stage / 'duracoes-medidas-e407.json').is_file():
+        shutil.copyfile(stage / 'duracoes-medidas-e407.json', dm)
+        shutil.copyfile(dm, ROOT / 'stage_documental' / f'duracoes-{imut.name}.json')
+        env['CORINGA_E407_DURACOES_MEDIDAS'] = str(dm.resolve())
+        r = subprocess.run([sys.executable, '-m', 'scripts.qa_documentario_integral_e254', 'stage_documental/e254', '--ensaio-pos-voz'],
+                           cwd=ROOT, env=env, capture_output=True, text=True)
+        passes = 2
     t2 = time.monotonic()
     med = stage / 'voz-preservada' / 'narracao-palavras-medidas.json'
     if med.is_file():
@@ -168,7 +185,7 @@ def main(argv=None):
                  'case': case, 'run_id': run_id, 'commit': commit, 'restauracao': rest,
                  'segundos': {'restauracao': rest['segundos'], 'copia_trabalho': round(t1 - t0 - rest['segundos'], 1),
                               'fluxo_canonico_offline': round(t2 - t1, 1), 'total': round(t2 - t0, 1)},
-                 'tempos_voz': tempos_voz, 'codigo_saida': r.returncode,
+                 'tempos_voz': tempos_voz, 'codigo_saida': r.returncode, 'passagens': passes,
                  'erro': (r.stderr or '')[-1500:] if r.returncode else None,
                  'integral': json.loads((stage / 'integral.json').read_text()) if (stage / 'integral.json').is_file() else None,
                  **rel}

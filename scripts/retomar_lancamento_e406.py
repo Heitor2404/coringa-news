@@ -148,9 +148,14 @@ def brief_compativel(client, commit, prior, op, *, repo='Heitor2404/coringa-news
     if antigo == novo:
         return 'CASO_IDENTICO_OUTROS_CASOS_ALTERADOS'
     RL.validar(novo)
-    if RL.sem_reserva(antigo) != RL.sem_reserva(novo):
+    if RL.sem_reserva(antigo) == RL.sem_reserva(novo):
+        return 'AMPLIADO_SOMENTE_NA_RESERVA'
+    # E407: rewritten facts/needs keep the journal of everything else; only
+    # the reviews of the changed needs are dropped (re-reviewed).
+    mud = RL.necessidades_alteradas(antigo, novo)
+    if mud is None:
         raise ValueError('E406-RETOMADA-BRIEF')
-    return 'AMPLIADO_SOMENTE_NA_RESERVA'
+    return {'estado': 'NECESSIDADES_ALTERADAS', 'necessidades': mud}
 
 
 def restaurar_diario(client, case, prog, stage, op):
@@ -187,6 +192,13 @@ def restaurar_diario(client, case, prog, stage, op):
         if journal.get('schema') != PersistenciaAquisicao.SCHEMA or journal.get('publicar') is not False or dst.exists():
             raise ValueError('E406-RETOMADA-DIARIO')
         shutil.copytree(src, dst)
+        if isinstance(brief, dict):
+            mud = set(brief['necessidades'])
+            j = read(dst / 'progresso.json')
+            antes = len(j.get('concluidas') or {})
+            j['concluidas'] = {k: v for k, v in (j.get('concluidas') or {}).items() if k.split('|', 1)[0] not in mud and (v or {}).get('necessidade_id') not in mud}
+            (dst / 'progresso.json').write_text(json.dumps(j, ensure_ascii=False, indent=1))
+            brief = {**brief, 'revisoes_descartadas': antes - len(j['concluidas'])}
         nativos = coletar_nativos(client, case, prog, old, stage)
         der = old / 'complementos-derivados-e406.json'
         if der.is_file():

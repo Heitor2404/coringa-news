@@ -140,7 +140,9 @@ jobs:
           import json,os
           from pathlib import Path
           op=json.loads(Path('stage_documental/e254/operacao.json').read_text())
-          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('only='+str(op['authorization'].get('acquisition_only') is True).lower()+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('only='+str(op['authorization'].get('acquisition_only') is True).lower()+'\n')
+              f.write('hold='+str(op['authorization'].get('hold_delivery') is True).lower()+'\n')
           PY
       - name: Confirmar destino privado
         env:
@@ -370,7 +372,7 @@ jobs:
           if [[ "${{ steps.render.outputs.verificado }}" == true ]]; then files+=("$root/filme.mp4"); fi
           if (( ${#files[@]} > 0 )); then python scripts/espelhar_revisao_cofre.py "e254-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi
       - name: Entregar filme ou relatorio privado
-        if: ${{ steps.coverage_scope.outputs.only != 'true' && (!cancelled()) }}
+        if: ${{ steps.coverage_scope.outputs.only != 'true' && steps.coverage_scope.outputs.hold != 'true' && (!cancelled()) }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -443,6 +445,7 @@ jobs:
         run: |
           test "$RENDER_VERIFIED" = true || { echo 'E405 BLOQUEADO: nenhum filme verificado'; exit 1; }
           jq -e '.adherence_status != "FAIL" and .audio_status == "MEASURED_PASS"' stage_documental/e254/qa.json
+          if [[ "${{ steps.coverage_scope.outputs.hold }}" == true ]]; then echo 'E407 ENTREGA RETIDA para revisao visual (filme verificado arquivado no cofre)'; exit 0; fi
           jq -e '.enviado == true and .telegram_type == "video" and .audio_sent_status == "MEASURED_PASS"' stage_documental/e254/delivery.json
   avisar_falha:
     needs: [request, documentary]

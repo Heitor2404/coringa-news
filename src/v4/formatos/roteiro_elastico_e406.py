@@ -163,3 +163,37 @@ def candidatos_corte(case, selecionadas):
     usados = {u.split(':')[0] for u in selecionadas}
     cand = [f for f in rel if f in usados and f not in nucleo]
     return sorted(cand, key=lambda f: (rel[f], f not in res, -ordem.index(f)))
+
+
+def necessidades_alteradas(antigo, novo):
+    """E407 resumption: needs whose own record or whose facts changed (their
+    journaled reviews no longer apply). Returns None when anything else in
+    the brief differs (policy, other needs, chapters of unchanged facts)."""
+    fa = {f['id']: f for f in antigo.get('fatos') or []}
+    fn = {f['id']: f for f in novo.get('fatos') or []}
+    if set(fa) != set(fn):
+        return None
+    fatos_mud = {i for i in fa if fa[i] != fn[i]}
+    na = {n['id']: n for n in antigo.get('necessidades') or []}
+    nn = {n['id']: n for n in novo.get('necessidades') or []}
+    if set(na) != set(nn):
+        return None
+    mud = {i for i in na if na[i] != nn[i] or set(na[i].get('fatos') or []) & fatos_mud}
+    def resto(c):
+        c = sem_reserva(c)
+        c['fatos'] = [f for f in c.get('fatos') or [] if f['id'] not in fatos_mud]
+        c['necessidades'] = [n for n in c.get('necessidades') or [] if n['id'] not in mud]
+        c['chapters'] = [ch for ch in c.get('chapters') or [] if not set(ch.get('needs') or []) & mud]
+        pol = c.get('editorial_asset_first')
+        if isinstance(pol, dict):
+            for k in ('review_units', 'complement_units'):
+                if isinstance(pol.get(k), dict):
+                    pol[k] = {i: u for i, u in pol[k].items() if i not in mud and u.split(':')[0] not in fatos_mud}
+            for k in ('core_units', 'motion_units'):
+                if isinstance(pol.get(k), list):
+                    pol[k] = [u for u in pol[k] if u.split(':')[0] not in fatos_mud]
+            if isinstance(pol.get('unit_dependencies'), dict):
+                pol['unit_dependencies'] = {k: v for k, v in pol['unit_dependencies'].items()
+                                            if k.split(':')[0] not in fatos_mud and not any(x.split(':')[0] in fatos_mud for x in v)}
+        return c
+    return sorted(mud) if resto(antigo) == resto(novo) else None

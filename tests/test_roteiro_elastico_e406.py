@@ -114,15 +114,27 @@ def test_retomada_le_brief_anterior_no_commit_e_confere_sha(monkeypatch):
     assert RT.brief_compativel(Cli(), 'abc123', prior, {**op, 'case_id': 'estuario'}) == 'CASO_IDENTICO_OUTROS_CASOS_ALTERADOS'
     with pytest.raises(ValueError, match='E406-RETOMADA-BRIEF-ANTERIOR'):
         RT.brief_compativel(Cli(), 'abc123', {'spec_sha256': '0' * 64}, op)
-    mexido = deepcopy(antigo)
+    mexido = deepcopy(spec)
     next(c for c in mexido['cases'] if c['id'] == 'jubartes')['fatos'][0]['descricao'] = 'Outro texto.'
     raw2 = json.dumps(mexido).encode()
 
     class Cli2:
         def get(self, path):
             return {'content': base64.b64encode(raw2).decode()}
+    # E407: a rewritten base fact keeps the journal of every other need
+    r = RT.brief_compativel(Cli2(), 'abc123', {'spec_sha256': hashlib.sha256(raw2).hexdigest()}, op)
+    f0 = next(c for c in mexido['cases'] if c['id'] == 'jubartes')['fatos'][0]['id']
+    novo = next(c for c in spec['cases'] if c['id'] == 'jubartes')
+    assert r['estado'] == 'NECESSIDADES_ALTERADAS' and set(r['necessidades']) == {n['id'] for n in novo['necessidades'] if f0 in n['fatos']}
+    pol = deepcopy(spec)
+    next(c for c in pol['cases'] if c['id'] == 'jubartes')['editorial_asset_first']['core_units'].append('zz:9')
+    raw3 = json.dumps(pol).encode()
+
+    class Cli3:
+        def get(self, path):
+            return {'content': base64.b64encode(raw3).decode()}
     with pytest.raises(ValueError, match='E406-RETOMADA-BRIEF'):
-        RT.brief_compativel(Cli2(), 'abc123', {'spec_sha256': hashlib.sha256(raw2).hexdigest()}, op)
+        RT.brief_compativel(Cli3(), 'abc123', {'spec_sha256': hashlib.sha256(raw3).hexdigest()}, op)
 
 
 def _diretor(narr, *, local_reserva=True, buscas=None):

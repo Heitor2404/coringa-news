@@ -1,0 +1,11 @@
+{
+  "schema": "coringa.validation.private.launch.v2",
+  "id": "e406-tibete-preflight-3",
+  "cases": ["tibete_avioes"],
+  "mode": "private_validation",
+  "publish": false,
+  "production_release": false,
+  "progresso": {"tibete_avioes": {"run_id": 48448832832, "commit": "e0441ce1a345", "release_id": 476052186}},
+  "originais": {},
+  "somente_aquisicao": true
+}

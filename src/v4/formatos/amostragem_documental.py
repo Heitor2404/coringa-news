@@ -18,6 +18,14 @@ from . import direcao_eventos as DE
 # de 496 s caíram em planos sem a decolagem).
 # ---------------------------------------------------------------------------
 
+
+def _quadros(extrair, fonte, tempos, largura):
+    """E407: the three samples of a window are independent ffmpeg decodes;
+    run them concurrently (same frames, same order, ~3x less wall time)."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=len(tempos)) as ex:
+        return list(ex.map(lambda t: extrair(fonte, t, width=largura), tempos))
+
 def sondar_video(caminho,*,timeout=120):
     """Real duration and dimensions from the container AND a demux-only packet pass.
 
@@ -410,7 +418,7 @@ def explorar(midia,extrair,*,max_janelas=12,largura=240,varredura=None,marcas=No
     rows=[]
     for a in starts:
         try:
-            frames=[extrair(midia['local_source'],a+span*f,width=largura) for f in (0,.5,.9)]
+            frames=_quadros(extrair,midia['local_source'],[a+span*f for f in (0,.5,.9)],largura)
             diag=DE.diagnosticar_janela(frames)
             # Difference is a hint, not semantic motion (camera and cuts may dominate).
             diffs=[ImageStat.Stat(ImageChops.difference(x.convert('RGB'),y.convert('RGB'))).mean for x,y in zip(frames,frames[1:])]
@@ -511,7 +519,7 @@ def preparar_lote(midia,necessidade,extrair,*,exploracao=None,excluir=(),prioriz
         for a in sorted(set(pendentes)):
             if not 0<=a<=dur-span:continue
             try:
-                frames=[extrair(midia['local_source'],a+span*f,width=240) for f in (0,.5,.9)]
+                frames=_quadros(extrair,midia['local_source'],[a+span*f for f in (0,.5,.9)],240)
                 diffs=[ImageStat.Stat(ImageChops.difference(x.convert('RGB'),y.convert('RGB'))).mean for x,y in zip(frames,frames[1:])]
                 exploration['janelas'].append({'inicio_s':a,'duracao_s':span,'diagnostico':DE.diagnosticar_janela(frames),
                     'pares_alterados':sum(any(d) for d in diffs),'mudanca_px':round(sum(sum(d)/3 for d in diffs)/max(1,len(diffs)),3),
@@ -536,7 +544,7 @@ def preparar_lote(midia,necessidade,extrair,*,exploracao=None,excluir=(),prioriz
     for x in selected:
         a=x['inicio_s'];span=x['duracao_s']
         try:
-            frames=[extrair(midia['local_source'],a+span*f,width=min(768,midia['width'])) for f in (0,.5,.9)]
+            frames=_quadros(extrair,midia['local_source'],[a+span*f for f in (0,.5,.9)],min(768,midia['width']))
             from src.v4.evidencia_contexto_e407 import aceita_contexto
             p=DE.pacote_observacao(midia,a,span,frames,fato_id=necessidade['fatos'][0],
                 necessidade=necessidade['mostrar'],fracoes=(0,.5,.9),aceita_contexto=aceita_contexto(necessidade),plataforma=(necessidade.get('ponto_de_vista') or {}).get('plataforma'))

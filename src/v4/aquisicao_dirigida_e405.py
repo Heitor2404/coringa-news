@@ -119,7 +119,9 @@ class Ambiente:
 
     def __init__(self, *, local, inspecionar, planejar, pode_continuar, buscar=None, referencias=None, pool=None,
                  catalogos=None, assunto=None, local_por_sha=None, rendimento=None, relogio=None, medidor=None,
-                 narrativa=None, observar=None, complemento=None, cache_disponivel=None, pretriar=None):
+                 narrativa=None, observar=None, complemento=None, cache_disponivel=None, pretriar=None, planejador_puro=False):
+        # E407: the executor declares its planner a pure function of the snapshot
+        self.planejador_puro = planejador_puro is True
         self.local, self.inspecionar, self.planejar, self.pode_continuar = local, inspecionar, planejar, pode_continuar
         self.buscar, self.referencias, self.pool, self.catalogos, self.assunto = buscar, referencias, pool, catalogos, assunto
         self.local_por_sha = local_por_sha
@@ -311,10 +313,22 @@ class DiretorAquisicao:
         """Ask the global planner which needs are still real gaps. Its choice
         (and conflicts: same page/bytes/window, semantic repetition) drives
         the next acquisitions; nothing is chosen greedily here."""
+        # E407 efficiency: the global planner and the narrative feedback are
+        # pure functions of the approved evidence; when no approval changed
+        # since the last evaluation their answer cannot change (run 48466845657:
+        # 23 evaluations = 423 s). Re-evaluate only on a real change.
+        snap = self.snapshot()
+        marca = json.dumps([(r['necessidade_id'], r['estado'], r.get('selecionado'),
+                             sorted(str(identidade(c)) for c in self.S.get(r['necessidade_id'], {}).get('aprovados', [])))
+                            for r in snap['cobertura']], sort_keys=True, default=str)
+        if self.amb.planejador_puro and marca == getattr(self, '_marca_avaliada', None):
+            self.cont['avaliacoes_reutilizadas'] = self.cont.get('avaliacoes_reutilizadas', 0) + 1
+            return
+        self._marca_avaliada = marca
         self.cont['avaliacoes_planejador'] += 1
         t0 = self.amb.relogio()
         try:
-            self.chosen, self.gate = self.amb.planejar(self.snapshot())
+            self.chosen, self.gate = self.amb.planejar(snap)
         except Exception as e:  # the planner rejected the snapshot: record, never bypass
             self.chosen, self.gate = {}, {'erro_planejador': type(e).__name__ + ':' + str(e)[:200], 'lacunas': []}
             self.log.append({'acao': 'PLANEJADOR_FALHOU', 'erro': self.gate['erro_planejador']})
@@ -323,7 +337,7 @@ class DiretorAquisicao:
             t0 = self.amb.relogio()
             antes = (self.narr or {}).get('capacidade_viavel_s') or 0
             try:
-                self.narr = self.amb.narrativa(self.snapshot()) or {}
+                self.narr = self.amb.narrativa(snap) or {}
             except Exception as e:  # never bypass: record and keep the planner's gaps
                 self.narr = {'erro': type(e).__name__ + ':' + str(e)[:160]}
             self.prior_narr = {i for i in self.narr.get('necessidades_prioritarias') or [] if i in self.S}
@@ -970,8 +984,29 @@ class PersistenciaAquisicao:
     DIR = 'aquisicao-persistente'
     SCHEMA = 'coringa.e405.aquisicao_persistente.v1'
 
-    def __init__(self, transporte, out, *, raiz=None, limites=None, lote=3, intervalo_s=90.0, relogio=time.monotonic):
+    def __init__(self, transporte, out, *, raiz=None, limites=None, lote=3, intervalo_s=90.0, relogio=time.monotonic, assincrono=False):
         from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes
+        import threading, queue
+        # E407 efficiency: package uploads (originals, tens of MB) overlap with
+        # the next inspections on ONE background worker (FIFO). Every flush
+        # first drains the queue, so a package is still in the same manifest
+        # as, or before, its journal entry.
+        self._lock = threading.Lock()
+        self._fila = queue.Queue() if assincrono else None
+        self._erro = None
+        if assincrono:
+            def _trabalhar():
+                while True:
+                    item = self._fila.get()
+                    try:
+                        if item is not None and self._erro is None:
+                            with self._lock:
+                                self.obj.put(item, dependencias=False, manifestar=False)
+                    except Exception as e:  # surfaced at the next flush (never silently lost)
+                        self._erro = e
+                    finally:
+                        self._fila.task_done()
+            threading.Thread(target=_trabalhar, daemon=True).start()
         self.out = Path(out)
         self.raiz = Path(raiz) if raiz else self.out
         self.obj = ObjetosPersistentes(transporte, raiz=self.raiz, limites=[self.out] if limites is None else limites)
@@ -999,8 +1034,19 @@ class PersistenciaAquisicao:
         shutil.rmtree(dst, ignore_errors=True)
         os.replace(tmp, dst)
         for f in sorted(p for p in dst.rglob('*') if p.is_file()):
-            self.obj.put(f, dependencias=False, manifestar=False)
+            if self._fila is not None:
+                self._fila.put(f)
+            else:
+                with self._lock:
+                    self.obj.put(f, dependencias=False, manifestar=False)
         self.cont['pacotes'] += 1
+
+    def _drenar(self):
+        if self._fila is not None:
+            self._fila.join()
+        if self._erro is not None:
+            e, self._erro = self._erro, None
+            raise e
 
     def concluir_inspecao(self, n, c, d, *, urgente=False):
         if not concluida(d):
@@ -1037,7 +1083,8 @@ class PersistenciaAquisicao:
         from src.v4.checkpoint_incremental_e405 import escrever_atomico
         p = self.dir / nome
         escrever_atomico(p, dados)
-        self.obj.put(p, dependencias=False, manifestar=False)
+        with self._lock:
+            self.obj.put(p, dependencias=False, manifestar=False)
 
     antes_descarregar = None  # optional: the executor saves its resumable search state in the same manifest
 
@@ -1052,11 +1099,15 @@ class PersistenciaAquisicao:
         # §737: always (content-addressed: unchanged state is not re-sent). With
         # ``and self.pendentes`` searches made after the last inspection were
         # lost and repeated on resume.
+        self._drenar()
         if self.pendentes and self.p_prog.is_file():
-            self.obj.put(self.p_prog, dependencias=False, manifestar=False)
+            with self._lock:
+                self.obj.put(self.p_prog, dependencias=False, manifestar=False)
         if self.antes_descarregar is not None:
             self.antes_descarregar()
-        if self.obj.confirmar():
+        with self._lock:
+            ok = self.obj.confirmar()
+        if ok:
             self.cont['descargas'] += 1
         self.pendentes, self.ultimo = 0, self.relogio()
 

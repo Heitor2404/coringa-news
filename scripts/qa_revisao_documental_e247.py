@@ -75,7 +75,7 @@ def _main(t):
     if progressive and not replay and '--integral' in sys.argv[4:] and os.getenv('CORINGA_E405_CANONICAL')=='1':
         transport_aq=AQ.transporte_de_ambiente()
         if transport_aq is not None:
-            persist_aq=AQ.PersistenciaAquisicao(transport_aq,out,raiz=Path(os.getenv('CORINGA_E405_OBJETOS_RAIZ') or out),limites=[out])
+            persist_aq=AQ.PersistenciaAquisicao(transport_aq,out,raiz=Path(os.getenv('CORINGA_E405_OBJETOS_RAIZ') or out),limites=[out],assincrono=True)
             retomada_aq=persist_aq.restaurar()
             if retomada_aq['pacotes']:
                 pack=os.pathsep.join(([pack] if pack else [])+retomada_aq['pacotes'])
@@ -760,7 +760,7 @@ def _main(t):
                 pode_continuar=lambda:fresh_ok() and calls<budget,buscar=d_buscar,referencias=d_referencias,pool=d_pool,
                 catalogos=d_catalogos,assunto=d_assunto,local_por_sha=d_local_por_sha,rendimento=discovery.rendimento,
                 relogio=getattr(t,'clock',None),medidor=lambda:{'http':t.http,'bytes':t.bytes,'visao':calls},
-                narrativa=narrativa,observar=observar,complemento=complemento,cache_disponivel=d_cache_disponivel)
+                narrativa=narrativa,observar=observar,complemento=complemento,cache_disponivel=d_cache_disponivel,planejador_puro=True)
             director_aq=AQ.DiretorAquisicao(case,tri,amb,persistencia=persist_aq,progresso=(retomada_aq or {}).get('progresso'))
             if verificadas is not None:
                 m=AF.registered_scope(case,tri)

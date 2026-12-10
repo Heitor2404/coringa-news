@@ -169,13 +169,16 @@ def restaurar_diario(client, case, prog, stage, op):
     transport = TransporteHistorico(client, rel, tag)
     with tempfile.TemporaryDirectory() as d:
         root = Path(d); old = root / 'stage_documental/e254'
-        obj = ObjetosPersistentes(transport, raiz=root, limites=[old])
+        atlas_old = root / 'stage_atlas/e405-integral' / case
+        obj = ObjetosPersistentes(transport, raiz=root, limites=[old, atlas_old])
         selected = {k: v for k, v in obj.mapa.items() if k == 'stage_documental/e254/operacao.json'
                     or k.startswith('stage_documental/e254/' + PersistenciaAquisicao.DIR + '/')
                     # E406: reviewed native complements of that run (reused, not regenerated)
                     or k == 'stage_documental/e254/entregas_verificadas.json'
                     or k == 'stage_documental/e254/complementos-derivados-e406.json'
-                    or k.startswith('stage_documental/e254/complementos-autonomos/')}
+                    or k.startswith('stage_documental/e254/complementos-autonomos/')
+                    # E407: verified ATLAS clips of that run (reused when the review is identical)
+                    or k.startswith('stage_atlas/e405-integral/' + case + '/')}
         obj._carregar = lambda: selected
         obj.mapa = selected
         obj.restaurar(root)
@@ -200,11 +203,26 @@ def restaurar_diario(client, case, prog, stage, op):
             (dst / 'progresso.json').write_text(json.dumps(j, ensure_ascii=False, indent=1))
             brief = {**brief, 'revisoes_descartadas': antes - len(j['concluidas'])}
         nativos = coletar_nativos(client, case, prog, old, stage)
+        # E407: ATLAS clips + their planning/proof, revalidated against the
+        # current review before reuse (entregas_integral_e405.map_producer).
+        mapas = 0
+        if atlas_old.is_dir():
+            dst_atlas = ROOT / 'stage_atlas/e405-integral' / case
+            for f in atlas_old.rglob('*'):
+                if f.is_file():
+                    alvo = dst_atlas / f.relative_to(atlas_old)
+                    if not alvo.exists():
+                        alvo.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(f, alvo); mapas += f.name == 'mapa.mp4'
+        # E407: blocked native attempts of the same inputs (not re-tried blindly)
+        bloqueios = 0
+        for b in (old / 'complementos-autonomos').glob('*/blocked.json') if (old / 'complementos-autonomos').is_dir() else []:
+            alvo = stage / 'complementos-autonomos' / b.parent.name / 'bloqueio-anterior.json'
+            alvo.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(b, alvo); bloqueios += 1
         der = old / 'complementos-derivados-e406.json'
         if der.is_file():
             # obligations derived by the previous run's planner (re-validated on use)
             shutil.copyfile(der, stage / 'complementos-derivados-e406.json')
-        return {'brief': brief, 'nativos_reutilizaveis': nativos, 'tag': tag, 'release_id': rel['id'], 'revisoes': len(journal.get('concluidas') or []),
+        return {'brief': brief, 'nativos_reutilizaveis': nativos, 'mapas_restaurados': mapas, 'bloqueios_nativos_restaurados': bloqueios, 'tag': tag, 'release_id': rel['id'], 'revisoes': len(journal.get('concluidas') or []),
                 'pacotes': sum((p / 'index.json').is_file() for p in (dst / 'pacotes').glob('*'))}
 
 

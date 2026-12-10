@@ -298,6 +298,23 @@ def main():
             if prior and prior.get('fatos')==n['fatos'] and prior.get('mostrar')==n['mostrar'] and prior.get('necessidade_id')==n['id'] and not B.validar_comprovante(prior):
                 return prior
             return original_producer(n,m,root,operation)
+    if not preserved:
+        # E407: an ATLAS clip already rendered for the IDENTICAL reviewed
+        # geography (restored from the resumed run) is reused after the same
+        # proof validation; any change in the review renders it again.
+        from src.v4.formatos import ponte_mapa_atlas as B
+        fresh_producer=map_producer
+        def map_producer(n,m,root,operation):
+            p=Path('stage_atlas/e405-integral')/m['case_id']/n['id']
+            clip=p/'mapa.mp4';proof=p/'comprovante_atlas.json';planning=p/'planejamento.json'
+            try:
+                if clip.is_file() and proof.is_file() and planning.is_file() and json.loads(planning.read_text()).get('review')==m:
+                    prior={'necessidade_id':n['id'],'fatos':n['fatos'],'mostrar':n['mostrar'],'origem':'CURADORIA_GEOGRAFICA_VERIFICADA','local_source':str(clip),'atlas_proof':str(proof),'expected_sha256':B.sha256(clip)}
+                    if not B.validar_comprovante(prior):
+                        print('E407 ATLAS REUTILIZADO',n['id'],flush=True)
+                        return prior
+            except (ValueError,OSError):pass
+            return fresh_producer(n,m,root,operation)
     geography_resolver=None
     if '--autonomo' in sys.argv[2:] and not preserved and not (root/'retomada-integral.json').is_file():
         from src.v4.formatos.geografia_documental_e406 import resolve

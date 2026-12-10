@@ -297,6 +297,19 @@ def revalidar_arte_reutilizada(report,packets,root,*,ask=accounted_ask):
         audit.append({'id':i,'status':'REUSO_REVISADO_SEM_RENDER','sha256':p['sha256']})
     return kept,audit
 
+BLOQUEIOS_REUTILIZAVEIS=('REVISAO_DE_PIXELS','RECUSA_DO_MODELO','FORMATO_DA_REVISAO','PROPOSTA_REPETIDA','GEOMETRIA_DO_COMPILADOR','MOVIMENTO_INSUFICIENTE','REPRESENTACAO_FISICA_INSUFICIENTE','PALCO_VAZIO_OU_ESTATICO')
+
+def versao_nativa():
+    """Fingerprint of the native compiler, review and request code: a change
+    in any of them invalidates every cached blocked decision."""
+    import hashlib
+    h=hashlib.sha256()
+    base=Path(__file__).resolve().parents[1]
+    for rel in ('scripts/complemento_autonomo_e405.py','src/v4/formatos/cena_declarativa_e202.py','src/v4/formatos/formas_e202.py','src/v4/formatos/complemento_integral_e314.py','motor4/remotion/src/formatos/SceneGraphCoreE201.ts'):
+        f=base/rel
+        h.update(rel.encode()+(f.read_bytes() if f.is_file() else b''))
+    return h.hexdigest()[:16]
+
 def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
     # Strictly private, canonical workflow, no publication or paid services.
     if os.getenv('CORINGA_E405_CANONICAL')!='1' or os.getenv('CORINGA_SEM_COTA_DOCUMENTAL')!='1' or os.getenv('CAIXA_TETO_USD')!='0':raise ValueError('E405-NATIVE-AUTHORIZATION')
@@ -308,6 +321,19 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
             audit.append({'id':n['id'],'status':'DEFERRED','categoria':'RECURSO_PROVEDOR','reason':provider_stop,'attempt':0})
             continue
         failure=None;answer=None;previous_scene=None
+        # E407: the same obligation, fact and native engine already failed for a
+        # reason the same inputs cannot repair (pixel review, refusal,
+        # geometry): reuse that decision instead of ~7 min of proposals,
+        # renders and reviews. Provider/resource failures are always retried.
+        prev_block=dest/'bloqueio-anterior.json'
+        if prev_block.is_file() and not (dest/'feedback-art-replay.json').is_file():
+            try:pb=json.loads(prev_block.read_text())
+            except ValueError:pb={}
+            if (pb.get('publish') is False and pb.get('need')==n['id'] and pb.get('fact')==unit['text'] and pb.get('versao_nativa')==versao_nativa()
+                and pb.get('categoria') in BLOQUEIOS_REUTILIZAVEIS):
+                audit.append({'id':n['id'],'status':'BLOCKED','attempt':0,'reason':'BLOQUEIO_REUTILIZADO: '+str(pb.get('reason'))[:300],'categoria':pb['categoria'],'tipo_lacuna':_tipo(n,unit),'reutilizado':True})
+                write(dest/'blocked.json',{**pb,'reutilizado_de_execucao_anterior':True})
+                continue
         feedback=dest/'feedback-art-replay.json'
         archived=dest/'proposta-reaproveitada.json'
         prior_art=json.loads(feedback.read_text()) if feedback.is_file() and os.getenv('CORINGA_ART_REPLAY_BASELINE') else None
@@ -388,7 +414,7 @@ def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
                 # primitives; the same inputs cannot repair it. Re-route
                 # upstream to archived material or a genuinely new capability.
                 if category in ('RECUSA_DO_MODELO','FORMATO_DA_REVISAO','PROPOSTA_REPETIDA'):break
-        if n['id'] not in results:write(dest/'blocked.json',{'publish':False,'coverage_credit':False,'reason':failure,'categoria':categoria_falha(failure),
+        if n['id'] not in results:write(dest/'blocked.json',{'publish':False,'coverage_credit':False,'reason':failure,'categoria':categoria_falha(failure),'need':n['id'],'fact':unit['text'],'versao_nativa':versao_nativa(),
                                                             'tipo_lacuna':_tipo(n,unit),'tentativas':[a for a in audit if a['id']==n['id']]})
     # Local-only policy consumed by the unchanged Python and TS checks.
     # No registered repository change or global approval.

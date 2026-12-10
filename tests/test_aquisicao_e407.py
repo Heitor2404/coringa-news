@@ -139,3 +139,32 @@ def test_descoberta_universal_todas_as_licencas_sem_evidencia(tmp_path):
     n = len(t.urls)
     DU.descobrir('estuary', t, tmp_path / 'cache.json')                    # persisted cache: no new request
     assert len(t.urls) == n
+
+
+def test_planejador_puro_nao_reavalia_sem_mudanca_de_aprovacoes():
+    from src.v4 import aquisicao_dirigida_e405 as AQ
+    n = {'id': 'n', 'fatos': ['f'], 'mostrar': 'x', 'sujeito': 'x', 'necessidade': 'registro', 'evidencia_visual': 'estatica', 'pesquisa': {'consultas_en': ['x y']}}
+    calls = []
+    a = AQ.Ambiente(local=lambda n: [], inspecionar=lambda c, n: {}, planejar=lambda rep: (calls.append(1) or ({}, {})),
+                    pode_continuar=lambda: True, planejador_puro=True)
+    d = AQ.DiretorAquisicao({'chapters': []}, [n], a)
+    d.avaliar(); d.avaliar()
+    assert len(calls) == 1 and d.cont['avaliacoes_reutilizadas'] == 1
+    d.S['n']['aprovados'] = [{'fonte': 'commons', 'source_id': 1, 'aquisicao': {'sha256': 'a' * 64}}]
+    d.avaliar()
+    assert len(calls) == 2
+
+
+def test_persistencia_assincrona_drena_pacotes_antes_do_diario(tmp_path):
+    import json as _j
+    from src.v4.aquisicao_dirigida_e405 import PersistenciaAquisicao
+    from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes, TransporteLocal
+    out = tmp_path / 'stage'; out.mkdir()
+    t = TransporteLocal(tmp_path / 'cofre')
+    p = PersistenciaAquisicao(t, out, assincrono=True)
+    pk = tmp_path / 'pk'; pk.mkdir(); (pk / 'index.json').write_text('{}'); (pk / 'a.bin').write_bytes(b'x' * 1000)
+    p.pacote('cm-1', pk)
+    c = {'fonte': 'commons', 'source_id': 1, 'aquisicao': {'sha256': 'a' * 64}}
+    p.concluir_inspecao({'id': 'n'}, c, {'estado': 'INSUFICIENTE', 'motivo': 'x'}, urgente=True)
+    mapa = ObjetosPersistentes(TransporteLocal(tmp_path / 'cofre'), raiz=out).mapa
+    assert 'aquisicao-persistente/pacotes/cm-1/a.bin' in mapa and 'aquisicao-persistente/progresso.json' in mapa

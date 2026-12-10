@@ -182,3 +182,23 @@ def test_physical_action_rejects_generic_protagonist_before_render(monkeypatch):
         A.proposal(n,u,answer)
     n.pop('reconstrucao_explicativa')
     assert A.proposal(n,u,answer)[0]['scene']==scene
+
+
+def test_bloqueio_anterior_mesmas_entradas_reutilizado_sem_chamada(tmp_path,monkeypatch):
+    import json as _j
+    r,_,_=fixture()
+    for k,v in (('CORINGA_E405_CANONICAL','1'),('CORINGA_SEM_COTA_DOCUMENTAL','1'),('CAIXA_TETO_USD','0'),('GITHUB_RUN_ID','1')):monkeypatch.setenv(k,v)
+    calls=[]
+    def ask(*args):
+        calls.append(1);return {'scene':None,'reason':'Não há representação fiel no catálogo atual.'}
+    A.produce(r,{},tmp_path,ask=ask)
+    assert len(calls)==1
+    for b in (tmp_path/'complementos-autonomos').glob('*/blocked.json'):
+        (b.parent/'bloqueio-anterior.json').write_text(b.read_text());b.unlink()
+    results,audit=A.produce(r,{},tmp_path,ask=ask)
+    assert len(calls)==1 and audit[0].get('reutilizado') is True and not results
+    # a changed native engine invalidates the cached decision
+    for b in (tmp_path/'complementos-autonomos').glob('*/bloqueio-anterior.json'):
+        d=_j.loads(b.read_text());d['versao_nativa']='outra';b.write_text(_j.dumps(d))
+    A.produce(r,{},tmp_path,ask=ask)
+    assert len(calls)==2

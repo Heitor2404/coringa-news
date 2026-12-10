@@ -14,7 +14,20 @@
       "gancho": "forte",
       "esforco": "baixo",
       "assunto_en": "Tibetan Plateau",
-      "atlas": {"roi": [73.0, 26.0, 105.0, 40.0], "lonlat": [88.0, 33.0], "label": "Planalto tibetano", "objetivo": "relevo"},
+      "atlas": {
+        "roi": [
+          73.0,
+          26.0,
+          105.0,
+          40.0
+        ],
+        "lonlat": [
+          88.0,
+          33.0
+        ],
+        "label": "Planalto tibetano",
+        "objetivo": "relevo"
+      },
       "abordagem_visual": "Abrir com mapa/relevo e pergunta; mostrar cruzeiro vs descida de emergência sem inventar trajetória real; terreno elevado; rotas ilustrativas identificadas (não tráfego em tempo real); voos para Lhasa.",
       "fontes_factuais": [
         "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
@@ -23,16 +36,107 @@
         "https://www.usgs.gov/media/images/roof-world"
       ],
       "fatos_ancorados": [
-        {"texto": "A altitude média do planalto tibetano passa de 4.500 metros.", "fonte": "https://www.usgs.gov/media/images/roof-world", "ancoras": ["average elevation is more than 4,500 meters"]},
-        {"texto": "Os aviões voam muito acima da altitude média do planalto.", "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946", "ancoras": ["Planes fly far higher than the average"]},
-        {"texto": "Se a cabine perde pressão, os pilotos podem precisar descer para uma altitude respirável, mais baixa que boa parte do terreno.", "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946", "ancoras": ["pilots may need to descend to around"]},
-        {"texto": "Faltam áreas para um pouso de emergência.", "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946", "ancoras": ["a lack of areas where an emergency landing"]},
-        {"texto": "As cordilheiras provocam muita turbulência.", "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946", "ancoras": ["the mountain ranges result in a lot of turbulence"]}
+        {
+          "texto": "A altitude média do planalto tibetano passa de 4.500 metros.",
+          "fonte": "https://www.usgs.gov/media/images/roof-world",
+          "ancoras": [
+            "average elevation is more than 4,500 meters"
+          ]
+        },
+        {
+          "texto": "Os aviões voam muito acima da altitude média do planalto.",
+          "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
+          "ancoras": [
+            "Planes fly far higher than the average"
+          ]
+        },
+        {
+          "texto": "Se a cabine perde pressão, os pilotos podem precisar descer para uma altitude respirável, mais baixa que boa parte do terreno.",
+          "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
+          "ancoras": [
+            "pilots may need to descend to around"
+          ]
+        },
+        {
+          "texto": "Faltam áreas para um pouso de emergência.",
+          "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
+          "ancoras": [
+            "a lack of areas where an emergency landing"
+          ]
+        },
+        {
+          "texto": "As cordilheiras provocam muita turbulência.",
+          "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
+          "ancoras": [
+            "the mountain ranges result in a lot of turbulence"
+          ]
+        }
       ],
       "sinais_audiencia": [
-        {"plataforma": "youtube", "formato": "short", "url": "https://www.youtube.com/watch?v=yvDGgc6O_Uw", "canal": "FactTechz", "postado": "2025-10-07", "capturado": "2026-12-09", "views": 12376203, "likes": 442000, "mediana_canal": null},
-        {"plataforma": "youtube", "formato": "short", "url": "https://www.youtube.com/watch?v=KzJTMDudXi8", "canal": "Maplore World", "postado": "2026-10-22", "capturado": "2026-12-09", "views": 1899, "likes": 31, "mediana_canal": null, "nota": "exemplo fraco registrado (viés de sobrevivência)"},
-        {"plataforma": "youtube", "formato": "short", "duracao_s": 61, "url": "https://digitalcreators.jp/en/channel/en/UCPKVNqfbunZCkbvjBgf6CdA/popular-videos/", "canal": "GeoGlobeTales", "postado": "2024-08-04", "capturado": "2026-12-09", "views": 33394341, "mediana_canal": null, "nota": "índice independente"}
+        {
+          "plataforma": "youtube",
+          "formato": "short",
+          "url": "https://www.youtube.com/watch?v=yvDGgc6O_Uw",
+          "canal": "FactTechz",
+          "postado": "2025-10-07",
+          "capturado": "2026-12-09",
+          "views": 12376203,
+          "likes": 442000,
+          "mediana_canal": null
+        },
+        {
+          "plataforma": "youtube",
+          "formato": "short",
+          "url": "https://www.youtube.com/watch?v=KzJTMDudXi8",
+          "canal": "Maplore World",
+          "postado": "2026-10-22",
+          "capturado": "2026-12-09",
+          "views": 1899,
+          "likes": 31,
+          "mediana_canal": null,
+          "nota": "exemplo fraco registrado (viés de sobrevivência)"
+        },
+        {
+          "plataforma": "youtube",
+          "formato": "short",
+          "duracao_s": 61,
+          "url": "https://digitalcreators.jp/en/channel/en/UCPKVNqfbunZCkbvjBgf6CdA/popular-videos/",
+          "canal": "GeoGlobeTales",
+          "postado": "2024-08-04",
+          "capturado": "2026-12-09",
+          "views": 33394341,
+          "mediana_canal": null,
+          "nota": "índice independente"
+        }
+      ],
+      "fontes_candidatas": [
+        "https://modis.gsfc.nasa.gov/gallery/individual.php?db_date=2016-11-27",
+        "https://modis.gsfc.nasa.gov/gallery/individual.php?db_date=2026-04-26",
+        "https://en.wikipedia.org/wiki/Lhasa_Gonggar_International_Airport",
+        "https://en.wikipedia.org/wiki/Tibetan_Plateau",
+        "https://en.wikipedia.org/wiki/Cabin_pressurization",
+        "https://en.wikipedia.org/wiki/Emergency_descent",
+        "https://svs.gsfc.nasa.gov/2686/",
+        "https://svs.gsfc.nasa.gov/11734"
+      ],
+      "palavras_chave_fontes": [
+        "4,?500",
+        "elevation",
+        "altitude",
+        "descend",
+        "descent",
+        "emergency",
+        "oxygen",
+        "mask",
+        "turbulen",
+        "Lhasa",
+        "Gonggar",
+        "plateau",
+        "pressur",
+        "10,000",
+        "3,000",
+        "terrain",
+        "Himalaya"
       ]
     },
     {
@@ -46,11 +150,38 @@
       "gancho": "forte",
       "esforco": "medio",
       "assunto_en": "Antarctica subglacial topography",
-      "atlas": {"roi": [-180.0, -90.0, 180.0, -60.0], "lonlat": [0.0, -80.0], "label": "Antártida", "objetivo": "relevo"},
+      "atlas": {
+        "roi": [
+          -180.0,
+          -90.0,
+          180.0,
+          -60.0
+        ],
+        "lonlat": [
+          0.0,
+          -80.0
+        ],
+        "label": "Antártida",
+        "objetivo": "relevo"
+      },
       "abordagem_visual": "Bedmap3 (licença pendente de revisão), lagos subglaciais, revelação do relevo.",
-      "fontes_factuais": ["https://www.bas.ac.uk/project/bedmap3/", "https://www.bas.ac.uk/data/our-data/publication/bedmap3-bed-topography-of-antarctica/"],
+      "fontes_factuais": [
+        "https://www.bas.ac.uk/project/bedmap3/",
+        "https://www.bas.ac.uk/data/our-data/publication/bedmap3-bed-topography-of-antarctica/"
+      ],
       "sinais_audiencia": [
-        {"plataforma": "youtube", "formato": "longo", "url": "https://www.youtube.com/watch?v=XfGEMCb6BQU", "canal": "Cleo Abram", "postado": "2026-05-09", "capturado": "2026-12-09", "views": 10656005, "likes": 223000, "mediana_canal": null, "nota": "demanda temática, não prova de retenção em Shorts"}
+        {
+          "plataforma": "youtube",
+          "formato": "longo",
+          "url": "https://www.youtube.com/watch?v=XfGEMCb6BQU",
+          "canal": "Cleo Abram",
+          "postado": "2026-05-09",
+          "capturado": "2026-12-09",
+          "views": 10656005,
+          "likes": 223000,
+          "mediana_canal": null,
+          "nota": "demanda temática, não prova de retenção em Shorts"
+        }
       ]
     },
     {
@@ -64,9 +195,24 @@
       "gancho": "parcial",
       "esforco": "medio",
       "assunto_en": "Australian Outback",
-      "atlas": {"roi": [112.0, -44.0, 154.0, -10.0], "lonlat": [134.0, -25.0], "label": "Austrália", "objetivo": "localizacao"},
+      "atlas": {
+        "roi": [
+          112.0,
+          -44.0,
+          154.0,
+          -10.0
+        ],
+        "lonlat": [
+          134.0,
+          -25.0
+        ],
+        "label": "Austrália",
+        "objetivo": "localizacao"
+      },
       "abordagem_visual": "Mapas de distribuição populacional e clima; sem assumir percentuais.",
-      "fontes_factuais": ["https://www.abs.gov.au/statistics/people/population/regional-population/2024-25"],
+      "fontes_factuais": [
+        "https://www.abs.gov.au/statistics/people/population/regional-population/2024-25"
+      ],
       "sinais_audiencia": []
     },
     {
@@ -80,9 +226,25 @@
       "gancho": "parcial",
       "esforco": "baixo",
       "assunto_en": "pumped storage hydropower",
-      "atlas": {"roi": [-79.86, 38.18, -79.77, 38.26], "lonlat": [-79.815, 38.22], "label": "Bath County", "objetivo": "relevo"},
+      "atlas": {
+        "roi": [
+          -79.86,
+          38.18,
+          -79.77,
+          38.26
+        ],
+        "lonlat": [
+          -79.815,
+          38.22
+        ],
+        "label": "Bath County",
+        "objetivo": "relevo"
+      },
       "abordagem_visual": "Homologação técnica: progresso preservado; não repetir filme reprovado.",
-      "fontes_factuais": ["https://www.energy.gov/cmei/water/pumped-storage-hydropower", "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower"],
+      "fontes_factuais": [
+        "https://www.energy.gov/cmei/water/pumped-storage-hydropower",
+        "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower"
+      ],
       "sinais_audiencia": []
     }
   ]

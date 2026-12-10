@@ -48,6 +48,7 @@ class ArmazemLocal:
 class ArmazemCofre:
     """Arquivo no ramo privado do cofre; PUT com o sha lido (CAS). Conflito → relê e refaz a decisão."""
     REPO_ID = 1454059520
+    _confirmados = set()
 
     def __init__(self, caminho, token, repo='Heitor2404/coringa-cofre', ramo='revisao-privada'):
         import requests
@@ -55,13 +56,39 @@ class ArmazemCofre:
         self.ramo = ramo
         self.s = requests.Session()
         self.s.headers.update({'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json'})
-        r = self.s.get(f'https://api.github.com/repos/{repo}', timeout=30)
-        if r.status_code != 200 or r.json().get('id') != self.REPO_ID or r.json().get('private') is not True:
-            raise RuntimeError('ORCAMENTO-COFRE-NAO-CONFIRMADO')
+        # E407: one confirmation per process and repository (run 48538991533:
+        # a transient API refusal on this per-call check left a vision
+        # reservation unsettled and stopped every later review).
+        if repo not in ArmazemCofre._confirmados:
+            for espera in (0, 2, 5, 12):
+                time.sleep(espera)
+                try:
+                    r = self.s.get(f'https://api.github.com/repos/{repo}', timeout=30)
+                except Exception:
+                    continue
+                if r.status_code == 200:
+                    break
+                if r.status_code not in (403, 429, 500, 502, 503, 504):
+                    break
+            else:
+                raise RuntimeError('ORCAMENTO-COFRE-NAO-CONFIRMADO')
+            if r.status_code != 200 or r.json().get('id') != self.REPO_ID or r.json().get('private') is not True:
+                raise RuntimeError('ORCAMENTO-COFRE-NAO-CONFIRMADO')
+            ArmazemCofre._confirmados.add(repo)
 
     def aplicar(self, fn):
         for _ in range(6):
-            r = self.s.get(self.url, params={'ref': self.ramo}, timeout=30)
+            r = None
+            for espera in (0, 2, 5, 12):
+                time.sleep(espera)
+                try:
+                    r = self.s.get(self.url, params={'ref': self.ramo}, timeout=30)
+                except Exception:
+                    r = None; continue
+                if r.status_code not in (403, 429, 500, 502, 503, 504):
+                    break
+            if r is None:
+                raise RuntimeError('ORCAMENTO-COFRE-HTTP-REDE')
             if r.status_code == 404:
                 atual, sha = None, None
             elif r.status_code == 200:

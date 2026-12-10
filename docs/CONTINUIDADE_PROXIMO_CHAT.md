@@ -3480,3 +3480,43 @@ Heitor concordou com a prioridade retenção, monetização, qualidade, eficiên
 - 48489051704: USGS deu timeout → f2/f6 não verificados; e o planejador global entregou o vídeo inteiro do Everest (janela contínua de 15 s) a f1:2, deixando o gancho central f1:1 sem imagem. Correções: retomada restaura `documentos-factuais` (documentos de rede SHA-ligados, reuso previsto pelo AcervoDocumental); `obtentor_http` tenta de novo uma vez em falha transitória; planejador global com prioridade de núcleo (`nucleo` = necessidade ligada a core_unit; pontuação lexicográfica núcleo > centrais > …; poda exata; sem efeito quando o brief não declara núcleo). Replay offline do 48489051704 com documentos: f1:1 volta a ser coberto.
 - Eficiência (medições reais): cobertura ~23–25 min mesmo em retomada (limite de 1.200 s do transporte quando o plano não fica viável); entregas 7–15 min (mapas ATLAS re-renderizados ~5 min e nativos já reprovados refeitos ~7 min a cada rodada); roteiro_e_voz 39 min (preflight/planejamento repetido: 46 chamadas do planejador global, DFS de 1,1 M nós). Implementado: (1) planejador do diretor só reavalia quando a evidência aprovada muda (`planejador_puro`); (2) upload de pacotes ao cofre em segundo plano com drenagem antes de cada diário (ordem preservada); (3) mapas ATLAS restaurados e reutilizados quando a revisão geográfica é idêntica; (4) bloqueios nativos reutilizados com as mesmas entradas e versão do compilador (falhas de provedor sempre refeitas); (5) três quadros de cada janela decodificados em paralelo; (6) planejador global com máscaras de conflito (mesma ordem de busca e mesmo resultado), assinaturas/repetição memorizadas entre chamadas, hash de arquivo por versão — preflight offline do Tibete 101 s → 50 s com plano idêntico; (7) retomada que descarta só revisões das necessidades alteradas; (8) contratos do brief validados antes da rede.
 - Produção integral 4 em curso: 48501062718 (retoma 48489051704, entrega retida).
+
+## §834 — 10/12/2026 09:56 — Claude: ciclo de produções do Tibete INTERROMPIDO por ordem do Heitor
+
+**Ordem do Heitor (09:56):** parar o ciclo de novas produções; não disparar nona tentativa; deixar a 8ª terminar sozinha
+no GitHub; não monitorar. Próxima intervenção = eliminar a dependência de execuções integrais para descobrir e corrigir
+erros individuais, usando dados e materiais já recuperados.
+
+**Diagnóstico honesto:** ~11 h (22:13→09:56) sem vídeo entregue. Causa: cada rodada integral (40–60 min) parava no
+PRIMEIRO bloqueio; corrigia-se um e relançava-se para achar o próximo. Ciclo serial de tentativa e erro.
+
+**Produções 5–8 (complemento a §833):**
+- 48501062718: capacidade 54,7 s; f1:1 CAPACIDADE (conflito Alpes/Everest) → fallback Commons de resolução original
+  (`src/midia.py`, `acervo_v4.referencias_fotos_commons`, `VERSAO_RESOLVEDOR_COMMONS` na chave do cache de referências).
+- 48516168262: 62,3 s; f1:1 CAPACIDADE_TEMPORAL (gancho de 7 palavras < janela 3,8 s) → gancho com 11 palavras.
+- 48529278057: plano APLICADO (69,9 s) mas PREFLIGHT_FILME D-SEM-APRENDIZADO em n10_1 (headline curta "Lhasa") →
+  `ponte_mapa_atlas` usa "Localizar no mapa: …". Preflight offline passou depois: pronto_para_tts True, 68,7 s.
+  Ajustes de brief: f5 e f11 fundidos em frase única; `termos_local` (Himalaya/Everest/Tibet/Nepal) no POV.
+- 48538991533 (7): parou em ~6 min por infraestrutura — `ORCAMENTO-COFRE-NAO-CONFIRMADO` → `RESERVA-NAO-LIQUIDADA`;
+  n1_1 nunca revisado. Correção: `orcamento_visao.ArmazemCofre` confirma o cofre uma vez por processo, com repetição
+  (0/2/5/12 s) em 403/429/5xx; GET de `aplicar` idem (commit 8c1ca56; 71 testes passam).
+- **48544407970 (8)**: retoma a 7 (release_id 0, `reter_entrega: true`); estava em "Cobertura real" às 09:32.
+  Resultado NÃO acompanhado. Próxima sessão: ler `review-e406-metricas-tibete-avioes-48544407970-1/metricas-producao-e406.json`;
+  se houver filme verificado, está retido no cofre (`review-e254-tibete-avioes-48544407970-1`), nada foi ao Telegram.
+
+**Progresso preservado:** todo código e brief commitados em `claude-motor-assetfirst-20261208` (HEAD fb7e4b1). Materiais,
+diário de aquisição, mapas ATLAS, decisões nativas bloqueadas e documentos factuais estão nas releases do cofre das
+rodadas 48529278057 / 48538991533 / 48544407970 e são restauráveis por `scripts/replay_planejamento_e406.restaurar`.
+Brief: `benchmarks/e405/validacao_integral_nova.json` (caso `tibete_avioes`). Stages locais em /tmp são descartáveis.
+
+**Eficiência medida (base para comparar):** cobertura 1353–1492 s; entregas 7–15 min → 512 s com reuso de mapas e
+bloqueios nativos; etapa de voz 30–39 min; preflight offline 101 s → 50 s; DFS do planejador 162 s → 108 s; re-hash
+sha de 36 s eliminado.
+
+**Pendências reais (próxima intervenção, estrutural):**
+1. Ensaio local único a partir da última rodada restaurada que rode cobertura→plano→preflight do filme e liste TODOS os
+   bloqueios de uma vez (não parar no primeiro), em minutos, sem rede paga.
+2. Reprocessamento incremental por dependência: mudança de frase invalida só as necessidades/fatos afetados
+   (`necessidades_alteradas` já existe; estender a voz, plano e render).
+3. Medir a etapa de voz (30–39 min) e o teto de 1200 s da cobertura; encerrar aquisição quando cobertura satisfeita.
+4. Só depois disso, e com autorização, uma nova rodada integral do Tibete (se a 8ª não tiver produzido filme aceitável).

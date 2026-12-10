@@ -265,8 +265,11 @@ def inserir_no_filme(plano_filme:dict, shot_id:str, clip:Path, comprovante:Path,
     shot["source_in_seconds"]=0
     shot["atlas_direcao"]={"intencao":intencao,"roi":rel["mapeamento"]["roi"],
                           "palco":"ATLAS/Formato/PalcoMapa"}
+    # E407: a short place name ("LHASA") is still a complete map lesson; state
+    # it explicitly instead of failing the film preflight (run 48529278057).
+    aprendizado=shot["headline"] if len(shot["headline"].strip())>=10 else ("Localizar no mapa: "+shot["headline"].strip())
     shot["direcao_evento"]={"intencao":intencao,"fato_id":"mapa-"+shot_id,
-                           "aprendizado":shot["headline"]}
+                           "aprendizado":aprendizado}
     shot["subject"]="Cartografia ATLAS real com base raster, câmera e fontes conferidas"
     return p
 

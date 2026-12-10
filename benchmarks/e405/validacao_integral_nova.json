@@ -2698,10 +2698,10 @@
         {
           "id": "f5",
           "tipo": "fato_documental",
-          "descricao": "Aí, a tripulação precisa descer rápido, até um ar respirável. O alvo costuma ficar perto de três mil metros.",
+          "descricao": "Aí, a tripulação precisa descer rápido, para perto de três mil metros, onde o ar é respirável.",
           "fonte": "https://yourmileagemayvary.com/2026/04/11/why-planes-avoid-flying-over-tibet/",
           "curadoria_documental": {
-            "texto_revisado": "Aí, a tripulação precisa descer rápido, até um ar respirável. O alvo costuma ficar perto de três mil metros.",
+            "texto_revisado": "Aí, a tripulação precisa descer rápido, para perto de três mil metros, onde o ar é respirável.",
             "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
             "fontes": [
               {
@@ -2883,10 +2883,10 @@
         {
           "id": "f11",
           "tipo": "fato_documental",
-          "descricao": "O desafio não é subir acima das montanhas. É ter uma saída segura se algo der errado.",
+          "descricao": "O desafio não é subir acima das montanhas, e sim ter uma saída segura se algo der errado.",
           "fonte": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/",
           "curadoria_documental": {
-            "texto_revisado": "O desafio não é subir acima das montanhas. É ter uma saída segura se algo der errado.",
+            "texto_revisado": "O desafio não é subir acima das montanhas, e sim ter uma saída segura se algo der errado.",
             "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
             "fontes": [
               {
@@ -2926,6 +2926,14 @@
               "airliner",
               "flight",
               "A320"
+            ],
+            "termos_local": [
+              "Himalaya",
+              "Himalayas",
+              "Everest",
+              "Tibet",
+              "Tibetan",
+              "Nepal"
             ]
           },
           "referencias_video_commons": [
@@ -3069,15 +3077,15 @@
           "fatos": [
             "f5"
           ],
-          "sujeito": "Avião descendo",
-          "mostrar": "Mostrar avião comercial em descida",
+          "sujeito": "Avião em voo",
+          "mostrar": "Mostrar avião comercial em voo, visto de fora ou pela janela",
           "necessidade": "registro",
           "evidencia_visual": "movimento",
-          "papel_visual": "acao",
+          "papel_visual": "contexto",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
             "airliner descending",
-            "airplane descent approach mountains"
+            "airplane wing flight clouds"
           ]
         },
         {
@@ -3304,6 +3312,14 @@
               "airliner",
               "flight",
               "A320"
+            ],
+            "termos_local": [
+              "Himalaya",
+              "Himalayas",
+              "Everest",
+              "Tibet",
+              "Tibetan",
+              "Nepal"
             ]
           },
           "referencias_video_commons": [
@@ -3367,7 +3383,7 @@
         },
         {
           "title": "Descer rápido",
-          "speech": "Aí, a tripulação precisa descer rápido, até um ar respirável. O alvo costuma ficar perto de três mil metros.",
+          "speech": "Aí, a tripulação precisa descer rápido, para perto de três mil metros, onde o ar é respirável.",
           "needs": [
             "n5_1",
             "n5_2"
@@ -3422,7 +3438,7 @@
         },
         {
           "title": "Uma saída segura",
-          "speech": "O desafio não é subir acima das montanhas. É ter uma saída segura se algo der errado.",
+          "speech": "O desafio não é subir acima das montanhas, e sim ter uma saída segura se algo der errado.",
           "needs": [
             "n11_2",
             "n11_1"
@@ -3529,7 +3545,7 @@
           "n4_1": "f4:1",
           "n4_2": "f4:1",
           "n5_1": "f5:1",
-          "n5_2": "f5:2",
+          "n5_2": "f5:1",
           "n6_1": "f6:2",
           "n6_2": "f6:3",
           "n7_1": "f7:1",
@@ -3539,7 +3555,7 @@
           "n9_1": "f9:1",
           "n10_2": "f10:2",
           "n10_3": "f10:1",
-          "n11_2": "f11:2",
+          "n11_2": "f11:1",
           "n11_1": "f11:1"
         },
         "fatos_reserva": {
@@ -3555,10 +3571,7 @@
         },
         "unit_dependencies": {
           "f6:2": [
-            "f5:2"
-          ],
-          "f11:2": [
-            "f11:1"
+            "f5:1"
           ]
         },
         "faixa_duracao_preferida_s": [

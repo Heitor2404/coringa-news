@@ -55,3 +55,9 @@ def test_decisao_de_contexto_exige_procedencia():
 
 def test_lacuna_explicativa_nunca_aceita_contexto():
     assert not E.aceita_contexto({'necessidade': 'lacuna_explicativa', 'papel_visual': 'comparacao', 'mostrar': 'Comparar altitudes'})
+
+
+def test_termos_local_exigem_o_lugar_no_texto_da_fonte():
+    n = {**N, 'ponto_de_vista': {**POV, 'termos_local': ['Himalaya', 'Everest']}}
+    assert E.procedencia_ponto_de_vista(n, {'titulo': 'Mount Everest from a plane'})
+    assert not E.procedencia_ponto_de_vista(n, {'titulo': 'Airplane flying over the Alps'})

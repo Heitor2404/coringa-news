@@ -75,7 +75,10 @@ def procedencia_ponto_de_vista(n: dict, candidato: dict) -> bool:
     if not pov:
         return True
     txt = ' '.join(str(candidato.get(k) or '') for k in ('titulo', 'descricao', 'pagina', 'source_title')).casefold()
-    return any(re.search(r'(?<!\w)' + re.escape(t.casefold()) + r'(?!\w)', txt) for t in pov['termos_fonte'])
+    tem = lambda termos: any(re.search(r'(?<!\w)' + re.escape(t.casefold()) + r'(?!\w)', txt) for t in termos)
+    # optional place provenance: footage of ANOTHER mountain range never
+    # illustrates the named one (run 48529278057: Alps clip for the Himalaya)
+    return tem(pov['termos_fonte']) and (not pov.get('termos_local') or tem(pov['termos_local']))
 
 
 def marcar(n: dict, texto: str | None = None) -> dict:

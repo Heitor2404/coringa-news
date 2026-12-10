@@ -439,7 +439,8 @@ def triagem_documental(necessidades: list[dict], fatos: list[dict], biblioteca: 
         # aircraft, ship, station). Provenance comes from the source text, never
         # from pixels; the platform's own motion is then shown by the view.
         pov=n.get('ponto_de_vista')
-        if pov is not None and (tipo!='registro' or not isinstance(pov,dict) or set(pov)!={'plataforma','termos_fonte'}
+        if pov is not None and (tipo!='registro' or not isinstance(pov,dict) or not {'plataforma','termos_fonte'}<=set(pov)<={'plataforma','termos_fonte','termos_local'}
+                                or any(not isinstance(t,str) or not 3<=len(t)<=30 for t in pov.get('termos_local') or []) or len(pov.get('termos_local') or [])>8
                                 or not isinstance(pov['plataforma'],str) or not 3<=len(pov['plataforma'])<=40
                                 or not isinstance(pov['termos_fonte'],list) or not 1<=len(pov['termos_fonte'])<=8
                                 or any(not isinstance(t,str) or not 3<=len(t)<=30 for t in pov['termos_fonte'])):raise ValueError('E407-PONTO-DE-VISTA')

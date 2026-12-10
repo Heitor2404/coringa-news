@@ -3189,3 +3189,31 @@ Linha de base: produção 48346925426, com o mesmo estado inicial (estuário 481
 - Os arquivos dos dois ramos se sobrepõem em `scripts/complemento_autonomo_e405.py`, `scripts/entregas_integral_e405.py`, `scripts/integral_preservado_e406.py`, `src/v4/formatos/cena_declarativa_e202.py`, `filme_editorial.py` e `scripts/qa_pixels_finais_e405.py`. O merge deve ser feito por quem integrar, com os testes focais dos dois lados.
 
 **Medição #3:** pedido `E406_AQUISICAO_E407_3_20261209.json`, run 48420396631. Mesmos estados iniciais da base (estuário 48141200450; hidro 48322354004).
+
+## §793 — 10/12/2026, ~00h BRT — medição comparável #3 (com entregas): HIDRO COM PLANO VIÁVEL; estuário 11 → 49 s
+
+**Medição #3, run 48420396631** (mesmos estados iniciais da base 48346925426; plano = preflight canônico com ATLAS e nativos, o mesmo artefato das métricas de produção):
+
+| | Estuário base | Estuário #3 | Hidro base | Hidro #3 |
+|---|---|---|---|---|
+| Plano aplicado | não | não | não | **SIM** (`EVIDENCE_FIRST_FEASIBLE`) |
+| Capacidade viável | 11,3 s | 49,3 s | 72,6 s | 88,9 s |
+| Unidades / palavras | 2 / – | 8 / 111 | 12 / 154 | **15 / 193 (≈74 s, faixa DENTRO)** |
+| Aprovações / inspeções | 2 / 57 | 9 / 34 | 21 / 53 | 23 / 33 |
+| Visão por aprovação | 15 | 3,0 | 1,24 | 0,52 |
+| MB por aprovação | 165 | 16,6 | 0,07 | 21,3 |
+| Busca (cobertura) | 25,6 min | 23,6 min | 23,5 min | 23,9 min |
+
+- Hidro: todas as unidades centrais, incluindo f1:1 com o mapa ATLAS. Parada `PLANO_EDITORIAL_VIAVEL`. Ainda sem voz nem filme: produções integrais suspensas.
+- Estuário: faltam o gancho f1:1 e f2:2 (`SEM_GANCHO_FILMADO`).
+- Pré-triagem real no estuário: 10 chamadas, 36 prévias, 2 adiadas. Na hidro: 2 chamadas, 6 prévias.
+- Tempo de busca inalterado (~24 min). A causa ainda não estava instrumentada: na hidro, 12 chamadas de visão e 33 inspeções em 22 min.
+- Descoberta universal deu 0 leads nas duas: os sufixos do contrato (próprios de motor web) zeravam as buscas nos catálogos. Corrigido.
+  - Prova real: run 48428356255.
+  - Leads: estuário 112, hidrelétrica 42, jubarte 90.
+  - Tipos: imagem, vídeo, vetor, animação, 3D. Inclui 15 + 2 + 10 de licença restrita mantidos como referência.
+  - Tempo: 3,5–5,3 s por assunto.
+- `PEXELS_API_KEY` está VAZIA no repositório: só o Pixabay esteve ativo. Precisa do Heitor (chave gratuita).
+- Comparador offline: a única falha nova (identidade exata da janela) foi corrigida com o contrato da identidade legada.
+
+**Medição #4:** run 48436099765, com tempos por etapa (visão, download, varredura, amostragem, persistência, fases do diretor e tempo até o plano viável) e a descoberta universal corrigida.

@@ -1,0 +1,11 @@
+{
+  "schema": "coringa.validation.private.launch.v2",
+  "id": "e406-tibete-integral-3",
+  "cases": ["tibete_avioes"],
+  "mode": "private_validation",
+  "publish": false,
+  "production_release": false,
+  "progresso": {"tibete_avioes": {"run_id": 48484241192, "commit": "23b94ef6e18c", "release_id": 476243908}},
+  "originais": {},
+  "reter_entrega": true
+}

@@ -1,8 +1,7 @@
 name: E407 - revisao integral com voz original e geometria corrigida
 on:
-  push:
-    branches: [chatgpt-direcao-artistica-20261209]
-    paths: ['.github/workflows/qa-e407-integrada-real.yml']
+  workflow_dispatch:
+# Historical candidate rejected by owner: never automatically render/deliver.
 permissions:
   contents: read
 concurrency:
@@ -10,6 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   integral:
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 38
     env:

@@ -165,22 +165,10 @@ def main():
     write(OUT/'comparison.json',report)
     print('E407 INTEGRATED RESULT '+json.dumps({k:v for k,v in report.items() if k!='metrics'}),flush=True)
 def deliver():
-    from src.v3 import previa_telegram as T
-    from src.v4 import entrega_estado_e405 as E
-    report=read(OUT/'comparison.json');p=OUT/'candidate.mp4'
-    if report.get('publish') is not False or report.get('production_approval') is not False or report.get('new_tts') is not False or report.get('technical_pass') is not True or sha(p)!=report['candidate']['sha256']:raise ValueError('E407-INTEGRAL-PRIVATE-GATE')
-    if not 0<p.stat().st_size<49*1024*1024:raise ValueError('E407-TELEGRAM-SIZE')
-    chat,_=T.chat_autorizado();h=sha(p);key=E.chave(h,E.destino_sha(chat));book=E.Livro(E.armazem(OUT,key),key,h,E.destino_sha(chat));lv=book.registrar_intencao()
-    if lv['estado'] in E.FINAIS_ENTREGUES:receipt=lv['recibo']
-    else:
-        pre={'video_sha256':h,'sent_sha256':h,'publicado':False,'file':p.name,'review_run':int(os.environ['GITHUB_RUN_ID'])};tid=book.iniciar_envio(pre)
-        try:
-            r=T._api('sendVideo',{'chat_id':chat,'caption':'CORINGA EXPLICA | REVISÃO ARTÍSTICA INTEGRAL PRIVADA | Jubartes | voz Gemini original preservada, sem nova síntese. Candidato para revisão; não postar.','supports_streaming':'true'},('video',p),retry_ambiguous=False)
-            if not isinstance(r,dict) or not r.get('message_id') or not r.get('video'):raise ValueError('E407-RECIBO')
-        except Exception:
-            book.ambigua(tid,'TRANSPORTE_SEM_CONFIRMACAO');raise RuntimeError('E407-TELEGRAM-AMBIGUO') from None
-        receipt={**pre,'enviado':True,'message_id':r['message_id']};book.confirmar(tid,r['message_id'],receipt)
-    report['delivery']=receipt;write(OUT/'comparison.json',report);print('E407 INTEGRATED DELIVERY '+json.dumps(receipt),flush=True)
+    # Historical comparison is explicitly rejected by the owner. A technical
+    # PASS is not an artistic gate. Do not send even on a manual rerun.
+    raise RuntimeError('E407-REPLAY-ARTISTICAMENTE-REPROVADO: entrega desativada; usar fluxo canonico com fiscal de pixels e revisao editorial')
+
 if __name__=='__main__':
     import sys
     if sys.argv[1:]==['render']:main()

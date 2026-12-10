@@ -199,3 +199,8 @@ def necessidades_alteradas(antigo, novo):
             pol.pop('unit_dependencies', None)
         return c
     return sorted(mud) if resto(antigo) == resto(novo) else None
+
+
+def fatos_alterados(antigo, novo):
+    fa = {f['id']: f for f in antigo.get('fatos') or []}
+    return sorted(i for i, f in ((f['id'], f) for f in novo.get('fatos') or []) if fa.get(i) != f)

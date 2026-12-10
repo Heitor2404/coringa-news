@@ -155,7 +155,7 @@ def brief_compativel(client, commit, prior, op, *, repo='Heitor2404/coringa-news
     mud = RL.necessidades_alteradas(antigo, novo)
     if mud is None:
         raise ValueError('E406-RETOMADA-BRIEF')
-    return {'estado': 'NECESSIDADES_ALTERADAS', 'necessidades': mud}
+    return {'estado': 'NECESSIDADES_ALTERADAS', 'necessidades': mud, 'fatos': RL.fatos_alterados(antigo, novo)}
 
 
 def restaurar_diario(client, case, prog, stage, op):
@@ -197,6 +197,18 @@ def restaurar_diario(client, case, prog, stage, op):
         shutil.copytree(src, dst)
         if isinstance(brief, dict):
             mud = set(brief['necessidades'])
+            # dynamic needs derived from a rewritten fact are stale (their
+            # sentence no longer exists): dropped with their journal entries
+            fdyn = dst / 'estado-necessidades-dinamicas.json'
+            if fdyn.is_file():
+                dyn = read(fdyn); fm = set(brief.get('fatos') or [])
+                velhas = {n['id'] for n in dyn.get('necessidades') or [] if set(n.get('fatos') or []) & fm}
+                if velhas:
+                    dyn['necessidades'] = [n for n in dyn['necessidades'] if n['id'] not in velhas]
+                    for k in ('review_units', 'complement_units'):
+                        dyn[k] = {i: u for i, u in (dyn.get(k) or {}).items() if i not in velhas}
+                    fdyn.write_text(json.dumps(dyn, ensure_ascii=False, indent=1))
+                    mud |= velhas
             j = read(dst / 'progresso.json')
             antes = len(j.get('concluidas') or {})
             j['concluidas'] = {k: v for k, v in (j.get('concluidas') or {}).items() if k.split('|', 1)[0] not in mud and (v or {}).get('necessidade_id') not in mud}

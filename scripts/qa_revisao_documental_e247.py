@@ -570,8 +570,17 @@ def _main(t):
                 if retomada_aq and 'estado-necessidades-dinamicas.json' in retomada_aq['estado']:
                     st=retomada_aq['estado']['estado-necessidades-dinamicas.json']
                     pol=case['editorial_asset_first']
-                    for k in ('review_units','complement_units'):pol.setdefault(k,{}).update(st.get(k) or {})
-                    AF._anexar(case,tri,[n for n in st.get('necessidades') or [] if n['id'] not in {x['id'] for x in tri}])
+                    # E407: a restored dynamic need is valid only while its sentence
+                    # still exists verbatim in the current brief (run 48484241192:
+                    # a stale 'dyn-f2-2' from the previous f2 wording blocked delivery).
+                    _u=AF.units(case)
+                    def _viva(n):
+                        k=(n.get('proposta_dinamica') or {}).get('unidade')
+                        return k is None or (k in _u and _u[k]['text'] in str(n.get('mostrar','')) and n.get('fatos')==[_u[k]['fact']])
+                    _vivas=[n for n in st.get('necessidades') or [] if _viva(n)]
+                    _ids={n['id'] for n in _vivas}
+                    for k in ('review_units','complement_units'):pol.setdefault(k,{}).update({i:v for i,v in (st.get(k) or {}).items() if i in _ids})
+                    AF._anexar(case,tri,[n for n in _vivas if n['id'] not in {x['id'] for x in tri}])
                 AF.necessidades_dinamicas(case,tri,verificadas=verificadas)
                 # §737 A1: the narrative selector reports its gaps to THIS director.
                 # E406: the feedback also sees reusable reviewed natives and derived obligations.

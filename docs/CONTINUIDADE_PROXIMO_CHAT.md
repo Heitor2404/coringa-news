@@ -3520,3 +3520,52 @@ sha de 36 s eliminado.
    (`necessidades_alteradas` já existe; estender a voz, plano e render).
 3. Medir a etapa de voz (30–39 min) e o teto de 1200 s da cobertura; encerrar aquisição quando cobertura satisfeita.
 4. Só depois disso, e com autorização, uma nova rodada integral do Tibete (se a 8ª não tiver produzido filme aceitável).
+
+## §835 — 10/12/2026 tarde — Claude: auditoria incremental pós-voz (ChatGPT, E407 A–E) implementada; prova offline na produção 8
+
+Fonte: `docs/arquitetura/E407_AUDITORIA_INCREMENTAL_POS_VOZ_20261210.md` (ramo ChatGPT, f2e1bc5). Commit 1848958.
+Nenhuma nova produção, voz, visão, aquisição ou render. Nona produção continua CONGELADA até autorização do Heitor.
+
+**Produção 8 (48544407970):** failure após ~36 min (cobertura 969 s, entregas 468 s, voz 162 s). Plano aplicado,
+capacidade 77,5 s, voz 69,25 s, motivo FALA_EXCEDE_EVIDENCIA_REPLANEJAR com `capitulos_a_corrigir: []` (nenhum
+capítulo isolado >36 quadros) → recuperação não tentou nada. WAV preservado e restaurado do cofre.
+
+**Correções (genéricas):**
+- A `replanejamento_temporal_e405.conflitos_cumulativos`: todas as janelas inviáveis numa passada (FALA_LONGA /
+  FALA_CURTA, capítulos envolvidos, quadros); também por afirmação dentro de `sincronia_conjunta` (`conflitos`).
+- B `recuperar_pos_voz` (única, usada pelo fluxo canônico e pelo ensaio): corte atual → sincronia conjunta → menos
+  planos → `busca_reparo` guiada por conflito (acrescenta alternativa revisada a segmento FALA_LONGA, retira plano de
+  segmento FALA_CURTA; invariantes em `reducao_admissivel`) → só então variante textual (voz nova, com autorização).
+  Planejador global aceita metas por afirmação `(k, j)` = duração MEDIDA (`duracoes_faladas`).
+  `ponte_cobertura_filme.amostras_necessarias`: mínimo de inteligibilidade só encurta (≥1,4 s) quando a revisão prova
+  evidência estática visível (sem mudança, sujeito visível, todos os pontos com bbox, necessidade não-movimento).
+- C autorização TTS só em `autorizar_tts()` dentro dos dois ramos de voz nova (teste AST).
+- D `python -m scripts.ensaio_pos_voz_e407 <case> <run> <commit12>`: restauração autenticada única para
+  `stage_documental/restaurado-<run>` (somente leitura + manifesto sha) → cópia de trabalho → fluxo canônico com
+  `--ensaio-pos-voz` SEM REDE (proxy inválido, sem chave Gemini, sem voz nova) → `ensaio-pos-voz-e407.json` com cada
+  verificador, NAO_AVALIAVEL com motivo, avaliação CONDICIONAL das etapas seguintes no corte reparado mais próximo.
+  Sem Whisper local usa envelope dentro das fronteiras de capítulo MEDIDAS (nunca autoriza).
+  Correções achadas no caminho: `replay.restaurar` preservava mapas de OUTRA execução (sha errado, mapa sumia do
+  corte); manifesto do cofre falhava em recusa transitória (retry 0/2/5/12 s).
+- E `voz.gravar_medicao/ler_medicao`: palavras por sha256 do áudio + medidor; `medir_gravacao(cache=)` sem
+  retranscrição (roteiro sempre reconferido); modelo Whisper cacheado por processo; `tempos-voz-e407.json`
+  (síntese, carga/transcrição Whisper, master, solver). Persistidos no cofre (`rota_canonica`); a RETOMADA agora
+  restaura `narracao48k-raw.wav` + palavras em `voz-preservada` (antes a produção 8 sintetizou voz nova com roteiro igual).
+
+**Prova real (produção 8, mesma entrada):**
+- Antes: descobrir um bloqueio pós-voz = 1 rodada integral (36–60 min), um bloqueio por rodada.
+- Depois: restauração fria 151 s (uma vez); ensaio quente 74 s total (fluxo canônico 73 s, solver 1,1 s, voz 3 s
+  reaproveitada), 0 chamadas TTS/visão/aquisição/Telegram.
+- Diagnóstico: conflito FALA_CURTA caps 8–10 (9 quadros) → reparo automático retira a foto n10_2 (Lhasa fica no mapa
+  ATLAS); com o corte reparado, preflight real, direção short e composição estrutural (props) APROVADOS
+  (condicionais). Único bloqueio restante: gancho f1:1 (n1_1, janela [3,47; 3,8] s) precisa de ~0,37 s a mais
+  (envelope: frase de 11 palavras ≈ 4,67 s). As janelas extras do mesmo original são rejeitadas como repetição e
+  a mescla >3,8 s exige progressão — regras de qualidade mantidas.
+- Testes: `tests/test_incremental_pos_voz_e407.py` (12, inclui contraexemplo 90/90/240 e números reais da produção 8);
+  lista offline do CI 515 passam (falha pré-existente `test_bloqueio_mapa_elementar_voz_final`, fora do CI).
+
+**Pendências reais:**
+1. Palavras medidas reais do WAV da produção 8: Whisper local precisa de `huggingface.co` liberado (pedido ao
+   Heitor) — então o ensaio confirma ou não os 0,37 s do gancho sem envelope.
+2. Gancho: segundo plano DISTINTO para f1:1 (outro original) ou frase 1–2 palavras menor (= voz nova, autorização).
+3. Nona produção só com autorização; ela reaproveita voz e palavras quando o roteiro for igual.

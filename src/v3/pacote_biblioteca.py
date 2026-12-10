@@ -16,11 +16,20 @@ MAX_FILES=8
 MAX_PARTES=-(-MAX_TOTAL//PARTE_MAX)
 PARTE_RE=r'[0-9a-f]{64}\.(?:jpg|jpeg|png|webp|mp4|webm|mov)(?:\.parte-[0-9]{3})?'
 EXTS={'.jpg','.jpeg','.png','.webp','.mp4','.webm','.mov'}
+_SHA_CACHE={}
 def sha(p):
-    h=hashlib.sha256()
-    with Path(p).open('rb') as f:
-        for b in iter(lambda:f.read(1024*1024),b''):h.update(b)
-    return h.hexdigest()
+    # E407: one hash per file version per process (run 48473422499 preflight:
+    # 4,746 re-hashes of the same originals = 36 s). Keyed by the file's
+    # identity and modification stamp; any rewrite changes the key.
+    p=Path(p);st=p.stat()
+    k=(str(p.resolve()),st.st_size,st.st_mtime_ns,st.st_ino)
+    v=_SHA_CACHE.get(k)
+    if v is None:
+        h=hashlib.sha256()
+        with p.open('rb') as f:
+            for b in iter(lambda:f.read(1024*1024),b''):h.update(b)
+        v=_SHA_CACHE[k]=h.hexdigest()
+    return v
 
 def _segmentar(p,dest,name):
     partes=[]

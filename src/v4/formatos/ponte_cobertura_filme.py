@@ -6,6 +6,7 @@ import math,json
 from . import ponte_mapa_atlas as B, tempo_natural as T
 from pathlib import Path
 from src.v3.pacote_biblioteca import sha
+_SIGS={};_CMP={}
 from src.v4.formatos import filme_editorial as F
 
 def origem_documental(c,a):
@@ -622,16 +623,29 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             m['entry']={**m['entry'],'progressao':prog,'min':m['min']}
             return True
         opcoes[i]=mesclar_janelas_continuas(i,opcoes[i],admissivel)
-    sigs={}
+    # E407: signatures and pairwise repetition verdicts depend only on the
+    # bytes (sha), the window and the file; they are kept across the ~46
+    # planner calls of one preflight (run 48473422499: 611 k lookups, 30 s).
+    def _kassin(res):
+        k=res.get('_kassin')
+        if k is None:k=res['_kassin']=_kassin0(res)
+        return k
+    def _kassin0(res):
+        return (res.get('sha'),str(res.get('range')),str((res.get('_c') or {}).get('local_source')),str((res.get('_w') or {}).get('source_in_seconds')),str((res.get('_w') or {}).get('duracao_s')))
     def assin(res):
-        k=id(res['_c']),str(res.get('range'))
-        if k not in sigs:sigs[k]=RS.assinatura(res['_c'],res['_w'])
-        return sigs[k]
+        k=_kassin(res)
+        if k not in _SIGS:_SIGS[k]=RS.assinatura(res['_c'],res['_w'])
+        return _SIGS[k]
+    def _rep(x,y):
+        a,b=_kassin(x),_kassin(y)
+        k=(a,b) if a<=b else (b,a)
+        if k not in _CMP:_CMP[k]=bool(RS.comparar(assin(x),assin(y))['repeticao'])
+        return _CMP[k]
     def conflito(x,y):
         if _conflitam(x,y):return True
         if x['sha']==y['sha'] and x['kind']=='video' and y['kind']=='video':
-            return RS.comparar(assin(x),assin(y))['repeticao'] and not distinct_action_receipts(x['range'][3],y['range'][3])
-        return RS.comparar(assin(x),assin(y))['repeticao']
+            return _rep(x,y) and not distinct_action_receipts(x['range'][3],y['range'][3])
+        return _rep(x,y)
     def validar(i,o):
         # Records other than the originally selected one need a revalidated reservation.
         nb=tri[i] if slot_base(tri[i],i)==i else {**tri[i],'id':slot_base(tri[i],i)}

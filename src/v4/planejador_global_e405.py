@@ -35,21 +35,28 @@ SCHEMA = 'coringa.global_plan.v2'
 
 
 def _score(pick, needs, opts, minimo_s):
-    covered = {i for i in pick}
-    # dependency consistency: iterate until fixpoint
-    changed = True
+    covered = set(pick)
+    # dependency consistency: iterate until fixpoint (only needs that declare
+    # dependencies can drop; most picks have none -> one pass, no rescans)
+    dep = [(i, needs[i].get('depende_de')) for i in covered if needs[i].get('depende_de')]
+    changed = bool(dep)
     while changed:
         changed = False
-        for i in list(covered):
-            if any(d not in covered for d in needs[i].get('depende_de') or ()):
+        for i, ds in dep:
+            if i in covered and any(d not in covered for d in ds):
                 covered.discard(i); changed = True
-    central = sum(1 for i in covered if needs[i].get('central', True))
-    chosen = [opts[i][pick[i]] for i in covered]
-    cap = sum(o['cap'] for o in chosen)
+    central = cap = qual = 0.0
+    pref = 0
+    mods, shas = set(), set()
+    for i in covered:
+        if needs[i].get('central', True):
+            central += 1
+        o = opts[i][pick[i]]
+        cap += o['cap']; qual += float(o.get('qualidade', 0)); pref += pick[i]
+        mods.add(o.get('modalidade')); shas.add(o['reserva'].get('sha'))
+    central = int(central)
     viable = cap + 1e-9 >= minimo_s
-    qual = sum(float(o.get('qualidade', 0)) for o in chosen)
-    div = len({o.get('modalidade') for o in chosen}) + len({o['reserva'].get('sha') for o in chosen})
-    pref = sum(pick[i] for i in covered)
+    div = len(mods) + len(shas)
     return (central, len(covered), int(viable), round(qual, 6), div, round(cap, 6), -pref), covered
 
 
@@ -69,6 +76,25 @@ def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_ca
             cache[k] = bool(conflito(a['reserva'], b['reserva']))
         return cache[k]
 
+    # E407 efficiency (exact, same search order and result): each option gets
+    # an index; an option's conflicts with ALL options are evaluated once, the
+    # first time it is chosen, into a bitmask. A node then tests a candidate
+    # against the union mask of the chosen options in O(1) instead of
+    # conf(o, u) for every chosen u (run 48473422499: 70 M calls = 52 s).
+    todas = [o for i in ids for o in opcoes[i]]
+    idx = {id(o): n for n, o in enumerate(todas)}
+    mascaras = {}
+
+    def mascara(o):
+        m = mascaras.get(id(o))
+        if m is None:
+            m = 0
+            for n, p in enumerate(todas):
+                if p is not o and conf(o, p):
+                    m |= 1 << n
+            mascaras[id(o)] = m
+        return m
+
     best = {'score': None, 'rank': None, 'pick': {}}
     nodes = [0]
     total_central = sum(1 for i in ids if needs[i].get('central', True))
@@ -82,7 +108,7 @@ def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_ca
             return True
         return used_min.get(c, 0.0) + o['min'] <= orcamento_capitulos[c] + 1e-6
 
-    def dfs(k, pick, chosen, central_count):
+    def dfs(k, pick, chosen, central_count, bloqueio=0):
         nodes[0] += 1
         if nodes[0] > max_nos:
             return
@@ -104,13 +130,13 @@ def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_ca
             return
         i = ids[k]
         for rank, o in enumerate(opcoes[i]):
-            if not fits(i, o) or any(conf(o, u) for u in chosen):
+            if not fits(i, o) or (bloqueio >> idx[id(o)]) & 1:
                 continue
             c = needs[i].get('capitulo')
             pick[i] = rank; chosen.append(o); used_min[c] = used_min.get(c, 0.0) + o['min']
-            dfs(k + 1, pick, chosen, central_count + int(needs[i].get('central', True)))
+            dfs(k + 1, pick, chosen, central_count + int(needs[i].get('central', True)), bloqueio | mascara(o))
             used_min[c] -= o['min']; chosen.pop(); del pick[i]
-        dfs(k + 1, pick, chosen, central_count)
+        dfs(k + 1, pick, chosen, central_count, bloqueio)
 
     dfs(0, {}, [], 0)
     score, covered = _score(best['pick'], needs, opcoes, minimo_s) if best['score'] else ((0,) * 7, set())

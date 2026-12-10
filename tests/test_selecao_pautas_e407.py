@@ -44,3 +44,10 @@ def test_falha_de_descoberta_vira_desconhecido(tmp_path):
     out = SP.selecionar(FILA[:1], None, tmp_path, descobrir=boom)
     r = out['fila'][0]
     assert r['descoberta']['erro'].startswith('OSError') and r['visual'] == 'ausente'  # own ATLAS still a route
+
+
+def test_instituicao_unica_passa_porta_mas_nivel_ausente():
+    r = SP.avaliar(FILA[1], {'licencas': {'aberta_pendente_recibo': 7}, 'kinds': {'image': 7}})
+    assert r['fontes'] == 'ausente' and r['apto_preflight']
+    r2 = SP.avaliar(dict(FILA[1], fontes_factuais=[]), {'licencas': {'aberta_pendente_recibo': 7}})
+    assert any(x.startswith('FONTES') for x in r2['portas_reprovadas'])

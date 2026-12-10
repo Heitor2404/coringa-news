@@ -84,8 +84,10 @@ def avaliar(prop, resumo):
         portas.append('VERACIDADE: premissa absoluta falsa; reformular a promessa')
     if not vd['atlas_proprio'] and not vd['leads_uteis_pendentes_recibo']:
         portas.append('DIREITOS: nenhuma rota de uso autorizado encontrada')
-    if f in ('ausente', 'desconhecida'):
-        portas.append('FONTES: menos de duas fontes factuais verificáveis')
+    if f == 'desconhecida':
+        # gate = no verifiable source at all; a single authoritative institution
+        # (BAS, ABS, DOE) passes the gate and stays 'ausente' in independence.
+        portas.append('FONTES: nenhuma fonte factual verificável')
     return {'id': prop['id'], 'titulo': prop.get('titulo'), 'pergunta': prop.get('pergunta'), 'promessa': prop.get('promessa'),
             'demanda': d, 'demanda_motivo': dm, 'gancho': g, 'visual': v, 'visual_detalhe': vd, 'fontes': f, 'fontes_dominios': fd,
             'esforco': prop.get('esforco') if prop.get('esforco') in ('baixo', 'medio', 'alto') else 'desconhecido',

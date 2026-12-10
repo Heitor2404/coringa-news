@@ -506,7 +506,7 @@ def _main(t):
             if calls>=budget:break
             if n['evidencia_visual']=='movimento' and not AD.janela_acao_admissivel(c.get('exploracao_temporal'),a,span):continue
             frames=[E.frame(p,a+span*f,width=min(960,meta['width'])) for f in (0,.5,.9)]
-            pack=DE.pacote_observacao(m,a,span,frames,fato_id=n['fatos'][0],necessidade=n['mostrar'],fracoes=(0,.5,.9),aceita_contexto=CTX.aceita_contexto(n))
+            pack=DE.pacote_observacao(m,a,span,frames,fato_id=n['fatos'][0],necessidade=n['mostrar'],fracoes=(0,.5,.9),aceita_contexto=CTX.aceita_contexto(n),plataforma=(n.get('ponto_de_vista') or {}).get('plataforma'))
             pack['diagnostico_tecnico']=DE.diagnosticar_janela(frames)
             try:q=DE.revisar_janela_visao(pack,frames,ask,permitir_chamada=True,evidencia_visual=n['evidencia_visual'],exigir_evidencia_direta=n.get('exigir_evidencia_direta',False))
             except Exception as e:
@@ -673,7 +673,7 @@ def _main(t):
                         'pista_aquisicao_mesmo_escopo':True,'origem_retomada':list(AQ.identidade(lead))}
             def d_referencias(n):
                 out_refs=[]
-                for key,provider,resolver in (('referencias_video_commons','commons_video_referencia',A.referencias_video_commons),('referencias_commons','commons_referencia',A.referencias_commons_documentadas)):
+                for key,provider,resolver in (('referencias_video_commons','commons_video_referencia',A.referencias_video_commons),('referencias_commons','commons_referencia',A.referencias_commons_documentadas),('referencias_fotos_commons','commons_foto_referencia',A.referencias_fotos_commons)):
                     if not n.get(key):continue
                     kind='video' if key=='referencias_video_commons' else 'foto';query=' | '.join(n[key])
                     refs=discovery.get(kind,provider,query)

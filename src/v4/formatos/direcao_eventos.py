@@ -210,7 +210,7 @@ def plano_entrada_geografica(plano, *, roi_destino, bases, rotulo, lonlat,
     return p,report
 
 
-def pacote_observacao(midia, inicio, duracao, frames, *, fato_id, necessidade, fracoes=(.12,.5,.86), aceita_contexto=False):
+def pacote_observacao(midia, inicio, duracao, frames, *, fato_id, necessidade, fracoes=(.12,.5,.86), aceita_contexto=False, plataforma=None):
     """Bind inspection to three actual decoded frames and one editorial need.
     Fingerprints authenticate samples, NOT their interpretation.
     """
@@ -236,6 +236,8 @@ def pacote_observacao(midia, inicio, duracao, frames, *, fato_id, necessidade, f
     # E407: true-context admissibility is part of the review identity (an old
     # review that never asked for the subject is never reinterpreted).
     if aceita_contexto is True:base['aceita_contexto']=True
+    # E407: declared camera platform (provenance from the source text, not pixels)
+    if isinstance(plataforma,str) and plataforma.strip():base['plataforma_ponto_de_vista']=plataforma.strip()
     import json
     key=hashlib.sha256(json.dumps(base,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
     return {**base,'revisao_id':key,'estado':'PENDENTE','publicar':False}
@@ -401,8 +403,9 @@ Dados: """+contexto
     if exigir_evidencia_direta:
         prompt+='\nExija componente especifico legivel, nao mera associacao tematica. Acrescente evidencia_direta: {"classe":"direta|contextual|incerta","detalhe":"componente especifico visivel que atende ao pedido","escala":"xy_0_1000","bbox":{"esquerda":100,"topo":200,"direita":800,"base":900}}. Use inteiros de 0 a 1000, X horizontal, Y vertical, relativos a imagem inteira de um quadro. Nao use lista nem troque eixos. Use null se nao localizavel; nao infira pelo assunto geral.'
     if pacote.get('aceita_contexto') is True:
-        from src.v4.evidencia_contexto_e407 import PROMPT_JANELA
+        from src.v4.evidencia_contexto_e407 import PROMPT_JANELA,PROMPT_PONTO_DE_VISTA
         prompt+=PROMPT_JANELA
+        if pacote.get('plataforma_ponto_de_vista'):prompt+=PROMPT_PONTO_DE_VISTA.format(plataforma=pacote['plataforma_ponto_de_vista'])
     from .revisao_documental import prompt_ancoragem
     prompt+=prompt_ancoragem()
     if preparar_requisicao:

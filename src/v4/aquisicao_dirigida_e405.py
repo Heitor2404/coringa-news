@@ -41,6 +41,13 @@ BUSCAS_SEM_GANHO_COMPLEMENTO = POLITICA['mecanismo']['buscas_reais_sem_ganho']
 LOTES_SEM_PROGRESSO = 3         # same stopping rule as the existing scheduler (parar_sem_progresso): no fixed search quota
 
 
+
+def _procedencia_pov(n, c):
+    # E407: a need declared as filmed FROM a platform admits only leads whose
+    # own source text states it (no download or vision spent on the rest).
+    from src.v4.evidencia_contexto_e407 import procedencia_ponto_de_vista
+    return procedencia_ponto_de_vista(n, c)
+
 def identidade(c):
     return (c.get('fonte'), c.get('source_id') or c.get('pagina') or c.get('url'))
 
@@ -253,7 +260,7 @@ class DiretorAquisicao:
         if n.get('necessidade') == 'territorio':
             return []
         r = ['local']
-        if n.get('referencias_video_commons') or n.get('referencias_commons'):
+        if n.get('referencias_video_commons') or n.get('referencias_commons') or n.get('referencias_fotos_commons'):
             r.append('referencias')
         # 'necessidade' re-enters the queue while the provider schedule still has
         # untried pairs AND searches keep producing candidates (no fixed quota)
@@ -436,6 +443,8 @@ class DiretorAquisicao:
             motivo = 'FOTO_NAO_DEMONSTRA_ACAO'
         elif s['nat'] == 'acao_especifica' and c.get('natureza_preliminar') == 'REPRESENTACAO_DECLARADA':
             motivo = 'REPRESENTACAO_NAO_E_REGISTRO'
+        elif not _procedencia_pov(n, c):
+            motivo = 'PONTO_DE_VISTA_SEM_PROCEDENCIA'
         elif incompatibilidade_metadados(n, c) and not n.get('candidato_restrito') and not (c.get('fonte') == 'biblioteca_v3' and (c.get('pista_revisao_mesmo_escopo') or sha_local in self.prog_aprovados.get(n['id'], ()))):
             motivo = 'METADADOS_INCOMPATIVEIS'
         if motivo:

@@ -568,6 +568,25 @@ def referencias_commons_documentadas(n):
     return result
 
 
+def referencias_fotos_commons(n):
+    """E407: exact editorial photo references for a REAL-record need (a
+    researched file, not a representation). Live Commons metadata decides
+    licence/author; the pixel review still decides pertinence."""
+    from src import acervo
+    if n.get('necessidade')!='registro':return []
+    titles=n.get('referencias_fotos_commons') or []
+    if not titles:return []
+    if not isinstance(titles,list) or len(titles)>8 or any(not isinstance(t,str) or not re.fullmatch(r'File:[^|\r\n]{1,180}\.(?:jpg|jpeg|png|webp)',t,re.I) for t in titles):raise ValueError('E407-REFERENCIAS-FOTOS-COMMONS')
+    result=[]
+    for raw in acervo._commons_infos(titles,'Commons',preview_width=1600,estrito=True):
+        if raw.get('source_title') not in titles:continue
+        c=_candidato_documental(raw,'commons','foto')
+        if c and c['direitos']=='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA' and c.get('natureza_preliminar')!='REPRESENTACAO_DECLARADA':
+            c['consulta_origem']='REFERENCIA_FOTO_EDITORIAL'
+            result.append(c)
+    return result
+
+
 def referencias_video_commons(n):
     """Exact title hints for real footage. Requery source; no semantic approval."""
     from src import midia

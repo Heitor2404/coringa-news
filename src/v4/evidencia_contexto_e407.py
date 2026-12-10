@@ -36,6 +36,8 @@ PROMPT_FOTO = ('\nCampo adicional obrigatório sujeito_visivel: true somente se 
                'outro objeto ou mera associação temática. Não decida identidade pelo título. Use veredito "contexto" '
                'quando o sujeito real aparece mas o detalhe pedido não é discernível.')
 PROMPT_JANELA = PROMPT_FOTO.replace('na imagem', 'nos quadros')
+PROMPT_PONTO_DE_VISTA = ('\nA procedência declara que a câmera estava a bordo de: {plataforma}. Não exija ver a plataforma '
+                         'nos quadros; julgue se a VISTA a partir dela mostra o sujeito pedido. Não confirme a procedência pelos pixels.')
 
 NATUREZAS_REGISTRO = ('registro_compativel', 'mosaico_observacional')
 
@@ -49,12 +51,31 @@ def acao_indispensavel(texto: str) -> bool:
     return bool(_ACAO.search(str(texto or '')))
 
 
+def ponto_de_vista(n: dict) -> dict | None:
+    pov = n.get('ponto_de_vista')
+    return pov if isinstance(pov, dict) and pov.get('termos_fonte') else None
+
+
 def aceita_contexto(n: dict, texto: str | None = None) -> bool:
     """True context is admissible for this need (never for a map route or a
-    sentence that states an agent's specific observable behaviour)."""
+    sentence that states an agent's specific observable behaviour, unless the
+    brief declares the footage is filmed FROM that agent: then the view is the
+    behaviour, with provenance checked against the source text)."""
     if n.get('necessidade') == 'territorio' or n.get('papel_visual') == 'localizacao':
         return False
+    if ponto_de_vista(n):
+        return True
     return not acao_indispensavel(texto if texto is not None else texto_da_frase(n))
+
+
+def procedencia_ponto_de_vista(n: dict, candidato: dict) -> bool:
+    """The candidate's own source text (title/description/page) states the
+    declared platform; pixels never establish where the camera was."""
+    pov = ponto_de_vista(n)
+    if not pov:
+        return True
+    txt = ' '.join(str(candidato.get(k) or '') for k in ('titulo', 'descricao', 'pagina', 'source_title')).casefold()
+    return any(re.search(r'(?<!\w)' + re.escape(t.casefold()) + r'(?!\w)', txt) for t in pov['termos_fonte'])
 
 
 def marcar(n: dict, texto: str | None = None) -> dict:

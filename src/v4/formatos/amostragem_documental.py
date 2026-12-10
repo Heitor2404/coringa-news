@@ -539,7 +539,7 @@ def preparar_lote(midia,necessidade,extrair,*,exploracao=None,excluir=(),prioriz
             frames=[extrair(midia['local_source'],a+span*f,width=min(768,midia['width'])) for f in (0,.5,.9)]
             from src.v4.evidencia_contexto_e407 import aceita_contexto
             p=DE.pacote_observacao(midia,a,span,frames,fato_id=necessidade['fatos'][0],
-                necessidade=necessidade['mostrar'],fracoes=(0,.5,.9),aceita_contexto=aceita_contexto(necessidade))
+                necessidade=necessidade['mostrar'],fracoes=(0,.5,.9),aceita_contexto=aceita_contexto(necessidade),plataforma=(necessidade.get('ponto_de_vista') or {}).get('plataforma'))
             p['diagnostico_tecnico']=DE.diagnosticar_janela(frames)
             p['continuidade_local']=continuidade_janela(exploration.get('varredura_local'),a,span)
             windows.append((p,frames))

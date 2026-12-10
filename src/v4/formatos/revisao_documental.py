@@ -57,8 +57,9 @@ Necessidade: """+json.dumps({'mostrar':necessidade['mostrar'],'sujeito':necessid
     if necessidade.get('exigir_evidencia_direta') and necessidade.get('papel_visual') in ('detalhe','estrutura','mecanismo','consequencia') and necessidade.get('evidencia_visual')=='estatica':
         prompt+='\\nOpcional: rotulo_detalhe (3–34 caracteres), apenas nome do detalhe diretamente legível dentro da mesma bbox. Não invente medidas, relações, movimento, datas ou causalidade; se não houver informação específica distinta do sujeito, use null.'
     if base.get('aceita_contexto'):
-        from src.v4.evidencia_contexto_e407 import PROMPT_FOTO
+        from src.v4.evidencia_contexto_e407 import PROMPT_FOTO,PROMPT_PONTO_DE_VISTA
         prompt+=PROMPT_FOTO
+        if (necessidade.get('ponto_de_vista') or {}).get('plataforma'):prompt+=PROMPT_PONTO_DE_VISTA.format(plataforma=necessidade['ponto_de_vista']['plataforma'])
     prompt+=prompt_ancoragem()
     r=chamar(prompt,[_jpeg(im)])
     if not isinstance(r,dict) or r.get('veredito') not in ('pertinente','contexto','insuficiente') or r.get('natureza_visual') not in NATUREZAS or not isinstance(r.get('inspecao'),str) or len(r['inspecao'].strip())<35:
@@ -124,7 +125,8 @@ def decidir(necessidade,candidato,revisao,*,tipo):
     stock=candidato.get('grau_maximo')=='contexto' or (candidato.get('recibo_restaurado') or {}).get('fonte') in ('pexels_video','pixabay_video')
     if stock and d['estado']=='PERTINENTE_PRIVADO':
         from src.v4.evidencia_contexto_e407 import aceita_contexto
-        if not aceita_contexto(necessidade):
+        from src.v4.evidencia_contexto_e407 import procedencia_ponto_de_vista
+        if not aceita_contexto(necessidade) or not procedencia_ponto_de_vista(necessidade,candidato):
             return {**{k:v for k,v in d.items() if k!='revisao_id'},'estado':'INSUFICIENTE','motivo':'STOCK_SOMENTE_CONTEXTO'}
         return {**d,'grau_evidencia':'contexto'}
     if d['estado']=='PERTINENTE_PRIVADO' or d.get('motivo') not in RECUSAS_LITERAIS or d.get('feedback'):
@@ -133,6 +135,9 @@ def decidir(necessidade,candidato,revisao,*,tipo):
     r=revisao.get('resposta') or revisao.get('resposta_observada') or {}
     if revisao.get('aceita_contexto') is not True or not aceita_contexto(necessidade) or not contexto_verdadeiro(r):
         return d
+    from src.v4.evidencia_contexto_e407 import procedencia_ponto_de_vista
+    if not procedencia_ponto_de_vista(necessidade,candidato):
+        return {**d,'motivo':'PONTO_DE_VISTA_SEM_PROCEDENCIA'}
     if necessidade.get('evidencia_visual')=='movimento' and tipo!='video':
         return d
     out={k:v for k,v in d.items() if k not in ('motivo','correspondencia_acao','evidencia_direta_normalizada','legibilidade_declarada')}

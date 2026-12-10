@@ -2900,8 +2900,8 @@
           "fatos": [
             "f1"
           ],
-          "sujeito": "Avião sobre o Himalaia",
-          "mostrar": "Mostrar voo real sobre montanhas do Himalaia vistas do avião, sem atribuir o voo ao Tibete",
+          "sujeito": "Himalaia visto de um avião",
+          "mostrar": "Mostrar as montanhas do Himalaia vistas de um avião em voo, sem atribuir o voo ao Tibete",
           "necessidade": "registro",
           "evidencia_visual": "movimento",
           "papel_visual": "acao",
@@ -2911,6 +2911,17 @@
             "airplane window Himalaya mountains",
             "Himalaya flight aerial footage"
           ],
+          "ponto_de_vista": {
+            "plataforma": "avião",
+            "termos_fonte": [
+              "plane",
+              "aircraft",
+              "airplane",
+              "airliner",
+              "flight",
+              "A320"
+            ]
+          },
           "referencias_video_commons": [
             "File:Mount Everest from a plane.webm",
             "File:Beautiful footage of the Himalayas.webm"
@@ -2959,7 +2970,7 @@
             "f2"
           ],
           "sujeito": "Planalto tibetano",
-          "mostrar": "Mostrar o planalto tibetano elevado visto do alto",
+          "mostrar": "Mostrar paisagem real do planalto tibetano",
           "necessidade": "registro",
           "evidencia_visual": "estatica",
           "papel_visual": "estrutura",
@@ -2967,6 +2978,9 @@
           "consultas_en": [
             "Tibetan Plateau aerial",
             "Tibet plateau astronaut photograph"
+          ],
+          "referencias_fotos_commons": [
+            "File:Tibet Plateau Tibetan town aerial view.jpg"
           ]
         },
         {
@@ -2991,7 +3005,7 @@
             "f3"
           ],
           "sujeito": "Vista de cruzeiro",
-          "mostrar": "Mostrar a vista da janela de um avião em altitude de cruzeiro",
+          "mostrar": "Mostrar a vista de um avião em altitude de cruzeiro",
           "necessidade": "registro",
           "evidencia_visual": "estatica",
           "papel_visual": "contexto",
@@ -2999,7 +3013,18 @@
           "consultas_en": [
             "airplane window view clouds",
             "view from airplane window cruise"
-          ]
+          ],
+          "ponto_de_vista": {
+            "plataforma": "avião",
+            "termos_fonte": [
+              "plane",
+              "aircraft",
+              "airplane",
+              "airliner",
+              "flight",
+              "A320"
+            ]
+          }
         },
         {
           "id": "n4_1",
@@ -3070,8 +3095,8 @@
           "fatos": [
             "f6"
           ],
-          "sujeito": "Chão do planalto",
-          "mostrar": "Mostrar o terreno alto e montanhoso do planalto tibetano",
+          "sujeito": "Montanhas do Tibete",
+          "mostrar": "Mostrar montanhas e terreno do planalto tibetano",
           "necessidade": "registro",
           "evidencia_visual": "estatica",
           "papel_visual": "consequencia",
@@ -3087,7 +3112,7 @@
             "f6"
           ],
           "sujeito": "Relevo do Tibete",
-          "mostrar": "Mostrar o relevo do planalto tibetano visto do espaço",
+          "mostrar": "Mostrar o relevo do planalto tibetano em imagem aérea ou de satélite",
           "necessidade": "registro",
           "evidencia_visual": "estatica",
           "papel_visual": "contexto",
@@ -3119,8 +3144,8 @@
           "fatos": [
             "f7"
           ],
-          "sujeito": "Terreno sem pista",
-          "mostrar": "Mostrar terreno montanhoso remoto do Tibete, sem área de pouso visível",
+          "sujeito": "Terreno remoto",
+          "mostrar": "Mostrar terreno montanhoso remoto do Tibete",
           "necessidade": "registro",
           "evidencia_visual": "estatica",
           "papel_visual": "contexto",
@@ -3209,6 +3234,9 @@
           "consultas_en": [
             "Lhasa Gonggar airport",
             "Lhasa airport terminal"
+          ],
+          "referencias_fotos_commons": [
+            "File:Lhasa Airport.jpg"
           ]
         },
         {
@@ -3216,15 +3244,18 @@
           "fatos": [
             "f10"
           ],
-          "sujeito": "Avião em Lhasa",
-          "mostrar": "Mostrar avião em voo sobre montanhas nevadas do Tibete",
+          "sujeito": "Avião da Tibet Airlines",
+          "mostrar": "Mostrar avião de companhia aérea do Tibete sobre montanhas nevadas",
           "necessidade": "registro",
-          "evidencia_visual": "movimento",
-          "papel_visual": "acao",
-          "preferencia_midia": "video_preferencial",
+          "evidencia_visual": "estatica",
+          "papel_visual": "contexto",
+          "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
             "Tibet Airlines aircraft",
             "airplane over snow mountains Tibet"
+          ],
+          "referencias_fotos_commons": [
+            "File:西藏航空TV6051飞越雪山.jpg"
           ]
         },
         {

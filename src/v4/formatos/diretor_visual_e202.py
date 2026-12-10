@@ -435,6 +435,17 @@ def triagem_documental(necessidades: list[dict], fatos: list[dict], biblioteca: 
         if references and (not representation or not isinstance(references,list) or len(references)>8 or any(not isinstance(t,str) or not t.startswith('File:') or len(t)>185 or any(x in t for x in ('|','\r','\n')) for t in references)):raise ValueError('E405-REFERENCIAS-COMMONS')
         video_refs=n.get('referencias_video_commons') or []
         if video_refs and (tipo=='territorio' or evidencia not in ('movimento','contexto') or not isinstance(video_refs,list) or len(video_refs)>8 or any(not isinstance(t,str) or not re.fullmatch(r'File:[^|\r\n]{1,180}\.(?:webm|ogv|mp4)',t,re.I) for t in video_refs)):raise ValueError('E405-REFERENCIAS-VIDEO-COMMONS')
+        # E407: footage filmed FROM the agent of the sentence (camera aboard an
+        # aircraft, ship, station). Provenance comes from the source text, never
+        # from pixels; the platform's own motion is then shown by the view.
+        pov=n.get('ponto_de_vista')
+        if pov is not None and (tipo!='registro' or not isinstance(pov,dict) or set(pov)!={'plataforma','termos_fonte'}
+                                or not isinstance(pov['plataforma'],str) or not 3<=len(pov['plataforma'])<=40
+                                or not isinstance(pov['termos_fonte'],list) or not 1<=len(pov['termos_fonte'])<=8
+                                or any(not isinstance(t,str) or not 3<=len(t)<=30 for t in pov['termos_fonte'])):raise ValueError('E407-PONTO-DE-VISTA')
+        # E407: exact editorial photo references (real records, not representations)
+        photo_refs=n.get('referencias_fotos_commons') or []
+        if photo_refs and (tipo!='registro' or not isinstance(photo_refs,list) or len(photo_refs)>8 or any(not isinstance(t,str) or not re.fullmatch(r'File:[^|\r\n]{1,180}\.(?:jpg|jpeg|png|webp)',t,re.I) for t in photo_refs)):raise ValueError('E407-REFERENCIAS-FOTOS-COMMONS')
         domain=n.get('dominio_busca')
         if domain not in (None,'biomedico','energia','costeiro'):raise ValueError('E405-DOMINIO-BUSCA')
         candidatos = diretor_roteiro.candidatos({'acontecimento': {'sujeito': sujeito}}, 'ambiente', bib)
@@ -474,6 +485,8 @@ def triagem_documental(necessidades: list[dict], fatos: list[dict], biblioteca: 
                     **({'dominio_busca':domain} if domain else {}),
                     **({'referencias_commons':references} if references else {}),
                     **({'referencias_video_commons':video_refs} if video_refs else {}),
+                    **({'referencias_fotos_commons':photo_refs} if photo_refs else {}),
+                    **({'ponto_de_vista':pov} if pov is not None else {}),
                     'candidatos': candidatos, 'lacuna': n.get('lacuna'),
                     **({'solicitacao_atlas': geo} if geo is not None else {}),
                     'pesquisa': {'consultas': [sujeito + ' ' + mostrar, sujeito],

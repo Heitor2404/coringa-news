@@ -440,7 +440,10 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     # its pictures reviewed against the same sentence may then accompany that
     # shot (combinations acao). Never a static picture alone.
     from src.v4.evidencia_contexto_e407 import acao_indispensavel
-    direta={k for k in motion if acao_indispensavel(u[k]['text'])}
+    # E407: a unit whose reviewed needs are all declared as filmed FROM the
+    # acting platform (documented provenance) is shown by that view itself.
+    def _pov(k):return bool(by.get(k)) and all(tri[i].get('ponto_de_vista') for i in by[k] if tri[i]['necessidade']=='registro')
+    direta={k for k in motion if acao_indispensavel(u[k]['text']) and not _pov(k)}
     def mostra(i,k):return chosen[i]['kind'] in DYNAMIC and (k not in direta or chosen[i].get('grau_evidencia','direta')=='direta')
     valid={k:(v if k not in motion or any(mostra(i,k) for i in v) else []) for k,v in valid.items()}
     def acao_de(k):return ('direta' if k in direta else True) if k in motion else False

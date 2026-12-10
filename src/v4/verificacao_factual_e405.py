@@ -147,6 +147,17 @@ def obtentor_http(*, max_bytes=5_000_000, timeout=20):
     opener = urllib.request.build_opener(_SemRedirecionar)
 
     def obter(url):
+        # E407: one retry after a transient network failure (run 48489051704:
+        # a single read timeout on usgs.gov left two central facts unverified)
+        try:
+            return _obter(url)
+        except (TimeoutError, ConnectionError, OSError) as e:
+            if isinstance(e, ValueError) or 'REDIRECIONAMENTO' in str(e) or getattr(e, 'code', None):
+                raise
+            time.sleep(3)
+            return _obter(url)
+
+    def _obter(url):
         if urlsplit(url).scheme != 'https':
             raise ValueError('URL_NAO_HTTPS')
         with opener.open(urllib.request.Request(url, headers={'User-Agent': 'coringa-explica-verificacao/1'}), timeout=timeout) as r:

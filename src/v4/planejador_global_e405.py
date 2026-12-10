@@ -46,18 +46,21 @@ def _score(pick, needs, opts, minimo_s):
             if i in covered and any(d not in covered for d in ds):
                 covered.discard(i); changed = True
     central = cap = qual = 0.0
+    nucleo = 0
     pref = 0
     mods, shas = set(), set()
     for i in covered:
         if needs[i].get('central', True):
             central += 1
+        if needs[i].get('nucleo'):
+            nucleo += 1
         o = opts[i][pick[i]]
         cap += o['cap']; qual += float(o.get('qualidade', 0)); pref += pick[i]
         mods.add(o.get('modalidade')); shas.add(o['reserva'].get('sha'))
     central = int(central)
     viable = cap + 1e-9 >= minimo_s
     div = len(mods) + len(shas)
-    return (central, len(covered), int(viable), round(qual, 6), div, round(cap, 6), -pref), covered
+    return (nucleo, central, len(covered), int(viable), round(qual, 6), div, round(cap, 6), -pref), covered
 
 
 def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_capitulos=None, max_nos=40000, metas_capitulos=None) -> dict:
@@ -66,7 +69,7 @@ def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_ca
     conflito(res_a, res_b) -> bool. orcamento_capitulos: {capitulo: seconds} or None."""
     ids = [i for i in needs if opcoes.get(i)]
     # most constrained first; central needs before optional ones
-    ids.sort(key=lambda i: (not needs[i].get('central', True), len(opcoes[i])))
+    ids.sort(key=lambda i: (not needs[i].get('nucleo'), not needs[i].get('central', True), len(opcoes[i])))
     # pairwise conflict cache (each pair evaluated once)
     cache = {}
 
@@ -108,7 +111,7 @@ def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_ca
             return True
         return used_min.get(c, 0.0) + o['min'] <= orcamento_capitulos[c] + 1e-6
 
-    def dfs(k, pick, chosen, central_count, bloqueio=0):
+    def dfs(k, pick, chosen, central_count, bloqueio=0, nucleo_count=0):
         nodes[0] += 1
         if nodes[0] > max_nos:
             return
@@ -120,13 +123,14 @@ def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_ca
             ch = needs[nid].get('capitulo')
             caps[ch] = caps.get(ch, 0.0) + opcoes[nid][pick[nid]]['cap']
         temporal = sum(min(float(target), caps.get(ch, 0.0)) for ch, target in (metas_capitulos or {}).items())
-        rank = (*score[:3], round(temporal, 6), *score[3:])
+        rank = (*score[:4], round(temporal, 6), *score[4:])
         if best['rank'] is None or rank > best['rank']:
             best.update(score=score, rank=rank, pick=dict(pick))
         if k == len(ids):
             return
         remaining_central = sum(1 for i in ids[k:] if needs[i].get('central', True))
-        if best['score'] is not None and central_count + remaining_central < best['score'][0]:
+        remaining_nucleo = sum(1 for i in ids[k:] if needs[i].get('nucleo'))
+        if best['score'] is not None and (nucleo_count + remaining_nucleo, central_count + remaining_central) < best['score'][:2]:
             return
         i = ids[k]
         for rank, o in enumerate(opcoes[i]):
@@ -134,15 +138,16 @@ def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_ca
                 continue
             c = needs[i].get('capitulo')
             pick[i] = rank; chosen.append(o); used_min[c] = used_min.get(c, 0.0) + o['min']
-            dfs(k + 1, pick, chosen, central_count + int(needs[i].get('central', True)), bloqueio | mascara(o))
+            dfs(k + 1, pick, chosen, central_count + int(needs[i].get('central', True)), bloqueio | mascara(o),
+                nucleo_count + int(bool(needs[i].get('nucleo'))))
             used_min[c] -= o['min']; chosen.pop(); del pick[i]
-        dfs(k + 1, pick, chosen, central_count, bloqueio)
+        dfs(k + 1, pick, chosen, central_count, bloqueio, nucleo_count)
 
     dfs(0, {}, [], 0)
-    score, covered = _score(best['pick'], needs, opcoes, minimo_s) if best['score'] else ((0,) * 7, set())
+    score, covered = _score(best['pick'], needs, opcoes, minimo_s) if best['score'] else ((0,) * 8, set())
     pick = {i: best['pick'][i] for i in covered}
-    return {'schema': SCHEMA, 'escolha': pick, 'pontuacao': {'centrais': score[0], 'cobertas': score[1], 'viavel_tempo': bool(score[2]),
-            'qualidade': score[3], 'diversidade': score[4], 'segundos_brutos': score[5]},
+    return {'schema': SCHEMA, 'escolha': pick, 'pontuacao': {'nucleo': score[0], 'centrais': score[1], 'cobertas': score[2], 'viavel_tempo': bool(score[3]),
+            'qualidade': score[4], 'diversidade': score[5], 'segundos_brutos': score[6]},
             'nos': nodes[0], 'exato': nodes[0] <= max_nos, 'conflitos_avaliados': len(cache), 'centrais_planejaveis': total_central}
 
 

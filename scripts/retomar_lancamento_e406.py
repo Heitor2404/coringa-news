@@ -178,7 +178,10 @@ def restaurar_diario(client, case, prog, stage, op):
                     or k == 'stage_documental/e254/complementos-derivados-e406.json'
                     or k.startswith('stage_documental/e254/complementos-autonomos/')
                     # E407: verified ATLAS clips of that run (reused when the review is identical)
-                    or k.startswith('stage_atlas/e405-integral/' + case + '/')}
+                    or k.startswith('stage_atlas/e405-integral/' + case + '/')
+                    # E407: factual documents already fetched from the network
+                    # (SHA-bound, reused by AcervoDocumental; no refetch/timeout risk)
+                    or k.startswith('stage_documental/e254/documentos-factuais/')}
         obj._carregar = lambda: selected
         obj.mapa = selected
         obj.restaurar(root)
@@ -225,6 +228,10 @@ def restaurar_diario(client, case, prog, stage, op):
                     alvo = dst_atlas / f.relative_to(atlas_old)
                     if not alvo.exists():
                         alvo.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(f, alvo); mapas += f.name == 'mapa.mp4'
+        docs = 0
+        if (old / 'documentos-factuais').is_dir() and not (stage / 'documentos-factuais').exists():
+            shutil.copytree(old / 'documentos-factuais', stage / 'documentos-factuais')
+            docs = sum(1 for _ in (stage / 'documentos-factuais').glob('*.texto.txt'))
         # E407: blocked native attempts of the same inputs (not re-tried blindly)
         bloqueios = 0
         for b in (old / 'complementos-autonomos').glob('*/blocked.json') if (old / 'complementos-autonomos').is_dir() else []:
@@ -234,7 +241,7 @@ def restaurar_diario(client, case, prog, stage, op):
         if der.is_file():
             # obligations derived by the previous run's planner (re-validated on use)
             shutil.copyfile(der, stage / 'complementos-derivados-e406.json')
-        return {'brief': brief, 'nativos_reutilizaveis': nativos, 'mapas_restaurados': mapas, 'bloqueios_nativos_restaurados': bloqueios, 'tag': tag, 'release_id': rel['id'], 'revisoes': len(journal.get('concluidas') or []),
+        return {'brief': brief, 'nativos_reutilizaveis': nativos, 'mapas_restaurados': mapas, 'documentos_factuais_restaurados': docs, 'bloqueios_nativos_restaurados': bloqueios, 'tag': tag, 'release_id': rel['id'], 'revisoes': len(journal.get('concluidas') or []),
                 'pacotes': sum((p / 'index.json').is_file() for p in (dst / 'pacotes').glob('*'))}
 
 

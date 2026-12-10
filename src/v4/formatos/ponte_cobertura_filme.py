@@ -667,7 +667,15 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
         auditoria.update(opcoes=tab,conflitos=pares,rejeicoes={i:[{k:v for k,v in r.items() if k!='source_id'} for r in rs] for i,rs in rejeicoes.items()},
                          nativos={i:{'kind':x['kind'],'cap':x['cap'],'min':x['min']} for i,x in chosen.items()},
                          base={i:(slot_base(tri[i],i)) for i in tri},pendentes=list(pendentes))
-    needs_pg={i:{'central':not tri[i].get('opcional'),'depende_de':[d for d in tri[i].get('depende_de') or [] if d in tri],'capitulo':capitulo_de.get(i)} for i in pendentes}
+    # E407: needs bound to a CORE unit of the brief (title promise) win scarce
+    # shared evidence before optional context (run 48489051704: a 15 s merged
+    # shot for f1:2 consumed the only hook source of core f1:1).
+    _pol=(case or {}).get('editorial_asset_first') or {}
+    _core=set(_pol.get('core_units') or [])
+    _unid={**(_pol.get('review_units') or {}),**(_pol.get('complement_units') or {})}
+    def _nucleo(i):
+        return bool(_core) and _unid.get(slot_base(tri[i],i)) in _core
+    needs_pg={i:{'central':not tri[i].get('opcional'),'nucleo':_nucleo(i),'depende_de':[d for d in tri[i].get('depende_de') or [] if d in tri],'capitulo':capitulo_de.get(i)} for i in pendentes}
     metas_restantes={k:max(0.0,v-sum(x['cap'] for i,x in chosen.items() if capitulo_de.get(i)==k)) for k,v in (metas_capitulos or {}).items()}
     escolha,global_audit=PG.resolver(needs_pg,opcoes,conflito,validar,minimo_s=max(0.0,minimo_s-sum(x['cap'] for x in chosen.values())),orcamento_capitulos=orcamento_capitulos,metas_capitulos=metas_restantes)
     global_audit['cobertas_no_plano']=len(escolha);global_audit['necessidades_planejadas']=len(opcoes)

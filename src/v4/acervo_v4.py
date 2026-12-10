@@ -568,6 +568,9 @@ def referencias_commons_documentadas(n):
     return result
 
 
+# bump when the Commons candidate resolver changes what it returns
+VERSAO_RESOLVEDOR_COMMONS='e407-original-horizontal'
+
 def referencias_fotos_commons(n):
     """E407: exact editorial photo references for a REAL-record need (a
     researched file, not a representation). Live Commons metadata decides

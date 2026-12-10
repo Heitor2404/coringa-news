@@ -685,6 +685,9 @@ def _main(t):
                 for key,provider,resolver in (('referencias_video_commons','commons_video_referencia',A.referencias_video_commons),('referencias_commons','commons_referencia',A.referencias_commons_documentadas),('referencias_fotos_commons','commons_foto_referencia',A.referencias_fotos_commons)):
                     if not n.get(key):continue
                     kind='video' if key=='referencias_video_commons' else 'foto';query=' | '.join(n[key])
+                    # E407: the cached metadata is bound to the resolver version
+                    # (run 48516168262 reused a stale 480p-only variant list).
+                    query=query+' #resolvedor='+getattr(A,'VERSAO_RESOLVEDOR_COMMONS','1')
                     refs=discovery.get(kind,provider,query)
                     if refs is None:
                         try:refs=resolver(n);state='OK' if refs else 'SEM_NOVOS_CANDIDATOS'

@@ -182,3 +182,38 @@ def test_duracao_medida_da_frase_exige_a_capacidade_real_no_planejamento(tmp_pat
     assert AF.combinations(['x'], um, 8, opening=True, medido_s=DM.segundos(['Um avião voa bem acima das montanhas aqui.'])) is None
     dois = {**um, 'y': {'kind': 'video', 'min': 1.4, 'cap': 3.8, 'need': {'evidencia_visual': 'contexto'}}}
     assert AF.combinations(['x', 'y'], dois, 8, opening=True, medido_s=4.67)[3] == ['x', 'y']
+
+
+def test_pedido_de_medicao_pos_voz_so_dentro_de_aquisicao_isolada():
+    from scripts.portao_validacao_privada_e405 import validar_pedido_v2
+    base = {'schema': 'coringa.validation.private.launch.v2', 'id': 'e406-tibete-medicao-1', 'cases': ['tibete_avioes'],
+            'mode': 'private_validation', 'publish': False, 'production_release': False,
+            'progresso': {'tibete_avioes': {'run_id': 48544407970, 'commit': 'fb7e4b1c9298', 'release_id': 0}}, 'originais': {}}
+    assert validar_pedido_v2({**base, 'somente_aquisicao': True, 'medicao_pos_voz': True})
+    with pytest.raises(ValueError, match='MEDICAO-POS-VOZ'):
+        validar_pedido_v2({**base, 'medicao_pos_voz': True})
+    assert validar_pedido_v2({**base, 'medicoes': {'tibete_avioes': {'run_id': 1, 'commit': 'a' * 12}}})
+    with pytest.raises(ValueError, match='MEDICOES'):
+        validar_pedido_v2({**base, 'medicoes': {'outro': {'run_id': 1, 'commit': 'a' * 12}}})
+
+
+def test_revisao_pontual_do_acervo_nao_abre_busca_nem_download(monkeypatch):
+    """Only originals ALREADY in the library are reviewed; external leads and
+    network routes stay closed (no search, no download)."""
+    from src.v4 import aquisicao_dirigida_e405 as AQ
+    monkeypatch.setenv('CORINGA_E407_SOMENTE_ACERVO', '1')
+    inspecionados, buscas = [], []
+    amb = AQ.Ambiente(local=lambda n: [], inspecionar=lambda c, n: inspecionados.append(c['source_id']) or {'estado': 'INSUFICIENTE', 'motivo': 'SEM_PERTINENCIA'},
+                      planejar=lambda rev: ({}, {'lacunas': []}), pode_continuar=lambda: True,
+                      buscar=lambda n, **k: buscas.append(1) or ([], []))
+    case = {'fatos': [{'id': 'f1', 'descricao': 'x', 'fonte': 'https://example.org'}], 'chapters': [{'title': 'f1', 'needs': ['n1']}]}
+    n = {'id': 'n1', 'necessidade': 'registro', 'fatos': ['f1'], 'sujeito': 'montanhas', 'mostrar': 'cordilheira', 'evidencia_visual': 'estatica',
+         'pesquisa': {'consultas_en': ['himalaya aerial']}}
+    d = AQ.DiretorAquisicao(case, [n], amb)
+    s = d.S['n1']
+    s['fila'] = [{'fonte': 'commons', 'tipo': 'video', 'pagina': 'https://commons.wikimedia.org/wiki/File:x', 'source_id': 'externo'},
+                 {'fonte': 'biblioteca_v3', 'tipo': 'video', 'pagina': 'p', 'source_id': 'acervo', 'sha_catalogo': 'h'}]
+    s['rotas'] = ['pool', 'necessidade']
+    for _ in range(4):
+        d.passo('n1')
+    assert inspecionados == ['acervo'] and buscas == [] and s['esgotada']

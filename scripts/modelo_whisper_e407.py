@@ -41,9 +41,12 @@ LICENCA = 'MIT'
 ARQUIVOS = ('config.json', 'model.bin', 'tokenizer.json', 'vocabulary.txt')
 COFRE = 'Heitor2404/coringa-cofre'
 MANIFESTO = 'manifesto-whisper.json'
-# Revisão aprovada após a primeira semeadura conferida (None = aceitar a que o
-# manifesto declarar, somente no comando ``importar``).
-REVISAO_APROVADA = os.getenv('CORINGA_WHISPER_REVISAO') or None
+# Revisão e manifesto APROVADOS (semeadura isolada run 48610611552, conferida no
+# CI; autorização do Heitor 10/12/2026). Outra revisão exige nova aprovação.
+REVISAO_APROVADA = os.getenv('CORINGA_WHISPER_REVISAO') or 'ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66'
+MANIFESTO_APROVADO = '087ffa979791052ebdf64b310f329dcf3986801b8124791fcddee0a2693ec185'
+SEMEADURA_RUN = 48610611552
+ARTEFATO = 'whisper-base-fixado'
 BASE = Path(os.getenv('CORINGA_MODELOS_DIR', Path.home() / '.cache' / 'coringa' / 'modelos')) / 'whisper-base'
 
 
@@ -126,6 +129,8 @@ def instalar(origem: Path, revisao: str | None = REVISAO_APROVADA) -> tuple[Path
     m = conferir(origem, revisao)
     if m is None:
         raise ModeloInvalido('E407-WHISPER-SEM-MANIFESTO')
+    if revisao == REVISAO_APROVADA and hash_manifesto(m) != MANIFESTO_APROVADO:
+        raise ModeloInvalido('E407-WHISPER-MANIFESTO-NAO-APROVADO')
     destino = BASE / m['revisao']
     if destino.exists():
         if conferir(destino, m['revisao']) != m:
@@ -188,7 +193,7 @@ if __name__ == '__main__':
     if a[0] == 'semear':
         print(json.dumps(semear(Path(a[1]), a[2] if len(a) > 2 else None), indent=1))
     elif a[0] == 'importar':
-        p, m = instalar(Path(a[1]), None)
+        p, m = instalar(Path(a[1]), REVISAO_APROVADA)
         print(p, m['revisao'], hash_manifesto(m))
     elif a[0] == 'guardar':
         print(guardar(a[1] if len(a) > 1 else None))

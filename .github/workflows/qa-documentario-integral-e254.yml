@@ -60,7 +60,7 @@ jobs:
           export PATH="$RUNNER_TEMP/e406-video-bin:$PATH"
           ffmpeg -version >/dev/null
           ffprobe -version >/dev/null
-          python -m pytest -q tests/test_portao_validacao_privada_e405.py tests/test_descoberta_compartilhada_e405.py tests/test_documentario_telegram.py tests/test_prova_complemento_novo_e405.py tests/test_aderencia_motor_e405.py tests/test_revisao_documental_e247.py tests/test_reuso_documental_e251.py tests/test_recursos_sem_cota_e405.py tests/test_asset_first_e405.py tests/test_qa_pixels_finais_e405.py tests/test_complemento_autonomo_e405.py tests/test_retomar_integral_e405.py tests/test_planejador_global_e405.py tests/test_persistencia_objetos_e405.py tests/test_ci_comparador_e405.py tests/test_provedor_noaa_contrato_e405.py tests/test_verificacao_factual_e405.py tests/test_aquisicao_dirigida_e405.py tests/test_reserva_aquisicao_e404.py tests/test_narrativa_evidencia_e406.py tests/test_semeadura_originais_e406.py tests/test_pedido_declarativo_e406.py tests/test_fronteiras_integracao_e405.py tests/test_registro_fontes_e406.py tests/test_planejamento_real_jubartes_e406.py tests/test_roteiro_elastico_e406.py tests/test_sincronia_conjunta_e406.py tests/test_reuso_nativos_e406.py tests/test_evidencia_contexto_e407.py tests/test_aquisicao_e407.py tests/test_descoberta_universal_e407.py tests/test_acao_com_registros_e406.py tests/test_ponto_de_vista_e407.py tests/test_selecao_pautas_e407.py tests/test_incremental_pos_voz_e407.py tests/test_replanejamento_temporal_e405.py
+          python -m pytest -q tests/test_portao_validacao_privada_e405.py tests/test_descoberta_compartilhada_e405.py tests/test_documentario_telegram.py tests/test_prova_complemento_novo_e405.py tests/test_aderencia_motor_e405.py tests/test_revisao_documental_e247.py tests/test_reuso_documental_e251.py tests/test_recursos_sem_cota_e405.py tests/test_asset_first_e405.py tests/test_qa_pixels_finais_e405.py tests/test_complemento_autonomo_e405.py tests/test_retomar_integral_e405.py tests/test_planejador_global_e405.py tests/test_persistencia_objetos_e405.py tests/test_ci_comparador_e405.py tests/test_provedor_noaa_contrato_e405.py tests/test_verificacao_factual_e405.py tests/test_aquisicao_dirigida_e405.py tests/test_reserva_aquisicao_e404.py tests/test_narrativa_evidencia_e406.py tests/test_semeadura_originais_e406.py tests/test_pedido_declarativo_e406.py tests/test_fronteiras_integracao_e405.py tests/test_registro_fontes_e406.py tests/test_planejamento_real_jubartes_e406.py tests/test_roteiro_elastico_e406.py tests/test_sincronia_conjunta_e406.py tests/test_reuso_nativos_e406.py tests/test_evidencia_contexto_e407.py tests/test_aquisicao_e407.py tests/test_descoberta_universal_e407.py tests/test_acao_com_registros_e406.py tests/test_ponto_de_vista_e407.py tests/test_selecao_pautas_e407.py tests/test_incremental_pos_voz_e407.py tests/test_modelo_whisper_e407.py tests/test_replanejamento_temporal_e405.py
       - name: Verificar escopo e pedido unico antes dos jobs
         id: scope
         env:
@@ -143,12 +143,36 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
               f.write('only='+str(op['authorization'].get('acquisition_only') is True).lower()+'\n')
               f.write('hold='+str(op['authorization'].get('hold_delivery') is True).lower()+'\n')
+              f.write('medir='+str(op['authorization'].get('measure_preserved_voice') is True).lower()+'\n')
           PY
       - name: Confirmar destino privado
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -c 'from src.v3 import previa_telegram as T; T.chat_autorizado()'
+      # E407: the measurement goes to the runner (not the model to a session):
+      # pinned Whisper from the approved seeding run, preserved narration read
+      # through the existing vault restore, post-voice rehearsal in 2 passes.
+      # No new voice, render, delivery or publication.
+      - name: Recuperar modelo Whisper preparado (artefato da semeadura aprovada)
+        if: ${{ steps.coverage_scope.outputs.medir == 'true' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: whisper-base-fixado
+          run-id: 48610611552
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/whisper-art
+      - name: Medir narracao preservada e ensaio pos-voz (E407)
+        id: medicao
+        if: ${{ steps.coverage_scope.outputs.medir == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          CORINGA_WHISPER_FIXADO: exigir
+        run: |
+          python -m scripts.medicao_preservada_e407 modelo "$RUNNER_TEMP/whisper-art"
+          req=$(git diff --name-only HEAD^ HEAD)
+          read -r run commit < <(python -c "import json,sys;d=json.load(open('$req'));p=d['progresso'][sys.argv[1]];print(p['run_id'],p['commit'])" "$E405_CASE")
+          python -m scripts.medicao_preservada_e407 ensaio "$E405_CASE" "$run" "$commit"
       - name: Retomar cobertura verificada do estuario sem repetir pesquisa
         if: github.event_name == 'push' && github.ref == 'refs/heads/atlas-direcao-visual-20261118' && matrix.case_id == 'estuario'
         env:
@@ -167,6 +191,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: python -m scripts.retomar_lancamento_e406
+      - name: Colocar a medicao junto da narracao preservada (SHA conferido)
+        if: ${{ steps.coverage_scope.outputs.medir == 'true' }}
+        run: python -m scripts.medicao_preservada_e407 colocar
       - name: Recuperar biblioteca privada pertinente antes da pesquisa
         if: github.event_name != 'push' || github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203' || github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204' || github.ref == 'refs/heads/claude-motor-assetfirst-20261208'
         env:
@@ -192,8 +219,10 @@ jobs:
             echo "::warning::Cofre indisponivel; pesquisa externa permanece permitida pela política autorizada"
           fi
       - name: Cobertura real das necessidades da pauta
-        if: github.event_name != 'push' || github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203' || github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204' || github.ref == 'refs/heads/claude-motor-assetfirst-20261208'
+        if: (github.event_name != 'push' || github.ref == 'refs/heads/claude-consolidacao-estrutural-e405-20261203' || github.ref == 'refs/heads/claude-fechamento-macrobloco1-20261204' || github.ref == 'refs/heads/claude-motor-assetfirst-20261208') && (steps.coverage_scope.outputs.medir != 'true' || steps.medicao.outputs.revisar == 'true')
         env:
+          # E407: in the measurement request, only ALREADY STORED originals are reviewed
+          CORINGA_E407_SOMENTE_ACERVO: ${{ steps.coverage_scope.outputs.medir == 'true' && '1' || '' }}
           E405_OPERATION_MODE: ${{ matrix.operation_mode }}
           E405_CASE_REQUEST: ${{ matrix.case_id }}
           CORINGA_TTS_AUTORIZACAO: ${{ matrix.tts_authorization }}
@@ -250,7 +279,7 @@ jobs:
           fi
       - name: Produzir entregas ATLAS e complementos verificados antes da voz
         # E407: also in acquisition-only measurements, so the plan is comparable (maps and reusable animations).
-        if: ${{ success() && matrix.operation_mode == 'private_validation' }}
+        if: ${{ success() && matrix.operation_mode == 'private_validation' && (steps.coverage_scope.outputs.medir != 'true' || steps.medicao.outputs.revisar == 'true') }}
         env:
           E405_OPERATION_MODE: ${{ matrix.operation_mode }}
           E405_CASE_REQUEST: ${{ matrix.case_id }}
@@ -298,7 +327,7 @@ jobs:
             fi
           done
       - name: Medir cobertura real com entregas e preflight, sem voz ou render (E407)
-        if: ${{ always() && steps.coverage_scope.outputs.only == 'true' }}
+        if: ${{ always() && steps.coverage_scope.outputs.only == 'true' && (steps.coverage_scope.outputs.medir != 'true' || steps.medicao.outputs.revisar == 'true') }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
           CORINGA_E405_CANONICAL: '1'
@@ -312,6 +341,18 @@ jobs:
           fi
           python -m scripts.qa_cobertura_isolada_e405
           bash scripts/arquivar_cofre_review.sh "review-e407-cobertura-isolada-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/cobertura-isolada.json"
+      - name: Ensaio pos-voz apos a revisao pontual do acervo (E407)
+        if: ${{ !cancelled() && steps.coverage_scope.outputs.medir == 'true' && steps.medicao.outputs.revisar == 'true' }}
+        run: python -m scripts.medicao_preservada_e407 final
+      - name: Preservar medicao e ensaios para retomadas futuras (E407)
+        if: ${{ always() && steps.coverage_scope.outputs.medir == 'true' && steps.medicao.outputs.medido == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          python -m scripts.medicao_preservada_e407 persistir "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
+          shopt -s nullglob
+          files=(stage_documental/medicao-e407/*.json stage_documental/e254/ensaio-final-e407.json stage_documental/e254/replanejamento-temporal.json stage_documental/e254/preflight-real.json stage_documental/e254/integral.json)
+          bash scripts/arquivar_cofre_review.sh "review-e407-medicao-voz-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
       - name: Registrar lacunas explicativas sem render de laboratorio nem envio
         if: ${{ steps.coverage_scope.outputs.only != 'true' && (success() && matrix.operation_mode == 'private_validation') }}
         run: |

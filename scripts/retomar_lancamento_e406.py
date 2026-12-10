@@ -282,6 +282,32 @@ def semear(client, rows, stage):
     return out
 
 
+def restaurar_medicao(client, case, med, stage):
+    """E407: words/durations MEASURED on the preserved narration by another
+    (measurement) run. Accepted only for the very same WAV (SHA-256 recorded in
+    the measurement) and copied next to it in voz-preservada."""
+    import hashlib
+    tag = f"review-objetos-e405-rota-{_slug(case)}-{med['run_id']}-{med['commit']}"
+    rel = localizar_por_tag(client, tag)
+    nomes = ('narracao-palavras-medidas.json', 'duracoes-medidas-e407.json')
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d); old = root / 'stage_documental/e254'
+        obj = ObjetosPersistentes(TransporteHistorico(client, rel, tag), raiz=root, limites=[old])
+        sel = {k: v for k, v in obj.mapa.items() if k in {'stage_documental/e254/' + n for n in nomes}}
+        obj._carregar = lambda: sel
+        obj.mapa = sel
+        obj.restaurar(root)
+        if obj.invalidos or len(sel) != len(nomes):
+            raise ValueError('E407-MEDICAO-OBJETOS')
+        wav = stage / 'voz-preservada' / 'narracao48k-raw.wav'
+        pal = json.loads((old / nomes[0]).read_text())
+        if not wav.is_file() or pal.get('audio_sha256') != hashlib.sha256(wav.read_bytes()).hexdigest():
+            raise ValueError('E407-MEDICAO-DE-OUTRO-AUDIO')
+        for n in nomes:
+            shutil.copyfile(old / n, stage / 'voz-preservada' / n)
+    return {'run_id': med['run_id'], 'arquivos': list(nomes), 'audio_sha256': pal['audio_sha256'][:16]}
+
+
 def main():
     if os.environ.get('GITHUB_REF') != 'refs/heads/' + STRUCT_BRANCH:
         raise ValueError('E406-RETOMADA-REF')
@@ -303,6 +329,8 @@ def main():
             raise ValueError('COFRE_PRIVADO_NAO_CONFIRMADO')
         summary['diario'] = restaurar_diario(client, case, prog, stage, op)
         summary['originais'] = semear(client, doc['originais'].get(case, []), stage)
+        if (doc.get('medicoes') or {}).get(case):
+            summary['medicao'] = restaurar_medicao(client, case, doc['medicoes'][case], stage)
         summary['status'] = 'RETOMADA_COM_DIARIO'
     (stage / 'retomada-e406.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding='utf8')
     print('E406 RETOMADA ' + json.dumps(summary, ensure_ascii=False), flush=True)

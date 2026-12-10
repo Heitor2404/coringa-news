@@ -626,6 +626,12 @@ class DiretorAquisicao:
         n = s['n']
         self.cont['buscas_rotas'] += 1
         rede = rota in ('referencias', 'catalogos', 'assunto', 'necessidade')
+        # E407: targeted review of ALREADY STORED originals (no search, no
+        # download): only the local library route is opened.
+        if os.getenv('CORINGA_E407_SOMENTE_ACERVO') == '1' and rota != 'local':
+            self.log.append({'acao': 'ROTA_FORA_DO_ACERVO_IGNORADA', 'necessidade': n['id'], 'rota': rota})
+            s['rotas'] = [r for r in s['rotas'] if r == 'local']
+            return 0
         if rede and not self.amb.pode_continuar():
             self.parada = self.parada or 'PROVEDOR_OU_TEMPO'
             s['rotas'] = [r for r in s['rotas'] if r in ('local', 'pool')]
@@ -702,6 +708,13 @@ class DiretorAquisicao:
         s['acoes'] += 1
         self.cont['acoes'] += 1
         s['fila'] = [c for c in s['fila'] if identidade(c) not in s['vistos'] and not self._excluido_uso(s,c)]
+        if os.getenv('CORINGA_E407_SOMENTE_ACERVO') == '1':
+            # E407: only originals already stored in the library are reviewed
+            s['fila'] = [c for c in s['fila'] if c.get('fonte') == 'biblioteca_v3']
+            s['rotas'] = [r for r in s['rotas'] if r == 'local']
+            if not s['fila'] and not s['rotas']:
+                s['esgotada'] = True
+                return 'ESGOTADA'
         known = self.prog_aprovados.get(nid, set())
         exato = any(c.get('fonte') == 'biblioteca_v3' and (c.get('sha_catalogo') in known or c.get('pista_revisao_mesmo_escopo')) for c in s['fila'])
         externos = any(c.get('fonte') != 'biblioteca_v3' for c in s['fila'])

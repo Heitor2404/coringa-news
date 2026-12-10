@@ -3694,3 +3694,20 @@ Se bloquear: preservar, diagnosticar a etapa isolada (ensaio local com a execuç
 Verificar ao final (próxima sessão): SHA de voz e mapas, plano efetivo, fiscal de quadros/semântica/áudio, identidade
 Taiwan, área ocupada, legibilidade, licenças/atribuições, duração ≥60 s; explicar 181 palavras brutas vs 176 alinhadas.
 Aprovação estética/comercial é só do Heitor.
+
+## §840 — 10/12/2026 18h40 — Claude: nona produção (48637421190) RENDERIZOU e foi REPROVADA pelo fiscal; filme em quarentena privada
+
+- Voz preservada reaproveitada (sem TTS), retomada `brief IDENTICO`, mapas 2, documentos 10, voz 1. Render OK:
+  69,27 s, 540×960 (prévia), 19 planos (vídeo, foto, atlas_map). Áudio `MEASURED_PASS`; TAIWAN PASS em todos.
+- Reprovação: `ADHERENCE_STATUS_FAIL` + `E405-FISCAL-OU-AUDIO-REPROVADO`; única regra FAIL: n1_1 (gancho)
+  `ROI: MISSING_PROBE_OR_OBSERVED_COLLISION`. Vários PENDING (revisão de pixels de mapas, crédito de n8_2).
+- Filme: release privada `review-quarentena-e254-tibete-avioes-48637421190-1` (sha a78a8374…), com qa, aderência,
+  props, plano, integral. Nada foi ao Telegram.
+- Avaliação visual do Claude (folha 1 quadro/4 s): REPROVADO artisticamente além do fiscal — mídia horizontal ocupa
+  só a faixa ~y 150–330 de 960; metade inferior da tela fica preta vazia em quase todos os planos (viola "sem espaço
+  vazio / máximo aproveitamento"); vários planos "contexto" mostram subúrbios/cidades genéricos (não o Tibete) em
+  "Descer rápido", "Onde pousar", "Saída segura". Causa estrutural provável: composição horizontal em
+  `MAXIMUM_PROTECTED_CONTAIN` com faixa de legenda fixa abaixo (layout genérico), e aceitação de "contexto" fraco.
+- NÃO disparar décima. Próxima intervenção (estrutural, genérica): (1) layout vertical para mídia horizontal
+  (preenchimento/recorte com ROI, fundo desfocado ou composição dupla) medido nos quadros; (2) ROI probe do gancho;
+  (3) critério editorial para "contexto" genérico. Validar em quadros com o ensaio + prévia de quadros antes de render.

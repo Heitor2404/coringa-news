@@ -197,3 +197,14 @@ def test_frase_de_reserva_maior_que_um_plano_exige_duas_necessidades():
         RL.validar(longo)
     longo['editorial_asset_first']['review_units']['n9_3'] = 'f9:1'   # a second registered shot
     assert RL.validar(longo)
+
+
+def test_retomada_aceita_novos_assuntos_de_busca():
+    import json, copy
+    from pathlib import Path
+    from src.v4.formatos import roteiro_elastico_e406 as RL
+    c = next(x for x in json.loads(Path('benchmarks/e405/validacao_integral_nova.json').read_text())['cases'] if x['id'] == 'hidro_reversivel')
+    n = copy.deepcopy(c); n['editorial_asset_first']['subject_queries'] = ['pumped storage']
+    assert RL.sem_reserva(c) == RL.sem_reserva(n)
+    n['necessidades'][0]['mostrar'] += ' x'
+    assert RL.sem_reserva(c) != RL.sem_reserva(n)

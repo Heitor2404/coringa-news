@@ -141,7 +141,9 @@ def sem_reserva(case):
     c['chapters'] = [ch for ch in c.get('chapters') or [] if not set(ch.get('needs') or []) & ids]
     pol = c.get('editorial_asset_first')
     if isinstance(pol, dict):
-        for k in ('fatos_reserva', 'unidades_de_transicao', 'faixa_duracao_preferida_s'):
+        # subject_queries only steer discovery (portfolio cached per query;
+        # reviews are bound to candidate+need), never what a review approved.
+        for k in ('fatos_reserva', 'unidades_de_transicao', 'faixa_duracao_preferida_s', 'subject_queries'):
             pol.pop(k, None)
         for k in ('review_units', 'complement_units'):
             if isinstance(pol.get(k), dict):

@@ -84,6 +84,10 @@ def validar_pedido_v2(doc):
     if isinstance(doc,dict) and 'medicao_pos_voz' in doc:
         if doc['medicao_pos_voz'] is not True or doc.get('somente_aquisicao') is not True:raise ValueError('E407-PEDIDO-MEDICAO-POS-VOZ')
         base=base|{'medicao_pos_voz'}
+    # E407: forbid any new narration in this run (the preserved one must be reused or the run stops).
+    if isinstance(doc,dict) and 'sem_nova_voz' in doc:
+        if doc['sem_nova_voz'] is not True:raise ValueError('E407-PEDIDO-SEM-NOVA-VOZ')
+        base=base|{'sem_nova_voz'}
     # E407: measured words/durations of a preserved narration kept in another run's objects.
     if isinstance(doc,dict) and 'medicoes' in doc:
         base=base|{'medicoes'}
@@ -186,9 +190,10 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
         only=_doc.get('somente_aquisicao') is True
         hold=_doc.get('reter_entrega') is True
         medir=_doc.get('medicao_pos_voz') is True
+        sem_voz=_doc.get('sem_nova_voz') is True
     else:
-        medir=False
-    return {'measure_preserved_voice':medir,'mode':mode,'case':case,'spec':SPEC,'publish':False,'production_release':False,'paid_api_allowed':False,'books':books[case],'launch_request':launch,'acquisition_only':only,'hold_delivery':hold,'politica_recursos':v.get('politica_recursos','COTA_LEGADA')}
+        medir=sem_voz=False
+    return {'no_new_voice':sem_voz,'measure_preserved_voice':medir,'mode':mode,'case':case,'spec':SPEC,'publish':False,'production_release':False,'paid_api_allowed':False,'books':books[case],'launch_request':launch,'acquisition_only':only,'hold_delivery':hold,'politica_recursos':v.get('politica_recursos','COTA_LEGADA')}
 def validate_launch(document,*,ref,attempt,event,before,after,parent,changed):
     launch=_launch_from_change(changed)
     path,request_id,request_cases=launch_contract(ref,launch)

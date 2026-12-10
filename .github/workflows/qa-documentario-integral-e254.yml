@@ -144,6 +144,7 @@ jobs:
               f.write('only='+str(op['authorization'].get('acquisition_only') is True).lower()+'\n')
               f.write('hold='+str(op['authorization'].get('hold_delivery') is True).lower()+'\n')
               f.write('medir='+str(op['authorization'].get('measure_preserved_voice') is True).lower()+'\n')
+              f.write('sem_nova_voz='+('1' if op['authorization'].get('no_new_voice') is True else '')+'\n')
           PY
       - name: Confirmar destino privado
         env:
@@ -386,7 +387,10 @@ jobs:
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python -m scripts.rota_canonica_e405 real stage_documental/e254 roteiro_e_voz --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
+        run: |
+          # E407: a request with sem_nova_voz never synthesizes a narration (reuse or stop)
+          if [[ -n "${{ steps.coverage_scope.outputs.sem_nova_voz }}" ]]; then export CORINGA_E406_SEM_NOVA_VOZ=1; fi
+          python -m scripts.rota_canonica_e405 real stage_documental/e254 roteiro_e_voz --cofre-tag "review-objetos-e405-rota-${E405_CASE_SLUG}-${GITHUB_RUN_ID}-${GITHUB_SHA:0:12}"
       - name: Render condicional e QA do video
         if: ${{ steps.coverage_scope.outputs.only != 'true' }}
         id: render

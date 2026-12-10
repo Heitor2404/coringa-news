@@ -3680,3 +3680,17 @@ visual são do Heitor.
 **Próximo passo (requer autorização do Heitor):** nona produção = `progresso` produção 8 (48544407970/fb7e4b1c9298)
 + `medicoes` 48622138653/40042852ed5f + `reter_entrega: true`; reaproveita a voz (sem TTS), render privado retido para
 revisão. Antes: repetir o ensaio local (71 s) no commit final.
+
+## §839 — 10/12/2026 ~17h30 — Claude: NONA produção integral privada DISPARADA (autorizada pelo Heitor 17:11)
+
+§836-ART lido. Ensaio no commit final (5b7f551 + ajuste abaixo, sem efeito no ensaio): 78,6 s, 9/9 etapas APROVADAS
+com palavras reais. Pedido `E406_TIBETE_INTEGRAL_9.json`: `progresso` produção 8 (48544407970/fb7e4b1c9298),
+`medicoes` 48622138653/40042852ed5f (palavras+durações só para o mesmo WAV), `reter_entrega: true` (sem Telegram,
+filme retido no cofre), `sem_nova_voz: true` (NOVO, genérico: exporta `CORINGA_E406_SEM_NOVA_VOZ=1` na etapa de voz;
+se a narração preservada não servir, a execução para com `E406-ROTEIRO-MUDOU-NOVA-VOZ-NECESSARIA`, sem TTS).
+Independente da sessão: tudo no GitHub; checkpoints canônicos por etapa no cofre (objetos da execução); MP4 validado
+arquivado privado, reprovado vai à quarentena privada; relatórios/métricas em `review-e406-metricas-tibete-avioes-<run>-1`.
+Se bloquear: preservar, diagnosticar a etapa isolada (ensaio local com a execução restaurada), NÃO disparar décima.
+Verificar ao final (próxima sessão): SHA de voz e mapas, plano efetivo, fiscal de quadros/semântica/áudio, identidade
+Taiwan, área ocupada, legibilidade, licenças/atribuições, duração ≥60 s; explicar 181 palavras brutas vs 176 alinhadas.
+Aprovação estética/comercial é só do Heitor.

@@ -376,10 +376,20 @@ class ObjetosPersistentes:
         import tempfile
         d = Path(tempfile.mkdtemp()); x = d / 'm.json'
         try:
-            self.t.baixar(nome, x)
-            m = json.loads(x.read_text(encoding='utf8'))
-        except (OSError, ValueError, RuntimeError):
-            return None
+            # E407: one transient refusal of the release API must not turn a
+            # manifest into 'invalid' (restore aborted, run lost); retried.
+            for espera in (0, 2, 5, 12):
+                if espera:
+                    import time
+                    time.sleep(espera)
+                try:
+                    self.t.baixar(nome, x)
+                    m = json.loads(x.read_text(encoding='utf8'))
+                    break
+                except (OSError, ValueError, RuntimeError):
+                    m = None
+            if m is None:
+                return None
         finally:
             shutil.rmtree(d, ignore_errors=True)
         if not isinstance(m, dict) or not isinstance(m.get('arquivos'), dict):

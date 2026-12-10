@@ -59,6 +59,42 @@ def ajustar(limites: list[tuple[int, int]], ends: list[int], max_desvio: int, in
     return out
 
 
+def conflitos_cumulativos(limites, ends, desvios, inicio=0):
+    """Every infeasible window of the schedule solved by ``ajustar_variavel``.
+
+    A conflict between boundaries j and k means: the image cut at k cannot
+    reach its tolerance window although each chapter alone may be within it,
+    because the chapters j+1..k together lack capacity (``FALA_LONGA``: speech
+    longer than the reviewed evidence can cover) or have too large a minimum
+    (``FALA_CURTA``). j is the last earlier boundary whose reach on the
+    relevant side was set by its own tolerance window (beyond it, earlier
+    chapters cannot help). After a conflict the scan restarts from the window
+    so that ALL independent conflicts are reported in one pass.
+    Returns [{'tipo', 'capitulos': [..], 'quadros': n, 'fronteira': k}]."""
+    out = []
+    prev = (inicio, inicio)
+    lado = [(False, False)]  # per boundary: (low bound came from window, high bound came from window)
+    k_n = len(ends)
+    for k, ((lo, hi), e, d) in enumerate(zip(limites, ends, desvios)):
+        a0, b0 = prev[0] + lo, prev[1] + hi
+        w0, w1 = (e, e) if k == k_n - 1 else (e - d, e + d)
+        a, b = max(a0, w0), min(b0, w1)
+        if a > b:
+            longa = b0 < w0
+            # walk back to the boundary whose reach on this side was clamped by its window
+            j = k - 1
+            while j >= 0 and not lado[j + 1][1 if longa else 0]:
+                j -= 1
+            out.append({'tipo': 'FALA_LONGA' if longa else 'FALA_CURTA', 'fronteira': k,
+                        'capitulos': list(range(j + 1, k + 1)), 'quadros': (w0 - b0) if longa else (a0 - w1)})
+            a, b = w0, w1
+            lado.append((True, True))
+        else:
+            lado.append((a == w0 and a0 < w0, b == w1 and b0 > w1))
+        prev = (a, b)
+    return out
+
+
 def fronteiras_capitulos(case, chosen, ends, *, max_desvio=MAX_DESVIO_CAPITULO):
     lim = [_limites(chosen, ch['needs']) for ch in case['chapters']]
     starts = [0] + list(ends[:-1])
@@ -71,8 +107,14 @@ def fronteiras_capitulos(case, chosen, ends, *, max_desvio=MAX_DESVIO_CAPITULO):
            'esticar_ou_congelar': False}
     if novo is None:
         total_cap = sum(hi for _, hi in lim)
+        # E407 (run 48544407970): no chapter alone exceeded the tolerance, so
+        # the old per-chapter list was EMPTY and recovery searched nothing.
+        # The cumulative diagnosis names every conflicting window instead.
+        conflitos = conflitos_cumulativos(lim, list(ends), [max_desvio] * len(ends))
+        envolvidos = sorted({k for c in conflitos for k in c['capitulos']})
         rep.update(status='FALA_EXCEDE_EVIDENCIA_REPLANEJAR',
-                   capitulos_a_corrigir=[c['capitulo'] for c in original if c['deficit_quadros'] > max_desvio or c['excesso_quadros'] > max_desvio],
+                   capitulos_a_corrigir=[original[k]['capitulo'] for k in envolvidos],
+                   indices_a_corrigir=envolvidos, conflitos_cumulativos=conflitos,
                    capacidade_total_quadros=total_cap, fala_total_quadros=ends[-1])
         return None, rep
     rep.update(status='AJUSTADO' if novo != list(ends) else 'SEM_AJUSTE', fronteiras_imagem=novo,
@@ -217,6 +259,41 @@ def variante_real(case, report, chosen, tempos, duracao, verificacao):
     return (alt,changes) if changes else (None,[])
 
 
+def reducao_admissivel(cs, original, chosen, tri, max_fracao_reconstrucao=None):
+    """Editorial invariants of any post-voice cut (shared by the reduction and
+    the conflict-guided repair): the film opens on the same shot; a labelled
+    reconstruction keeps a real filmed anchor in its fact or the previous
+    one; the reconstruction share stays within its bound."""
+    tri = tri or {}
+
+    def fato(i):
+        f = (tri.get(i) or {}).get('fatos') or []
+        return f[0] if f else None
+
+    def reconstrucao(i):
+        return bool((tri.get(i) or {}).get('reconstrucao_explicativa'))
+    todos = [i for ch in cs['chapters'] for i in ch['needs']]
+    if not todos or todos[0] != original['chapters'][0]['needs'][0]:
+        return False
+    ordem = []
+    for ch in cs['chapters']:
+        for i in ch['needs']:
+            f = fato(i)
+            if f and f not in ordem:
+                ordem.append(f)
+    reais = {fato(i) for i in todos if chosen[i].get('kind') == 'video' and not reconstrucao(i)}
+    for i in todos:
+        if reconstrucao(i):
+            f = fato(i); k = ordem.index(f) if f in ordem else -1
+            if f not in reais and not (k > 0 and ordem[k - 1] in reais):
+                return False
+    if max_fracao_reconstrucao is not None:
+        tot = sum(chosen[i]['cap'] for i in todos) or 1
+        if sum(chosen[i]['cap'] for i in todos if reconstrucao(i)) / tot > max_fracao_reconstrucao + 1e-9:
+            return False
+    return True
+
+
 def reduzir_planos_para_sincronia(case, chosen, fala_ends, words, *, tri=None, dinamicos=('video', 'animation_clip', 'atlas_map'),
                                   max_fracao_reconstrucao=None, max_remocoes=4, nucleo=()):
     """E406 (run 48217051173): the MEASURED voice can speak a chapter faster
@@ -248,26 +325,7 @@ def reduzir_planos_para_sincronia(case, chosen, fala_ends, words, *, tri=None, d
         return bool((tri.get(i) or {}).get('reconstrucao_explicativa'))
 
     def admissivel(cs):
-        todos = [i for ch in cs['chapters'] for i in ch['needs']]
-        if not todos or todos[0] != c['chapters'][0]['needs'][0]:
-            return False
-        ordem = []
-        for ch in cs['chapters']:
-            for i in ch['needs']:
-                f = fato(i)
-                if f and f not in ordem:
-                    ordem.append(f)
-        reais = {fato(i) for i in todos if chosen[i].get('kind') == 'video' and not reconstrucao(i)}
-        for i in todos:
-            if reconstrucao(i):
-                f = fato(i); k = ordem.index(f) if f in ordem else -1
-                if f not in reais and not (k > 0 and ordem[k - 1] in reais):
-                    return False
-        if max_fracao_reconstrucao is not None:
-            tot = sum(chosen[i]['cap'] for i in todos) or 1
-            if sum(chosen[i]['cap'] for i in todos if reconstrucao(i)) / tot > max_fracao_reconstrucao + 1e-9:
-                return False
-        return True
+        return reducao_admissivel(cs, c, chosen, tri, max_fracao_reconstrucao)
 
     def viavel(cs):
         ends, subs, rep = sincronia_conjunta(cs, chosen, fala_ends, words)
@@ -405,8 +463,18 @@ def sincronia_conjunta(case, chosen, fala_ends, words, *, desvio_capitulo=MAX_DE
         preferencias[-1]=alvos[-1]
     adj = ajustar_variavel(segs, alvos, desv, preferencias=preferencias)
     if adj is None:
+        # E407: name every conflicting run of segments (chapter, claim) with
+        # its kind and frames, so recovery targets them all in one pass.
+        conf = conflitos_cumulativos(segs, alvos, desv)
+        idx_claim, cont = [], {}
+        for (k, needs, _u) in donos:
+            idx_claim.append((k, cont.get(k, 0))); cont[k] = cont.get(k, 0) + 1
+        for c in conf:
+            c['segmentos'] = [{'capitulo': idx_claim[s][0], 'afirmacao': idx_claim[s][1], 'needs': donos[s][1],
+                               'limites': list(segs[s]), 'alvo_fala': alvos[s], 'desvio': desv[s]} for s in c.pop('capitulos')]
+            c['capitulos'] = sorted({s['capitulo'] for s in c['segmentos']})
         return None, {}, {'schema': 'coringa.sincronia_conjunta.v1', 'status': 'SINCRONIA_INCOMPLETA', 'capitulos': rows,
-                          'capitulos_sem_sincronia': ['CONJUNTA_SEM_SOLUCAO']}
+                          'capitulos_sem_sincronia': ['CONJUNTA_SEM_SOLUCAO'], 'conflitos': conf}
     ends, subs = [], {}
     for (idx, needs, ultimo), x in zip(donos, adj):
         subs.setdefault(idx, []).append((needs, x))
@@ -417,3 +485,226 @@ def sincronia_conjunta(case, chosen, fala_ends, words, *, desvio_capitulo=MAX_DE
                         'capitulos_sem_sincronia': [], 'esticar_ou_congelar': False, 'narracao_preservada': True,
                         'desvio_capitulo_quadros': desvio_capitulo, 'desvio_afirmacao_quadros': desvio_afirmacao,
                         'alvos_fala_quadros':alvos,'preferencias_ritmo_quadros':preferencias,'fronteiras_segmentos_quadros':adj}
+
+
+def busca_reparo(case, chosen, ends, words, extras, *, tri=None, nucleo=(), dinamicos=('video', 'animation_clip', 'atlas_map'),
+                 profundidade=8, largura=24, admissivel=None):
+    """E407 (auditoria A/B): conflict-guided repair of the joint schedule.
+
+    The search only touches the segments named by the current conflicts:
+    a FALA_LONGA segment may receive one more REVIEWED alternative of the
+    same claim (``extras``: {chapter: [(need, unit)]}, all mutually
+    admissible in one bridge cut); a FALA_CURTA segment may use one fewer of
+    its shots (never its last, never the film's opening shot, never the last
+    dynamic shot of a claim that had one). States are ranked by the frames
+    still in conflict (best first, bounded beam); the first conflict-free
+    state is returned. Text, voice and reviewed windows are untouched and
+    nothing is stretched. Returns (case, steps) or (None, best_report)."""
+    import copy
+    tri = tri or {}
+    primeiro = case['chapters'][0]['needs'][0]
+
+    def custo(c):
+        e, s, r = sincronia_conjunta(c, chosen, ends, words)
+        if e is not None:
+            return 0, []
+        conf = r.get('conflitos')
+        if conf is None:  # claim words do not match: not repairable here
+            return None, []
+        return sum(x['quadros'] for x in conf), conf
+
+    def com(c, k, j, needs):
+        c2 = copy.deepcopy(c)
+        cl = c2['chapters'][k]['claims'][j]
+        cl['needs'] = needs
+        c2['chapters'][k]['needs'] = [i for x in c2['chapters'][k]['claims'] for i in x['needs']]
+        return c2
+
+    def movimentos(c, conf):
+        out = []
+        for x in conf:
+            for g in x['segmentos']:
+                k, j = g['capitulo'], g['afirmacao']
+                claims = c['chapters'][k].get('claims') or []
+                if j >= len(claims):
+                    continue
+                cl = claims[j]
+                usados = {i for ch in c['chapters'] for i in ch['needs']}
+                if x['tipo'] == 'FALA_LONGA':
+                    unidades = set(cl.get('units') or [cl.get('unit')])
+                    for i, u in extras.get(k, []):
+                        if u in unidades and i not in usados and i in chosen:
+                            # slots of a shot already in the claim first (continuity)
+                            prio = 0 if (tri.get(i) or {}).get('slot_de') in cl['needs'] else 1
+                            out.append((prio, ('+', k, j, i), com(c, k, j, cl['needs'] + [i])))
+                else:
+                    if len(cl['needs']) < 2:
+                        continue
+                    for i in cl['needs']:
+                        if i == primeiro:
+                            continue
+                        resto = [n for n in cl['needs'] if n != i]
+                        if any(chosen[n].get('kind') in dinamicos for n in cl['needs']) and not any(chosen[n].get('kind') in dinamicos for n in resto):
+                            continue
+                        prio = 0 if ((tri.get(i) or {}).get('slot_de') or (tri.get(i) or {}).get('opcional')) else 1
+                        out.append((prio, ('-', k, j, i), com(c, k, j, resto)))
+        return out
+
+    c0, _ = custo(case)
+    if c0 is None:
+        return None, {'status': 'PALAVRAS_MEDIDAS_NAO_CORRESPONDEM'}
+    if c0 == 0:
+        return case, []
+    fronteira, vistos = [(c0, [], case)], set()
+    melhor = (c0, [], case)
+    for _ in range(profundidade):
+        prox = []
+        for _custo, passos, c in fronteira:
+            _x, conf = custo(c)
+            for prio, mov, c2 in sorted(movimentos(c, conf), key=lambda m: m[0]):
+                chave = tuple(tuple(ch['needs']) for ch in c2['chapters'])
+                if chave in vistos:
+                    continue
+                vistos.add(chave)
+                if admissivel and not admissivel(c2):
+                    continue
+                v, _ = custo(c2)
+                if v is None:
+                    continue
+                if v == 0:
+                    return c2, passos + [mov]
+                prox.append((v, len(passos) + 1, prio, passos + [mov], c2))
+        if not prox:
+            break
+        prox.sort(key=lambda z: z[:3])
+        fronteira = [(v, ps, c) for v, _n, _p, ps, c in prox[:largura]]
+        if fronteira[0][0] < melhor[0]:
+            melhor = fronteira[0]
+    _v, conf = custo(melhor[2])
+    return None, {'status': 'SEM_REPARO', 'quadros_restantes': melhor[0], 'melhores_passos': melhor[1],
+                  'conflitos_restantes': conf, '_melhor_case': melhor[2]}
+
+
+def duracoes_faladas(case, fala_ends, words):
+    """Measured spoken duration (s) of every claim {(chapter, claim): s},
+    located like ``sincronia_conjunta`` (first two words of each claim in the
+    MEASURED words of its chapter); a chapter whose words do not match gives
+    its whole interval to its first claim only when it has one claim."""
+    out = {}
+    f_starts = [0] + list(fala_ends[:-1])
+    for idx, (ch, fs, fe) in enumerate(zip(case['chapters'], f_starts, fala_ends)):
+        claims = ch.get('claims') or []
+        if not claims:
+            continue
+        if len(claims) == 1:
+            out[(idx, 0)] = (fe - fs) / FPS; continue
+        ws = [w for w in words if fs / FPS - 0.05 <= float(w['s']) < fe / FPS]
+        bounds, off = [fs], 0
+        for j, c in enumerate(claims):
+            if not j:
+                continue
+            alvo = [_normal(x) for x in c['text'].split()[:2] if _normal(x)]
+            k = next((k for k in range(off + 1, len(ws)) if [_normal(w['w']) for w in ws[k:k + len(alvo)]] == alvo), None)
+            if k is None:
+                bounds = None; break
+            bounds.append(round(float(ws[k]['s']) * FPS)); off = k
+        if bounds:
+            bounds.append(fe)
+            for j in range(len(claims)):
+                out[(idx, j)] = (bounds[j + 1] - bounds[j]) / FPS
+    return out
+
+
+def recuperar_pos_voz(case, chosen, ends, words, *, tri=None, nucleo=(), max_fracao_reconstrucao=None,
+                      alternativas=None, fiel=None):
+    """E407: ONE post-voice resolution shared by the integral flow and the
+    offline rehearsal (auditoria E407 A/B). With the measured voice fixed,
+    it searches, in this order and all inside the same joint schedule
+    (chapter AND claim boundaries, reviewed [min, cap], nothing stretched):
+
+      1. the current cut (chapter J/L cuts, then per-claim sync);
+      2. joint sync over chapters and claims (``sincronia_conjunta``);
+      3. fewer of the already reviewed shots (``reduzir_planos_para_sincronia``);
+      4. reviewed, unused alternatives of the claims of EVERY chapter of a
+         cumulative conflict (not only chapters >1.2 s off alone), selected
+         as a subset by the same reduction search.
+
+    A new voice (textual variant) is never attempted here: the caller tries
+    it only after this returns without a schedule. ``alternativas(indices)``
+    returns (case, chosen) with the reviewed alternatives attached, or None;
+    ``fiel(case)`` re-checks the verified speech of a reduced case.
+    Returns a dict with status SINCRONIZADO (case, chosen, imagem_ends,
+    subdivisoes) or SEM_SOLUCAO, and every attempt with its reason."""
+    tentativas = []
+    fiel = fiel or (lambda c: True)
+    adjusted, temporal = fronteiras_capitulos(case, chosen, ends)
+
+    def ok(nome, c, ch, e, subs, extra=None):
+        tentativas.append({'etapa': nome, 'status': 'SINCRONIZADO', **(extra or {})})
+        return {'status': 'SINCRONIZADO', 'metodo': nome, 'case': c, 'chosen': ch, 'imagem_ends': e, 'subdivisoes': subs,
+                'temporal': temporal, 'tentativas': tentativas}
+
+    if adjusted is not None:
+        subs, sync = subdivisoes_por_afirmacao(case, chosen, ends, words, imagem_ends=adjusted)
+        if sync['status'] == 'SINCRONIZADO':
+            return ok('CORTE_ATUAL', case, chosen, adjusted, subs)
+        tentativas.append({'etapa': 'CORTE_ATUAL', 'status': sync['status'], 'capitulos': sync['capitulos_sem_sincronia']})
+    else:
+        tentativas.append({'etapa': 'CORTE_ATUAL', 'status': temporal['status'], 'conflitos': temporal.get('conflitos_cumulativos')})
+    e2, s2, r2 = sincronia_conjunta(case, chosen, ends, words)
+    if e2 is not None:
+        return ok('SINCRONIA_CONJUNTA', case, chosen, e2, s2)
+    tentativas.append({'etapa': 'SINCRONIA_CONJUNTA', 'status': r2['status'], 'capitulos': r2.get('capitulos_sem_sincronia'),
+                       'conflitos': r2.get('conflitos')})
+
+    def reduzir(nome, c, ch):
+        cr, red = reduzir_planos_para_sincronia(c, ch, ends, words, tri=tri, max_fracao_reconstrucao=max_fracao_reconstrucao, nucleo=nucleo)
+        if cr is None:
+            tentativas.append({'etapa': nome, 'status': red['status']}); return None
+        if not fiel(cr):
+            tentativas.append({'etapa': nome, 'status': 'FALA_NAO_VERIFICADA_APOS_REDUCAO'}); return None
+        e3, s3, r3 = sincronia_conjunta(cr, ch, ends, words)
+        if e3 is None:
+            tentativas.append({'etapa': nome, 'status': r3['status']}); return None
+        return ok(nome, cr, ch, e3, s3, {'reducoes': red['reducoes']})
+
+    r = reduzir('REDUCAO_DE_PLANOS', case, chosen)
+    if r:
+        return r
+    diagnostico = {'case': case, 'chosen': chosen}
+    envolvidos = set(temporal.get('indices_a_corrigir') or [])
+    for x in tentativas:  # chapters of joint (claim-level) conflicts too
+        for c in x.get('conflitos') or []:
+            envolvidos |= set(c.get('capitulos') or [])
+    if not envolvidos:
+        titulos = {x for t in tentativas for x in (t.get('capitulos') or []) if isinstance(x, str)}
+        envolvidos = {k for k, ch in enumerate(case['chapters']) if ch.get('title') in titulos}
+    if alternativas and envolvidos:
+        alt = alternativas(sorted(envolvidos))
+        if alt is None:
+            tentativas.append({'etapa': 'ALTERNATIVAS_REVISADAS', 'status': 'SEM_ALTERNATIVA_REVISADA', 'capitulos': sorted(envolvidos)})
+        else:
+            extras, ch_all, confirmar = alt
+            adm = (lambda c: reducao_admissivel(c, case, ch_all, tri, max_fracao_reconstrucao))
+            c2, passos = busca_reparo(case, ch_all, ends, words, extras, tri=tri, nucleo=nucleo, admissivel=adm)
+            if c2 is None:
+                melhor = passos.pop('_melhor_case', None)
+                tentativas.append({'etapa': 'REPARO_GUIADO_POR_CONFLITO', **passos, 'capitulos': sorted(envolvidos)})
+                if melhor is not None:
+                    diagnostico = {'case': melhor, 'chosen': ch_all}
+            else:
+                ch_final = confirmar(c2)
+                if ch_final is None:
+                    tentativas.append({'etapa': 'REPARO_GUIADO_POR_CONFLITO', 'status': 'PONTE_NAO_CONFIRMOU_O_CORTE', 'passos': passos})
+                elif not fiel(c2):
+                    tentativas.append({'etapa': 'REPARO_GUIADO_POR_CONFLITO', 'status': 'FALA_NAO_VERIFICADA_APOS_REPARO', 'passos': passos})
+                else:
+                    e5, s5, r5 = sincronia_conjunta(c2, ch_final, ends, words)
+                    if e5 is not None:
+                        return ok('REPARO_GUIADO_POR_CONFLITO', c2, ch_final, e5, s5,
+                                  {'passos': [{'acao': 'acrescentar' if m[0] == '+' else 'retirar', 'capitulo': m[1], 'afirmacao': m[2], 'plano': m[3]} for m in passos]})
+                    tentativas.append({'etapa': 'REPARO_GUIADO_POR_CONFLITO', 'status': 'CORTE_CONFIRMADO_SEM_SINCRONIA', 'passos': passos})
+    # The closest repaired cut is returned for DIAGNOSIS only (the offline
+    # rehearsal evaluates later gates conditionally); it never authorizes.
+    return {'status': 'SEM_SOLUCAO', 'temporal': temporal, 'tentativas': tentativas, 'capitulos_envolvidos': sorted(envolvidos),
+            'diagnostico': diagnostico}

@@ -120,8 +120,11 @@ def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_ca
         # quality tie-breaks, without sacrificing central/total coverage.
         caps = {}
         for nid in covered:
-            ch = needs[nid].get('capitulo')
-            caps[ch] = caps.get(ch, 0.0) + opcoes[nid][pick[nid]]['cap']
+            # E407: targets may be per chapter (int) or per claim ((k, j)):
+            # post-voice, the MEASURED duration of each spoken claim
+            for ch in (needs[nid].get('capitulo'), needs[nid].get('afirmacao')):
+                if ch is not None:
+                    caps[ch] = caps.get(ch, 0.0) + opcoes[nid][pick[nid]]['cap']
         temporal = sum(min(float(target), caps.get(ch, 0.0)) for ch, target in (metas_capitulos or {}).items())
         rank = (*score[:4], round(temporal, 6), *score[4:])
         if best['rank'] is None or rank > best['rank']:

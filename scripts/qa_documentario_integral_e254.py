@@ -71,8 +71,11 @@ def gate_direcao_short(root,gate,plan,*,phase):
     return True
 
 
-def main():
-    root=Path(sys.argv[1]);report=json.loads((root/'revisao.json').read_text())
+def pre_voz(root):
+    """Canonical pre-voice stages (coverage gate, verified script, preflight).
+    Shared by the integral flow and the offline post-voice rehearsal; returns
+    the context for the voice stage or None after writing the blocking reason."""
+    report=json.loads((root/'revisao.json').read_text())
     # A retry cannot inherit a recovery request or renderable props from an earlier run.
     (root/'lacunas-recuperacao-e405.json').unlink(missing_ok=True)
     (root/'props.json').unlink(missing_ok=True)
@@ -100,13 +103,13 @@ def main():
     if os.getenv('CORINGA_E405_CANONICAL')=='1':
         vf_path=root/'verificacao-factual.json'
         if not vf_path.is_file():
-            write(root/'integral.json',{'motivo':'E405-VERIFICACAO-FACTUAL-AUSENTE','pronto_para_tts':False,'pronto_para_render_privado':False,'publicar':False});return
+            write(root/'integral.json',{'motivo':'E405-VERIFICACAO-FACTUAL-AUSENTE','pronto_para_tts':False,'pronto_para_render_privado':False,'publicar':False});return None
         from src.v4 import verificacao_factual_e405 as VF
         report,case,factual=VF.restringir_relatorio(report,json.loads(vf_path.read_text()))
         write(root/'roteiro-factual-e405.json',factual)
         if factual['roteiro_vazio']:
             write(root/'integral.json',{'motivo':'E405-SEM-AFIRMACOES-VERIFICADAS','roteiro_factual':factual,'pronto_para_tts':False,'pronto_para_render_privado':False,'publicar':False})
-            print('E254 SEM AFIRMACOES VERIFICADAS',json.dumps(factual['capitulos_removidos'],ensure_ascii=False)[:600],flush=True);return
+            print('E254 SEM AFIRMACOES VERIFICADAS',json.dumps(factual['capitulos_removidos'],ensure_ascii=False)[:600],flush=True);return None
     evidence=root/'entregas_verificadas.json'
     entregas=json.loads(evidence.read_text()) if evidence.is_file() else {}
     candidates=entregas.get('complementos_revisados')
@@ -118,8 +121,8 @@ def main():
         write(root/'roteamento-complementos.json',audit)
         candidates=list(packets.values())
     from src.v4.formatos.plano_adaptativo_e405 import choose
-    def bridge(r,c):
-        return P.preparar_cobertura(r,c,atlas=entregas.get('atlas'),progressao=entregas.get('progressao'),animacoes=entregas.get('animacoes'),complementos_revisados=candidates)
+    def bridge(r,c,**kw):
+        return P.preparar_cobertura(r,c,atlas=entregas.get('atlas'),progressao=entregas.get('progressao'),animacoes=entregas.get('animacoes'),complementos_revisados=candidates,**kw)
     # The chosen cut is deliberately a subset of the evidence portfolio.
     # Recovery must consult the full fact-verified brief, not the reduced cut.
     recovery_case,recovery_tri=case,report['triagem']
@@ -136,7 +139,7 @@ def main():
         falhas=VF.fala_verificada(case,report,json.loads(vf_path.read_text()))
         write(root/'fala-verificada-e405.json',{'publicar':False,'falhas':falhas,'ok':not falhas})
         if falhas:
-            write(root/'integral.json',{**gate,'motivo':'E405-FALA-NAO-VERIFICADA','pronto_para_tts':False,'pronto_para_render_privado':False,'publicar':False});return
+            write(root/'integral.json',{**gate,'motivo':'E405-FALA-NAO-VERIFICADA','pronto_para_tts':False,'pronto_para_render_privado':False,'publicar':False});return None
     # P03: shared visual inventory (states explicit; potential native capacity never credited).
     from src.v4.operacao_e405 import inventario,rendimento_fontes
     write(root/'inventario-visual.json',inventario(root))
@@ -147,94 +150,171 @@ def main():
     write(root/'integral.json',{**gate,'pronto_para_render_privado':False,'publicar':False})
     write(root/'direcao-cobertura.json',gate['diagnostico_direcao'])
     if not gate['pronto_para_tts']:
-        print('E254 COBERTURA INSUFICIENTE',gate,flush=True);return
+        print('E254 COBERTURA INSUFICIENTE',gate,flush=True);return None
     # Test the existing structural gate before spending TTS.
     try:
         predicted=prever_tempos(case,chosen)
         pre=P.plano(case,chosen,predicted)
     except ValueError as e:
-        write(root/'integral.json',{**gate,'pronto_para_tts':False,'motivo':str(e)});return
+        write(root/'integral.json',{**gate,'pronto_para_tts':False,'motivo':str(e)});return None
     check=F.avaliar(pre)
     write(root/'preflight.json',check)
     if pre['duracao']<60 or not check['pronto']:
         write(root/'integral.json',{**gate,'pronto_para_tts':False,'motivo':'PREFLIGHT_FILME','bloqueios':check['bloqueios']})
-        return
-    if not gate_direcao_short(root,gate,pre,phase='preflight'):return
-    if '--somente-preflight' in sys.argv[2:]:
+        return None
+    if not gate_direcao_short(root,gate,pre,phase='preflight'):return None
+    if '--somente-preflight' in sys.argv[2:] and '--ensaio-pos-voz' not in sys.argv[2:]:
         write(root/'integral.json',{**gate,'somente_preflight':True,
             'tempo_provisorio_s':pre['duracao'],'pronto_para_render_privado':False,
             'voz_gerada':False,'publicar':False})
-        return
+        return None
+    return {'report':report,'case':case,'chosen':chosen,'gate':gate,'bridge':bridge,'entregas':entregas,
+            'vf_path':root/'verificacao-factual.json'}
+
+
+def main():
     import os
+    root=Path(sys.argv[1])
+    ctx=pre_voz(root)
+    if ctx is None:return
+    report,case,chosen,gate,bridge=ctx['report'],ctx['case'],ctx['chosen'],ctx['gate'],ctx['bridge']
+    vf_path=ctx['vf_path']
+    from src.v4.formatos import narrativa_evidencia_e406 as NE
+    if os.getenv('CORINGA_E405_CANONICAL')=='1':
+        from src.v4 import verificacao_factual_e405 as VF
     # E406: a narration already recorded for THIS exact script is re-measured
     # (word timestamps) instead of spending a new voice on a visual correction.
+    # E407: the measured words of that recording are reused (same audio sha256,
+    # same measurer) without a second transcription; the script is re-checked.
+    import time
     from src import voz
+    ensaio='--ensaio-pos-voz' in sys.argv[2:]
+    sem_nova_voz=ensaio or os.getenv('CORINGA_E406_SEM_NOVA_VOZ')=='1'
+    voz.TEMPOS.clear();t_voz=time.monotonic()
+    cenas=[{'fala':ch['speech']} for ch in case['chapters']]
     preservada=root/'voz-preservada'/'narracao48k-raw.wav'
-    reaproveitada=voz.medir_gravacao(preservada,[{'fala':ch['speech']} for ch in case['chapters']]) if preservada.is_file() else None
-    write(root/'voz-reaproveitamento-e406.json',{'publicar':False,'gravacao_preservada':preservada.is_file(),'reaproveitada':reaproveitada is not None})
-    if reaproveitada is None and os.getenv('CORINGA_E406_SEM_NOVA_VOZ')=='1':
+    cache_preservada=root/'voz-preservada'/'narracao-palavras-medidas.json'
+    medicao='PALAVRAS_MEDIDAS'
+    try:
+        reaproveitada=voz.medir_gravacao(preservada,cenas,cache=cache_preservada) if preservada.is_file() else None
+    except Exception as exc:
+        # E407 ensaio: without the word measurer here, the chapter boundaries
+        # MEASURED in the original run bound an envelope (robustness only;
+        # never authorizes captions, sync or a film).
+        fr=root/'voz-preservada'/'fronteiras-medidas.json'
+        if not ensaio or not fr.is_file():raise
+        reaproveitada=voz.envelope_medido(preservada,cenas,json.loads(fr.read_text())['fronteiras_fala'])
+        medicao='ENVELOPE_FRONTEIRAS_MEDIDAS:'+type(exc).__name__
+    write(root/'voz-reaproveitamento-e406.json',{'publicar':False,'gravacao_preservada':preservada.is_file(),'reaproveitada':reaproveitada is not None,
+        'palavras_reutilizadas':bool(voz.TEMPOS.get('palavras_reutilizadas')),'medicao':medicao,'autoriza_filme':medicao=='PALAVRAS_MEDIDAS'})
+    if reaproveitada is None and sem_nova_voz:
         write(root/'integral.json',{**gate,'motivo':'E406-ROTEIRO-MUDOU-NOVA-VOZ-NECESSARIA','pronto_para_render':False});return
-    if reaproveitada is None and os.getenv('CORINGA_E405_CANONICAL')=='1':
+
+    def autorizar_tts():
+        """E407 (auditoria C): the TTS book is read only on the branch that
+        really asks for a new voice, so a reused voice never leaves it unset."""
+        if os.getenv('CORINGA_E405_CANONICAL')!='1':return None
         from src.v4 import orcamento_visao as OV
         tts=os.environ['CORINGA_TTS_AUTORIZACAO']
         t=OV.saldo(tts)
         livre=os.getenv('CORINGA_SEM_COTA_DOCUMENTAL')=='1'
         if not tts.startswith('tts-') or (livre and (t.get('politica')!='CONTABILIZACAO_SEM_COTA' or t['reservas_nao_liquidadas'])) or (not livre and ((t['limite_logico'],t['limite_operacoes'],t['max_operacoes_por_chamada'])!=(2,2,1) or min(t['saldo_logico'],t['saldo_operacoes'])<1)):
             raise ValueError('E405-TTS-LIVRO-INDISPONIVEL')
+        return tts
+    raw_audio=root/'narracao48k-raw.wav'
+    audio=root/'narracao48k.wav'
     if reaproveitada is not None:
         wav,tempos,caps,dur=reaproveitada
     else:
+        autorizar_tts()
         from src.v3 import previa_telegram
         previa_telegram.chat_autorizado()
-        wav,tempos,caps,dur=voz.narrar([{'fala':ch['speech']} for ch in case['chapters']],root/'voz',exigir_gemini=True,cfg=VOZ_DOCUMENTAL)
-    raw_audio=root/'narracao48k-raw.wav'
-    audio=root/'narracao48k.wav'
+        wav,tempos,caps,dur=voz.narrar(cenas,root/'voz',exigir_gemini=True,cfg=VOZ_DOCUMENTAL)
     subprocess.run(['ffmpeg','-v','error','-y','-i',str(wav),'-ar','48000','-ac','1',str(raw_audio)],check=True)
+    medidas=voz.ler_medicao(cache_preservada,preservada) if reaproveitada is not None else voz.ler_medicao(root/'voz'/'palavras-medidas.json',wav)
+    if medidas is not None:
+        # same timeline (48 kHz mono resample of the measured file)
+        voz.gravar_medicao(root/'narracao-palavras-medidas.json',raw_audio,medidas,'DERIVADA_DE_'+P.sha(wav)[:16])
     from scripts.audio_integral_e405 import master
+    t_master=time.monotonic()
     master(raw_audio,audio,root/'audio-master.json')
+    voz.TEMPOS['master_s']=round(time.monotonic()-t_master,3)
     with wave.open(str(audio)) as f:duration=f.getnframes()/f.getframerate()
     total=math.ceil(duration*30)
     if duration<60 or len(tempos)!=len(case['chapters']):
         write(root/'integral.json',{**gate,'motivo':'TEMPO_REAL_INSUFICIENTE','duracao_voz':duration,'pronto_para_render':False});return
     ends=[round(b*30) for a,b in tempos[:-1]]+[total]
-    # P12: replan image cut points against the MEASURED narration (J/L cut,
-    # bounded, within reviewed capacity) instead of abandoning the film.
-    # P13: bind each claim's evidence to its measured sentence interval.
+    voz.TEMPOS['voz_total_s']=round(time.monotonic()-t_voz,3)
+    # P12/P13 + E407 (auditoria A/B): ONE joint post-voice resolution (chapter
+    # J/L cuts, per-claim sync, fewer reviewed shots, reviewed alternatives of
+    # every chapter of a CUMULATIVE conflict) before any new voice.
     from src.v4.formatos import replanejamento_temporal_e405 as RT
-    adjusted,temporal=RT.fronteiras_capitulos(case,chosen,ends)
-    if adjusted is None:
-        # Recovery step 2-3: reuse reviewed alternatives of the same claims and
-        # re-run the canonical bridge (global plan) before giving up. The voice
-        # is preserved; nothing is stretched.
+    from src.v4.formatos import asset_first_e405 as AF
+    t_solver=time.monotonic()
+    vf=json.loads(vf_path.read_text()) if os.getenv('CORINGA_E405_CANONICAL')=='1' else None
+    estado={'report':report}
+
+    def fiel(c,r=None):
+        if vf is None:return True
+        sub,_=AF.subset(r or report,case,c['chapters'])
+        return not VF.fala_verificada(c,sub,vf)
+
+    def alternativas(indices):
+        """Reviewed, unused alternatives of the claims of the conflicting
+        chapters that ONE bridge cut admits together (no repeated window).
+        Returns ({chapter: [(need, unit)]}, chosen with them, confirmar)
+        where confirmar(case) re-runs the bridge on the final cut."""
         full=NE.aplicar_derivados(json.loads((root/'revisao.json').read_text()),NE.ler_derivados(root))
-        if os.getenv('CORINGA_E405_CANONICAL')=='1':
-            full,_,_=VF.restringir_relatorio(full,json.loads(vf_path.read_text()))
+        if vf is not None:
+            full,_,_=VF.restringir_relatorio(full,vf)
         # E406: the recovery sees the same shot slots as the chosen cut.
         full,_,_=NE.expandir_slots(full,full['case'])
-        deficit=[k for k,c in enumerate(temporal['capitulos']) if c['deficit_quadros']>RT.MAX_DESVIO_CAPITULO]
-        extras=RT.alternativas_revisadas(full,case,deficit)
-        temporal['recuperacao']={'alternativas_revisadas':{str(k):[i for i,_ in v] for k,v in extras.items()}}
-        if extras:
-            from src.v4.formatos import asset_first_e405 as AF
-            case2=RT.ampliar_capitulos(case,extras)
-            r2,c2=AF.subset(full,case,case2['chapters'])
-            chosen2,gate2=bridge(r2,c2)
-            if set(chosen2)>={i for ch in c2['chapters'] for i in ch['needs']} and (os.getenv('CORINGA_E405_CANONICAL')!='1' or not VF.fala_verificada(c2,r2,json.loads(vf_path.read_text()))):
-                adjusted,t2=RT.fronteiras_capitulos(c2,chosen2,ends)
-                temporal['recuperacao'].update(status=t2['status'],fronteiras_imagem=t2.get('fronteiras_imagem'))
-                if adjusted is not None:case,chosen,report=c2,chosen2,r2
-    # Only after visual alternatives fail, attempt one reviewed textual variant.
-    # Gemini regenerates the whole narration; the first take remains intact.
-    if adjusted is None and os.getenv('CORINGA_E405_CANONICAL')=='1' and os.getenv('CORINGA_E406_SEM_NOVA_VOZ')!='1':
-        alternativa,ajustes=RT.variante_real(case,report,chosen,tempos,duration,json.loads(vf_path.read_text()))
+        extras=RT.alternativas_revisadas(full,case,indices)
+        if not extras:return None
+        case2=RT.ampliar_capitulos(case,extras)
+        r2,c2=AF.subset(full,case,case2['chapters'])
+        # E407: the planner now targets the MEASURED duration of every spoken
+        # claim (same lexicographic priorities; capacity is a later criterion).
+        metas=RT.duracoes_faladas(case,estado['ends'],estado['words'])
+        chosen2,_=bridge(r2,c2,metas_capitulos=metas)
+        if not set(chosen2)>={i for ch in case['chapters'] for i in ch['needs']}:return None
+        extras={k:[(i,u) for i,u in v if i in chosen2] for k,v in extras.items()}
+        extras={k:v for k,v in extras.items() if v}
+        if not extras:return None
+
+        def confirmar(cf):
+            rf,cff=AF.subset(full,case,cf['chapters'])
+            chf,_=bridge(rf,cff,metas_capitulos=metas)
+            needs={i for ch in cf['chapters'] for i in ch['needs']}
+            if not set(chf)>=needs or any((chf[i]['min'],chf[i]['cap'])!=(chosen2[i]['min'],chosen2[i]['cap']) for i in needs if i in chosen2):
+                return None
+            estado['report_alt']=rf
+            return chf
+        estado['report_alt']=r2
+        return extras,chosen2,confirmar
+
+    def resolver(c,ch,e,words):
+        estado['ends'],estado['words']=e,words
+        return RT.recuperar_pos_voz(c,ch,e,words,tri={n['id']:n for n in report['triagem']},nucleo=c['editorial_asset_first']['core_units'],
+                                    max_fracao_reconstrucao=AF.MAX_FRACAO_RECONSTRUCAO,alternativas=alternativas,
+                                    fiel=lambda x:fiel(x,estado.get('report_alt') if {i for k in x['chapters'] for i in k['needs']}-ids_originais else None))
+    ids_originais={n['id'] for n in report['triagem']}
+    words_medidas=D.palavras_de_caps(caps)
+    res=resolver(case,chosen,ends,words_medidas)
+    voz.TEMPOS['solver_pos_voz_s']=round(time.monotonic()-t_solver,3)
+    temporal={**res['temporal'],'recuperacao':{'status':res['status'],'metodo':res.get('metodo'),'tentativas':res['tentativas']}}
+    # Only after every reviewed visual combination fails, one reviewed textual
+    # variant (new Gemini take; the first take stays intact). Never in the
+    # offline rehearsal and never without an explicit TTS authorization.
+    if res['status']!='SINCRONIZADO' and not sem_nova_voz and os.getenv('CORINGA_E405_CANONICAL')=='1':
+        alternativa,ajustes=RT.variante_real(case,report,chosen,tempos,duration,vf)
         if alternativa is not None:
             retry=root/'voz-recuperacao'
             retry.mkdir(exist_ok=True)
             diag={'ajustes':ajustes,'aceita':False,'publicar':False}
             try:
-                saldo=OV.saldo(tts)
-                if (livre and saldo.get('reservas_nao_liquidadas')) or (not livre and min(saldo['saldo_logico'],saldo['saldo_operacoes'])<1):
-                    raise ValueError('AUTORIZACAO_TTS_INDISPONIVEL')
+                try:autorizar_tts()
+                except ValueError:raise ValueError('AUTORIZACAO_TTS_INDISPONIVEL')
                 wav2,tempos2,caps2,dur2=voz.narrar([{'fala':ch['speech']} for ch in alternativa['chapters']],retry,exigir_gemini=True,cfg=VOZ_DOCUMENTAL)
                 raw2=retry/'narracao48k-raw.wav';audio2=retry/'narracao48k.wav'
                 subprocess.run(['ffmpeg','-v','error','-y','-i',str(wav2),'-ar','48000','-ac','1',str(raw2)],check=True)
@@ -243,11 +323,9 @@ def main():
                 if duration2<60 or len(tempos2)!=len(alternativa['chapters']):
                     raise ValueError('TEMPO_REAL_INSUFICIENTE')
                 ends2=[round(b*30) for a,b in tempos2[:-1]]+[math.ceil(duration2*30)]
-                adjusted2,temporal2=RT.fronteiras_capitulos(alternativa,chosen,ends2)
-                if adjusted2 is None:raise ValueError('VARIANTE_AINDA_EXCEDE_CAPACIDADE')
-                subs2,sync2=RT.subdivisoes_por_afirmacao(alternativa,chosen,ends2,D.palavras_de_caps(caps2),imagem_ends=adjusted2)
-                if sync2['status']!='SINCRONIZADO':raise ValueError('VARIANTE_SEM_SINCRONIA')
-                plano2=P.plano(alternativa,chosen,adjusted2,subdivisoes=subs2)
+                res2=resolver(alternativa,chosen,ends2,D.palavras_de_caps(caps2))
+                if res2['status']!='SINCRONIZADO':raise ValueError('VARIANTE_SEM_SINCRONIA')
+                plano2=P.plano(res2['case'],res2['chosen'],res2['imagem_ends'],subdivisoes=res2['subdivisoes'])
                 if not F.avaliar(plano2)['pronto']:raise ValueError('VARIANTE_PREFLIGHT_REPROVADO')
                 # Keep both takes and their master reports for audit.
                 shutil.copyfile(audio,root/'narracao48k-original.wav')
@@ -256,39 +334,42 @@ def main():
                 shutil.copyfile(raw2,raw_audio)
                 shutil.copyfile(audio2,audio)
                 shutil.copyfile(retry/'audio-master.json',root/'audio-master.json')
-                case,tempos,caps,duration,ends,adjusted=alternativa,tempos2,caps2,duration2,ends2,adjusted2
-                temporal2.update(narracao_preservada=False,recuperacao_textual=ajustes,anterior=temporal)
-                temporal=temporal2
+                med2=voz.ler_medicao(retry/'palavras-medidas.json',wav2)
+                if med2 is not None:voz.gravar_medicao(root/'narracao-palavras-medidas.json',raw_audio,med2,'DERIVADA_DE_'+P.sha(wav2)[:16])
+                tempos,caps,duration,ends,res=tempos2,caps2,duration2,ends2,res2
+                temporal={**res2['temporal'],'narracao_preservada':False,'recuperacao_textual':ajustes,'anterior':temporal}
                 diag['aceita']=True
             except Exception as exc:
                 diag['motivo']=type(exc).__name__+':'+str(exc)[:180]
             write(root/'recuperacao-pos-narracao.json',diag)
         else:
             write(root/'recuperacao-pos-narracao.json',{'publicar':False,'aceita':False,'motivo':'SEM_VARIANTE_VERIFICADA_COMPATIVEL_COM_TEMPO_E_60S'})
+    elif res['status']!='SINCRONIZADO':
+        write(root/'recuperacao-pos-narracao.json',{'publicar':False,'aceita':False,'motivo':'NAO_AVALIAVEL_SEM_NOVA_VOZ' if sem_nova_voz else 'FLUXO_NAO_CANONICO'})
+    write(root/'tempos-voz-e407.json',{'publicar':False,**voz.TEMPOS})
     write(root/'replanejamento-temporal.json',temporal)
-    if adjusted is None:
-        write(root/'integral.json',{**gate,'motivo':'FALA_EXCEDE_EVIDENCIA_REPLANEJAR','capitulos_a_corrigir':temporal['capitulos_a_corrigir'],'duracao_voz':duration,'voz_preservada':True,'proxima_acao':'COMPLEMENTO_OU_AJUSTE_SELETIVO_DA_FALA','pronto_para_render':False});return
-    subdivisoes,claim_sync=RT.subdivisoes_por_afirmacao(case,chosen,ends,D.palavras_de_caps(caps),imagem_ends=adjusted)
-    if claim_sync['status']!='SINCRONIZADO':
-        # E406: one joint schedule for chapter AND claim boundaries (each with
-        # its own tolerance); if still infeasible, use FEWER of the reviewed
-        # shots of a claim (never stretch, freeze or retime; voice preserved).
-        from src.v4.formatos import asset_first_e405 as AF
-        palavras=D.palavras_de_caps(caps)
-        tri_atual={n['id']:n for n in report['triagem']}
-        case_r,reducao=RT.reduzir_planos_para_sincronia(case,chosen,ends,palavras,tri=tri_atual,max_fracao_reconstrucao=AF.MAX_FRACAO_RECONSTRUCAO,nucleo=case['editorial_asset_first']['core_units'])
-        claim_sync={**claim_sync,'sincronia_conjunta':reducao}
-        if case_r is not None:
-            ends_r,subs_r,conj=RT.sincronia_conjunta(case_r,chosen,ends,palavras)
-            r_r,_=AF.subset(report,case,case_r['chapters'])
-            fiel=os.getenv('CORINGA_E405_CANONICAL')!='1' or not VF.fala_verificada(case_r,r_r,json.loads((root/'verificacao-factual.json').read_text()))
-            if ends_r is not None and fiel:
-                case,adjusted,subdivisoes=case_r,ends_r,subs_r
-                claim_sync={**claim_sync,**conj,'status':'SINCRONIZADO','metodo':'SINCRONIA_CONJUNTA_E406'}
-    write(root/'sincronia-afirmacoes.json',claim_sync)
-    if claim_sync['status']!='SINCRONIZADO':
-        # Never silently fall back to an even split disconnected from speech.
-        write(root/'integral.json',{**gate,'motivo':'SINCRONIA_POR_AFIRMACAO_INCOMPLETA','capitulos':claim_sync['capitulos_sem_sincronia'],'duracao_voz':duration,'voz_preservada':True,'pronto_para_render':False});return
+    condicional=None
+    if res['status']!='SINCRONIZADO':
+        write(root/'sincronia-afirmacoes.json',{'status':'SINCRONIA_INCOMPLETA','tentativas':res['tentativas']})
+        write(root/'integral.json',{**gate,'motivo':'FALA_EXCEDE_EVIDENCIA_REPLANEJAR','capitulos_a_corrigir':res['temporal'].get('capitulos_a_corrigir') or [],
+            'conflitos_cumulativos':res['temporal'].get('conflitos_cumulativos') or [],'tentativas':res['tentativas'],
+            'duracao_voz':duration,'voz_preservada':True,'proxima_acao':'COMPLEMENTO_OU_AJUSTE_SELETIVO_DA_FALA','pronto_para_render':False})
+        # E407 ensaio: keep evaluating the LATER gates on the closest repaired
+        # cut (claims that still do not fit keep chapter-level timing), so all
+        # blockers surface in one offline pass. Conditional; never authorizes.
+        dg=res.get('diagnostico') if ensaio else None
+        a_dg=RT.fronteiras_capitulos(dg['case'],dg['chosen'],ends)[0] if dg else None
+        if a_dg is None:return
+        s_dg,_=RT.subdivisoes_por_afirmacao(dg['case'],dg['chosen'],ends,words_medidas,imagem_ends=a_dg)
+        case,chosen,adjusted,subdivisoes=dg['case'],dg['chosen'],a_dg,s_dg
+        condicional={'publicar':False,'autoriza':False,'bloqueio_anterior':'FALA_EXCEDE_EVIDENCIA_REPLANEJAR',
+                     'conflitos_restantes':next((x.get('conflitos_restantes') for x in reversed(res['tentativas']) if x.get('conflitos_restantes')),None)}
+        write(root/'ensaio-condicional-e407.json',condicional)
+        res={**res,'metodo':'DIAGNOSTICO_CONDICIONAL'}
+    else:
+        case,chosen,adjusted,subdivisoes=res['case'],res['chosen'],res['imagem_ends'],res['subdivisoes']
+    if 'report_alt' in estado and res['metodo'].startswith('ALTERNATIVAS'):report=estado['report_alt']
+    claim_sync={'schema':'coringa.sincronia_afirmacao.v1','publish':False,'status':'SINCRONIZADO' if condicional is None else 'CONDICIONAL','metodo':res['metodo'],'tentativas':res['tentativas']}
     # Prefer a cut inside a real pause only when the same joint factual and
     # capacity constraints still pass. Do not change speech or retry TTS.
     from src.v4.formatos import ritmo_narrado_e407 as R407
@@ -331,7 +412,10 @@ def main():
     h=P.sha(audio)
     write(root/'narracao.json',{'audio_sha256':h,'duration_s':duration,'words':words,'publish':False})
     sync=LS.conferir(root/'narracao.json',audio,maximo=3)
-    if not gate_sincronia(root,gate,sync,duration):return
+    if ensaio and medicao!='PALAVRAS_MEDIDAS':
+        # envelope words cannot prove measured sync: recorded, not a blocker of the rehearsal
+        write(root/'sincronia-medida.json',{**sync,'ok_ensaio':'NAO_AVALIAVEL_ENVELOPE'})
+    elif not gate_sincronia(root,gate,sync,duration):return
     for g in LS.grupos(words,maximo=3):
         ws=words[g['i0']:g['i0']+g['n']]
         a=max(0,g['ini']);b=min(duration,g['fim'])
@@ -393,5 +477,9 @@ def main():
         props=focused
         write(root/'identidade-documental.json',focus_identity)
     write(root/'props.json',props)
+    if ensaio:
+        # offline rehearsal: structural composition only; render and approval stay with the owner
+        write(root/'integral.json',{**gate,'pronto_para_render_privado':False,'ensaio_pos_voz':True,'condicional':condicional is not None,
+            'medicao':medicao,'duracao_voz':duration,'publicar':False});return
     write(root/'integral.json',{**gate,'pronto_para_render_privado':True,'duracao_voz':duration,'sincronia_medida_ok':True,'publicar':False})
 if __name__=='__main__':main()

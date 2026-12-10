@@ -357,10 +357,73 @@ def config() -> dict:
         return {}
 
 
+# E407: tempos medidos por subfase da voz (síntese, carga do Whisper,
+# transcrição) — a etapa agregada de 30–39 min não é atribuída ao Gemini.
+TEMPOS: dict = {}
+_MODELOS: dict = {}
+
+
+def _marcar(nome: str, inicio: float):
+    import time
+    TEMPOS[nome] = round(TEMPOS.get(nome, 0.0) + time.monotonic() - inicio, 3)
+
+
+def _modelo_whisper():
+    """Um modelo por processo (somente leitura; mesma configuração)."""
+    import time
+    nome = os.getenv('WHISPER_MODELO', 'base')
+    if nome not in _MODELOS:
+        t0 = time.monotonic()
+        from faster_whisper import WhisperModel
+        _MODELOS[nome] = WhisperModel(nome, device='cpu', compute_type='int8')
+        _marcar('whisper_carga_s', t0)
+    return _MODELOS[nome]
+
+
+def identidade_medicao() -> dict:
+    """O que torna uma medição de palavras reutilizável: mesmo áudio e mesmo medidor."""
+    try:
+        from importlib.metadata import version
+        fw = version('faster-whisper')
+    except Exception:
+        fw = None
+    return {'modelo': os.getenv('WHISPER_MODELO', 'base'), 'faster_whisper': fw, 'idioma': 'pt', 'beam_size': 1,
+            'compute_type': 'int8'}
+
+
+def gravar_medicao(destino: Path, wav: Path, palavras: list[dict], origem: str):
+    import hashlib
+    destino = Path(destino)
+    destino.write_text(json.dumps({'schema': 'coringa.e407.palavras_medidas.v1', 'publicar': False, 'origem': origem,
+                                   'audio_sha256': hashlib.sha256(Path(wav).read_bytes()).hexdigest(),
+                                   'medidor': identidade_medicao(), 'palavras': palavras}, ensure_ascii=False))
+    return destino
+
+
+def ler_medicao(cache: Path, wav: Path):
+    """Palavras já medidas para ESTE áudio (sha256) pelo MESMO medidor, ou None."""
+    import hashlib
+    cache = Path(cache)
+    if not cache.is_file() or not Path(wav).is_file():
+        return None
+    try:
+        d = json.loads(cache.read_text())
+    except ValueError:
+        return None
+    if (d.get('schema') != 'coringa.e407.palavras_medidas.v1' or d.get('audio_sha256') != hashlib.sha256(Path(wav).read_bytes()).hexdigest()
+            or d.get('medidor', {}).get('modelo') != identidade_medicao()['modelo']):
+        return None
+    pal = d.get('palavras')
+    if not isinstance(pal, list) or not all(isinstance(p, dict) and {'w', 'start', 'end'} <= set(p) for p in pal):
+        return None
+    return pal
+
+
 def _palavras_do_audio(wav: Path) -> list[dict]:
     """'Escuta' o áudio e devolve cada palavra com o tempo em que foi falada (Whisper, roda no próprio GitHub)."""
-    from faster_whisper import WhisperModel
-    modelo = WhisperModel(os.getenv('WHISPER_MODELO', 'base'), device='cpu', compute_type='int8')
+    import time
+    modelo = _modelo_whisper()
+    t0 = time.monotonic()
     # decodifica com o ffmpeg e entrega o áudio pronto (evita o leitor de áudio interno, que quebra em versões novas)
     import numpy as np
     pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(wav), '-f', 's16le', '-ac', '1', '-ar', '16000', '-'],
@@ -372,6 +435,7 @@ def _palavras_do_audio(wav: Path) -> list[dict]:
         for w in (sg.words or []):
             if w.word.strip():
                 out.append({'w': w.word.strip(), 'start': float(w.start), 'end': float(w.end)})
+    _marcar('whisper_transcricao_s', t0)
     return out
 
 
@@ -472,8 +536,11 @@ def _narrar_gemini(cenas: list[dict], pasta: Path, cfg: dict):
             pedido,_=pedido_tts(texto,cfg.get('estilo_gemini',ESTILO_PADRAO),bool(cfg.get('_estilo_separado')))
             recuperar_gravacao_gemini(recuperada,bruto,pedido,cfg.get('voz_gemini','Charon'))
         else:
+            import time
+            t0 = time.monotonic()
             gemini_tts(texto, bruto, cfg.get('voz_gemini', 'Charon'), cfg.get('estilo_gemini', ESTILO_PADRAO),
                        estilo_separado=bool(cfg.get('_estilo_separado')))
+            _marcar('sintese_gemini_s', t0)
         vel = float(cfg.get('velocidade_gemini', 1.1))
         rapido = pasta / f'gemini_rapido{tentativa}.wav'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(bruto), '-af', f'atempo={vel}', '-ac', '1', str(rapido)], check=True)
@@ -506,6 +573,9 @@ def _narrar_gemini(cenas: list[dict], pasta: Path, cfg: dict):
         caps = []
         for f, ws in zip(falas, por_cena):
             caps += legendas(ws, destaques(f))
+        # E407: the words measured here belong to voz.wav's timeline; kept so
+        # a later run reuses them without a second transcription.
+        gravar_medicao(pasta / 'palavras-medidas.json', wav, pal, 'NARRACAO_GEMINI_MEDIDA')
         return wav, tempos, caps, round(dur, 3)
     raise RuntimeError(f'voz do Gemini reprovada ({motivo})')
 
@@ -573,12 +643,21 @@ def _narrar_edge(cenas: list[dict], pasta: Path, teste: bool = False):
     return wav, tempos, caps, round(total, 3)
 
 
-def medir_gravacao(wav: Path, cenas: list[dict]):
+def medir_gravacao(wav: Path, cenas: list[dict], cache: Path | None = None):
     """E406: re-mede uma narração JÁ gravada para o roteiro atual (sem nova voz).
     Devolve (wav, tempos, legendas, duração) como ``narrar`` ou None quando a
-    gravação não corresponde ao roteiro (então uma nova voz é necessária)."""
+    gravação não corresponde ao roteiro (então uma nova voz é necessária).
+    E407: com ``cache``, palavras já medidas para o MESMO áudio (sha256) e o
+    mesmo medidor são reutilizadas sem nova transcrição; o roteiro é sempre
+    conferido de novo contra elas (cache nunca dispensa a conferência)."""
     falas = [c['fala'] for c in cenas]
-    pal = _palavras_do_audio(wav)
+    pal = ler_medicao(cache, wav) if cache else None
+    if pal is None:
+        pal = _palavras_do_audio(wav)
+        if cache:
+            gravar_medicao(cache, wav, pal, 'MEDICAO_WHISPER')
+    else:
+        TEMPOS['palavras_reutilizadas'] = True
     if len(pal) < 0.6 * sum(len(f.split()) for f in falas):
         return None
     dur = _duracao(wav)
@@ -588,4 +667,38 @@ def medir_gravacao(wav: Path, cenas: list[dict]):
     caps = []
     for f, ws in zip(falas, por_cena):
         caps += legendas(ws, destaques(f))
+    return wav, tempos, caps, round(dur, 3)
+
+
+def envelope_medido(wav: Path, cenas: list[dict], fronteiras_quadros: list[int], fps: int = 30):
+    """E407 (auditoria D): ensaio OFFLINE sem medidor de palavras disponível.
+
+    As fronteiras de capítulo vêm da medição REAL da mesma gravação (relatório
+    da execução); dentro de cada capítulo as palavras são distribuídas pelo
+    comprimento (envelope). Serve só para testar robustez do planejamento:
+    nunca autoriza vídeo, legenda ou sincronia final (marcado ENVELOPE)."""
+    falas = [c['fala'] for c in cenas]
+    dur = _duracao(wav)
+    if len(fronteiras_quadros) != len(falas):
+        return None
+    pal = []
+    for k, f in enumerate(falas):
+        a = 0.15 if k == 0 else fronteiras_quadros[k - 1] / fps + 0.12
+        b = (fronteiras_quadros[k] / fps + 0.12 - 0.35) if k + 1 < len(falas) else dur - 0.6
+        toks = [w for w in f.replace('*', '').split() if _norm(w)]
+        if not toks or b <= a:
+            return None
+        tot = sum(len(w) + 1 for w in toks)
+        t = a
+        for w in toks:
+            d = (b - a) * (len(w) + 1) / tot
+            pal.append({'w': w, 'start': round(t, 3), 'end': round(t + d * 0.9, 3)})
+            t += d
+    # chapter intervals exactly as measured in the original run
+    inicios = [0.0] + [x / fps for x in fronteiras_quadros[:-1]]
+    tempos = [(inicios[i], inicios[i + 1] if i + 1 < len(inicios) else dur) for i in range(len(inicios))]
+    caps, k = [], 0
+    for f in falas:
+        n = len([w for w in f.replace('*', '').split() if _norm(w)])
+        caps += legendas(pal[k:k + n], destaques(f)); k += n
     return wav, tempos, caps, round(dur, 3)

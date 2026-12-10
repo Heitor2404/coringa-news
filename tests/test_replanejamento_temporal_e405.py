@@ -82,7 +82,8 @@ def test_plano_aceita_subdivisao_e_recusa_subdivisao_inconsistente():
 
 def test_e254_usa_replanejamento_antes_de_desistir():
     src = open('scripts/qa_documentario_integral_e254.py', encoding='utf8').read()
-    assert 'RT.fronteiras_capitulos(case,chosen,ends)' in src and 'subdivisoes=subdivisoes' in src
+    # E407: the chapter replan runs inside the single joint post-voice resolution
+    assert 'RT.recuperar_pos_voz(c,ch,e,words' in src and 'subdivisoes=subdivisoes' in src
     assert "'voz_preservada':True" in src
 
 
@@ -110,7 +111,8 @@ def test_sincronia_incompleta_nao_volta_silenciosamente_a_distribuicao_uniforme(
     subs, rep = RT.subdivisoes_por_afirmacao(case, _chosen(x=3.8, y=3.8), [200], _words('Outra coisa totalmente diferente', 0))
     assert subs == {} and rep['status'] == 'SINCRONIA_INCOMPLETA' and rep['capitulos_sem_sincronia'] == ['A']
     src = open('scripts/qa_documentario_integral_e254.py', encoding='utf8').read()
-    assert "SINCRONIA_POR_AFIRMACAO_INCOMPLETA" in src
+    # E407: an unsolved joint schedule stops the film (never an even split)
+    assert "if res['status']!='SINCRONIZADO':\n        write(root/'sincronia-afirmacoes.json',{'status':'SINCRONIA_INCOMPLETA'" in src
 
 
 def test_narracao_mais_curta_que_animacao_minima_gera_diagnostico():
@@ -139,4 +141,4 @@ def test_replanejamento_reaproveita_alternativa_revisada_da_mesma_afirmacao():
 def test_e254_executa_ciclo_de_recuperacao_antes_de_desistir():
     src = open('scripts/qa_documentario_integral_e254.py', encoding='utf8').read()
     assert src.index('RT.alternativas_revisadas') < src.index("'FALA_EXCEDE_EVIDENCIA_REPLANEJAR'")
-    assert 'chosen2,gate2=bridge(r2,c2)' in src and 'imagem_ends=adjusted' in src
+    assert 'chosen2,_=bridge(r2,c2,metas_capitulos=metas)' in src and "res['imagem_ends']" in src

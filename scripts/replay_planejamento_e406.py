@@ -10,6 +10,7 @@ reproduced offline exactly.
 
     python -m scripts.replay_planejamento_e406 <pedido-replay.json>
 """
+import shutil
 import json
 import os
 import subprocess
@@ -40,10 +41,14 @@ def restaurar(client, doc):
     stage = (ROOT / 'stage_documental/e254').resolve()
     public = ROOT / 'motor4/remotion/public'
     limites = [stage, ROOT / 'stage_atlas/e405-integral' / case, *[public / d for d in ('film_editorial', 'e202', 'animation_e213')]]
+    # E407: maps of ANOTHER run left in the shared ATLAS folder were kept by
+    # preservar_existentes and silently failed their expected SHA (stale
+    # cache). The run's own maps always replace them.
+    shutil.rmtree(ROOT / 'stage_atlas/e405-integral' / case, ignore_errors=True)
     obj = ObjetosPersistentes(t, raiz=ROOT.resolve(), limites=limites, bases_referencias=[public])
     obj.restaurar(ROOT.resolve(), preservar_existentes=True)
     if obj.invalidos:
-        raise ValueError('E406-REPLAY-MANIFESTO')
+        raise ValueError('E406-REPLAY-MANIFESTO:' + json.dumps(list(obj.invalidos)[:8], default=str))
     return stage, len(obj.mapa)
 
 

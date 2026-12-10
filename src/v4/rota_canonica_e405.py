@@ -902,7 +902,10 @@ def executar_real(raiz, etapa, *, env=None, transporte=None, obter_documento=Non
         nomes += [n for n in ('roteiro-factual-e405.json','fala-verificada-e405.json','plano-adaptativo-e405.json',
                               'recuperacao-pos-narracao.json','replanejamento-temporal.json','sincronia-afirmacoes.json','lacunas-recuperacao-e405.json',
                               'narracao48k-raw.wav','narracao48k-original.wav','narracao48k-raw-original.wav','audio-master-original.json',
-                              'narracao48k.wav','audio-master.json') if (raiz/n).is_file()]
+                              'narracao48k.wav','audio-master.json',
+                              # E407: measured words of that recording (reuse without a second
+                              # transcription) and the per-subphase voice timing
+                              'narracao-palavras-medidas.json','tempos-voz-e407.json') if (raiz/n).is_file()]
         for n in ('narracao48k-raw.wav','narracao48k.wav','audio-master.json'):
             p = raiz / 'voz-recuperacao' / n
             if p.is_file():

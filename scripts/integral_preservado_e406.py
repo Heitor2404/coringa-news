@@ -143,7 +143,7 @@ def main(a=None):
     stage = Path(os.path.relpath(stage, ROOT))
     say('RESTAURADOS', {'objetos': n, 'brief': alinhar_brief(client, stage, doc['commit'])})
     # recorded narration of the run (re-measured only if the script is the same)
-    for nome in ('narracao48k-raw.wav',):
+    for nome in ('narracao48k-raw.wav', 'narracao-palavras-medidas.json'):
         if (stage / nome).is_file():
             (stage / 'voz-preservada').mkdir(exist_ok=True)
             shutil.copyfile(stage / nome, stage / 'voz-preservada' / nome)

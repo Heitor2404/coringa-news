@@ -113,9 +113,29 @@ def enquadramento_da_janela_revisada(window, revisao_id, aquisicao, inicio, span
         return None
 
 
-def duracao_minima_revisada(c,window,cap,framing=None):
-    """Keep the last reviewed sample inside the actual cut, not just inside
-    the acquisition window. Without a matched review do not shorten it.
+def amostras_necessarias(obs,need=None):
+    """E407 (auditoria B): the reviewed samples a cut must still show.
+
+    The intelligibility minimum is not the editorial length of the sample
+    window. A shot may end after an EARLIER sample only when the review
+    itself proves the evidence stays visible there: no observed change, the
+    subject visible, every sampled point naming a located element, and the
+    need does not ask for movement. A movement need, an observed change or
+    any point without a located element keeps every sample (as before).
+    Returns the number of leading samples required (>=1) or None = all."""
+    if not isinstance(obs,dict) or (need or {}).get('evidencia_visual')=='movimento':return None
+    if obs.get('mudanca_observada') is not False or obs.get('indices_mudanca') or obs.get('sujeito_visivel') is not True:return None
+    pts=obs.get('pontos')
+    if not isinstance(pts,list) or not pts:return None
+    if any(not isinstance(x,dict) or not x.get('elementos') or not all(isinstance(e,dict) and e.get('bbox') for e in x['elementos']) for x in pts):return None
+    return 1
+
+
+def duracao_minima_revisada(c,window,cap,framing=None,need=None):
+    """Keep the last REQUIRED reviewed sample inside the actual cut, not just
+    inside the acquisition window. Without a matched review do not shorten it.
+    E407: a static, fully located sample sequence (``amostras_necessarias``)
+    only needs its first sample on screen, never below the 1.4 s floor.
     """
     from . import direcao_eventos as DE
     rid=window.get('revisao_id')
@@ -127,7 +147,10 @@ def duracao_minima_revisada(c,window,cap,framing=None):
             obs=DE.aceitar_observacao(pk,pk['revisao_assistida']['resposta_observada'])
             if obs['veredito']!='pertinente':continue
             times=[a['at'] for a in pk['amostras']]
-            if framing:times.extend(pt['at'] for pt in framing.get('pontos',[]))
+            n_req=amostras_necessarias(pk['revisao_assistida']['resposta_observada'],need)
+            if n_req is not None and all(type(v) in (int,float) for v in times):
+                times=sorted(times)[:n_req]
+            elif framing:times.extend(pt['at'] for pt in framing.get('pontos',[]))
             if any(type(v) not in (int,float) or not math.isfinite(v) or v<0 for v in times):continue
             # The final displayed frame must be at or after the last sample;
             # the end-exclusive timestamp is one frame beyond that frame.
@@ -332,7 +355,7 @@ def _tentar(i,n,c,state,*,progressao):
     if kind=='video':
         cap=math.floor(cap*30+1e-6)/30
         framing=enquadramento_da_janela_revisada(reviewed_window,d.get('revisao_id'),a,window.get('source_in_seconds'),cap)
-        minimum=cap if progression else duracao_minima_revisada(c,window,cap,framing)
+        minimum=cap if progression else duracao_minima_revisada(c,window,cap,framing,n)
     else:minimum=1.4
     if minimum is None or cap<1.4 or (kind=='video' and p.suffix.lower() not in ('.mp4','.webm')):
         return None,[{'id':i,'motivo':'JANELA_INSUFICIENTE'}]
@@ -516,6 +539,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
     state={'pages':pages,'hashes':hashes,'video_ranges':video_ranges,'video_pages':video_pages}
     lacunas_opcionais=[]
     capitulo_de={i:k for k,ch in enumerate(case['chapters']) for i in ch['needs']}
+    afirmacao_de={i:(k,j) for k,ch in enumerate(case['chapters']) for j,cl in enumerate(ch.get('claims') or []) for i in cl.get('needs') or []}
     # Native resources (ATLAS / complements) are resolved first: they are
     # validated deliveries with their own proofs, and they reserve their hashes.
     pendentes=[]
@@ -675,8 +699,8 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
     _unid={**(_pol.get('review_units') or {}),**(_pol.get('complement_units') or {})}
     def _nucleo(i):
         return bool(_core) and _unid.get(slot_base(tri[i],i)) in _core
-    needs_pg={i:{'central':not tri[i].get('opcional'),'nucleo':_nucleo(i),'depende_de':[d for d in tri[i].get('depende_de') or [] if d in tri],'capitulo':capitulo_de.get(i)} for i in pendentes}
-    metas_restantes={k:max(0.0,v-sum(x['cap'] for i,x in chosen.items() if capitulo_de.get(i)==k)) for k,v in (metas_capitulos or {}).items()}
+    needs_pg={i:{'central':not tri[i].get('opcional'),'nucleo':_nucleo(i),'depende_de':[d for d in tri[i].get('depende_de') or [] if d in tri],'capitulo':capitulo_de.get(i),'afirmacao':afirmacao_de.get(i)} for i in pendentes}
+    metas_restantes={k:max(0.0,v-sum(x['cap'] for i,x in chosen.items() if (afirmacao_de.get(i) if isinstance(k,tuple) else capitulo_de.get(i))==k)) for k,v in (metas_capitulos or {}).items()}
     escolha,global_audit=PG.resolver(needs_pg,opcoes,conflito,validar,minimo_s=max(0.0,minimo_s-sum(x['cap'] for x in chosen.values())),orcamento_capitulos=orcamento_capitulos,metas_capitulos=metas_restantes)
     global_audit['cobertas_no_plano']=len(escolha);global_audit['necessidades_planejadas']=len(opcoes)
     for i in pendentes:

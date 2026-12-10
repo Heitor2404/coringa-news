@@ -2608,19 +2608,21 @@
         {
           "id": "f2",
           "tipo": "fato_documental",
-          "descricao": "O planalto tibetano tem altitude média acima de 4.500 metros. É o maior e mais alto planalto do mundo.",
+          "descricao": "O planalto tibetano tem altitude média acima de 4.500 metros. É o maior e mais alto planalto do mundo, o chamado teto do mundo.",
           "fonte": "https://www.usgs.gov/media/images/roof-world",
           "curadoria_documental": {
-            "texto_revisado": "O planalto tibetano tem altitude média acima de 4.500 metros. É o maior e mais alto planalto do mundo.",
+            "texto_revisado": "O planalto tibetano tem altitude média acima de 4.500 metros. É o maior e mais alto planalto do mundo, o chamado teto do mundo.",
             "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://www.usgs.gov/media/images/roof-world",
                 "ancoras": [
-                  "average elevation is more than 4,500 meters"
+                  "average elevation is more than 4,500 meters",
+                  "the roof of the world"
                 ],
                 "frases": [
-                  1
+                  1,
+                  2
                 ]
               },
               {
@@ -2671,28 +2673,22 @@
         {
           "id": "f4",
           "tipo": "fato_documental",
-          "descricao": "Mas, se a cabine perder pressão, as máscaras de oxigênio caem. E o oxigênio delas é limitado.",
+          "descricao": "Mas tudo muda se a cabine perder pressão.",
           "fonte": "https://en.wikipedia.org/wiki/Emergency_oxygen_system",
           "curadoria_documental": {
-            "texto_revisado": "Mas, se a cabine perder pressão, as máscaras de oxigênio caem. E o oxigênio delas é limitado.",
+            "texto_revisado": "Mas tudo muda se a cabine perder pressão.",
             "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
             "fontes": [
               {
                 "url": "https://en.wikipedia.org/wiki/Emergency_oxygen_system",
                 "ancoras": [
-                  "passenger oxygen masks are normally released automatically"
-                ],
-                "frases": [
-                  1
+                  "loss of cabin pressurization"
                 ]
               },
               {
-                "url": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/",
+                "url": "https://sg.style.yahoo.com/why-planes-avoid-area-thats-165046235.html",
                 "ancoras": [
-                  "assumes the airplane will rapidly reach a safe altitude"
-                ],
-                "frases": [
-                  2
+                  "If a plane were to experience decompression at cruising altitude"
                 ]
               }
             ],
@@ -3041,15 +3037,15 @@
           "fatos": [
             "f4"
           ],
-          "sujeito": "Máscaras de oxigênio",
-          "mostrar": "Mostrar máscaras de oxigênio liberadas na cabine de passageiros de um avião",
+          "sujeito": "Avião em voo",
+          "mostrar": "Mostrar o interior ou a janela de um avião comercial em voo",
           "necessidade": "registro",
           "evidencia_visual": "movimento",
-          "papel_visual": "acao",
+          "papel_visual": "contexto",
           "preferencia_midia": "video_preferencial",
           "consultas_en": [
-            "oxygen masks deployed airplane cabin",
-            "aircraft passenger oxygen mask drop"
+            "airplane cabin flight window",
+            "airplane interior passengers flight"
           ]
         },
         {
@@ -3057,15 +3053,15 @@
           "fatos": [
             "f4"
           ],
-          "sujeito": "Máscara de oxigênio",
-          "mostrar": "Mostrar máscara de oxigênio de passageiro de avião",
+          "sujeito": "Cabine de passageiros",
+          "mostrar": "Mostrar a cabine de passageiros de um avião comercial",
           "necessidade": "registro",
           "evidencia_visual": "estatica",
-          "papel_visual": "detalhe",
+          "papel_visual": "contexto",
           "preferencia_midia": "adequada_ao_fato",
           "consultas_en": [
-            "airplane oxygen mask",
-            "passenger emergency oxygen mask aircraft"
+            "airliner passenger cabin",
+            "airplane cabin interior seats"
           ]
         },
         {
@@ -3198,6 +3194,22 @@
           ]
         },
         {
+          "id": "n9_2",
+          "fatos": [
+            "f9"
+          ],
+          "sujeito": "Avião sobre montanhas",
+          "mostrar": "Mostrar avião comercial em voo sobre montanhas",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "airplane flying over mountains",
+            "plane over snowy peaks"
+          ]
+        },
+        {
           "id": "n9_1",
           "fatos": [
             "f9"
@@ -3269,6 +3281,37 @@
           ]
         },
         {
+          "id": "n11_2",
+          "fatos": [
+            "f11"
+          ],
+          "sujeito": "Montanhas vistas do avião",
+          "mostrar": "Mostrar montanhas nevadas vistas de um avião em voo",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "Himalaya from airplane window",
+            "snowy mountains airplane view"
+          ],
+          "ponto_de_vista": {
+            "plataforma": "avião",
+            "termos_fonte": [
+              "plane",
+              "aircraft",
+              "airplane",
+              "airliner",
+              "flight",
+              "A320"
+            ]
+          },
+          "referencias_video_commons": [
+            "File:Beautiful footage of the Himalayas.webm",
+            "File:Mount Everest from a plane.webm"
+          ]
+        },
+        {
           "id": "n11_1",
           "fatos": [
             "f11"
@@ -3297,7 +3340,7 @@
         },
         {
           "title": "O teto do mundo",
-          "speech": "O planalto tibetano tem altitude média acima de 4.500 metros. É o maior e mais alto planalto do mundo.",
+          "speech": "O planalto tibetano tem altitude média acima de 4.500 metros. É o maior e mais alto planalto do mundo, o chamado teto do mundo.",
           "needs": [
             "n2_1",
             "n2_2"
@@ -3315,7 +3358,7 @@
         },
         {
           "title": "Se a pressão cair",
-          "speech": "Mas, se a cabine perder pressão, as máscaras de oxigênio caem. E o oxigênio delas é limitado.",
+          "speech": "Mas tudo muda se a cabine perder pressão.",
           "needs": [
             "n4_1",
             "n4_2"
@@ -3362,6 +3405,7 @@
           "title": "Contornar",
           "speech": "Muitas companhias aéreas preferem contornar a região. Mas voar por ali não é impossível.",
           "needs": [
+            "n9_2",
             "n9_1"
           ],
           "source": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/"
@@ -3380,6 +3424,7 @@
           "title": "Uma saída segura",
           "speech": "O desafio não é subir acima das montanhas. É ter uma saída segura se algo der errado.",
           "needs": [
+            "n11_2",
             "n11_1"
           ],
           "source": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/"
@@ -3482,7 +3527,7 @@
           "n3_1": "f3:1",
           "n3_2": "f3:2",
           "n4_1": "f4:1",
-          "n4_2": "f4:2",
+          "n4_2": "f4:1",
           "n5_1": "f5:1",
           "n5_2": "f5:2",
           "n6_1": "f6:2",
@@ -3490,9 +3535,11 @@
           "n7_1": "f7:1",
           "n8_1": "f8:1",
           "n8_2": "f8:2",
+          "n9_2": "f9:2",
           "n9_1": "f9:1",
           "n10_2": "f10:2",
           "n10_3": "f10:1",
+          "n11_2": "f11:2",
           "n11_1": "f11:1"
         },
         "fatos_reserva": {
@@ -3509,6 +3556,9 @@
         "unit_dependencies": {
           "f6:2": [
             "f5:2"
+          ],
+          "f11:2": [
+            "f11:1"
           ]
         },
         "faixa_duracao_preferida_s": [

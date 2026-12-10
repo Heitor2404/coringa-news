@@ -176,14 +176,17 @@ def necessidades_alteradas(antigo, novo):
     fatos_mud = {i for i in fa if fa[i] != fn[i]}
     na = {n['id']: n for n in antigo.get('necessidades') or []}
     nn = {n['id']: n for n in novo.get('necessidades') or []}
-    if set(na) != set(nn):
-        return None
-    mud = {i for i in na if na[i] != nn[i] or set(na[i].get('fatos') or []) & fatos_mud}
+    # added or removed needs count as changed (no journal applies to them)
+    mud = {i for i in set(na) | set(nn) if na.get(i) != nn.get(i) or set((na.get(i) or nn.get(i)).get('fatos') or []) & fatos_mud}
     def resto(c):
         c = sem_reserva(c)
         c['fatos'] = [f for f in c.get('fatos') or [] if f['id'] not in fatos_mud]
         c['necessidades'] = [n for n in c.get('necessidades') or [] if n['id'] not in mud]
-        c['chapters'] = [ch for ch in c.get('chapters') or [] if not set(ch.get('needs') or []) & mud]
+        # a chapter of an unchanged fact keeps its identity; only the changed
+        # needs leave it (a chapter of a rewritten fact leaves entirely)
+        fala_mud = {f['descricao'] for f in fa.values() if f['id'] in fatos_mud} | {f['descricao'] for f in fn.values() if f['id'] in fatos_mud}
+        c['chapters'] = [{**ch, 'needs': [i for i in ch.get('needs') or [] if i not in mud]} for ch in c.get('chapters') or []
+                         if ch.get('speech') not in fala_mud]
         pol = c.get('editorial_asset_first')
         if isinstance(pol, dict):
             for k in ('review_units', 'complement_units'):
@@ -192,8 +195,7 @@ def necessidades_alteradas(antigo, novo):
             for k in ('core_units', 'motion_units'):
                 if isinstance(pol.get(k), list):
                     pol[k] = [u for u in pol[k] if u.split(':')[0] not in fatos_mud]
-            if isinstance(pol.get('unit_dependencies'), dict):
-                pol['unit_dependencies'] = {k: v for k, v in pol['unit_dependencies'].items()
-                                            if k.split(':')[0] not in fatos_mud and not any(x.split(':')[0] in fatos_mud for x in v)}
+            # sentence ordering constraints never change what a review approved
+            pol.pop('unit_dependencies', None)
         return c
     return sorted(mud) if resto(antigo) == resto(novo) else None

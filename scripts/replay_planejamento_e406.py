@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 from scripts.qa_recuperar_cofre_e405 import LeituraExata, TransporteHistorico, C
-from scripts.portao_validacao_privada_e405 import ROOT, STRUCT_BRANCH
+from scripts.portao_validacao_privada_e405 import ROOT, STRUCT_BRANCH, struct_cases
 from scripts.retomar_lancamento_e406 import localizar_por_tag, coletar_nativos, _slug
 from src.v4.checkpoint_incremental_e405 import ObjetosPersistentes
 
@@ -26,7 +26,7 @@ SCHEMA = 'coringa.e406.replay.v1'
 
 def validar(doc):
     if (not isinstance(doc, dict) or set(doc) != {'schema', 'id', 'case', 'run_id', 'commit', 'publish'} or doc['schema'] != SCHEMA
-            or doc['publish'] is not False or doc['case'] not in ('jubartes', 'estuario', 'hidro_reversivel')
+            or doc['publish'] is not False or doc['case'] not in struct_cases()
             or type(doc['run_id']) is not int or not isinstance(doc['commit'], str) or len(doc['commit']) != 12):
         raise ValueError('E406-REPLAY-PEDIDO')
     return doc

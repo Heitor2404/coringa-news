@@ -1,0 +1,120 @@
+"""E407 — commercial topic selection BEFORE acquisition (light stage, same engine).
+
+Contract: docs/arquitetura/E407_PRIORIZACAO_COMERCIAL_PAUTAS.md (ChatGPT
+direction). Audience discovery (public videos and allowed metrics) is kept
+separate from visual acquisition (sources authorized for use): a viral video
+is never a licence. This stage runs before any long search, download, voice or
+render, reuses the E407 universal discovery (cached, metadata only) and
+records, per proposal, evidence levels - never invented numeric scores:
+
+- demanda: forte | parcial | ausente | desconhecida, from external, verifiable
+  audience samples (platform, format, duration, dates, counts as observed).
+  Accumulated views are NOT velocity; subscribers are NOT the channel median;
+  missing data is unknown, not zero; one success is opportunity, not forecast.
+- gancho: declared question/promise strength (curiosity without falsehood).
+- visual: maps the engine itself can build (ATLAS, with a geographic anchor)
+  + usable leads found (open licence pending individual receipt) + kinds.
+  Leads and thumbnails are triage, never proven coverage.
+- fontes: verifiable factual sources declared (distinct domains).
+- portas (not compensable): veracidade (no absolute false premise),
+  direitos (some authorized-use route exists: own maps or usable leads).
+
+Order: gates first; then demanda, gancho, visual, fontes, esforço. The best
+commercial topic is not sacrificed just for having fewer leads.
+"""
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+from urllib.parse import urlsplit
+
+SCHEMA = 'coringa.e407.selecao_pautas.v1'
+NIVEL = {'forte': 3, 'parcial': 2, 'ausente': 1, 'desconhecida': 0}
+
+
+def demanda(sinais):
+    """Evidence level from observed public samples (not a forecast)."""
+    s = [x for x in sinais or [] if isinstance(x, dict)]
+    if not s:
+        return 'desconhecida', 'sem amostras de audiência'
+    curtos = [x for x in s if x.get('formato') in ('short', 'reel', 'tiktok', 'vertical') and isinstance(x.get('views'), int)]
+    fortes = [x for x in curtos if x['views'] >= 1_000_000]
+    if len(fortes) >= 2 or (fortes and any(x.get('mediana_canal') for x in fortes)):
+        return 'forte', f'{len(fortes)} vertical(is) >= 1M views observadas; cuidado com viés de sobrevivência'
+    if fortes:
+        return 'parcial', '1 vertical >= 1M views observada sem mediana do canal'
+    if any(isinstance(x.get('views'), int) and x['views'] >= 1_000_000 for x in s):
+        return 'parcial', 'demanda temática fora do formato vertical'
+    return 'ausente', 'amostras observadas abaixo de 1M views'
+
+
+def visual(prop, resumo):
+    """Own maps + usable leads; kinds help to plan, never coverage credit."""
+    atlas = bool((prop.get('atlas') or {}).get('lonlat') or (prop.get('atlas') or {}).get('roi'))
+    lic = (resumo or {}).get('licencas') or {}
+    usaveis = lic.get('aberta_pendente_recibo', 0)
+    kinds = (resumo or {}).get('kinds') or {}
+    movimento = kinds.get('video', 0) + kinds.get('animation', 0)
+    if atlas and usaveis >= 20 and movimento >= 5:
+        nivel = 'forte'
+    elif (atlas and usaveis >= 5) or (usaveis >= 20 and movimento >= 5):
+        nivel = 'parcial'
+    elif atlas or usaveis:
+        nivel = 'ausente'
+    else:
+        nivel = 'desconhecida'
+    return nivel, {'atlas_proprio': atlas, 'leads_uteis_pendentes_recibo': usaveis, 'leads_movimento': movimento,
+                   'referencias_restritas': lic.get('restrita_referencia', 0), 'tipos': kinds}
+
+
+def fontes(prop):
+    doms = {urlsplit(u).hostname for u in prop.get('fontes_factuais') or [] if isinstance(u, str) and u.startswith('https://')}
+    doms.discard(None)
+    return ('forte' if len(doms) >= 3 else 'parcial' if len(doms) == 2 else 'ausente' if len(doms) == 1 else 'desconhecida'), sorted(doms)
+
+
+def avaliar(prop, resumo):
+    d, dm = demanda(prop.get('sinais_audiencia'))
+    v, vd = visual(prop, resumo)
+    f, fd = fontes(prop)
+    g = prop.get('gancho') if prop.get('gancho') in NIVEL else 'desconhecida'
+    portas = []
+    if prop.get('premissa_absoluta_falsa') is True:
+        portas.append('VERACIDADE: premissa absoluta falsa; reformular a promessa')
+    if not vd['atlas_proprio'] and not vd['leads_uteis_pendentes_recibo']:
+        portas.append('DIREITOS: nenhuma rota de uso autorizado encontrada')
+    if f in ('ausente', 'desconhecida'):
+        portas.append('FONTES: menos de duas fontes factuais verificáveis')
+    return {'id': prop['id'], 'titulo': prop.get('titulo'), 'pergunta': prop.get('pergunta'), 'promessa': prop.get('promessa'),
+            'demanda': d, 'demanda_motivo': dm, 'gancho': g, 'visual': v, 'visual_detalhe': vd, 'fontes': f, 'fontes_dominios': fd,
+            'esforco': prop.get('esforco') if prop.get('esforco') in ('baixo', 'medio', 'alto') else 'desconhecido',
+            'portas_reprovadas': portas, 'apto_preflight': not portas, 'papel': prop.get('papel', 'comercial'),
+            'publicar': False, 'cobertura_comprovada': False}
+
+
+def ordenar(rows):
+    esf = {'baixo': 2, 'medio': 1, 'alto': 0, 'desconhecido': 0}
+    return sorted(rows, key=lambda r: (r['apto_preflight'], r['papel'] == 'comercial', NIVEL[r['demanda']], NIVEL[r['gancho']],
+                                       NIVEL[r['visual']], NIVEL[r['fontes']], esf[r['esforco']]), reverse=True)
+
+
+def selecionar(propostas, transporte, cache_dir, *, descobrir=None):
+    """Light pre-acquisition stage: one cached universal portfolio per proposal."""
+    from src.v4 import descoberta_universal_rotas_e407 as DU
+    descobrir = descobrir or DU.descobrir
+    cache_dir = Path(cache_dir); cache_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for p in propostas:
+        assunto = p.get('assunto_en') or p.get('titulo')
+        try:
+            _, resumo = descobrir(assunto, transporte, cache_dir / ('portfolio-' + p['id'] + '.json'))
+        except Exception as exc:  # a failed discovery is unknown visual evidence, not zero
+            resumo = {'erro': type(exc).__name__ + ':' + str(exc)[:120]}
+        r = avaliar(p, resumo)
+        r['descoberta'] = {k: resumo.get(k) for k in ('leads', 'kinds', 'licencas', 'provedores', 'consultas', 'consultas_cache', 'erro') if k in resumo}
+        rows.append(r)
+    fila = ordenar(rows)
+    return {'schema': SCHEMA, 'publicar': False, 'data': date.today().isoformat(), 'fila': fila,
+            'escolhida': next((r['id'] for r in fila if r['apto_preflight'] and r['papel'] == 'comercial'), None),
+            'nota': 'níveis de evidência, não notas; vídeo viral não é licença; leads não são cobertura'}

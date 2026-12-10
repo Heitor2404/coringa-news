@@ -1,18 +1,26 @@
-name: E407 - rotas reais de descoberta universal (metadados, sem midia)
+name: E407 - rotas reais de descoberta universal e selecao de pautas (metadados, sem midia)
 on:
   push:
     branches: [claude-motor-assetfirst-20261208]
-    paths: ['docs/arquitetura/execucoes/E407_ROTAS_*.json']
+    paths: ['docs/arquitetura/execucoes/E407_ROTAS_*.json', 'docs/arquitetura/execucoes/E407_PAUTAS_*.json']
 permissions:
   contents: read
 jobs:
   rotas:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
       - run: python -m pip install -q requests beautifulsoup4 pillow
-      - run: python -m scripts.qa_descoberta_rotas_e407
+      - id: modo
+        run: |
+          if git diff --name-only HEAD~1 HEAD | grep -q 'execucoes/E407_PAUTAS_'; then echo "pautas=1" >> "$GITHUB_OUTPUT"; else echo "pautas=0" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.modo.outputs.pautas != '1'
+        run: python -m scripts.qa_descoberta_rotas_e407
+      - if: steps.modo.outputs.pautas == '1'
+        run: python -m scripts.selecao_pautas_e407 benchmarks/e407/fila_pautas.json /tmp/e407-selecao/selecao.json

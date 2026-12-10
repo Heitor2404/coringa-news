@@ -606,6 +606,27 @@ def _main(t):
                     resumo_u['segundos']=round((t.clock() if hasattr(t,'clock') else 0)-t0u,2)
                     (out/'descoberta-universal-e407.json').write_text(json.dumps({**resumo_u,'leads':leads_u[:300]},ensure_ascii=False))
                     print('E407 DESCOBERTA UNIVERSAL '+json.dumps(resumo_u,ensure_ascii=False)[:1500],flush=True)
+                    # E407: open-licence still images/vectors found by the universal portfolio
+                    # enter the canonical pool through the EXISTING Commons resolver (file API,
+                    # individual licence/author, preview variant); review and rights unchanged.
+                    if discovery is not None:
+                        from src import acervo as _AC
+                        from src.v4.acervo_v4 import _candidato_documental as _CD
+                        titulos=[]
+                        for x in leads_u:
+                            if x.get('provider')=='commons' and x.get('kind') in ('image','vector') and '/wiki/File:' in x['page']:
+                                titulos.append('File:'+__import__('urllib.parse',fromlist=['x']).unquote(x['page'].split('/wiki/File:',1)[1]).replace('_',' '))
+                        semeados=0
+                        if titulos:
+                            try:
+                                for item in _AC._commons_infos(list(dict.fromkeys(titulos))[:40],'Commons',preview_width=1600,estrito=True,vector=True):
+                                    c=_CD(item,'commons','foto')
+                                    if c:
+                                        c['consulta_origem']=assunto;c['origem_descoberta']='PORTFOLIO_UNIVERSAL_E407'
+                                        semeados+=int(discovery.add(c))
+                            except Exception as exc:
+                                print('E407 SEMEADURA COMMONS FALHOU '+type(exc).__name__,flush=True)
+                        print('E407 SEMEADURA POOL CANONICO '+json.dumps({'titulos_commons':len(titulos),'candidatos_novos':semeados}),flush=True)
                 except Exception as exc:
                     print('E407 DESCOBERTA UNIVERSAL FALHOU '+type(exc).__name__+':'+str(exc)[:200],flush=True)
             def search_state():

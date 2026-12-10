@@ -1,0 +1,30 @@
+"""E407: commercial topic selection before acquisition (metadata only: no media
+bytes, no AI, no voice, no render, no secrets). Reads the editorial queue,
+runs the cached universal discovery per proposal and prints the ordered queue.
+
+python -m scripts.selecao_pautas_e407 [fila.json] [saida.json]
+"""
+import json
+import sys
+from pathlib import Path
+
+from src.v4.aquisicao_documental import Transporte
+from src.v4 import selecao_pautas_e407 as SP
+
+
+def main():
+    fila = Path(sys.argv[1] if len(sys.argv) > 1 else 'benchmarks/e407/fila_pautas.json')
+    saida = Path(sys.argv[2] if len(sys.argv) > 2 else '/tmp/e407-selecao/selecao.json')
+    props = json.loads(fila.read_text(encoding='utf-8'))['propostas']
+    t = Transporte(max_http=300, max_bytes=80_000_000, max_wait=15, max_elapsed=480)
+    out = SP.selecionar(props, t, saida.parent / 'portfolios')
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    saida.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
+    print('E407 SELECAO ' + json.dumps(out, ensure_ascii=False), flush=True)
+    for r in out['fila']:
+        print(f"E407 PAUTA {r['id']} apto={r['apto_preflight']} demanda={r['demanda']} gancho={r['gancho']} "
+              f"visual={r['visual']} fontes={r['fontes']} portas={r['portas_reprovadas']}", flush=True)
+
+
+if __name__ == '__main__':
+    main()

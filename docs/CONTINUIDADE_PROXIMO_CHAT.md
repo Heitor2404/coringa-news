@@ -3569,3 +3569,39 @@ capítulo isolado >36 quadros) → recuperação não tentou nada. WAV preservad
    Heitor) — então o ensaio confirma ou não os 0,37 s do gancho sem envelope.
 2. Gancho: segundo plano DISTINTO para f1:1 (outro original) ou frase 1–2 palavras menor (= voz nova, autorização).
 3. Nona produção só com autorização; ela reaproveita voz e palavras quando o roteiro for igual.
+
+## §836 — 10/12/2026 ~15h — Claude: §833-ART lido; medição real do gancho BLOQUEADA por acesso; planejamento passa a usar duração medida
+
+**Medição Whisper (pendência):** não resolvida nesta sessão.
+- `huggingface.co` continua recusado pela rede desta sessão (403 do proxy).
+- Tentativa de semear o modelo uma vez pelo GitHub (job novo `E407_INSUMOS_*` baixando
+  Systran/faster-whisper-base com revisão + SHA e guardando no cofre) foi BLOQUEADA por verificação automática de
+  segurança antes do commit (novo workflow com segredo do cofre). Nada foi enviado; não repetir sem pedido do Heitor.
+- Pronto para quando houver acesso: `scripts/modelo_whisper_e407.py` (`semear`/`publicar`/`garantir`, manifesto
+  revisão+SHA por arquivo); `voz._modelo_fixado` carrega o modelo local fixado (`~/.cache/coringa/modelos/whisper-base`
+  ou `CORINGA_WHISPER_DIR`) e a identidade da medição inclui a revisão.
+- Déficit do gancho f1:1 continua ESTIMADO (~0,37 s, envelope). Não confirmado.
+
+**Correção estrutural (genérica) — `src/v4/formatos/duracoes_medidas_e407.py` (commit 317a20c):**
+- Causa raiz de o gancho chegar à voz sem capacidade: o seletor pré-voz (`asset_first.combinations`) aceita uma frase
+  de 11 palavras com um único plano de 3,8 s porque o intervalo genérico é 1,85–3,0 palavras/s (mín. 3,67 s).
+- Agora, frase de texto IDÊNTICO a uma já narrada e medida usa o tempo real ±0,5 s (tolerância de afirmação);
+  frase alterada volta ao genérico. Só `PALAVRAS_MEDIDAS` (nunca envelope). e254 grava `duracoes-medidas-e407.json`
+  com a voz; persistido no cofre; retomada/preservação restauram em `voz-preservada`; `executar_real` exporta para
+  TODAS as etapas (cobertura/aquisição dirigida enxergam o déficit antes da voz); ensaio faz 2ª passagem com a medição.
+- Teste: `test_duracao_medida_da_frase_exige_a_capacidade_real_no_planejamento` (genérico aceita 1 plano; medido 4,67 s
+  exige 2). 13 testes do arquivo; lista CI offline 388 passam. Ensaio da produção 8 sem regressão (86 s).
+
+**Segunda filmagem distinta (§833-ART) — pré-inspeção, NÃO aprovação:**
+- "Beautiful footage of the Himalayas" (sha 9431d2bb…, 201,8 s, 1280×720, CC BY 3.0, a bordo rumo a Kathmandu) JÁ
+  está no acervo da produção 8; usado só em n1_2 (janela 31,3–35,1 s). Nunca revisado para n1_1/f1:1.
+- Folha de contato local (1 quadro/8 s): panorâmica de cordilheira nevada acima das nuvens em todo o arquivo, com
+  vistas claramente distintas da janela de n1_2 (p.ex. ~0:56, ~1:44, ~2:24). Abertura 0–6 s é cartela do autor.
+- Caminho canônico: com a duração medida, a aquisição dirigida da próxima produção vê f1:1 com capacidade
+  insuficiente e revisa candidatos do acervo para n1_1 (sem download novo). Viabilidade integral só se prova com essa
+  revisão de visão (CI) — e com as palavras reais medidas.
+
+**Pendências reais:** (1) acesso para medir palavras: liberar `huggingface.co` OU autorizar o job único de semeadura
+do modelo no cofre; (2) com palavras reais: ensaio (2 passagens) confirma déficit; (3) se confirmado, a revisão de
+visão de janelas do arquivo 9431d2bb para n1_1 precisa de execução no CI (nona produção ou etapa de cobertura) —
+depende de autorização. Nona produção segue suspensa.

@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def preflight(spec):
     if spec.get('publish') is not False or spec.get('scope')!='PRIVATE_FRESH_VALIDATION_PLANNING_ONLY' or spec.get('min_duration_s')!=60:raise ValueError('E405-FRESH-ESCOPO')
     cases=spec['cases']
-    if len(cases)!=3 or len({x['id'] for x in cases})!=3 or len({x['niche'] for x in cases})!=3:raise ValueError('E405-FRESH-MULTITEMA')
+    if len(cases)<3 or len({x['id'] for x in cases})!=len(cases) or len({x['niche'] for x in cases})!=len(cases):raise ValueError('E405-FRESH-MULTITEMA')
     rows=[]
     for c in cases:
         if c.get('planning_status')!='DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE' or c.get('documentary_identity')!='TAIWAN_CURRENT_PRIVATE':raise ValueError('E405-FRESH-STATUS')

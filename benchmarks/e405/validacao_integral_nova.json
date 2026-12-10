@@ -2565,6 +2565,914 @@
           75
         ]
       }
+    },
+    {
+      "id": "tibete_avioes",
+      "niche": "aviacao_geografia",
+      "tema": "Por que muitos aviões evitam cruzar o Tibete?",
+      "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+      "editorial_fact_first": true,
+      "planning_status": "DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE",
+      "fatos": [
+        {
+          "id": "f1",
+          "tipo": "fato_documental",
+          "descricao": "Um avião consegue voar acima do Himalaia. O problema começa se ele precisar descer.",
+          "fonte": "https://www.slashgear.com/1834856/why-planes-dont-fly-over-tibet-reason",
+          "curadoria_documental": {
+            "texto_revisado": "Um avião consegue voar acima do Himalaia. O problema começa se ele precisar descer.",
+            "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
+            "fontes": [
+              {
+                "url": "https://www.slashgear.com/1834856/why-planes-dont-fly-over-tibet-reason",
+                "ancoras": [
+                  "they could just fly over the peaks"
+                ],
+                "frases": [
+                  1
+                ]
+              },
+              {
+                "url": "https://sg.style.yahoo.com/why-planes-avoid-area-thats-165046235.html",
+                "ancoras": [
+                  "the captain would descend rapidly to an altitude with more oxygen"
+                ],
+                "frases": [
+                  2
+                ]
+              }
+            ],
+            "estado": "REVISADA"
+          }
+        },
+        {
+          "id": "f2",
+          "tipo": "fato_documental",
+          "descricao": "O planalto tibetano tem altitude média acima de 4.500 metros. É o maior e mais alto planalto do mundo.",
+          "fonte": "https://www.usgs.gov/media/images/roof-world",
+          "curadoria_documental": {
+            "texto_revisado": "O planalto tibetano tem altitude média acima de 4.500 metros. É o maior e mais alto planalto do mundo.",
+            "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
+            "fontes": [
+              {
+                "url": "https://www.usgs.gov/media/images/roof-world",
+                "ancoras": [
+                  "average elevation is more than 4,500 meters"
+                ],
+                "frases": [
+                  1
+                ]
+              },
+              {
+                "url": "https://en.wikipedia.org/wiki/Tibetan_Plateau",
+                "ancoras": [
+                  "largest and highest plateau above sea level"
+                ],
+                "frases": [
+                  2
+                ]
+              }
+            ],
+            "estado": "REVISADA"
+          }
+        },
+        {
+          "id": "f3",
+          "tipo": "fato_documental",
+          "descricao": "Em voo de cruzeiro, os aviões ficam muito acima do planalto. Nessas condições, o relevo não impede a passagem.",
+          "fonte": "https://sg.style.yahoo.com/why-planes-avoid-area-thats-165046235.html",
+          "curadoria_documental": {
+            "texto_revisado": "Em voo de cruzeiro, os aviões ficam muito acima do planalto. Nessas condições, o relevo não impede a passagem.",
+            "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
+            "fontes": [
+              {
+                "url": "https://sg.style.yahoo.com/why-planes-avoid-area-thats-165046235.html",
+                "ancoras": [
+                  "planes fly well above 14,800 feet at cruising altitude",
+                  "cruising altitude is usually between 30,000 and 42,000 feet"
+                ],
+                "frases": [
+                  1
+                ]
+              },
+              {
+                "url": "https://www.slashgear.com/1834856/why-planes-dont-fly-over-tibet-reason",
+                "ancoras": [
+                  "they could just fly over the peaks"
+                ],
+                "frases": [
+                  2
+                ]
+              }
+            ],
+            "estado": "REVISADA"
+          }
+        },
+        {
+          "id": "f4",
+          "tipo": "fato_documental",
+          "descricao": "Mas, se a cabine perder pressão, as máscaras de oxigênio caem. E o oxigênio delas é limitado.",
+          "fonte": "https://en.wikipedia.org/wiki/Emergency_oxygen_system",
+          "curadoria_documental": {
+            "texto_revisado": "Mas, se a cabine perder pressão, as máscaras de oxigênio caem. E o oxigênio delas é limitado.",
+            "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
+            "fontes": [
+              {
+                "url": "https://en.wikipedia.org/wiki/Emergency_oxygen_system",
+                "ancoras": [
+                  "passenger oxygen masks are normally released automatically"
+                ],
+                "frases": [
+                  1
+                ]
+              },
+              {
+                "url": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/",
+                "ancoras": [
+                  "assumes the airplane will rapidly reach a safe altitude"
+                ],
+                "frases": [
+                  2
+                ]
+              }
+            ],
+            "estado": "REVISADA"
+          }
+        },
+        {
+          "id": "f5",
+          "tipo": "fato_documental",
+          "descricao": "Em uma despressurização, a tripulação precisa descer rapidamente para uma altitude onde o ar seja respirável, em geral perto de três mil metros.",
+          "fonte": "https://yourmileagemayvary.com/2026/04/11/why-planes-avoid-flying-over-tibet/",
+          "curadoria_documental": {
+            "texto_revisado": "Em uma despressurização, a tripulação precisa descer rapidamente para uma altitude onde o ar seja respirável, em geral perto de três mil metros.",
+            "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
+            "fontes": [
+              {
+                "url": "https://yourmileagemayvary.com/2026/04/11/why-planes-avoid-flying-over-tibet/",
+                "ancoras": [
+                  "pilots need to descend quickly to around 10,000 feet"
+                ]
+              },
+              {
+                "url": "https://www.slashgear.com/1834856/why-planes-dont-fly-over-tibet-reason",
+                "ancoras": [
+                  "to 10,000 feet, where the oxygen is breathable again"
+                ]
+              }
+            ],
+            "estado": "REVISADA"
+          }
+        },
+        {
+          "id": "f6",
+          "tipo": "fato_documental",
+          "descricao": "E aí está o problema: em boa parte do planalto, o próprio chão já fica perto ou acima dessa altitude. Descer até lá pode não ser possível.",
+          "fonte": "https://yourmileagemayvary.com/2026/04/11/why-planes-avoid-flying-over-tibet/",
+          "curadoria_documental": {
+            "texto_revisado": "E aí está o problema: em boa parte do planalto, o próprio chão já fica perto ou acima dessa altitude. Descer até lá pode não ser possível.",
+            "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
+            "fontes": [
+              {
+                "url": "https://yourmileagemayvary.com/2026/04/11/why-planes-avoid-flying-over-tibet/",
+                "ancoras": [
+                  "If the terrain below is already near or above that altitude"
+                ],
+                "frases": [
+                  1
+                ]
+              },
+              {
+                "url": "https://www.slashgear.com/1834856/why-planes-dont-fly-over-tibet-reason",
+                "ancoras": [
+                  "it may not be possible to descend to 10,000 feet if this happens"
+                ],
+                "frases": [
+                  2
+                ]
+              }
+            ],
+            "estado": "REVISADA"
+          }
+        },
+        {
+          "id": "f7",
+          "tipo": "fato_documental",
+          "descricao": "Além disso, há poucos aeroportos alternativos para um pouso de emergência.",
+          "fonte": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/",
+          "curadoria_documental": {
+            "texto_revisado": "Além disso, há poucos aeroportos alternativos para um pouso de emergência.",
+            "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
+            "fontes": [
+              {
+                "url": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/",
+                "ancoras": [
+                  "many alternative airports for emergency landings"
+                ]
+              },
+              {
+                "url": "https://www.slashgear.com/1834856/why-planes-dont-fly-over-tibet-reason",
+                "ancoras": [
+                  "sparsely populated country with few airports"
+                ]
+              }
+            ],
+            "estado": "REVISADA"
+          }
+        },
+        {
+          "id": "f8",
+          "tipo": "fato_documental",
+          "descricao": "As montanhas também provocam turbulência. O planalto tibetano é considerado uma zona frequente de turbulência para aviões.",
+          "fonte": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/",
+          "curadoria_documental": {
+            "texto_revisado": "As montanhas também provocam turbulência. O planalto tibetano é considerado uma zona frequente de turbulência para aviões.",
+            "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
+            "fontes": [
+              {
+                "url": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/",
+                "ancoras": [
+                  "When air flows over mountains, it can cause turbulence"
+                ],
+                "frases": [
+                  1
+                ]
+              },
+              {
+                "url": "https://www.frontiersin.org/journals/earth-science/articles/10.3389/feart.2025.1529934/full",
+                "ancoras": [
+                  "considered a frequent occurrence zone for aircraft turbulence"
+                ],
+                "frases": [
+                  2
+                ]
+              }
+            ],
+            "estado": "REVISADA"
+          }
+        },
+        {
+          "id": "f9",
+          "tipo": "fato_documental",
+          "descricao": "Muitas companhias aéreas preferem contornar a região. Mas voar por ali não é impossível.",
+          "fonte": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/",
+          "curadoria_documental": {
+            "texto_revisado": "Muitas companhias aéreas preferem contornar a região. Mas voar por ali não é impossível.",
+            "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
+            "fontes": [
+              {
+                "url": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/",
+                "ancoras": [
+                  "Airlines choose to steer clear of Tibet altogether"
+                ],
+                "frases": [
+                  1
+                ]
+              },
+              {
+                "url": "https://euflightcompensation.com/why-dont-planes-fly-over-tibet",
+                "ancoras": [
+                  "it is possible to reach Tibet by plane through international airports in Lhasa"
+                ],
+                "frases": [
+                  2
+                ]
+              }
+            ],
+            "estado": "REVISADA"
+          }
+        },
+        {
+          "id": "f10",
+          "tipo": "fato_documental",
+          "descricao": "Existem rotas aéreas para Lhasa, como a que liga a cidade a Chongqing. O aeroporto de Lhasa fica a 3.600 metros de altitude, um dos mais altos do mundo.",
+          "fonte": "https://www.frontiersin.org/journals/earth-science/articles/10.3389/feart.2025.1529934/full",
+          "curadoria_documental": {
+            "texto_revisado": "Existem rotas aéreas para Lhasa, como a que liga a cidade a Chongqing. O aeroporto de Lhasa fica a 3.600 metros de altitude, um dos mais altos do mundo.",
+            "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
+            "fontes": [
+              {
+                "url": "https://www.frontiersin.org/journals/earth-science/articles/10.3389/feart.2025.1529934/full",
+                "ancoras": [
+                  "occurred along Lhasa-Chongqing route"
+                ],
+                "frases": [
+                  1
+                ]
+              },
+              {
+                "url": "https://en.wikipedia.org/wiki/Lhasa_Gonggar_International_Airport",
+                "ancoras": [
+                  "Situated at an elevation of 3,600 metres",
+                  "Lhasa Airport is one of the highest in the world"
+                ],
+                "frases": [
+                  2
+                ]
+              }
+            ],
+            "estado": "REVISADA"
+          }
+        },
+        {
+          "id": "f11",
+          "tipo": "fato_documental",
+          "descricao": "O desafio não é subir acima das montanhas. É ter uma saída segura se algo der errado.",
+          "fonte": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/",
+          "curadoria_documental": {
+            "texto_revisado": "O desafio não é subir acima das montanhas. É ter uma saída segura se algo der errado.",
+            "metodo": "Curadoria editorial de páginas consultadas em 2026-12-09 (preflight factual E407 run 48447132492); confirmação dos documentos exigida em execução",
+            "fontes": [
+              {
+                "url": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/",
+                "ancoras": [
+                  "Airlines choose to steer clear of Tibet altogether to avoid situations where they"
+                ]
+              }
+            ],
+            "estado": "REVISADA"
+          }
+        }
+      ],
+      "necessidades": [
+        {
+          "id": "n1_1",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Avião sobre o Himalaia",
+          "mostrar": "Mostrar voo real sobre montanhas do Himalaia vistas do avião, sem atribuir o voo ao Tibete",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "Mount Everest from a plane",
+            "airplane window Himalaya mountains",
+            "Himalaya flight aerial footage"
+          ],
+          "referencias_video_commons": [
+            "File:Mount Everest from a plane.webm",
+            "File:Beautiful footage of the Himalayas.webm"
+          ]
+        },
+        {
+          "id": "n1_2",
+          "fatos": [
+            "f1"
+          ],
+          "sujeito": "Montanhas do Himalaia",
+          "mostrar": "Mostrar montanhas nevadas do Himalaia vistas do alto em movimento",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "Himalayas aerial footage",
+            "snow mountain range flyover"
+          ],
+          "referencias_video_commons": [
+            "File:Beautiful footage of the Himalayas.webm",
+            "File:Mount Everest from a plane.webm"
+          ]
+        },
+        {
+          "id": "n2_1",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Planalto tibetano",
+          "mostrar": "Localizar o planalto tibetano no mapa da Ásia",
+          "necessidade": "territorio",
+          "evidencia_visual": "contexto",
+          "papel_visual": "localizacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "Tibetan Plateau map",
+            "Tibetan Plateau shaded relief"
+          ],
+          "objetivo_geografico": "localizacao"
+        },
+        {
+          "id": "n2_2",
+          "fatos": [
+            "f2"
+          ],
+          "sujeito": "Planalto tibetano",
+          "mostrar": "Mostrar o planalto tibetano elevado visto do alto",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "Tibetan Plateau aerial",
+            "Tibet plateau astronaut photograph"
+          ]
+        },
+        {
+          "id": "n3_1",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Avião em cruzeiro",
+          "mostrar": "Mostrar avião comercial em voo de cruzeiro",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "airliner cruising flight",
+            "jet airplane flying above clouds"
+          ]
+        },
+        {
+          "id": "n3_2",
+          "fatos": [
+            "f3"
+          ],
+          "sujeito": "Vista de cruzeiro",
+          "mostrar": "Mostrar a vista da janela de um avião em altitude de cruzeiro",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "contexto",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "airplane window view clouds",
+            "view from airplane window cruise"
+          ]
+        },
+        {
+          "id": "n4_1",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Máscaras de oxigênio",
+          "mostrar": "Mostrar máscaras de oxigênio liberadas na cabine de passageiros de um avião",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "oxygen masks deployed airplane cabin",
+            "aircraft passenger oxygen mask drop"
+          ]
+        },
+        {
+          "id": "n4_2",
+          "fatos": [
+            "f4"
+          ],
+          "sujeito": "Máscara de oxigênio",
+          "mostrar": "Mostrar máscara de oxigênio de passageiro de avião",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "detalhe",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "airplane oxygen mask",
+            "passenger emergency oxygen mask aircraft"
+          ]
+        },
+        {
+          "id": "n5_1",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Avião descendo",
+          "mostrar": "Mostrar avião comercial em descida",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "airliner descending",
+            "airplane descent approach mountains"
+          ]
+        },
+        {
+          "id": "n5_2",
+          "fatos": [
+            "f5"
+          ],
+          "sujeito": "Cabine de comando",
+          "mostrar": "Mostrar cabine de comando de avião comercial em voo",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "airliner cockpit in flight",
+            "pilots cockpit view flight"
+          ]
+        },
+        {
+          "id": "n6_1",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Chão do planalto",
+          "mostrar": "Mostrar o terreno alto e montanhoso do planalto tibetano",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "consequencia",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "Tibet mountains landscape",
+            "Tibetan Plateau mountains terrain"
+          ]
+        },
+        {
+          "id": "n6_2",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Relevo do Tibete",
+          "mostrar": "Mostrar o relevo do planalto tibetano visto do espaço",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "contexto",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "Tibet from space",
+            "Himalaya Tibet satellite image"
+          ]
+        },
+        {
+          "id": "n6_3",
+          "fatos": [
+            "f6"
+          ],
+          "sujeito": "Altitudes comparadas",
+          "mostrar": "Comparar a altitude respirável de cerca de três mil metros com o chão do planalto acima de quatro mil e quinhentos metros",
+          "necessidade": "lacuna_explicativa",
+          "evidencia_visual": "contexto",
+          "papel_visual": "comparacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "altitude comparison chart",
+            "elevation comparison diagram"
+          ],
+          "lacuna": "A evidência externa pode não mostrar a relação entre altitudes; verificar diagrama ou referência adequada antes de autorizar complemento."
+        },
+        {
+          "id": "n7_1",
+          "fatos": [
+            "f7"
+          ],
+          "sujeito": "Terreno sem pista",
+          "mostrar": "Mostrar terreno montanhoso remoto do Tibete, sem área de pouso visível",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "contexto",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "remote Tibet mountains aerial",
+            "rugged plateau terrain Tibet"
+          ]
+        },
+        {
+          "id": "n8_1",
+          "fatos": [
+            "f8"
+          ],
+          "sujeito": "Nuvens sobre montanhas",
+          "mostrar": "Mostrar nuvens e vento em movimento sobre montanhas altas",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "consequencia",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "clouds over mountains timelapse",
+            "wind clouds Himalaya peaks"
+          ]
+        },
+        {
+          "id": "n8_2",
+          "fatos": [
+            "f8"
+          ],
+          "sujeito": "Asa em turbulência",
+          "mostrar": "Mostrar asa de avião em voo agitado entre nuvens",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "airplane wing turbulence",
+            "airplane flying through clouds wing"
+          ]
+        },
+        {
+          "id": "n9_1",
+          "fatos": [
+            "f9"
+          ],
+          "sujeito": "Avião em rota",
+          "mostrar": "Mostrar avião comercial em rota acima das nuvens",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "airplane flying over clouds",
+            "jet contrail blue sky"
+          ]
+        },
+        {
+          "id": "n10_1",
+          "fatos": [
+            "f10"
+          ],
+          "sujeito": "Lhasa",
+          "mostrar": "Localizar Lhasa e seu aeroporto no planalto tibetano",
+          "necessidade": "territorio",
+          "evidencia_visual": "contexto",
+          "papel_visual": "localizacao",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "Lhasa map",
+            "Lhasa Gonggar airport location"
+          ],
+          "objetivo_geografico": "localizacao"
+        },
+        {
+          "id": "n10_2",
+          "fatos": [
+            "f10"
+          ],
+          "sujeito": "Aeroporto de Lhasa",
+          "mostrar": "Mostrar o aeroporto de Lhasa",
+          "necessidade": "registro",
+          "evidencia_visual": "estatica",
+          "papel_visual": "estrutura",
+          "preferencia_midia": "adequada_ao_fato",
+          "consultas_en": [
+            "Lhasa Gonggar airport",
+            "Lhasa airport terminal"
+          ]
+        },
+        {
+          "id": "n10_3",
+          "fatos": [
+            "f10"
+          ],
+          "sujeito": "Avião em Lhasa",
+          "mostrar": "Mostrar avião em voo sobre montanhas nevadas do Tibete",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "acao",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "Tibet Airlines aircraft",
+            "airplane over snow mountains Tibet"
+          ]
+        },
+        {
+          "id": "n11_1",
+          "fatos": [
+            "f11"
+          ],
+          "sujeito": "Avião sobre montanhas",
+          "mostrar": "Mostrar avião sobre montanhas ao final",
+          "necessidade": "registro",
+          "evidencia_visual": "movimento",
+          "papel_visual": "contexto",
+          "preferencia_midia": "video_preferencial",
+          "consultas_en": [
+            "airplane over snowy mountains",
+            "plane wing mountains view"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "title": "O problema da descida",
+          "speech": "Um avião consegue voar acima do Himalaia. O problema começa se ele precisar descer.",
+          "needs": [
+            "n1_1",
+            "n1_2"
+          ],
+          "source": "https://www.slashgear.com/1834856/why-planes-dont-fly-over-tibet-reason"
+        },
+        {
+          "title": "O teto do mundo",
+          "speech": "O planalto tibetano tem altitude média acima de 4.500 metros. É o maior e mais alto planalto do mundo.",
+          "needs": [
+            "n2_1",
+            "n2_2"
+          ],
+          "source": "https://www.usgs.gov/media/images/roof-world"
+        },
+        {
+          "title": "Lá em cima",
+          "speech": "Em voo de cruzeiro, os aviões ficam muito acima do planalto. Nessas condições, o relevo não impede a passagem.",
+          "needs": [
+            "n3_1",
+            "n3_2"
+          ],
+          "source": "https://sg.style.yahoo.com/why-planes-avoid-area-thats-165046235.html"
+        },
+        {
+          "title": "Se a pressão cair",
+          "speech": "Mas, se a cabine perder pressão, as máscaras de oxigênio caem. E o oxigênio delas é limitado.",
+          "needs": [
+            "n4_1",
+            "n4_2"
+          ],
+          "source": "https://en.wikipedia.org/wiki/Emergency_oxygen_system"
+        },
+        {
+          "title": "Descer rápido",
+          "speech": "Em uma despressurização, a tripulação precisa descer rapidamente para uma altitude onde o ar seja respirável, em geral perto de três mil metros.",
+          "needs": [
+            "n5_1",
+            "n5_2"
+          ],
+          "source": "https://yourmileagemayvary.com/2026/04/11/why-planes-avoid-flying-over-tibet/"
+        },
+        {
+          "title": "O chão alto",
+          "speech": "E aí está o problema: em boa parte do planalto, o próprio chão já fica perto ou acima dessa altitude. Descer até lá pode não ser possível.",
+          "needs": [
+            "n6_1",
+            "n6_2",
+            "n6_3"
+          ],
+          "source": "https://yourmileagemayvary.com/2026/04/11/why-planes-avoid-flying-over-tibet/"
+        },
+        {
+          "title": "Onde pousar",
+          "speech": "Além disso, há poucos aeroportos alternativos para um pouso de emergência.",
+          "needs": [
+            "n7_1"
+          ],
+          "source": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/"
+        },
+        {
+          "title": "Turbulência",
+          "speech": "As montanhas também provocam turbulência. O planalto tibetano é considerado uma zona frequente de turbulência para aviões.",
+          "needs": [
+            "n8_1",
+            "n8_2"
+          ],
+          "source": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/"
+        },
+        {
+          "title": "Contornar",
+          "speech": "Muitas companhias aéreas preferem contornar a região. Mas voar por ali não é impossível.",
+          "needs": [
+            "n9_1"
+          ],
+          "source": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/"
+        },
+        {
+          "title": "Lhasa",
+          "speech": "Existem rotas aéreas para Lhasa, como a que liga a cidade a Chongqing. O aeroporto de Lhasa fica a 3.600 metros de altitude, um dos mais altos do mundo.",
+          "needs": [
+            "n10_1",
+            "n10_2",
+            "n10_3"
+          ],
+          "source": "https://www.frontiersin.org/journals/earth-science/articles/10.3389/feart.2025.1529934/full"
+        },
+        {
+          "title": "Uma saída segura",
+          "speech": "O desafio não é subir acima das montanhas. É ter uma saída segura se algo der errado.",
+          "needs": [
+            "n11_1"
+          ],
+          "source": "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/"
+        }
+      ],
+      "atlas_reviews": [
+        {
+          "case_id": "tibete_avioes",
+          "need_id": "n2_1",
+          "id": "tibete_planalto_e407",
+          "fatos": [
+            "f2"
+          ],
+          "mostrar": "Localizar o planalto tibetano no mapa da Ásia",
+          "title": "Planalto tibetano",
+          "fonte_localizacao": "https://en.wikipedia.org/wiki/Tibetan_Plateau",
+          "fonte_regiao": "https://www.usgs.gov/media/images/roof-world",
+          "scope": "Viewport editorial do planalto tibetano sobre relevo sombreado Blue Marble; marcador no centro aproximado do planalto, não limite oficial nem altitude medida.",
+          "objective": "localizacao",
+          "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+          "publish": false,
+          "require_clean_editorial": true,
+          "delta": 1.2,
+          "fonte_continua": true,
+          "duration_s": 5.5,
+          "atlas": {
+            "roi": [
+              78.0,
+              27.0,
+              100.0,
+              38.0
+            ],
+            "lonlat": [
+              88.0,
+              33.0
+            ],
+            "label": "Planalto tibetano"
+          }
+        },
+        {
+          "case_id": "tibete_avioes",
+          "need_id": "n10_1",
+          "id": "lhasa_aeroporto_e407",
+          "fatos": [
+            "f10"
+          ],
+          "mostrar": "Localizar Lhasa e seu aeroporto no planalto tibetano",
+          "title": "Lhasa",
+          "fonte_localizacao": "https://en.wikipedia.org/wiki/Lhasa_Gonggar_International_Airport",
+          "fonte_regiao": "https://en.wikipedia.org/wiki/Tibetan_Plateau",
+          "scope": "Localização do aeroporto Lhasa Gonggar no vale ao sul de Lhasa; marcador no aeroporto, viewport editorial e não rota aérea real.",
+          "objective": "localizacao",
+          "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+          "publish": false,
+          "require_clean_editorial": true,
+          "delta": 1.2,
+          "fonte_continua": true,
+          "duration_s": 5.0,
+          "atlas": {
+            "roi": [
+              89.5,
+              28.6,
+              92.3,
+              30.0
+            ],
+            "lonlat": [
+              90.912,
+              29.298
+            ],
+            "label": "Aeroporto de Lhasa"
+          }
+        }
+      ],
+      "editorial_asset_first": {
+        "schema": "coringa.asset_first.v1",
+        "core_units": [
+          "f1:1",
+          "f2:1",
+          "f6:1",
+          "f10:2"
+        ],
+        "motion_units": [
+          "f1:1"
+        ],
+        "subject_queries": [
+          "airplane flying over Himalaya mountains",
+          "Tibetan Plateau aerial view"
+        ],
+        "complement_units": {
+          "n2_1": "f2:1",
+          "n6_3": "f6:1",
+          "n10_1": "f10:2"
+        },
+        "review_units": {
+          "n1_1": "f1:1",
+          "n1_2": "f1:2",
+          "n2_2": "f2:1",
+          "n3_1": "f3:1",
+          "n3_2": "f3:2",
+          "n4_1": "f4:1",
+          "n4_2": "f4:2",
+          "n5_1": "f5:1",
+          "n5_2": "f5:1",
+          "n6_1": "f6:1",
+          "n6_2": "f6:2",
+          "n7_1": "f7:1",
+          "n8_1": "f8:1",
+          "n8_2": "f8:2",
+          "n9_1": "f9:1",
+          "n10_2": "f10:2",
+          "n10_3": "f10:1",
+          "n11_1": "f11:1"
+        },
+        "fatos_reserva": {
+          "f8": {
+            "relevancia": 2
+          },
+          "f9": {
+            "relevancia": 1
+          },
+          "f3": {
+            "relevancia": 2
+          }
+        },
+        "unit_dependencies": {
+          "f6:1": [
+            "f5:1"
+          ]
+        },
+        "faixa_duracao_preferida_s": [
+          62,
+          72
+        ]
+      }
     }
   ]
 }

@@ -5,16 +5,17 @@ from pathlib import Path
 from src.v4 import orcamento_visao as O
 ROOT=Path(__file__).resolve().parents[1]
 CASES={'gelo_paisagem':'benchmarks/e254/documentario.json','kilauea':'benchmarks/e403/documentarios.json','eolica':'benchmarks/e403/documentarios.json','ondas':'benchmarks/e403/documentarios.json'}
-from scripts.portao_validacao_privada_e405 import CASES as PRIVATE_CASES,SPEC as PRIVATE_SPEC,current as gate
+from scripts.portao_validacao_privada_e405 import struct_cases,SPEC as PRIVATE_SPEC,current as gate
+PRIVATE_CASES=struct_cases()
 
 def case_slug(case_id):
-    if case_id not in (*CASES,*PRIVATE_CASES):raise ValueError('E405-CASO-NAO-REGISTRADO')
+    if case_id not in (*CASES,*struct_cases()):raise ValueError('E405-CASO-NAO-REGISTRADO')
     from src.v4.reserva_aquisicao import ident
     return ident(case_id.replace('_','-'))
 
 def select(case_id,*,mode='production'):
     if mode=='private_validation':
-        if case_id not in PRIVATE_CASES:raise ValueError('E405-CASO-NAO-REGISTRADO')
+        if case_id not in struct_cases():raise ValueError('E405-CASO-NAO-REGISTRADO')
         path=PRIVATE_SPEC
     elif mode=='production' and case_id in CASES:path=CASES[case_id]
     else:raise ValueError('E405-CASO-NAO-REGISTRADO')
@@ -41,8 +42,35 @@ def quotas(vision,tts,*,saldo=None,livre=False):
     if (t['limite_logico'],t['limite_operacoes'],t['max_operacoes_por_chamada'])!=(2,2,1) or min(t['saldo_logico'],t['saldo_operacoes'])<1:
         raise O.SaldoEsgotado('E405-TTS-SEM-SALDO')
     return {'vision':vision,'tts':tts,'attempt_cap':cap}
+def abrir_livros_comerciais(case_id,books,token,*,armazem=None,store=None):
+    """E407: a commercial pauta registered by the owner in the gate (data, not
+    code) gets its three accounting-only books on first launch: zero USD,
+    CONTABILIZACAO_SEM_COTA, never replacing nor widening an existing book."""
+    from scripts.portao_validacao_privada_e405 import commercial_cases
+    if case_id not in commercial_cases():return False
+    import time
+    from scripts.reserva_cofre_e404 import Store
+    from src.v4 import reserva_aquisicao as R
+    t=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())
+    for aut,lim,ops,cap in ((books['vision'],20,40,2),(books['tts'],2,2,1)):
+        def fn(lv,aut=aut,lim=lim,ops=ops,cap=cap):
+            if lv is None:
+                lv={'autorizacao':aut,'limite_logico':lim,'limite_operacoes':ops,'max_operacoes_por_chamada':cap,'teto_usd':0,'criado_em':t,'eventos':[],'politica':'CONTABILIZACAO_SEM_COTA'}
+                return lv,True
+            if lv.get('politica')!='CONTABILIZACAO_SEM_COTA' or lv.get('teto_usd')!=0:raise ValueError('E407-LIVRO-COMERCIAL-POLITICA')
+            return None,False
+        (armazem(aut) if armazem else O.armazem_padrao(aut)).aplicar(fn)
+    st=(store or Store.connect)(books['acquisition'],token)
+    try:st.read()
+    except RuntimeError as e:
+        if '404' not in str(e):raise
+        st.create({'attempts':{},'baseline_bytes':0,'history_complete':True,'limit_bytes':3000000000,'politica':'CONTABILIZACAO_SEM_COTA','publish':False,'schema':'coringa.acquisition.reservation.v1','scope':books['acquisition']})
+    return True
+
 def main():
     authorization=gate()
+    if authorization.get('books') and os.getenv('CORINGA_ORCAMENTO_TOKEN'):
+        abrir_livros_comerciais(os.environ['E405_CASE_REQUEST'],authorization['books'],os.environ['CORINGA_ORCAMENTO_TOKEN'])
     spec=select(os.environ['E405_CASE_REQUEST'],mode=authorization['mode'])
     if not os.getenv('CORINGA_ORCAMENTO_TOKEN'):raise ValueError('E405-LIVRO-SEM-TOKEN')
     livre=authorization.get('politica_recursos')=='CONTABILIZACAO_SEM_COTA'

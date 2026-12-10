@@ -46,6 +46,21 @@ STRUCT_AUTHORIZATION=('2026-12-08 owner: resolução estrutural conjunta dos cin
     'complementação visual, metodologia) e validação final com os três documentários de homologação; validação privada, '
     'sem API paga, sem publicação, sem alterar main; não solicitar autorização por etapa')
 STRUCT_SCHEMA='coringa.validation.private.launch.v2'
+# E407: commercial pautas are registered as DATA (gate record + books), never
+# as code per theme; the homologation trio above stays frozen for old branches.
+COMMERCIAL_AUTHORIZATION=('2026-12-09 owner: Prossiga imediatamente com a implementação e produção da primeira pauta comercial '
+    '(Por que muitos aviões evitam cruzar o Tibete?); sem serviços pagos, sem publicação nas redes, render integral privado pelo fluxo canônico')
+def commercial_cases(hold=None):
+    if hold is None:
+        f=ROOT/'docs/arquitetura/PORTAO_CONSOLIDACAO_E405.json'
+        if not f.is_file():return ()
+        hold=json.loads(f.read_text())
+    c=((hold.get('private_validation') or {}).get('structural_validation') or {}).get('commercial_cases') or {}
+    if not isinstance(c,dict) or c.get('authorization_record')!=COMMERCIAL_AUTHORIZATION:return ()
+    ids=c.get('cases') or []
+    if not isinstance(ids,list) or any(not isinstance(x,str) or not re.fullmatch('[a-z][a-z0-9_]{2,40}',x) or x in CASES for x in ids):raise ValueError('E407-PAUTAS-REGISTRO')
+    return tuple(ids)
+def struct_cases(hold=None):return (*CASES,*commercial_cases(hold))
 STRUCT_DIR='docs/arquitetura/execucoes/'
 
 def struct_path(request_id):
@@ -63,7 +78,7 @@ def validar_pedido_v2(doc):
         raise ValueError('E406-PEDIDO-ESCOPO')
     struct_path(doc['id'])
     cases=doc['cases']
-    if not isinstance(cases,list) or not cases or len(set(cases))!=len(cases) or not set(cases)<=set(CASES):raise ValueError('E406-PEDIDO-CASOS')
+    if not isinstance(cases,list) or not cases or len(set(cases))!=len(cases) or not set(cases)<=set(struct_cases()):raise ValueError('E406-PEDIDO-CASOS')
     prog,orig=doc['progresso'],doc['originais']
     if not isinstance(prog,dict) or not isinstance(orig,dict) or not set(prog)<=set(cases) or not set(orig)<=set(prog):raise ValueError('E406-PEDIDO-FONTES')
     for case,x in prog.items():
@@ -128,7 +143,8 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     if final:
         if v.get('final_validation')!={'branch':FINAL_BRANCH,'authorization_record':FINAL_AUTHORIZATION,'request':{'id':FINAL_ID,'path':FINAL_REQUEST,'initial_attempt_only':True},'cases':list(CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if structural:
-        if v.get('structural_validation')!={'branch':STRUCT_BRANCH,'authorization_record':STRUCT_AUTHORIZATION,'request_schema':STRUCT_SCHEMA,'request_dir':STRUCT_DIR,'initial_attempt_only':True,'cases':list(CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
+        sv={k:x for k,x in (v.get('structural_validation') or {}).items() if k!='commercial_cases'}
+        if sv!={'branch':STRUCT_BRANCH,'authorization_record':STRUCT_AUTHORIZATION,'request_schema':STRUCT_SCHEMA,'request_dir':STRUCT_DIR,'initial_attempt_only':True,'cases':list(CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if final and launch==PILOT_ID:
         if v.get('pilot_validation')!={'branch':FINAL_BRANCH,'authorization_record':PILOT_AUTHORIZATION,'request':{'id':PILOT_ID,'path':PILOT_REQUEST,'initial_attempt_only':True},'cases':list(PILOT_CASES),'publish':False,'production_release':False,'paid_api_allowed':False}:raise ValueError('E405-VALIDACAO-SEM-AUTORIZACAO')
     if final and launch==WINDOW_ID:
@@ -142,8 +158,9 @@ def authorize(hold,*,mode,case,ref,event,vision,tts,acquisition,launch=None):
     if event=='push' and case not in request_cases:raise ValueError('E405-VALIDACAO-PILOTO-ESCOPO')
     if event=='push' and not (consolidated or final or structural) and v.get('single_launch_request')!={'id':request_id,'path':path,'initial_attempt_only':True}:raise ValueError('E405-VALIDACAO-PEDIDO')
     books=v.get('cases') or {}
-    if set(books)!=set(CASES) or case not in CASES:raise ValueError('E405-VALIDACAO-PAUTA')
-    for k in CASES:
+    registered=struct_cases(hold) if structural else CASES
+    if set(books)!=set(struct_cases(hold)) or case not in registered:raise ValueError('E405-VALIDACAO-PAUTA')
+    for k in books:
         base='e405-validacao-'+k.replace('_','-')
         if books[k]!={'vision':base,'tts':'tts-'+base,'acquisition':base}:raise ValueError('E405-VALIDACAO-LIVROS-CONTRATO')
     if books[case]!={'vision':vision,'tts':tts,'acquisition':acquisition}:raise ValueError('E405-VALIDACAO-LIVROS-ESCOPO')

@@ -1,3 +1,4 @@
+import json
 import pytest
 from scripts.operacao_integral_e405 import select,quotas
 from scripts.audio_integral_e405 import errors
@@ -50,3 +51,30 @@ def test_all_case_slugs_pass_real_ledger_and_archive_contracts():
         assert re.fullmatch(r'review-[a-z0-9-]+','review-e254-atlas-'+slug+'-n1-2-46813493897-1')
     assert case_slug('hidro_reversivel')=='hidro-reversivel'
     with pytest.raises(ValueError):case_slug('wrong_case')
+
+
+def test_livros_comerciais_abertos_uma_vez_sem_cota(monkeypatch):
+    from scripts import operacao_integral_e405 as OP
+    import scripts.portao_validacao_privada_e405 as P
+    monkeypatch.setattr(P,'commercial_cases',lambda hold=None:('tibete_avioes',))
+    docs={}
+    class Arm:
+        def __init__(s,k):s.k=k
+        def aplicar(s,fn):
+            novo,res=fn(docs.get(s.k))
+            if novo is not None:docs[s.k]=novo
+            return res
+    class St:
+        created=[]
+        def __init__(s,scope,token):s.scope=scope
+        def read(s):
+            if s.scope in docs:return docs[s.scope],'h'
+            raise RuntimeError('COFRE_HTTP_404 GET /contents/x')
+        def create(s,state):docs[s.scope]=state;St.created.append(s.scope)
+    books={'vision':'e405-validacao-tibete-avioes','tts':'tts-e405-validacao-tibete-avioes','acquisition':'e405-validacao-tibete-avioes-acq'}
+    assert OP.abrir_livros_comerciais('tibete_avioes',books,'t',armazem=Arm,store=St)
+    assert docs['tts-e405-validacao-tibete-avioes']['limite_logico']==2 and all(d.get('politica')=='CONTABILIZACAO_SEM_COTA' for d in docs.values())
+    antes=json.dumps(docs,sort_keys=True)
+    OP.abrir_livros_comerciais('tibete_avioes',books,'t',armazem=Arm,store=St)
+    assert json.dumps(docs,sort_keys=True)==antes and St.created==['e405-validacao-tibete-avioes-acq']
+    assert not OP.abrir_livros_comerciais('hidro_reversivel',books,'t',armazem=Arm,store=St)

@@ -46,6 +46,11 @@
         "vision": "e405-validacao-jubartes",
         "tts": "tts-e405-validacao-jubartes",
         "acquisition": "e405-validacao-jubartes"
+      },
+      "tibete_avioes": {
+        "vision": "e405-validacao-tibete-avioes",
+        "tts": "tts-e405-validacao-tibete-avioes",
+        "acquisition": "e405-validacao-tibete-avioes"
       }
     },
     "manual_dispatch_only": true,
@@ -274,7 +279,14 @@
       ],
       "publish": false,
       "production_release": false,
-      "paid_api_allowed": false
+      "paid_api_allowed": false,
+      "commercial_cases": {
+        "authorization_record": "2026-12-09 owner: Prossiga imediatamente com a implementação e produção da primeira pauta comercial (Por que muitos aviões evitam cruzar o Tibete?); sem serviços pagos, sem publicação nas redes, render integral privado pelo fluxo canônico",
+        "cases": [
+          "tibete_avioes"
+        ],
+        "selection": "benchmarks/e407/fila_pautas.json (run 48443483453)"
+      }
     }
   }
 }

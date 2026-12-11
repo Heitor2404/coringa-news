@@ -1,0 +1,11 @@
+{
+  "schema": "coringa.e408.recovery.private.v1",
+  "case": "tibete_avioes",
+  "source_run": 48637421190,
+  "source_commit": "33a6ceeb21a3",
+  "new_voice": false,
+  "acquisition": false,
+  "render_movie": false,
+  "publish": false,
+  "max_vision_calls": 18
+}

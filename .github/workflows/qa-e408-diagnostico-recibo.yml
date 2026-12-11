@@ -8,11 +8,11 @@ permissions:
 jobs:
   diagnose:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - name: Ler somente resumo autenticado e publicar contagens permitidas
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-        run: python -m scripts.diagnostico_resumido_e408
+        run: python -m scripts.diagnostico_detalhado_e408

@@ -6,6 +6,7 @@ on:
       - '.github/workflows/qa-e408-visual-offline.yml'
       - 'src/v4/**'
       - 'scripts/qa_preflight_visual_e408.py'
+      - 'scripts/qa_e408_geometria_sintetica.py'
       - 'scripts/qa_revisao_documental_e247.py'
       - 'scripts/render_integral_e254.sh'
       - 'motor4/remotion/src/formatos/**'
@@ -16,12 +17,14 @@ permissions:
 jobs:
   offline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       CORINGA_CI_OFFLINE: '1'
       CAIXA_TETO_USD: '0'
       CAIXA_MAX_CHAMADAS: '0'
       USAR_CLAUDE: '0'
+      REMOTION_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -42,3 +45,5 @@ jobs:
         run: |
           node --check motor4/scripts/qa_clean_compositor_e4022.mjs
           cd motor4 && npx --no-install tsc -p remotion/tsconfig.json --noEmit
+      - name: Prova de pixels sinteticos no navegador sem credenciais
+        run: python -m scripts.qa_e408_geometria_sintetica

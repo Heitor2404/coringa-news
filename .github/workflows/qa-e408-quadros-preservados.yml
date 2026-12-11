@@ -2,7 +2,7 @@ name: E408 - prova privada de quadros preservados
 on:
   push:
     branches: [chatgpt-e408-visual-integrado-20261211]
-    paths: ['.github/workflows/qa-e408-quadros-preservados.yml']
+    paths: ['docs/arquitetura/execucoes/E408_PROVA_QUADROS_*.json']
 permissions:
   contents: read
 concurrency:
@@ -21,6 +21,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
+      - name: Confirmar acesso ao cofre antes de instalar dependencias
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${GH_TOKEN:-}" ]]; then echo "COFRE_TOKEN_AUSENTE"; exit 1; fi
+          [[ "$(gh api repos/Heitor2404/coringa-cofre --jq '.private and (.id == 1454059520)')" == true ]] || { echo "COFRE_ACESSO_NAO_CONFIRMADO"; exit 1; }
       - uses: actions/setup-python@v5
         with: {python-version: '3.13', cache: pip}
       - uses: actions/setup-node@v4

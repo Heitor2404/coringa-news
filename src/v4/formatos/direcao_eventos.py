@@ -271,7 +271,11 @@ def aceitar_observacao(pacote, resposta):
             raise ValueError('D-REV-OBSERVACAO')
     result={'revisao_id':pacote['revisao_id'],'veredito':resposta['veredito'],
             'revisao_humana':'PENDENTE','publicar':False,'video_framing':None}
-    if resposta['veredito']=='pertinente' and all(p.get('elementos') for p in pontos):
+    # Editorially specific context may have an observed framing region.
+    # Geometry does not change the verdict or establish a causal relation.
+    from src.v4.evidencia_contexto_e407 import contexto_editorial_especifico
+    contexto_enquadravel=(pacote.get('aceita_contexto') is True and contexto_editorial_especifico(resposta))
+    if (resposta['veredito']=='pertinente' or contexto_enquadravel) and all(p.get('elementos') for p in pontos):
         result['video_framing']={'modo':'relacao_observada','sha256_origem':pacote['sha256_origem'],
           'inspecao':resposta['inspecao'],'pontos':[{'at':a['at'],'fonte_s':a['fonte_s'],
           'elementos':p['elementos']} for a,p in zip(pacote['amostras'],pontos)]}
@@ -404,7 +408,7 @@ Dados: """+contexto
         prompt+='\nExija componente especifico legivel, nao mera associacao tematica. Acrescente evidencia_direta: {"classe":"direta|contextual|incerta","detalhe":"componente especifico visivel que atende ao pedido","escala":"xy_0_1000","bbox":{"esquerda":100,"topo":200,"direita":800,"base":900}}. Use inteiros de 0 a 1000, X horizontal, Y vertical, relativos a imagem inteira de um quadro. Nao use lista nem troque eixos. Use null se nao localizavel; nao infira pelo assunto geral.'
     if pacote.get('aceita_contexto') is True:
         from src.v4.evidencia_contexto_e407 import PROMPT_JANELA,PROMPT_PONTO_DE_VISTA
-        prompt+=PROMPT_JANELA
+        prompt+=PROMPT_JANELA+' Se contexto especifico, tambem localize todos os referentes indispensaveis em cada quadro, com bbox_xy, para enquadramento. Nao os confunda com prova direta; se a relacao ocupa toda a imagem, informe toda a regiao, nao um recorte conveniente.'
         if pacote.get('plataforma_ponto_de_vista'):prompt+=PROMPT_PONTO_DE_VISTA.format(plataforma=pacote['plataforma_ponto_de_vista'])
     from .revisao_documental import prompt_ancoragem
     prompt+=prompt_ancoragem()

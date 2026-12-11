@@ -59,6 +59,7 @@ Necessidade: """+json.dumps({'mostrar':necessidade['mostrar'],'sujeito':necessid
     if base.get('aceita_contexto'):
         from src.v4.evidencia_contexto_e407 import PROMPT_FOTO,PROMPT_PONTO_DE_VISTA
         prompt+=PROMPT_FOTO
+        prompt+=' Para contexto especifico, opcionalmente localize a regiao indispensavel a preservar no enquadramento: regiao_contextual: {"detalhe":"descrição concreta da região visível","escala":"xy_0_1000","bbox":{"esquerda":100,"topo":200,"direita":800,"base":900}}. Coordenadas de toda a imagem; null se incerto. Isso nao constitui evidencia direta do fato.'
         if (necessidade.get('ponto_de_vista') or {}).get('plataforma'):prompt+=PROMPT_PONTO_DE_VISTA.format(plataforma=necessidade['ponto_de_vista']['plataforma'])
     prompt+=prompt_ancoragem()
     r=chamar(prompt,[_jpeg(im)])
@@ -126,6 +127,9 @@ def decidir(necessidade,candidato,revisao,*,tipo):
         if not contexto_editorial_especifico(r):
             return {**d,'estado':'INSUFICIENTE','motivo':'E408-CONTEXTO-EDITORIAL-SEM-PROVA',
                     'revisao_editorial_pendente':True}
+        if tipo=='foto':
+            area=normalizar_regiao_contextual(r,revisao.get('px'))
+            if area is not None:d={**d,'enquadramento_contextual_normalizado':area}
     return d
 
 def _decidir_contexto(necessidade,candidato,revisao,*,tipo):
@@ -647,3 +651,14 @@ def extrair_ancoragem(need,candidate,window=None):
             'sample_sha256':samples,'source_in':start,'reviewed_span':span,'continuous_pixel_review':False,
             **({'target_motion':'STATIC_SCREEN_TARGET_REVIEWED'} if g.get('target_motion')=='STATIC_SCREEN_TARGET_REVIEWED' else {})}
     except (KeyError,TypeError,ValueError,StopIteration,AttributeError):return None
+
+def normalizar_regiao_contextual(r,px):
+    """Geometry only, tied to the explicit reviewed contextual contribution."""
+    from src.v4.evidencia_contexto_e407 import contexto_editorial_especifico
+    if not contexto_editorial_especifico(r):return None
+    e=r.get('regiao_contextual')
+    if not isinstance(e,dict):return None
+    area=normalizar_evidencia_direta({**e,'classe':'direta'})
+    if area is None or area.get('escala_origem') not in ('xy_0_1','xy_0_1000'):return None
+    m=medir_legibilidade_foto(area,px)
+    return {**area,'origem':'CONTEXTO_ESPECIFICO_GEOMETRIA_APENAS'} if m and m['suficiente'] else None

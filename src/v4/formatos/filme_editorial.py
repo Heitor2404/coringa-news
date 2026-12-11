@@ -1229,7 +1229,7 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
                 if c['video_framing'].get('modo')=='relacao_observada':
                     strategy=resolver_relacao_video(
                         c,plano['media'][c['asset']],dimensoes_reais,
-                        adaptativo=plano.get('tipo')=='PROVA_VISUAL_PRIVADA' and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1')
+                        adaptativo=privado and plano.get('publicar') is False and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1')
                     x['video_context_layout']=strategy['layout']
                     x['framing_positions']=strategy['framing_positions']
                     if strategy.get('documentary_viewport'):

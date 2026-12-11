@@ -41,3 +41,14 @@ def test_e408_each_sample_requires_its_own_text_probe():
     assert 'QUADRO_SEM_MEDICAO_VINCULADA' in run([{**q,'frame':12}])['scenes'][0]['failures']
     assert 'QUADRO_SEM_LEGENDA_MEDIDA' in run([{**q,'frame':12},{**q,'frame':42,'role':'section'}])['scenes'][0]['failures']
     assert run([{**q,'frame':12},{**q,'frame':42}])['ok']
+
+
+def test_context_roi_is_geometry_not_direct_fact():
+    from src.v4.formatos.revisao_documental import normalizar_regiao_contextual
+    r={'sujeito_visivel':True,'veredito':'contexto','natureza_visual':'registro_compativel',
+       'contexto_editorial':{'classe':'especifico','ganho':'Mostra o componente real em sua localização observada','limite':'Não demonstra o mecanismo'},
+       'regiao_contextual':{'detalhe':'Região indispensável do componente visível na foto','escala':'xy_0_1000','bbox':{'esquerda':400,'topo':400,'direita':600,'base':600}}}
+    a=normalizar_regiao_contextual(r,[1280,720])
+    assert a and a['origem']=='CONTEXTO_ESPECIFICO_GEOMETRIA_APENAS' and not a['enquadramento_verificado']
+    r['contexto_editorial']['classe']='generico'
+    assert normalizar_regiao_contextual(r,[1280,720]) is None

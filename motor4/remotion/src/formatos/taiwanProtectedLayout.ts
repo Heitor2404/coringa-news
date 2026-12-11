@@ -92,9 +92,13 @@ export function maximumObservedViewport(height:number,baseline:Rect,project:(sta
     if(!goodRect(stage))continue;
     const boxes=project(stage);
     if(!boxes?.length||!boxes.every(b=>goodRect(b)&&contains(stage,b)))continue;
-    const brand=[64,300,690,356],section=[64,370,1008,440];
-    for(const sub of [[64,1190,906,1340],[64,1360,906,1510],[64,1100,906,1250]]){
-      const slots={brand,section,subtitle:sub,source:[64,sub[3]+10,906,sub[3]+98]};
+    // E408: try the same identity in several safe lanes, not a smaller
+    // viewport merely because a fixed text position collides with the ROI.
+    const heads=[{brand:[64,300,906,374],section:[64,388,1008,447]},
+      {brand:[64,300,690,356],section:[64,370,1008,440]},
+      {brand:[64,900,906,974],section:[64,988,1008,1047]}];
+    for(const {brand,section} of heads)for(const sub of [[64,1190,906,1340],[64,1360,906,1510],[64,1100,906,1250],[64,480,906,630]]){
+      const slots={brand,section,subtitle:sub,source:[64,1520,906,1580]};
       const reserved=[brand,[brand[0],brand[3]+4,brand[0]+140,brand[3]+9],...(hasSection?[section]:[]),sub,...(credit?[slots.source]:[])];
       if(reserved.every(goodRect)&&reserved.every(r=>boxes.every(b=>!intersects(r,b)))&&reserved.every((r,i)=>reserved.slice(i+1).every(b=>!intersects(r,b)))){
         out.push({stage,protected:boxes,slots,score:Math.abs(y+height/2-930)});break;

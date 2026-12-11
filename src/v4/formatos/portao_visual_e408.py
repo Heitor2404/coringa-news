@@ -1,0 +1,55 @@
+"""Private E408 preview gate. Negative evidence only: no semantic/rights approval."""
+from __future__ import annotations
+import json,math,sys
+from pathlib import Path
+
+MIN_MEDIA=.45
+def area_fraction(rect):
+    if not isinstance(rect,(list,tuple)) or len(rect)!=4 or any(type(v) not in (int,float) or not math.isfinite(v) for v in rect):
+        return None
+    x,y,r,b=rect
+    if not (0<=x<r<=1080.001 and 0<=y<b<=1920.001):return None
+    return (r-x)*(b-y)/(1080*1920)
+
+def avaliar(props, identity, probes, samples):
+    routes={r['id']:r for r in identity.get('routes',[])}
+    rows=[]
+    for shot in props.get('shots',[]):
+        sid=shot['id'];route=routes.get(sid,{});q=[p for p in probes if p.get('shot')==sid]
+        frames=[p for p in samples if p.get('shot')==sid]
+        failures=[]
+        if not frames or not q:failures.append('PREVIA_OU_MEDICAO_AUSENTE')
+        if any(p.get('fits') is not True or p.get('evidenceCollision') is True or p.get('taiwanTrialBlocked') for p in q):
+            failures.append('TEXTO_ROI_OU_IDENTIDADE')
+        if route.get('route')=='TAIWAN_MEDIA':
+            areas=[area_fraction(p.get('media')) for p in q]
+            if not areas or any(a is None or a<MIN_MEDIA for a in areas):
+                failures.append('AREA_DE_EVIDENCIA_INSUFICIENTE')
+            if any(p.get('unknownEvidenceOverlay') is True for p in q):
+                failures.append('ROI_DESCONHECIDA_SOB_TEXTO')
+        else:areas=[]
+        if any(p.get('near_black_fraction',0)>=.995 for p in frames):
+            failures.append('QUADRO_PRETO')
+        rows.append({'id':sid,'route':route.get('route'),'min_area':min((a for a in areas if a is not None),default=None),'failures':failures})
+    return {'schema':'coringa.visual_preflight.e408.v1','publish':False,'ok':bool(rows) and all(not r['failures'] for r in rows),
+            'scenes':rows,'semantic_approval':False,'visual_approval':'PENDING','min_media_fraction':MIN_MEDIA}
+
+def main():
+    from PIL import Image
+    import numpy as np
+    root=Path(sys.argv[1])
+    load=lambda n:json.loads((root/n).read_text())
+    samples=load('e408-preview-index.json')
+    for sample in samples:
+        p=root/sample['file']
+        with Image.open(p) as im:
+            a=np.asarray(im.convert('RGB'))
+        sample['near_black_fraction']=float((a.max(axis=2)<=18).mean())
+    report=avaliar(load('props.json'),load('identidade-documental.json'),load('text-probe.json'),samples)
+    (root/'e408-preflight-visual.json').write_text(json.dumps(report,indent=2,ensure_ascii=False))
+    if not report['ok']:
+        gate=load('integral.json')
+        gate.update(motivo='E408-PREFLIGHT-VISUAL-REPROVADO',pronto_para_render_privado=False)
+        (root/'integral.json').write_text(json.dumps(gate,indent=2,ensure_ascii=False))
+        raise SystemExit(2)
+if __name__=='__main__':main()

@@ -8,7 +8,7 @@ ready=$(jq -r 'if .publicar == false then (.pronto_para_render_privado == true) 
 if [[ "$ready" != true ]]; then echo "E254 sem filme: consultar integral.json"; exit 0; fi
 jq -e '.ok == true' "$root/sincronia-medida.json" >/dev/null
 jq -e '.documentary_contract_version == "coringa.aderencia.e405.v1"' "$root/props.json" >/dev/null
-(cd motor4 && node scripts/qa_clean_compositor_e4022.mjs ../"$root" filme.mp4 0.5)
+(cd motor4 && CORINGA_E408_PREFLIGHT=1 node scripts/qa_clean_compositor_e4022.mjs ../"$root" filme.mp4 0.5)
 python - <<'PY'
 import json
 from pathlib import Path
@@ -32,7 +32,7 @@ if fiscal['status']=='FAIL' and (root/'motion-original-props.json').is_file() an
 PY
 if [[ -f "$root/autocorrecao-documental.json" ]] && jq -e '.attempts == 1' "$root/autocorrecao-documental.json" >/dev/null; then
   rm -f "$root/filme.mp4"
-  (cd motor4 && node scripts/qa_clean_compositor_e4022.mjs ../"$root" filme.mp4 0.5)
+  (cd motor4 && CORINGA_E408_PREFLIGHT=1 node scripts/qa_clean_compositor_e4022.mjs ../"$root" filme.mp4 0.5)
 fi
 python -m scripts.audio_integral_e405 "$root/filme.mp4" "$root/audio-final.json"
 ffprobe -v error -show_streams -show_format -of json "$root/filme.mp4" > "$root/probe.json"

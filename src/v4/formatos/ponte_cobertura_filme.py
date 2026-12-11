@@ -303,6 +303,18 @@ def _tentar(i,n,c,state,*,progressao):
     # grouse video "altitude 3000m" approved for an altitude comparison).
     if d.get('grau_evidencia')=='contexto' and n.get('necessidade')=='lacuna_explicativa':
         return None,[{'id':i,'motivo':'LACUNA_EXPLICATIVA_NAO_ACEITA_CONTEXTO'}]
+    # E408: historic context receipts do not prove claim-specific contribution.
+    # Direct evidence retains the established review contract; do not ban true
+    # context for invisible processes, but require an explicit editorial review.
+    if d.get('grau_evidencia')=='contexto':
+        from src.v4.evidencia_contexto_e407 import contexto_editorial_especifico
+        review=c.get('revisao') or {}
+        if c.get('tipo')=='video':
+            review=next((j.get('pacote',{}).get('revisao_assistida',{}) for j in c.get('janelas',[])
+                         if j.get('pacote',{}).get('revisao_id')==d.get('revisao_id')),review)
+        response=review.get('resposta_observada') or review.get('resposta') or {}
+        if not contexto_editorial_especifico(response):
+            return None,[{'id':i,'motivo':'E408-CONTEXTO-EDITORIAL-SEM-PROVA','revisao_id':d.get('revisao_id')}]
     rights=licenca_documental(c,a)
     if rights is None:
         return None,[{'id':i,'motivo':'PROCEDENCIA_PENDENTE_COMPATIBILIDADE_FILME'}]

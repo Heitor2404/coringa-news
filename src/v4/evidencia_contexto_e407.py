@@ -35,6 +35,14 @@ PROMPT_FOTO = ('\nCampo adicional obrigatório sujeito_visivel: true somente se 
                'mesmo que o processo ou dado da frase não seja visível; false para paisagem genérica, outro lugar, '
                'outro objeto ou mera associação temática. Não decida identidade pelo título. Use veredito "contexto" '
                'quando o sujeito real aparece mas o detalhe pedido não é discernível.')
+# E408: distinguish evidence of the actual narrated relation from a generic subject.
+PROMPT_FOTO += (' Campo adicional contexto_editorial: {"classe":"especifico|generico|incerto",'
+                '"ganho":"observacao concreta do que a imagem esclarece na frase factual",'
+                '"limite":"o que a imagem NAO prova"}. Especifico somente se o referente preciso e a '
+                'contribuicao para a afirmacao estao demonstrados; assunto genericamente relacionado, '
+                'paisagem ou objeto intercambiavel sao generico. Nao deduza local, evento, movimento ou '
+                'causa nao demonstrados. Se a frase exige comparar grandezas, mecanismo ou consequencia, '
+                'o contexto por si so nao prova essa relacao.')
 PROMPT_JANELA = PROMPT_FOTO.replace('na imagem', 'nos quadros')
 PROMPT_PONTO_DE_VISTA = ('\nA procedência declara que a câmera estava a bordo de: {plataforma}. Não exija ver a plataforma '
                          'nos quadros; julgue se a VISTA a partir dela mostra o sujeito pedido. Não confirme a procedência pelos pixels.')
@@ -97,3 +105,13 @@ def contexto_verdadeiro(resposta: dict, natureza: str | None = None) -> bool:
     nat = natureza if natureza is not None else resposta.get('natureza_visual')
     return (resposta.get('veredito') in ('pertinente', 'contexto') and resposta.get('sujeito_visivel') is True
             and nat in NATUREZAS_REGISTRO)
+
+def contexto_editorial_especifico(resposta: dict) -> bool:
+    """An explicit reviewed contribution, not a keyword or an invented proof.
+    Historical receipts lacking the new field are not silently upgraded."""
+    if not contexto_verdadeiro(resposta):
+        return False
+    e=resposta.get('contexto_editorial')
+    return (isinstance(e,dict) and e.get('classe')=='especifico'
+            and isinstance(e.get('ganho'),str) and len(e['ganho'].strip())>=25
+            and isinstance(e.get('limite'),str) and len(e['limite'].strip())>=12)

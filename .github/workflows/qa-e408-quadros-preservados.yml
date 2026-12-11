@@ -1,0 +1,47 @@
+name: E408 - prova privada de quadros preservados
+on:
+  push:
+    branches: [chatgpt-e408-visual-integrado-20261211]
+    paths: ['.github/workflows/qa-e408-quadros-preservados.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cofre-unico
+  cancel-in-progress: false
+jobs:
+  stills:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      REMOTION_CHROME: /usr/bin/google-chrome
+      CORINGA_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+      CAIXA_TETO_USD: '0'
+      USAR_CLAUDE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Dependencias
+        run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
+          npm ci --prefix motor4 --no-audit --no-fund
+      - name: Restaurar somente a execucao privada 9
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.prova_visual_preservada_e408 restore
+      - name: Quadros e replanejamento sem credenciais
+        run: python -m scripts.prova_visual_preservada_e408 prove
+      - name: Preservar prova no cofre privado existente
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          root=stage_documental/e408-proof
+          if [[ -s "$root/e408-private-stills.zip" && -s "$root/proof-summary.json" ]]; then
+            bash scripts/arquivar_cofre_review.sh "review-e408-quadros-preservados-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/e408-private-stills.zip" "$root/proof-summary.json"
+          fi

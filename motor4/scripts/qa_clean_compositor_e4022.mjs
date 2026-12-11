@@ -9,6 +9,7 @@ if(process.env.CORINGA_PRIVATE_FRAME_RANGE==='1'){const r=JSON.parse(readFileSyn
 // Include each caption group's interior in its own scene, and three scene
 // samples; render each frame once. No voice, vision calls or new assets.
 const collect=l=>{const t=String(l.text||''),i=t.indexOf('E290_TEXT ');if(i>=0){const r=JSON.parse(t.slice(i+10));rows.set(JSON.stringify(r),r);}const d=t.indexOf('E405_DETAIL ');if(d>=0){const r=JSON.parse(t.slice(d+12));details.set(JSON.stringify(r),r);}for(const [prefix,target] of [['E405_CHART ',charts],['E38851_CONTEXT ',contexts]]){const i=t.indexOf(prefix);if(i>=0){const r=JSON.parse(t.slice(i+prefix.length));target.set(JSON.stringify(r),r);}}};
+if(process.env.CORINGA_E408_PREFLIGHT_ONLY==='1'&&process.env.CORINGA_E408_PREFLIGHT!=='1')throw Error('E408-PREFLIGHT-ONLY-REQUIRED');
 if(process.env.CORINGA_E408_PREFLIGHT==='1'){
   if(!inputProps.private_review_only||!inputProps.preview||!inputProps.documentary_text_probe||Object.keys(rangeOptions).length)throw Error('E408-PRIVATE-PREFLIGHT');
   const folder=resolve(root,'e408-frames');mkdirSync(folder,{recursive:true});

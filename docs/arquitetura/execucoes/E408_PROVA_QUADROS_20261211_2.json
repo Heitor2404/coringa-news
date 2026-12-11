@@ -1,0 +1,11 @@
+{
+  "schema": "coringa.e408.preserved_stills.request.v1",
+  "case": "tibete_avioes",
+  "source_run": 48637421190,
+  "source_commit": "33a6ceeb21a3",
+  "publish": false,
+  "render_movie": false,
+  "new_voice": false,
+  "acquisition": false,
+  "reason": "Titular confirmou atualizacao de COFRE_TOKEN; prova privada de quadros e replanejamento."
+}

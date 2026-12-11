@@ -375,7 +375,7 @@ def subset(report,case,chapters):
         result['asset_first']={**report['asset_first'],'options':[x for x in report['asset_first']['options'] if x['id'] in ids]}
     return result,c
 
-def combinations(ids,chosen,words,*,opening=False,acao=False,medido_s=None):
+def combinations(ids,chosen,words,*,opening=False,acao=False,medido_s=None,prova_ids=None):
     # Optimize authentic frame capacity within a plausible speech interval.
     # Real TTS timing remains the final authority; no fixed number of shots.
     # E406: an action sentence (``acao``) must contain at least one dynamic
@@ -388,17 +388,19 @@ def combinations(ids,chosen,words,*,opening=False,acao=False,medido_s=None):
         # picture must cover what it really occupies (claim-boundary tolerance).
         from src.v4.formatos import duracoes_medidas_e407 as DM
         high=math.floor((medido_s+DM.TOLERANCIA_S)*30);low=math.ceil((medido_s-DM.TOLERANCIA_S)*30)
-    dp={(0,False,False):(0,0,[])}
+    # Track independent proof in the actual selection, not merely the portfolio.
+    proof=None if prova_ids is None else frozenset(prova_ids)
+    dp={(0,False,False,False):(0,0,[])}
     for i in ids:
         x=chosen[i];a=math.ceil(x.get('min',1.4)*30-1e-6);b=math.floor(x['cap']*30+1e-6)
-        for (total,hook,dn),(cap,dyn,sel) in list(dp.items()):
+        for (total,hook,dn,pr),(cap,dyn,sel) in list(dp.items()):
             if a>b or total+a>high:continue
             # E407: an indispensable observable action needs a DIRECT dynamic shot;
             # true-context footage of the subject may only accompany it.
             mostra=x['kind'] in DYNAMIC and (acao!='direta' or x.get('grau_evidencia','direta')=='direta')
-            key=(total+a,hook or x['kind']=='video' and (x.get('need') or {}).get('evidencia_visual')=='movimento',dn or mostra);v=(cap+b,dyn+int(x['kind'] in DYNAMIC),sel+[i])
+            key=(total+a,hook or x['kind']=='video' and (x.get('need') or {}).get('evidencia_visual')=='movimento',dn or mostra,pr or (proof is not None and i in proof));v=(cap+b,dyn+int(x['kind'] in DYNAMIC),sel+[i])
             if key not in dp or v[:2]>dp[key][:2]:dp[key]=v
-    good=[(min(c,high),d,-m,s) for (m,hook,dn),(c,d,s) in dp.items() if s and c>=low and (not opening or hook) and (not acao or dn)]
+    good=[(min(c,high),d,-m,s) for (m,hook,dn,pr),(c,d,s) in dp.items() if s and c>=low and (not opening or hook) and (not acao or dn) and (proof is None or pr)]
     return max(good,key=lambda x:x[:3]) if good else None
 
 def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
@@ -448,9 +450,12 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
         role=n.get('papel_visual')
         return (role in ('comparacao','mecanismo','consequencia') or
                 tipo_lacuna(n,u[k]['text']) in ('comparacao','mecanismo_conceitual','relacao_causal'))
-    valid={k:[i for i in ids if i in chosen and anchored(i,chosen) and
-              not (chosen[i].get('grau_evidencia')=='contexto' and explanatory(i,k))]
-           for k,ids in by.items()}
+    eligible={k:[i for i in ids if i in chosen and anchored(i,chosen)] for k,ids in by.items()}
+    # Context already admitted by the strict bridge can support the same
+    # unit, but the optimizer must retain an independent non-context proof.
+    proofs={k:frozenset(i for i in ids if chosen[i].get('grau_evidencia')!='contexto')
+            for k,ids in eligible.items() if any(explanatory(i,k) for i in ids)}
+    valid={k:(ids if k not in proofs or proofs[k] else []) for k,ids in eligible.items()}
     # E406: an action sentence is evidenced only when a dynamic shot shows it;
     # its pictures reviewed against the same sentence may then accompany that
     # shot (combinations acao). Never a static picture alone.
@@ -471,7 +476,7 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     def medido(ks):return DM.segundos([u[x]['text'] for x in ks])
     def option(k,opening=False):
         ids=valid.get(k,[])
-        return combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},len(u[k]['text'].split()),opening=opening,acao=acao_de(k),medido_s=medido([k])) if ids else None
+        return combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},len(u[k]['text'].split()),opening=opening,acao=acao_de(k),medido_s=medido([k]),prova_ids=proofs.get(k)) if ids else None
     # A valid independent filmed hook may occur later in the source order.
     # Move just that sentence (and the anaphoric chain that needs it as its
     # immediate antecedent) to the opening; do not discard earlier central
@@ -540,7 +545,7 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
                 continue
             opening=not chapters and not selected
             chosen_ids={i:{**chosen[i],'need':tri[i]} for i in ids}
-            opt=combinations(ids,chosen_ids,wcount(apoio+[k]),opening=opening,acao=acao_de(k),medido_s=medido(apoio+[k])) if apoio else None
+            opt=combinations(ids,chosen_ids,wcount(apoio+[k]),opening=opening,acao=acao_de(k),medido_s=medido(apoio+[k]),prova_ids=proofs.get(k)) if apoio else None
             usados=list(apoio) if opt is not None else []
             if opt is None:
                 if apoio:
@@ -549,7 +554,7 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
                         skipped+=[{'unit':x,'reason':'SEM_EVIDENCIA_REVISADA'} for x in apoio]
                         skipped.append({'unit':k,'reason':'DEPENDENCIA_SEMANTICA_AUSENTE','depends_on':list(deps[k])});apoio=[];continue
                     skipped+=[{'unit':x,'reason':'SEM_EVIDENCIA_REVISADA'} for x in apoio];apoio=[]
-                opt=combinations(ids,chosen_ids,len(v['text'].split()),opening=opening,acao=acao_de(k),medido_s=medido([k]))
+                opt=combinations(ids,chosen_ids,len(v['text'].split()),opening=opening,acao=acao_de(k),medido_s=medido([k]),prova_ids=proofs.get(k))
             if opt is None:
                 skipped.append({'unit':k,'reason':'SEM_GANCHO_FILMADO' if opening else 'CAPACIDADE_TEMPORAL_INCOMPATIVEL'});continue
             s=opt[3]
@@ -567,7 +572,7 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
             last=claims[-1];k=last['unit'];ids=valid.get(k,[])
             nunits=last.get('units',[k])+apoio
             if all(not deps[x] or deps[x][0] in nunits[:nunits.index(x)] for x in apoio):
-                opt=combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},wcount(nunits),opening=len(chapters)==0 and len(claims)==1,acao=acao_de(k),medido_s=medido(nunits))
+                opt=combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},wcount(nunits),opening=len(chapters)==0 and len(claims)==1,acao=acao_de(k),medido_s=medido(nunits),prova_ids=proofs.get(k))
             else:opt=None
             if opt is not None:
                 selected=selected[:len(selected)-len(last['needs'])]+list(opt[3])

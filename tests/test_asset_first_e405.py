@@ -229,3 +229,12 @@ def test_independent_later_video_hook_preserves_earlier_core_fact():
     assert gate['pronto_para_tts'] and a['opening_unit_reordered']=='f:1'
     assert [cl['unit'] for ch in new['chapters'] for cl in ch['claims']]==['f:1','first:1']
     assert a['missing_core_units']==[]
+
+
+def test_e408_context_support_cannot_displace_independent_proof():
+    ch={'context':{'kind':'video','cap':4,'min':1.4,'grau_evidencia':'contexto'},
+        'proof':{'kind':'animation_clip','cap':3,'min':2,'grau_evidencia':'direta'}}
+    assert A.combinations(['context'],ch,8,prova_ids={'proof'}) is None
+    opt=A.combinations(['context','proof'],ch,12,prova_ids={'proof'})
+    assert opt is not None and 'proof' in opt[3] and 'context' in opt[3]
+    assert A.combinations(['context'],ch,8,prova_ids=None) is not None

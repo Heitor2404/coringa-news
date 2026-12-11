@@ -27,7 +27,11 @@ if(process.env.CORINGA_E408_PREFLIGHT==='1'){
     }
     for(const frame of [...frames].sort((a,b)=>a-b)){
       const file='e408-frames/'+frame+'.jpg';
-      await renderStill({serveUrl,composition,inputProps,browserExecutable,frame,scale:0.5,imageFormat:'jpeg',output:resolve(root,file),onBrowserLog:collect});
+      await renderStill({serveUrl,composition,inputProps:{...inputProps,documentary_frame_probe:true},browserExecutable,frame,scale:0.5,imageFormat:'jpeg',output:resolve(root,file),onBrowserLog:l=>{
+        const t=String(l.text||''),i=t.indexOf('E290_TEXT ');
+        if(i>=0){const r=JSON.parse(t.slice(i+10));if(r.frame!==frame||r.shot!==shot.id)return;}
+        collect(l);
+      }});
       index.push({shot:shot.id,frame,file});
     }
   }

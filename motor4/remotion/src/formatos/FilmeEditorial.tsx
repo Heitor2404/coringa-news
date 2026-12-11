@@ -117,6 +117,7 @@ export type FilmProps = {
   documentary_caption_origin?: 'PALAVRAS_MEDIDAS'|'FRASES_MEDIDAS_LAB'|'TEMPOS_EDITORIAIS_QA_SEM_VOZ'|'TEMPOS_EDITORIAIS_QA_MAPAS_SEM_VOZ'|'TEMPOS_EDITORIAIS_QA_CARTOGRAFIA_E405';
   documentary_media_preview?: boolean; // silent private QA uses the same documentary composition
   documentary_text_probe?: boolean; // private browser measurement, not visual approval
+  documentary_frame_probe?: boolean; // E408 still sampling only
   documentary_contract_version?: string;
 };
 
@@ -732,9 +733,12 @@ const documentaryPixelRect=(shot:FilmShot):readonly number[]=>documentaryLayout(
 const documentaryOverlay=(shot:FilmShot,rect:readonly number[])=>intersects(documentaryPixelRect(shot),rect);
 // Use the actual browser font metrics and wrapping, not character-count estimates.
 // Overflow at the readable floor is a diagnostic for editorial review, never silent ellipsis.
+const E408FrameProbe=React.createContext(false);
 const MeasuredDocText:React.FC<{role:'section'|'subtitle'|'source';shot:FilmShot;rect:readonly number[];
   text:string;children?:React.ReactNode;probe?:boolean;layoutOverride?:DocLayout&{safeTrialStatus?:string}}>=({role,shot,rect,text,children,probe=false,layoutOverride})=>{
   const host=React.useRef<HTMLDivElement>(null),inner=React.useRef<HTMLDivElement>(null);
+  const currentFrame=useCurrentFrame(),frameProbe=React.useContext(E408FrameProbe);
+  const sampledFrame=frameProbe?currentFrame:undefined;
   const measuredLayout=layoutOverride??documentaryLayout(shot);
   const fact=role==='section'&&measuredLayout.safeTrialStatus==='E342_REPORTED_FACT_LANE'&&text===shot.documentary_reported_fact?.value;
   const taiwan=taiwanText(measuredLayout);
@@ -777,8 +781,8 @@ const MeasuredDocText:React.FC<{role:'section'|'subtitle'|'source';shot:FilmShot
     const bounds={width:e.scrollWidth,height:e.scrollHeight,slotWidth:h.clientWidth,slotHeight:h.clientHeight,actual,painted,
       actualOverlay,evidenceCollision,unknownEvidenceOverlay:actualOverlay&&(layout.roiStatus==='UNKNOWN_REVIEW'||Boolean(layout.ordinaryOverlayReview&&layout.roiStatus!=='OBSERVED')),layout:layout.mode,roiStatus:layout.roiStatus,protected:layout.protected,signatureBackground,centeredFit:layout.centeredFit??null,safeTrialStatus:layout.safeTrialStatus??null,taiwanTrialBlocked:layout.taiwanTrialBlocked??null};
     h.dataset.docFit=fits?'FIT':'OVERFLOW_REVIEW';h.dataset.docFont=String(font);
-    if(probe)console.log('E290_TEXT '+JSON.stringify({shot:shot.id,role,font,fits,overlay,rect,media:layout.media,text,...bounds}));
-  },[text,role,signature,overlay,shot.id,probe]);
+    if(probe)console.log('E290_TEXT '+JSON.stringify({shot:shot.id,role,font,fits,overlay,rect,media:layout.media,text,...bounds,...(frameProbe?{frame:sampledFrame}:{})}));
+  },[text,role,signature,overlay,shot.id,probe,sampledFrame,frameProbe]);
   return <div ref={host} data-safe-role={role} data-documentary-text={role} data-documentary-credit={role==='source'?'full':undefined}
     data-doc-overlay={overlay?'review':'none'} style={{...rectStyle(rect),display:'flex',alignItems:'center',
       justifyContent:'flex-start',textAlign:'left',pointerEvents:'none'}}>
@@ -1515,7 +1519,7 @@ export const ObservedFocus:React.FC<{shot:FilmShot;now:number}>=({shot,now})=>{
 };
 
 export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
-  private_review_only=false,safe_zone_debug=false,subtitle_mode=false,reference_style_preview=false,portrait_experiment=false,cad_narration_asset,scene_narration_asset,documentary_captions,documentary_caption_origin,animation_policy_mode,documentary_media_preview=false,documentary_text_probe=false,documentary_contract_version}) => {
+  private_review_only=false,safe_zone_debug=false,subtitle_mode=false,reference_style_preview=false,portrait_experiment=false,cad_narration_asset,scene_narration_asset,documentary_captions,documentary_caption_origin,animation_policy_mode,documentary_media_preview=false,documentary_text_probe=false,documentary_frame_probe=false,documentary_contract_version}) => {
   const frame=useCurrentFrame(),fps=useVideoConfig().fps,t=frame/fps;
   // E211: check actual resolved renderer on every input, including cached or manually authored props.
   const legacyQA=animation_policy_mode===animationPolicy.legacy_mode;
@@ -1611,6 +1615,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       throw new Error('E387-CREDIT-CONTRACT');
   }
   if(documentary_text_probe&&(!preview||!private_review_only))throw new Error('E290-TEXT-PROBE-PRIVATE');
+  if(documentary_frame_probe&&(!preview||!private_review_only||!documentary_text_probe))throw Error('E408-FRAME-PROBE-PRIVATE');
   if(shots.some(s=>s.documentary_static_reveal?.detail_zoom)&&(!preview||!private_review_only||legacyQA||reference_style_preview||portrait_experiment))throw new Error('E325-DETAIL-PRIVATE');
   if(shots.some(s=>s.documentary_comparison_panel)&&(!preview||!private_review_only||!documentary_media_preview||legacyQA))throw new Error('E312-PRIVATE-PAIR');
   if(shots.some(s=>s.documentary_composition_v2||s.documentary_observed_viewport_trial||s.documentary_balance_trial||s.documentary_reported_fact)&&(!preview||!private_review_only||!documentary_media_preview||legacyQA||reference_style_preview||portrait_experiment))throw new Error('E328-PRIVATE');
@@ -1668,7 +1673,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     throw new Error('E207-PRIVATE-CAPTIONS');
   const shot=shots.findIndex(s=>t>=s.start&&t<s.end);
   const docCap=shot>=0&&shots[shot].type!=='scene_graph'?documentary_captions?.find(g=>t>=g.start&&t<g.end):undefined;
-  return <AbsoluteFill style={{background:'#050A12'}}>
+  return <E408FrameProbe.Provider value={documentary_frame_probe}><AbsoluteFill style={{background:'#050A12'}}>
     {cad_narration_asset&&<Audio src={staticFile(cad_narration_asset)}/>}
     {scene_narration_asset&&<Audio src={staticFile(scene_narration_asset)}/>}
     {shot>=0&&<FilmShotView shot={shots[shot]} total={duracao} index={shot} subtitleMode={subtitle_mode||Boolean(documentary_captions?.length&&shots[shot].type!=='scene_graph')} legacyVisualPreview={Boolean(preview&&private_review_only&&reference_style_preview)} portraitExperiment={Boolean(preview&&private_review_only&&portrait_experiment)} mediaFirst={Boolean(preview&&private_review_only&&(documentary_captions?.length||documentary_media_preview))} textProbe={documentary_text_probe}/>}
@@ -1726,5 +1731,5 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       fontFamily:'Inter,Arial',color:'#CFD6E0',opacity:.7,fontSize:20,letterSpacing:1.1}}>
       {private_review_only ? 'PRÉVIA TÉCNICA · DIREITOS PENDENTES · NÃO PUBLICAR' : 'PRÉVIA PRIVADA · NÃO PUBLICADO'}
     </div>}
-  </AbsoluteFill>;
+  </AbsoluteFill></E408FrameProbe.Provider>;
 };

@@ -11,7 +11,7 @@ def area_fraction(rect):
     if not (0<=x<r<=1080.001 and 0<=y<b<=1920.001):return None
     return (r-x)*(b-y)/(1080*1920)
 
-def avaliar(props, identity, probes, samples):
+def avaliar(props, identity, probes, samples, *, require_frame_binding=False):
     routes={r['id']:r for r in identity.get('routes',[])}
     rows=[]
     for shot in props.get('shots',[]):
@@ -19,6 +19,15 @@ def avaliar(props, identity, probes, samples):
         frames=[p for p in samples if p.get('shot')==sid]
         failures=[]
         if not frames or not q:failures.append('PREVIA_OU_MEDICAO_AUSENTE')
+        if require_frame_binding:
+            for sample in frames:
+                frame=sample.get('frame')
+                bound=[p for p in q if p.get('frame')==frame] if type(frame) is int else []
+                if not bound:
+                    failures.append('QUADRO_SEM_MEDICAO_VINCULADA');continue
+                at=frame/30
+                if any(c['start']<=at<c['end'] for c in props.get('documentary_captions',[])) and not any(p.get('role')=='subtitle' for p in bound):
+                    failures.append('QUADRO_SEM_LEGENDA_MEDIDA')
         if route.get('type')!=shot.get('type') or not route.get('route'):
             failures.append('VINCULO_IDENTIDADE_AUSENTE')
         has_caption=any(c.get('start',0)<shot.get('end',0) and c.get('end',0)>shot.get('start',0) for c in props.get('documentary_captions',[]))
@@ -35,7 +44,7 @@ def avaliar(props, identity, probes, samples):
         else:areas=[]
         if any(p.get('near_black_fraction',0)>=.995 for p in frames):
             failures.append('QUADRO_PRETO')
-        rows.append({'id':sid,'route':route.get('route'),'min_area':min((a for a in areas if a is not None),default=None),'failures':failures})
+        rows.append({'id':sid,'route':route.get('route'),'min_area':min((a for a in areas if a is not None),default=None),'failures':list(dict.fromkeys(failures))})
     return {'schema':'coringa.visual_preflight.e408.v1','publish':False,'ok':bool(rows) and all(not r['failures'] for r in rows),
             'scenes':rows,'semantic_approval':False,'visual_approval':'PENDING','min_media_fraction':MIN_MEDIA}
 
@@ -50,7 +59,7 @@ def main():
         with Image.open(p) as im:
             a=np.asarray(im.convert('RGB'))
         sample['near_black_fraction']=float((a.max(axis=2)<=18).mean())
-    report=avaliar(load('props.json'),load('identidade-documental.json'),load('text-probe.json'),samples)
+    report=avaliar(load('props.json'),load('identidade-documental.json'),load('text-probe.json'),samples,require_frame_binding=True)
     (root/'e408-preflight-visual.json').write_text(json.dumps(report,indent=2,ensure_ascii=False))
     if not report['ok']:
         gate=load('integral.json')

@@ -30,3 +30,14 @@ def test_dark_image_not_same_as_empty_layout():
     r=avaliar({'shots':[{'id':'a','type':'video'}]}, {'routes':[{'id':'a','type':'video','route':'TAIWAN_MEDIA'}]},
         [{'shot':'a','media':[0,0,1080,1920],'fits':True}], [{'shot':'a','near_black_fraction':.85}])
     assert r['ok'] and r['semantic_approval'] is False
+
+
+def test_e408_each_sample_requires_its_own_text_probe():
+    p={'shots':[{'id':'a','type':'video','start':0,'end':2}], 'documentary_captions':[{'start':0,'end':2}]}
+    i={'routes':[{'id':'a','type':'video','route':'TAIWAN_MEDIA'}]}
+    q={'shot':'a','media':[0,0,1080,1920],'fits':True,'role':'subtitle'}
+    samples=[{'shot':'a','frame':12,'near_black_fraction':.1},{'shot':'a','frame':42,'near_black_fraction':.1}]
+    def run(rows):return avaliar(p,i,rows,samples,require_frame_binding=True)
+    assert 'QUADRO_SEM_MEDICAO_VINCULADA' in run([{**q,'frame':12}])['scenes'][0]['failures']
+    assert 'QUADRO_SEM_LEGENDA_MEDIDA' in run([{**q,'frame':12},{**q,'frame':42,'role':'section'}])['scenes'][0]['failures']
+    assert run([{**q,'frame':12},{**q,'frame':42}])['ok']

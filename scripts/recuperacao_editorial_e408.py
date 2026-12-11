@@ -10,7 +10,8 @@ from scripts import ensaio_pos_voz_e407 as E
 from src.v4.formatos import revisao_documental as R,direcao_eventos as DE
 from src.v4.evidencia_contexto_e407 import contexto_editorial_especifico
 
-MAX_CALLS=18
+from scripts.portao_recuperacao_e408 import EXPECTED
+MAX_CALLS=EXPECTED['max_vision_calls']
 OUT=P.ROOT/'stage_documental/e408-recovery'
 def read(p):return json.loads(p.read_text())
 def write(p,v):
@@ -99,7 +100,8 @@ def review_candidate(n,c,stage,ask):
     return d
 
 def revisar():
-    if os.environ.get('GITHUB_REF')!=P.REF:raise ValueError('E408-RECOVERY-REF')
+    from scripts.portao_recuperacao_e408 import authorize
+    authorize()
     if os.environ.get('CORINGA_AUTORIZACAO_VISAO')!='e405-validacao-tibete-avioes':raise ValueError('E408-RECOVERY-BOOK')
     from scripts.qa_pixels_finais_e405 import accounted_ask
     from src import caixa
@@ -148,6 +150,8 @@ def revisar():
 
 def replan():
     if os.environ.get('GITHUB_REF')!=P.REF:raise ValueError('E408-RECOVERY-REF')
+    from scripts.portao_recuperacao_e408 import authorize
+    authorize()
     stage=P.ROOT/'stage_documental/e254'
     if not (OUT/'revisao-recuperada.json').is_file():raise ValueError('E408-RECOVERY-REPORT')
     if E.sha(stage/'revisao.json')!=E.sha(OUT/'revisao-recuperada.json'):raise ValueError('E408-RECOVERY-REPORT-HASH')
@@ -182,15 +186,6 @@ def archive():
         for p in OUT.rglob('*'):
             if p.is_file() and p!=dest:z.write(p,p.relative_to(OUT))
 
-def authorize():
-    if os.environ.get('GITHUB_REF')!=P.REF or os.environ.get('GITHUB_RUN_ATTEMPT')!='1' or os.environ.get('GITHUB_EVENT_NAME')!='push':raise ValueError('E408-RECOVERY-LAUNCH')
-    changed=subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD'],cwd=P.ROOT,text=True).strip()
-    request='docs/arquitetura/execucoes/E408_RECUPERACAO_20261211_1.json'
-    if changed!='A\\t'+request:raise ValueError('E408-RECOVERY-CHANGE')
-    expected={'schema':'coringa.e408.recovery.private.v1','case':P.CASE,'source_run':P.RUN,'source_commit':P.COMMIT,
-              'new_voice':False,'acquisition':False,'render_movie':False,'publish':False,'max_vision_calls':MAX_CALLS}
-    if read(P.ROOT/request)!=expected:raise ValueError('E408-RECOVERY-REQUEST')
-
 if __name__=='__main__':
-    actions={'authorize':authorize,'review':revisar,'replan':replan,'archive':archive}
+    actions={'review':revisar,'replan':replan,'archive':archive}
     actions[sys.argv[1]]()

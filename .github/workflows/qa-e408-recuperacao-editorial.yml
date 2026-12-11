@@ -23,8 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, fetch-depth: 2}
       - name: Validar pedido privado explicito
-        run: >-
-          python3 -c "import json,os,subprocess; assert os.environ['GITHUB_RUN_ATTEMPT']=='1'; assert subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD'],text=True).strip()=='A\t'+ 'docs/arquitetura/execucoes/E408_RECUPERACAO_20261211_1.json'"
+        run: python3 -m scripts.portao_recuperacao_e408
       - uses: actions/setup-python@v5
         with: {python-version: '3.13', cache: pip}
       - uses: actions/setup-node@v4
@@ -34,8 +33,7 @@ jobs:
           bash scripts/preparar_ffmpeg_ci.sh
           python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
           npm ci --prefix motor4 --no-audit --no-fund
-          python -m scripts.recuperacao_editorial_e408 authorize
-          python -m pytest -q tests/test_portao_visual_e408.py tests/test_evidencia_contexto_e407.py tests/test_asset_first_e405.py tests/test_revisao_documental_e247.py tests/test_direcao_observacao_e239.py
+          python -m pytest -q tests/test_portao_recuperacao_e408.py tests/test_portao_visual_e408.py tests/test_evidencia_contexto_e407.py tests/test_asset_first_e405.py tests/test_revisao_documental_e247.py tests/test_direcao_observacao_e239.py
           cd motor4 && npx --no-install tsc -p remotion/tsconfig.json --noEmit
       - name: Restaurar fonte privada autenticada
         env:

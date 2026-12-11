@@ -2,7 +2,9 @@ import {bundle} from '@remotion/bundler';import {selectComposition,renderMedia,r
 import {spawnSync} from 'node:child_process';
 const root=resolve(process.argv[2]||'../qa_e4022'),output=process.argv[3]||'portrait.mp4',scale=Number(process.argv[4]||2/3),inputProps=JSON.parse(readFileSync(resolve(root,'props.json'),'utf8')),rows=new Map(),details=new Map(),charts=new Map(),contexts=new Map(),browserExecutable=process.env.REMOTION_CHROME;
 const serveUrl=await bundle({entryPoint:resolve('remotion/src/index.ts'),publicDir:resolve('remotion/public')});
-const composition=await selectComposition({serveUrl,id:'FilmeEditorial',inputProps,browserExecutable});
+const preflight=process.env.CORINGA_E408_PREFLIGHT==='1';
+const stillProps=preflight?{...inputProps,documentary_frame_probe:true}:inputProps;
+let composition=await selectComposition({serveUrl,id:'FilmeEditorial',inputProps:stillProps,browserExecutable});
 let rangeOptions={};
 if(process.env.CORINGA_PRIVATE_FRAME_RANGE==='1'){const r=JSON.parse(readFileSync(resolve(root,'range.json'),'utf8'));if(r.publish!==false||!inputProps.private_review_only||!inputProps.preview||output!=='candidate.mp4'||!Number.isInteger(r.from)||!Number.isInteger(r.to)||r.from<0||r.to>=composition.durationInFrames||r.to-r.from+1<450||r.to-r.from+1>600)throw Error('E407-PRIVATE-FRAME-RANGE');rangeOptions={frameRange:[r.from,r.to]};}
 // E408: stills from the SAME composition/props, before any full render.
@@ -27,7 +29,7 @@ if(process.env.CORINGA_E408_PREFLIGHT==='1'){
     }
     for(const frame of [...frames].sort((a,b)=>a-b)){
       const file='e408-frames/'+frame+'.jpg';
-      await renderStill({serveUrl,composition,inputProps:{...inputProps,documentary_frame_probe:true},browserExecutable,frame,scale:0.5,imageFormat:'jpeg',output:resolve(root,file),onBrowserLog:l=>{
+      await renderStill({serveUrl,composition,inputProps:stillProps,browserExecutable,frame,scale:0.5,imageFormat:'jpeg',output:resolve(root,file),onBrowserLog:l=>{
         const t=String(l.text||''),i=t.indexOf('E290_TEXT ');
         if(i>=0){const r=JSON.parse(t.slice(i+10));if(r.frame!==frame||r.shot!==shot.id)return;}
         collect(l);
@@ -44,6 +46,7 @@ if(process.env.CORINGA_E408_PREFLIGHT==='1'){
   const editorial=spawnSync('python',['-m','scripts.qa_preflight_visual_e408',root],{cwd:resolve('..'),stdio:'inherit'});
   if(editorial.status!==0||editorial.error)throw Error('E408-PREFLIGHT-EDITORIAL-REPROVADO');
   rows.clear();details.clear();charts.clear();contexts.clear();
+  composition=await selectComposition({serveUrl,id:'FilmeEditorial',inputProps,browserExecutable});
 }
 try{await renderMedia({serveUrl,composition,inputProps,browserExecutable,...rangeOptions,codec:'h264',crf:17,scale,concurrency:2,outputLocation:resolve(root,output),logLevel:'info',onBrowserLog:l=>{const t=String(l.text||''),i=t.indexOf('E290_TEXT ');if(i>=0){const r=JSON.parse(t.slice(i+10));rows.set(JSON.stringify(r),r);}const d=t.indexOf('E405_DETAIL ');if(d>=0){const r=JSON.parse(t.slice(d+12));details.set(JSON.stringify(r),r);}for(const [prefix,target] of [['E405_CHART ',charts],['E38851_CONTEXT ',contexts]]){const i=t.indexOf(prefix);if(i>=0){const r=JSON.parse(t.slice(i+prefix.length));target.set(JSON.stringify(r),r);}}}});}
 finally{writeFileSync(resolve(root,'text-probe.json'),JSON.stringify([...rows.values()],null,2));writeFileSync(resolve(root,'detail-probe.json'),JSON.stringify([...details.values()],null,2));writeFileSync(resolve(root,'chart-probe.json'),JSON.stringify([...charts.values()],null,2));writeFileSync(resolve(root,'chart-context-probe.json'),JSON.stringify([...contexts.values()],null,2));}

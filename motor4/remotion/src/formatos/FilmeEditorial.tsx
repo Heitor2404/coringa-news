@@ -733,12 +733,11 @@ const documentaryPixelRect=(shot:FilmShot):readonly number[]=>documentaryLayout(
 const documentaryOverlay=(shot:FilmShot,rect:readonly number[])=>intersects(documentaryPixelRect(shot),rect);
 // Use the actual browser font metrics and wrapping, not character-count estimates.
 // Overflow at the readable floor is a diagnostic for editorial review, never silent ellipsis.
-const E408FrameProbe=React.createContext(false);
+const E408FrameProbe=React.createContext<number|undefined>(undefined);
 const MeasuredDocText:React.FC<{role:'section'|'subtitle'|'source';shot:FilmShot;rect:readonly number[];
   text:string;children?:React.ReactNode;probe?:boolean;layoutOverride?:DocLayout&{safeTrialStatus?:string}}>=({role,shot,rect,text,children,probe=false,layoutOverride})=>{
   const host=React.useRef<HTMLDivElement>(null),inner=React.useRef<HTMLDivElement>(null);
-  const currentFrame=useCurrentFrame(),frameProbe=React.useContext(E408FrameProbe);
-  const sampledFrame=frameProbe?currentFrame:undefined;
+  const sampledFrame=React.useContext(E408FrameProbe),frameProbe=sampledFrame!==undefined;
   const measuredLayout=layoutOverride??documentaryLayout(shot);
   const fact=role==='section'&&measuredLayout.safeTrialStatus==='E342_REPORTED_FACT_LANE'&&text===shot.documentary_reported_fact?.value;
   const taiwan=taiwanText(measuredLayout);
@@ -1673,7 +1672,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     throw new Error('E207-PRIVATE-CAPTIONS');
   const shot=shots.findIndex(s=>t>=s.start&&t<s.end);
   const docCap=shot>=0&&shots[shot].type!=='scene_graph'?documentary_captions?.find(g=>t>=g.start&&t<g.end):undefined;
-  return <E408FrameProbe.Provider value={documentary_frame_probe}><AbsoluteFill style={{background:'#050A12'}}>
+  return <E408FrameProbe.Provider value={documentary_frame_probe?frame:undefined}><AbsoluteFill style={{background:'#050A12'}}>
     {cad_narration_asset&&<Audio src={staticFile(cad_narration_asset)}/>}
     {scene_narration_asset&&<Audio src={staticFile(scene_narration_asset)}/>}
     {shot>=0&&<FilmShotView shot={shots[shot]} total={duracao} index={shot} subtitleMode={subtitle_mode||Boolean(documentary_captions?.length&&shots[shot].type!=='scene_graph')} legacyVisualPreview={Boolean(preview&&private_review_only&&reference_style_preview)} portraitExperiment={Boolean(preview&&private_review_only&&portrait_experiment)} mediaFirst={Boolean(preview&&private_review_only&&(documentary_captions?.length||documentary_media_preview))} textProbe={documentary_text_probe}/>}

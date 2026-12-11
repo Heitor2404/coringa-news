@@ -568,11 +568,11 @@ const taiwanDocumentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string
   // E408: reuse the original reviewed photographic crop, projecting the
   // essential region through the exact candidate viewport before laying text.
   const photo=shot.photo_crop_preview;
+  const b=photo?.essential_screen;
   if(shot.type==='photo'&&photo?.status==='PRIVATE_CANDIDATE_REVIEW_PENDING'&&
-     photo.essential_screen?.length===4&&photo.essential_screen.every(Number.isFinite)&&
+     b?.length===4&&b.every(Number.isFinite)&&
      photo.position?.length===2&&photo.position.every(v=>Number.isFinite(v)&&v>=0&&v<=1)){
     const chosen=maximumObservedViewport(photo.height,base.media,stage=>{
-      const b=photo.essential_screen;
       return [expandBox([b[0],b[1]+stage[1],b[2],b[3]+stage[1]],12)];
     },!cleanCredit(shot),Boolean(shot.lead?.trim()||shot.documentary_opening_title));
     if(chosen)return {...base,mode:'CENTERED_CROP_OBSERVED',media:chosen.stage,

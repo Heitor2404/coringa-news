@@ -32,7 +32,9 @@ def _foto(n, resposta):
 
 
 CONTEXTO = {'veredito': 'contexto', 'natureza_visual': 'registro_compativel', 'sujeito_visivel': True,
-            'inspecao': 'Vista aérea de uma foz de rio encontrando o mar, com bancos de areia e embarcações.'}
+            'inspecao': 'Vista aérea de uma foz de rio encontrando o mar, com bancos de areia e embarcações.',
+            'contexto_editorial': {'classe':'especifico','ganho':'Mostra a região de encontro entre o canal e o mar.',
+                                  'limite':'Não demonstra a salinidade.'}}
 
 
 def test_foto_do_sujeito_real_vira_contexto_verdadeiro_com_a_pergunta_registrada():
@@ -91,3 +93,10 @@ def test_planejador_exige_plano_direto_para_acao_indispensavel():
     assert A.combinations(['v'], ch, 9, acao=True) is not None          # state sentence: context footage suffices
     assert A.combinations(['v'], ch, 9, acao='direta') is None          # observable action: needs a direct shot
     assert 'w' in A.combinations(['v', 'w'], ch, 15, acao='direta')[3]
+
+def test_e408_contexto_sem_recibo_editorial_exige_revisao():
+    n=_need('Mostrar a foz real')
+    old={k:v for k,v in CONTEXTO.items() if k!='contexto_editorial'}
+    d=_foto(n,old)[1]
+    assert d['estado']=='INSUFICIENTE' and d['revisao_editorial_pendente']
+    assert _foto(n,{**CONTEXTO,'contexto_editorial':{**CONTEXTO['contexto_editorial'],'classe':'generico'}})[1]['estado']=='INSUFICIENTE'

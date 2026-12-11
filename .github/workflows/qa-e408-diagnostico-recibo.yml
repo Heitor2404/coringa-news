@@ -1,0 +1,18 @@
+name: E408 - diagnostico agregado do recibo preservado
+on:
+  push:
+    branches: [chatgpt-e408-visual-integrado-20261211]
+    paths: ['.github/workflows/qa-e408-diagnostico-recibo.yml']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Ler somente resumo autenticado e publicar contagens permitidas
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.diagnostico_resumido_e408

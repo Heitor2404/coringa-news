@@ -122,9 +122,8 @@ def prove():
         with zipfile.ZipFile(OUT/'e408-private-stills.zip','w',compression=zipfile.ZIP_DEFLATED) as z:
             for p in OUT.rglob('*'):
                 if p.is_file() and p.suffix!='.zip':z.write(p,p.relative_to(OUT))
-        compact={k:{'status':v.get('status'),'frames':v.get('frames'),
-                    'blocked_scenes':sum(bool(x.get('failures')) for x in v.get('scenes',[]))}
-                 for k,v in summary.items() if isinstance(v,dict)}
+        from scripts.diagnostico_resumido_e408 import compactar
+        compact=compactar(summary)
         print('E408 proof summary: '+json.dumps(compact),flush=True)
 if __name__=='__main__':
     if sys.argv[1:]==['restore']:restore()

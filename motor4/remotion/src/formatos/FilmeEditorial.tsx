@@ -565,6 +565,21 @@ const taiwanDocumentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string
   }
   if(shot.documentary_reported_fact||shot.documentary_static_reveal?.detail_zoom||shot.documentary_comparison_panel)
     return {...base,taiwanTrialBlocked:'SPECIALIZED_LANE'};
+  // E408: reuse the original reviewed photographic crop, projecting the
+  // essential region through the exact candidate viewport before laying text.
+  const photo=shot.photo_crop_preview;
+  if(shot.type==='photo'&&photo?.status==='PRIVATE_CANDIDATE_REVIEW_PENDING'&&
+     photo.essential_screen?.length===4&&photo.essential_screen.every(Number.isFinite)&&
+     photo.position?.length===2&&photo.position.every(v=>Number.isFinite(v)&&v>=0&&v<=1)){
+    const chosen=maximumObservedViewport(photo.height,base.media,stage=>{
+      const b=photo.essential_screen;
+      return [expandBox([b[0],b[1]+stage[1],b[2],b[3]+stage[1]],12)];
+    },!cleanCredit(shot),Boolean(shot.lead?.trim()||shot.documentary_opening_title));
+    if(chosen)return {...base,mode:'CENTERED_CROP_OBSERVED',media:chosen.stage,
+      protected:chosen.protected.map(b=>Array.from(b)),slots:chosen.slots,
+      roiStatus:'OBSERVED',centeredStage:chosen.stage,centeredFit:'cover',separateStage:undefined,
+      ordinaryOverlayReview:true,subtitleFont:68,safeTrialStatus:'E388_TAIWAN_OVERLAY_PENDING'};
+  }
   // E405 A: use the largest already validated aspect ratio, not an older
   // 900px text-driven stage. Never infer a crop from missing observations.
   if(shot.type==='video'&&!shot.documentary_integral_required&&shot.video_context_layout==='recorte_relacional_seguro'&&shot.documentary_roi_points?.length&&shot.framing_positions?.length){

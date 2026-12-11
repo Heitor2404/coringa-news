@@ -12,11 +12,14 @@ const collect=l=>{const t=String(l.text||''),i=t.indexOf('E290_TEXT ');if(i>=0){
 if(process.env.CORINGA_E408_PREFLIGHT==='1'){
   if(!inputProps.private_review_only||!inputProps.preview||!inputProps.documentary_text_probe||Object.keys(rangeOptions).length)throw Error('E408-PRIVATE-PREFLIGHT');
   const folder=resolve(root,'e408-frames');mkdirSync(folder,{recursive:true});
+  const schedule=spawnSync('python',['-m','scripts.qa_preflight_visual_e408',root,'schedule'],{cwd:resolve('..'),stdio:'inherit'});
+  if(schedule.status!==0||schedule.error)throw Error('E408-SCHEDULE');
+  const semantic=JSON.parse(readFileSync(resolve(root,'e408-semantic-schedule.json'),'utf8'));
   const index=[];
   for(const shot of inputProps.shots){
     const first=Math.round(shot.start*composition.fps),last=Math.round(shot.end*composition.fps)-1;
     if(first>last)throw Error('E408-EMPTY-SCENE');
-    const frames=new Set([.15,.5,.85].map(p=>Math.round(first+(last-first)*p)));
+    const frames=new Set(semantic.filter(x=>x.shot===shot.id).map(x=>x.frame));
     for(const c of inputProps.documentary_captions||[]){
       const a=Math.max(shot.start,c.start),b=Math.min(shot.end,c.end);
       if(b>a){const f=Math.max(first,Math.ceil(a*composition.fps)),e=Math.min(last,Math.ceil(b*composition.fps)-1);if(e>=f)frames.add(Math.floor((f+e)/2));}
@@ -31,6 +34,10 @@ if(process.env.CORINGA_E408_PREFLIGHT==='1'){
   writeFileSync(resolve(root,'text-probe.json'),JSON.stringify([...rows.values()],null,2));
   const check=spawnSync('python',['-m','src.v4.formatos.portao_visual_e408',root],{cwd:resolve('..'),stdio:'inherit'});
   if(check.status!==0||check.error)throw Error('E408-PREFLIGHT-VISUAL-REPROVADO');
+  // Isolated geometry-only proof does not authorize an editorial pass or a movie.
+  if(process.env.CORINGA_E408_PREFLIGHT_ONLY==='1')process.exit(0);
+  const editorial=spawnSync('python',['-m','scripts.qa_preflight_visual_e408',root],{cwd:resolve('..'),stdio:'inherit'});
+  if(editorial.status!==0||editorial.error)throw Error('E408-PREFLIGHT-EDITORIAL-REPROVADO');
   rows.clear();details.clear();charts.clear();contexts.clear();
 }
 try{await renderMedia({serveUrl,composition,inputProps,browserExecutable,...rangeOptions,codec:'h264',crf:17,scale,concurrency:2,outputLocation:resolve(root,output),logLevel:'info',onBrowserLog:l=>{const t=String(l.text||''),i=t.indexOf('E290_TEXT ');if(i>=0){const r=JSON.parse(t.slice(i+10));rows.set(JSON.stringify(r),r);}const d=t.indexOf('E405_DETAIL ');if(d>=0){const r=JSON.parse(t.slice(d+12));details.set(JSON.stringify(r),r);}for(const [prefix,target] of [['E405_CHART ',charts],['E38851_CONTEXT ',contexts]]){const i=t.indexOf(prefix);if(i>=0){const r=JSON.parse(t.slice(i+prefix.length));target.set(JSON.stringify(r),r);}}}});}

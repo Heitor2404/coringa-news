@@ -118,6 +118,17 @@ RECUSAS_LITERAIS=('SEM_PERTINENCIA','EVIDENCIA_DIRETA_NAO_LOCALIZADA','FORMATO_E
                   'MUDANCA_NAO_OBSERVADA','REVISAR_ACAO_ESPECIFICA','FORMATO_CORRESPONDENCIA_ACAO_INVALIDO','QUADROS_INDICADOS_IDENTICOS')
 
 def decidir(necessidade,candidato,revisao,*,tipo):
+    """One canonical decision, including current editorial context requirements."""
+    d=_decidir_contexto(necessidade,candidato,revisao,tipo=tipo)
+    if d.get('estado')=='PERTINENTE_PRIVADO' and d.get('grau_evidencia')=='contexto':
+        from src.v4.evidencia_contexto_e407 import contexto_editorial_especifico
+        r=revisao.get('resposta') or revisao.get('resposta_observada') or {}
+        if not contexto_editorial_especifico(r):
+            return {**d,'estado':'INSUFICIENTE','motivo':'E408-CONTEXTO-EDITORIAL-SEM-PROVA',
+                    'revisao_editorial_pendente':True}
+    return d
+
+def _decidir_contexto(necessidade,candidato,revisao,*,tipo):
     """Direct evidence first; otherwise (E407) true context of the real
     subject when the review was made with the subject question."""
     d=_decidir_direto(necessidade,candidato,revisao,tipo=tipo)

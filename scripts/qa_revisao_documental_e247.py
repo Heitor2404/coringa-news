@@ -287,8 +287,10 @@ def _main(t):
                         cache_hits+=1;c['revisao_reutilizada']=True;reuse_ids.append(q.get('revisao_id'))
                         # E407: a preserved review is reused as is; only a preserved NEGATIVE made
                         # before the true-context question is asked again (approvals are never repeated).
-                        if (CTX.aceita_contexto(n) and 'sujeito_visivel' not in (old.get('resposta') or {}) and not cache_only and calls<budget
-                                and R.decidir(n,c,q,tipo='foto')['estado']!='PERTINENTE_PRIVADO'):
+                        current=R.decidir(n,c,q,tipo='foto')
+                        if (not cache_only and calls<budget and
+                            (current.get('revisao_editorial_pendente') or
+                             (CTX.aceita_contexto(n) and 'sujeito_visivel' not in (old.get('resposta') or {}) and current['estado']!='PERTINENTE_PRIVADO'))):
                             q=R.revisar_foto(m,im,n,ask);c['revisao_reutilizada']=False;c['revisao_contexto_e407']=True
                     except (ValueError,KeyError,TypeError):
                         if cache_only or calls>=budget:return {'estado':'ORCAMENTO','motivo':'ANALISE_COMPATIVEL_NAO_DISPONIVEL'}
@@ -418,6 +420,10 @@ def _main(t):
                     if pk['revisao_id'] in stored:
                         try:
                             q0=DE.revisar_janela_visao(pk,frames,lambda prompt,images:stored[pk['revisao_id']],permitir_chamada=True,evidencia_visual=n['evidencia_visual'],exigir_evidencia_direta=n.get('exigir_evidencia_direta',False))
+                            current=R.decidir(n,c,{**q0,'sha256_origem':meta['sha256'],'necessidade_id':n['id']},tipo='video')
+                            if current.get('revisao_editorial_pendente') and not cache_only and calls<budget:
+                                fresh.append((i,pk,frames))
+                                continue
                             entries[i]={'revisao':{**q0,'chamadas_logicas':0,'provedor':'reuso_privado'},'cache':True}
                             cache_hits+=1;reuse_ids.append(pk['revisao_id'])
                             continue

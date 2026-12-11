@@ -19,6 +19,11 @@ def avaliar(props, identity, probes, samples):
         frames=[p for p in samples if p.get('shot')==sid]
         failures=[]
         if not frames or not q:failures.append('PREVIA_OU_MEDICAO_AUSENTE')
+        if route.get('type')!=shot.get('type') or not route.get('route'):
+            failures.append('VINCULO_IDENTIDADE_AUSENTE')
+        has_caption=any(c.get('start',0)<shot.get('end',0) and c.get('end',0)>shot.get('start',0) for c in props.get('documentary_captions',[]))
+        if has_caption and not any(p.get('role')=='subtitle' for p in q):
+            failures.append('LEGENDA_SEM_MEDICAO')
         if any(p.get('fits') is not True or p.get('evidenceCollision') is True or p.get('taiwanTrialBlocked') for p in q):
             failures.append('TEXTO_ROI_OU_IDENTIDADE')
         if route.get('route')=='TAIWAN_MEDIA':

@@ -440,7 +440,17 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
         real={tri[j]['fatos'][0] for j in pick if j in chosen and chosen[j]['kind']=='video' and not tri[j].get('reconstrucao_explicativa')}
         f=tri[i]['fatos'][0];pos=fact_order.index(f) if f in fact_order else -1
         return f in real or (pos>0 and fact_order[pos-1] in real)
-    valid={k:[i for i in ids if i in chosen and anchored(i,chosen)] for k,ids in by.items()}
+    # E408: contextual media can support a sentence, but cannot be the sole
+    # proof of a registered explanatory obligation (comparison/mechanism).
+    # Verified native/ATLAS routes and direct reviewed records remain eligible.
+    def explanatory(i,k):
+        n=tri[i]
+        role=n.get('papel_visual')
+        return (role in ('comparacao','mecanismo','consequencia') or
+                tipo_lacuna(n,u[k]['text']) in ('comparacao','mecanismo_conceitual','relacao_causal'))
+    valid={k:[i for i in ids if i in chosen and anchored(i,chosen) and
+              not (chosen[i].get('grau_evidencia')=='contexto' and explanatory(i,k))]
+           for k,ids in by.items()}
     # E406: an action sentence is evidenced only when a dynamic shot shows it;
     # its pictures reviewed against the same sentence may then accompany that
     # shot (combinations acao). Never a static picture alone.

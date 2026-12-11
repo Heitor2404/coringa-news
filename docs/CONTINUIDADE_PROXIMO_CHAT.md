@@ -3711,3 +3711,12 @@ Aprovação estética/comercial é só do Heitor.
 - NÃO disparar décima. Próxima intervenção (estrutural, genérica): (1) layout vertical para mídia horizontal
   (preenchimento/recorte com ROI, fundo desfocado ou composição dupla) medido nos quadros; (2) ROI probe do gancho;
   (3) critério editorial para "contexto" genérico. Validar em quadros com o ensaio + prévia de quadros antes de render.
+
+
+## §841 — 11/12/2026 — E408 retomada integral pelo ChatGPT; preflight editorial e geometrico
+
+Heitor autorizou corrigir as cinco frentes estruturais juntas; Claude sem limite restante. Branch exclusiva chatgpt-e408-visual-integrado-20261211 parte do §840 (5b828d284519). Main, atlas e ramo Claude preservados. Nona em quarentena, nenhuma decima, TTS, aquisicao ou publicacao disparada pelo ChatGPT.
+- 8ccc9d027efb: contexto editorial especifico exigido na ponte, novas faixas de texto protegidas, gate de ocupacao absoluta >=45% para rota TAIWAN_MEDIA (limiar inicial de reprovacao, nao objetivo estetico), stills antes de render.
+- b0b5c1da3b4a: mesma regra contextual na decisao; revisao seletiva de cache contextual insuficiente (foto/video), composicao de foto com ROI projetada em viewport e texto protegido; filtro de contexto insuficiente em obrigacoes explicativas do asset-first; reuso do fiscal editorial E405 em stills reais nos tempos de amostragem, mantendo fiscal final independente. Preflight de geometria nao equivale a aprovacao semantica. Possibilidade privada de executar somente geometria sem render integral. Sem recorte cego, sem permissao de publicacao.
+- eefc20cd1d3d: workflow isolado qa-e408-visual-offline, contents read, sem segredos nem TTS/visao/aquisicao/Telegram; regressao Python e compilacao TS. Run 48790548903 em andamento na consulta. Fixture de contexto verdadeiro atualizada para novo contrato e teste negativo adicionado. Nao declarar testes aprovados antes do resultado.
+- Limitacoes: sem clone local por DNS; nenhum original/props/quadros corrigidos recuperados do cofre nesta sessao. O filtro pode revelar lacunas reais; nao forcar aprovacao por ocupar tela, desfocar ou cortar evidencia. Ainda falta comprovar replanejamento para material alternativo/nativo, fallback de composicao, semantica e enquadramento do gancho nos originais. Verificar regressao, corrigir apenas falhas novas e validar com dados reais das producoes 8/9 (voz e medicao preservadas; usar cofre por rota aprovada). Preservar relatorios E408 para retomadas. Nao disparar decima antes de previas corrigidas e revisao do Heitor. Macrobloco 1 segue aberto.

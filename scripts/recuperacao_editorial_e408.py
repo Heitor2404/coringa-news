@@ -33,11 +33,13 @@ def queue(report,plan,props):
     policy=report['case'].get('editorial_asset_first') or {}
     mapping={**policy.get('review_units',{}),**policy.get('complement_units',{}),**{x['id']:x['unit'] for x in (report.get('asset_first') or {}).get('options',[]) if isinstance(x,dict) and 'id'in x and 'unit'in x}}
     old={s['id']:s for s in props.get('shots',[])}
+    from src.v4.formatos.ponte_cobertura_filme import slot_base
+    plan_needs={n['id']:n for n in plan.get('necessidades_direcao',[])}
     selected={}
     for shot in plan.get('shots',[]):
         sid=shot['id'];m=plan.get('media',{}).get(shot.get('asset'),{})
         if shot.get('type') in ('photo','video'):
-            base=shot.get('base_need_id') or sid
+            base=slot_base(plan_needs.get(sid,tri.get(sid,{})),sid)
             selected[(base,m.get('expected_sha256'))]=old.get(sid,{})
     entries=[]
     for row in report['cobertura']:
@@ -55,6 +57,15 @@ def queue(report,plan,props):
             priority=(mapping.get(nid) not in core,q is None,not needs_context)
             entries.append((priority,n,row,c))
     return sorted(entries,key=lambda x:x[0])
+
+def refresh_row(row):
+    """A negative fresh observation invalidates the primary hint, not all
+    other previously reviewed source candidates of that same obligation."""
+    pool=[c for c in candidatos(row) if (c.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO']
+    if not pool:return
+    key=lambda c:[c.get('fonte'),c.get('source_id') or c.get('url')]
+    if not any(key(c)==list(row.get('selecionado') or []) for c in pool):
+        row['selecionado']=key(pool[0])
 
 def review_candidate(n,c,stage,ask):
     p,m=original(c,stage);old=copy.deepcopy(c['decisao'])
@@ -119,6 +130,7 @@ def revisar():
             seen.add(key);before=copy.deepcopy(c)
             try:
                 d=review_candidate(n,c,stage,ask)
+                refresh_row(row)
                 events.append({'need':n['id'],'result':d['estado'],'reason':d.get('motivo'),'old':before.get('decisao'),'new':d})
             except Exception as exc:
                 c.clear();c.update(before)
@@ -170,6 +182,15 @@ def archive():
         for p in OUT.rglob('*'):
             if p.is_file() and p!=dest:z.write(p,p.relative_to(OUT))
 
+def authorize():
+    if os.environ.get('GITHUB_REF')!=P.REF or os.environ.get('GITHUB_RUN_ATTEMPT')!='1' or os.environ.get('GITHUB_EVENT_NAME')!='push':raise ValueError('E408-RECOVERY-LAUNCH')
+    changed=subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD'],cwd=P.ROOT,text=True).strip()
+    request='docs/arquitetura/execucoes/E408_RECUPERACAO_20261211_1.json'
+    if changed!='A\\t'+request:raise ValueError('E408-RECOVERY-CHANGE')
+    expected={'schema':'coringa.e408.recovery.private.v1','case':P.CASE,'source_run':P.RUN,'source_commit':P.COMMIT,
+              'new_voice':False,'acquisition':False,'render_movie':False,'publish':False,'max_vision_calls':MAX_CALLS}
+    if read(P.ROOT/request)!=expected:raise ValueError('E408-RECOVERY-REQUEST')
+
 if __name__=='__main__':
-    actions={'review':revisar,'replan':replan,'archive':archive}
+    actions={'authorize':authorize,'review':revisar,'replan':replan,'archive':archive}
     actions[sys.argv[1]]()

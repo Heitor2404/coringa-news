@@ -1,0 +1,55 @@
+name: E409 - prova de escala local real
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['docs/arquitetura/execucoes/E409_MAPA_LOCAL_LHASA_20261214.json']
+permissions:
+  contents: read
+concurrency:
+  group: cofre-unico
+  cancel-in-progress: false
+jobs:
+  map:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      REMOTION_CHROME: /usr/bin/google-chrome
+      CORINGA_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+      CAIXA_TETO_USD: '0'
+      CAIXA_MAX_CHAMADAS: '0'
+      USAR_CLAUDE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Dependencias e regressao de escala
+        run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
+          npm ci --prefix motor4 --no-audit --no-fund
+          python -m pytest -q tests/test_cinema_e409.py
+      - name: Restaurar geografia autenticada
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          jq -e '.publish == false and .source_run == 48637421190 and .source_commit == "33a6ceeb21a3" and .purpose == "LOCAL_FACILITY_MAP_QA"' docs/arquitetura/execucoes/E409_MAPA_LOCAL_LHASA_20261214.json >/dev/null
+          python -m scripts.qa_e409_instalacao_real restore
+      - name: Renderizar apenas o novo mapa de escala local
+        run: python -m scripts.qa_e409_instalacao_real prove
+      - name: Preservar resultado privado
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          set -euo pipefail
+          root=stage_documental/e409-local-map
+          [[ -s "$root/map-summary.json" ]] || exit 1
+          files=("$root/map-summary.json")
+          if jq -e '.status == "RENDERED_DIAGNOSTIC_ONLY" and .publish == false' "$root/map-summary.json" >/dev/null; then
+            files+=("$root/mapa.mp4" "$root/comprovante_atlas.json" "$root/planejamento.json" "$root/contact.jpg")
+          fi
+          bash scripts/arquivar_cofre_review.sh "review-e409-local-map-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"

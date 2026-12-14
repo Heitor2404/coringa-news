@@ -76,6 +76,7 @@ def test_propor_recorte_foto_so_usa_superficie_com_sinalizacao():
 
 def test_capacidade_vertical_por_metadados():
     assert DU.capacidade_vertical('image', 2000, 3000) == 'capaz'
+    assert DU.capacidade_vertical('video', 720, 720) == 'parcial'  # 1.5x upscale
     assert DU.capacidade_vertical('image', 5184, 3456) == 'capaz'
     assert DU.capacidade_vertical('video', 1920, 1080) == 'parcial'
     assert DU.capacidade_vertical('video', 1280, 720) == 'incapaz'

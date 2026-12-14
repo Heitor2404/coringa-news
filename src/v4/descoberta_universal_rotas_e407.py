@@ -92,7 +92,8 @@ def capacidade_vertical(kind, w, h):
     if kind not in ('image', 'video', 'animation') or not isinstance(w, int) or not isinstance(h, int) or w <= 0 or h <= 0:
         return 'desconhecida'
     if h >= w:
-        return 'capaz' if w >= 720 else 'parcial'
+        # portrait/square fills 9:16 or 1:1; sharp only up to 1.25x upscale
+        return 'capaz' if w >= 864 else 'parcial' if w >= 480 else 'incapaz'
     if h >= ALTURA_VERTICAL:
         return 'capaz'
     if h >= ALTURA_4X5:

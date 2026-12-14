@@ -1,0 +1,51 @@
+{
+ "schema": "coringa.e409.reparo_referencias.v1",
+ "publicar": false,
+ "caso": "tibete_avioes",
+ "coverage_credit": false,
+ "origem": "triagem vertical por metadados, run 49423572275 (US$ 0); lacunas comprovadas no laboratório local §869",
+ "regra": "Somente estas referências por necessidade (referencias_fotos_commons), sem busca ampla. Cada arquivo exige download, recibo de licença e revisão visual individual; nenhum é cobertura antes disso. Execução depende de autorização do Heitor (aquisição com visão).",
+ "necessidades": {
+  "n11_2": {
+   "unidade": "f11:1",
+   "segundos_medidos": 6.7,
+   "referencias_fotos_commons": [
+    "File:Himalayas-Lhasa5.JPG",
+    "File:Himalayas-Lhasa6.JPG",
+    "File:Himalayas-Lhasa10.JPG",
+    "File:Himalayas-Lhasa12.JPG"
+   ]
+  },
+  "n1_2": {
+   "unidade": "f1:2",
+   "segundos_medidos": 3.367,
+   "referencias_fotos_commons": [
+    "File:Himalayas-Lhasa3.JPG",
+    "File:Himalayas-Lhasa8.JPG",
+    "File:ISS064-E-12602 - View of Nepal.jpg"
+   ]
+  },
+  "dyn-f2-2": {
+   "unidade": "f2:2",
+   "segundos_medidos": "conjunto com f2:1 (8,967 s)",
+   "referencias_fotos_commons": [
+    "File:Tibet (MODIS 2017-12-19).jpg",
+    "File:Tibetan Plateau (MODIS 2020-06-13).jpg"
+   ]
+  },
+  "n9_2": {
+   "unidade": "f9:2",
+   "segundos_medidos": 2.167,
+   "referencias_fotos_commons": [
+    "File:Landing at Lhasa airport.jpg",
+    "File:B-6426 - Tibet Airlines - Airbus A319-115 - LXA (9561812810).jpg"
+   ]
+  }
+ },
+ "sem_candidato": {
+  "f9:1": "nenhum lead (rotas que contornam o Tibete exigiriam trajetória verificável; não inventar rota) — candidata a corte de frase inteira na voz preservada",
+  "f8:2": "apenas nuvens MODIS genéricas; asa em turbulência sobre o planalto inexistente — candidata a corte"
+ },
+ "ganho_potencial_s": "até ~16,7 s se as revisões aprovarem; capacidade honesta atual 49,2 s",
+ "custo_estimado": "≈9 arquivos: download + 1 revisão visual cada (sem busca)"
+}

@@ -1,0 +1,101 @@
+import React from 'react';
+import {AbsoluteFill,useCurrentFrame,useVideoConfig} from 'remotion';
+import {chartEase} from './chartPresentationE405';
+
+/** E409: deterministic comparative altitude diagram; not a map, terrain profile,
+ * flight simulation or evidence of an actual aircraft. Caller owns provenance,
+ * timeline alignment, editorial review and the canonical production gates.
+ */
+export type AltitudeComparisonData={
+  schema:'coringa.e409.altitude-comparison.private.v1';
+  publish:false;
+  cruise:[number,number]; target:number; terrainMeanLower:number;
+  axisMax:number;
+  labels:{cruise:string;target:string;terrain:string};
+  sources:[string,string,string];
+  frames:[number,number,number,number,number,number]; // five contiguous beats
+};
+export function validateAltitudeComparison(d:AltitudeComparisonData){
+  if(!d||d.schema!=='coringa.e409.altitude-comparison.private.v1'||d.publish!==false||
+    !Array.isArray(d.cruise)||d.cruise.length!==2||![...d.cruise,d.target,d.terrainMeanLower,d.axisMax].every(Number.isFinite)||
+    !(0<d.target&&d.target<d.terrainMeanLower&&d.terrainMeanLower<d.cruise[0]&&d.cruise[0]<d.cruise[1]&&d.cruise[1]<=d.axisMax)||
+    !Array.isArray(d.frames)||d.frames.length!==6||d.frames[0]!==0||
+    d.frames.some((f,i)=>!Number.isInteger(f)||(i>0&&f-d.frames[i-1]<24))||
+    !d.labels||Object.values(d.labels).some(s=>typeof s!=='string'||!s.trim()||s.length>32)||
+    !Array.isArray(d.sources)||d.sources.length!==3||d.sources.some(s=>typeof s!=='string'||!s.startsWith('https://')))throw Error('E409-ALTITUDE-CONTRACT');
+}
+const format=(v:number)=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0}).format(v);
+const GOLD='#FFD21F',BLUE='#76D6FF',WHITE='#F5F2EB',TERRAIN='#C78E66';
+export const altitudeY=(m:number,max:number)=>1070-620*m/max;
+export function altitudeState(d:AltitudeComparisonData,frame:number){
+  validateAltitudeComparison(d);
+  if(!Number.isFinite(frame)||frame<0||frame>=d.frames[5])throw Error('E409-ALTITUDE-FRAME');
+  const [,descend,pause,terrain,conflict]=d.frames;
+  return {beat:frame<descend?0:frame<pause?1:frame<terrain?2:frame<conflict?3:4,
+    target:chartEase(frame,descend,18),arrow:chartEase(frame,descend+18,Math.max(24,pause-descend-32)),
+    terrain:chartEase(frame,terrain,24),conflict:chartEase(frame,conflict,18)};
+}
+export const AltitudeComparisonE409:React.FC<{data:AltitudeComparisonData;frame:number;probe?:boolean}>=({data:d,frame,probe=false})=>{
+  const s=altitudeState(d,frame),y=(v:number)=>altitudeY(v,d.axisMax),cy=y((d.cruise[0]+d.cruise[1])/2),ty=y(d.target),gy=y(d.terrainMeanLower);
+  const ticks=Array.from({length:8},(_,i)=>d.axisMax*i/7);
+  if(probe)console.log('E409_ALTITUDE '+JSON.stringify({frame,beat:s.beat,axis:[450,1070],cruise:[y(d.cruise[1]),y(d.cruise[0])],targetY:ty,terrainY:gy,targetProgress:s.target,arrowProgress:s.arrow,terrainProgress:s.terrain,conflictProgress:s.conflict,publish:false}));
+  return <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{position:'absolute',inset:0,fontFamily:'Inter,Arial,sans-serif'}}>
+    <defs>
+      <linearGradient id="e409-alt-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#142D40"/><stop offset=".72" stopColor="#09141E"/><stop offset="1" stopColor="#060C12"/></linearGradient>
+      <linearGradient id="e409-alt-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8B644C" stopOpacity=".65"/><stop offset="1" stopColor="#30251F" stopOpacity=".12"/></linearGradient>
+      <pattern id="e409-alt-hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="14" stroke={TERRAIN} strokeWidth="3" opacity=".5"/></pattern>
+    </defs>
+    <rect width="1080" height="1920" fill="url(#e409-alt-bg)"/>
+    <g fill={WHITE} fontWeight="800">
+      <text x="150" y="335" fontSize="33" letterSpacing="1.5">CORINGA <tspan fill={GOLD}>EXPLICA</tspan></text>
+      <rect x="150" y="349" width="140" height="4" fill={GOLD}/>
+      <text x="150" y="400" fontSize="40">Altitude e descida</text>
+      <text x="150" y="432" fontSize="23" fill="#B5C9D7" fontWeight="600">ESQUEMA · ESCALA VERTICAL EM METROS</text>
+    </g>
+    <rect x="275" y="450" width="485" height="620" fill="#09131E" opacity=".55"/>
+    {ticks.map(m=><g key={m}><line x1="275" x2="760" y1={y(m)} y2={y(m)} stroke="#516679" opacity=".45"/><text x="262" y={y(m)+8} textAnchor="end" fontSize="23" fill="#C2D1DB">{format(m)}</text></g>)}
+    <line x1="275" x2="275" y1="450" y2="1070" stroke="#A7BACB" strokeWidth="2"/>
+    <g>
+      <rect x="276" y={y(d.cruise[1])} width="484" height={y(d.cruise[0])-y(d.cruise[1])} fill={BLUE} opacity=".13"/>
+      <line x1="276" x2="760" y1={y(d.cruise[1])} y2={y(d.cruise[1])} stroke={BLUE} strokeWidth="2"/>
+      <line x1="276" x2="760" y1={y(d.cruise[0])} y2={y(d.cruise[0])} stroke={BLUE} strokeWidth="2"/>
+      <text x="296" y={cy-10} fontSize="27" fill={WHITE} fontWeight="700">{d.labels.cruise}</text>
+      <text x="296" y={cy+24} fontSize="27" fill={BLUE} fontWeight="800">{format(d.cruise[0])}–{format(d.cruise[1])} m</text>
+    </g>
+    {s.terrain>0&&<g opacity={s.terrain}>
+      {/* Uniform reference band, explicitly not a geographical profile. */}
+      <rect x="276" y={gy} width="484" height={1070-gy} fill="url(#e409-alt-ground)"/>
+      <rect x="276" y={gy} width="484" height={1070-gy} fill="url(#e409-alt-hatch)" opacity=".48"/>
+      <line x1="276" x2="760" y1={gy} y2={gy} stroke={TERRAIN} strokeWidth="4"/>
+      <text x="295" y={gy-35} fill={TERRAIN} fontSize="25" fontWeight="800">{d.labels.terrain}</text>
+      <text x="295" y={gy-9} fill={WHITE} fontSize="27" fontWeight="800">&gt; {format(d.terrainMeanLower)} m</text>
+    </g>}
+    {s.target>0&&<g opacity={s.target}>
+      <line x1="276" x2="760" y1={ty} y2={ty} stroke={GOLD} strokeWidth="3" strokeDasharray="12 8"/>
+      <rect x="290" y={ty+9} width="292" height="61" rx="5" fill="#0B1722"/>
+      <text x="300" y={ty+32} fontSize="23" fill={WHITE} fontWeight="650">{d.labels.target}</text>
+      <text x="300" y={ty+62} fontSize="26" fill={GOLD} fontWeight="800">≈ {format(d.target)} m</text>
+    </g>}
+    {s.arrow>0&&<g stroke={GOLD} strokeWidth="6" fill="none" opacity={1-s.conflict*.55}>
+      <line x1="694" y1={cy} x2="694" y2={cy+(ty-cy)*s.arrow} strokeDasharray="12 8"/>
+      <path d={'M 680 '+(cy+(ty-cy)*s.arrow-15)+' L 694 '+(cy+(ty-cy)*s.arrow)+' L 708 '+(cy+(ty-cy)*s.arrow-15)}/>
+    </g>}
+    {s.conflict>0&&<g opacity={s.conflict}>
+      <rect x="636" y={gy} width="124" height={ty-gy} fill={GOLD} opacity=".18"/>
+      <path d={'M 742 '+gy+' H 755 V '+ty+' H 742'} fill="none" stroke={GOLD} strokeWidth="4"/>
+      <circle cx="694" cy={gy} r="16" fill="#0B1722" stroke={GOLD} strokeWidth="4"/>
+      <path d={'M 686 '+(gy-8)+' L 702 '+(gy+8)+' M 702 '+(gy-8)+' L 686 '+(gy+8)} stroke={GOLD} strokeWidth="3"/>
+    </g>}
+    <text x="150" y="1114" fontSize="29" fontWeight="800" fill={s.beat===4?GOLD:WHITE}>
+      {['Perda de pressão na cabine','Descida de emergência','Mas há um obstáculo…','Compare com a altitude média','O terreno pode impedir a descida'][s.beat]}
+    </text>
+    <text x="150" y="1150" fontSize="21" fill="#B5C9D7">Comparação ilustrativa; não é rota nem perfil real.</text>
+    <text x="150" y="1182" fontSize="21" fill="#B5C9D7">A média não determina a altitude segura de voo.</text>
+    <text x="150" y="1213" fontSize="20" fill="#A4B5C4">Fontes e valores vinculados no contrato.</text>
+  </svg>;
+};
+export const AltitudeComparisonProofE409:React.FC<{data:AltitudeComparisonData;duracao:number;private_review_only:boolean;probe?:boolean}>=({data,duracao,private_review_only,probe=false})=>{
+  const frame=useCurrentFrame(),fps=useVideoConfig().fps;
+  if(!private_review_only||fps!==30||Math.round(duracao*fps)!==data.frames[5])throw Error('E409-ALTITUDE-PROOF-PRIVATE');
+  return <AbsoluteFill><AltitudeComparisonE409 data={data} frame={frame} probe={probe}/><div style={{position:'absolute',bottom:80,width:'100%',textAlign:'center',fontFamily:'Inter,Arial',fontSize:24,color:'#A4B5C4'}}>PRÉVIA TÉCNICA · SEM VOZ · NÃO PUBLICAR</div></AbsoluteFill>;
+};

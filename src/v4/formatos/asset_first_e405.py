@@ -53,7 +53,10 @@ def page(c):
 _DEPENDENTE=re.compile(r"^(?:ela|ele|elas|eles|isso|isto|esse|essa|esses|essas|este|esta|estes|estas|aquele|aquela|aqueles|aquelas|"
     r"seu|sua|seus|suas|l[áa]|ali|assim|ent[ãa]o|depois|tamb[ée]m|mas|por[ée]m|contudo|entretanto|portanto|por isso|com isso|"
     r"desse|dessa|desses|dessas|deste|desta|nesse|nessa|nesses|nessas|neste|nesta|nele|nela|neles|nelas|da[íi]|dali|"
-    r"o mesmo|a mesma|os mesmos|as mesmas|tal|tais|ainda|al[ée]m disso|em seguida|nesse momento|naquele)\b",re.I)
+    r"o mesmo|a mesma|os mesmos|as mesmas|tal|tais|ainda|al[ée]m disso|em seguida|nesse momento|naquele|"
+    # E409: temporal "aí" ("Aí, a tripulação precisa descer") and "e aí" refer
+    # back to the previous sentence exactly like "então"/"daí".
+    r"a[íi](?=\s*[,;:])|e a[íi]|nesse caso|nessa situa[çc][ãa]o|nessas condi[çc][õo]es|nessa hora)\b",re.I)
 
 def anaforicas(case,u=None):
     """Units whose dependency comes from anaphora/connective (not the brief).
@@ -72,6 +75,12 @@ def dependencias(case,u=None):
             if any(order.index(d)>order.index(k) for d in explicit[k]):raise ValueError('E405-AF-DEPENDENCIAS')
             out[k]=list(explicit[k]);continue
         fact,i=k.rsplit(':',1);prev=f'{fact}:{int(i)-1}'
+        # E409: a fact that OPENS with a connective/anaphora ("Mas tudo muda…",
+        # "Aí, a tripulação…") refers to the last sentence of the previous fact;
+        # skipping that antecedent leaves the narration without its referent.
+        if prev not in u and int(i)==1:
+            pos=order.index(k)
+            prev=order[pos-1] if pos>0 and u[order[pos-1]]['fact']!=fact else None
         out[k]=[prev] if prev in u and _DEPENDENTE.match(v['text'].strip().lstrip('"“«(')) else []
     return out
 

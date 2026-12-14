@@ -29,9 +29,14 @@ def load_archive():
     a=rows[0]
     if type(a.get('size')) is not int or not 0<a['size']<=250_000_000 or not re.fullmatch('sha256:[0-9a-f]{64}',a.get('digest') or ''):raise ValueError('E408-REPLAY-METADATA')
     with tempfile.TemporaryDirectory() as tmp:
-        r=subprocess.run(['gh','release','download',TAG,'--repo',C.REPO,'--pattern','e408-recovery-private.zip','--dir',tmp],capture_output=True,timeout=180)
-        if r.returncode:raise ValueError('E408-REPLAY-DOWNLOAD')
         p=Path(tmp)/'e408-recovery-private.zip'
+        r=subprocess.run(['gh','release','download',TAG,'--repo',C.REPO,'--pattern','e408-recovery-private.zip','--dir',tmp],capture_output=True,timeout=180)
+        if r.returncode:
+            # E409: REST asset download (same digest check below) where gh's
+            # tag lookup is unavailable.
+            from scripts.qa_recuperar_cofre_e405 import LeituraExata
+            try:LeituraExata().asset(a,p)
+            except Exception as exc:raise ValueError('E408-REPLAY-DOWNLOAD') from exc
         with p.open('rb') as f:h=hashlib.file_digest(f,'sha256').hexdigest()
         if p.stat().st_size!=a['size'] or 'sha256:'+h!=a['digest']:raise ValueError('E408-REPLAY-HASH')
         with zipfile.ZipFile(p) as z:

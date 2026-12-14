@@ -121,8 +121,17 @@ def prove():
             rows=read(OUT/'text-probe.json')
             identity=read(imut/'identidade-documental.json')
             selected={s['id'] for s in segment}
-            check=avaliar({**p,'shots':segment},identity,[r for r in rows if r.get('shot') in selected],
-                          [{'shot':s['id']} for s in segment])
+            import numpy as np
+            decoded=subprocess.check_output(['ffmpeg','-v','error','-i',str(movie),'-an','-vf','scale=108:192','-pix_fmt','rgb24','-f','rawvideo','-'],env=env)
+            frames=np.frombuffer(decoded,dtype=np.uint8).reshape((-1,192,108,3))
+            if len(frames)!=hi-lo:raise ValueError('E409-PIXEL-COUNT')
+            samples=[]
+            for shot in segment:
+                start=round(shot['start']*30)-lo;end=round(shot['end']*30)-lo
+                for ix in range(start,end,15):
+                    samples.append({'shot':shot['id'],'near_black_fraction':float((frames[ix].max(axis=2)<=18).mean())})
+            check=avaliar({**p,'shots':segment},identity,[r for r in rows if r.get('shot') in selected],samples)
+            check['pixel_samples']=samples
             write(OUT/'e409-visual-repair.json',check)
             summary.update(geometry_ok=check['ok'],repair_requests=len(check['repair_requests']))
         # A private contact sheet and existing layout receipts for human diagnosis.

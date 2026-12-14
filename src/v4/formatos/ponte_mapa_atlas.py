@@ -103,7 +103,7 @@ def verificar_plano(atlas: dict, start: float, dur: float) -> dict:
             "origem_geografica":atlas.get("geo")}
 
 
-def layout_documental_privado(props):
+def layout_documental_privado(props, *, facility_detail=None):
     """Clean native localization export: the final Taiwan compositor owns
     editorial title and subtitles. Keep geographic pixels, labels,
     scale, camera and attribution. Other map compositions require review.
@@ -124,10 +124,28 @@ def layout_documental_privado(props):
     # Only editorial title/payoff layers were admitted above; geographic
     # labels are native PalcoMapa props, not these editorial layers.
     q['camadas']=[]
+    if facility_detail is not None:
+        # A tightly framed installation must be visible, not hidden by its
+        # own oversized callout. Preserve the independently reviewed point
+        # in the geographic plan/receipt, not as baked central artwork.
+        if (facility_detail.get('schema')!='coringa.e409.facility_detail.v1'
+                or facility_detail.get('publish') is not False
+                or len(q.get('rotulos') or [])!=1
+                or q['rotulos'][0].get('estilo')!='ponto'
+                or q.get('rotas') or q.get('destaques')):
+            raise ValueError('E409-FACILITY-CLEAN-LAYOUT-SCOPE')
+        q['rotulos']=[]
+        q['facility_clean_layout']=True
+        # The existing attribution manifest distinguishes mandatory credit
+        # from optional courtesy. Do not remove required attribution.
+        c=q['creditos']
+        c['datasets']={k:v for k,v in c['datasets'].items() if k in c.get('obrigatorias',[])}
+        if not c['datasets']:
+            raise ValueError('E409-FACILITY-ATTRIBUTION-MISSING')
     return q
 
 
-def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, documentary_layout=False) -> dict:
+def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, documentary_layout=False, facility_detail=None) -> dict:
     atlas=ATLAS.resolver_tempos(atlas,[]) if not atlas.get("palco") else atlas
     proof=verificar_plano(atlas,start,dur)
     pasta=Path(pasta);pasta.mkdir(parents=True,exist_ok=True)
@@ -149,7 +167,8 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
     if "Natural Earth" not in " ".join((geo.get("meta") or {}).get("atribuicao") or []):
         raise ValueError("geometria sem atribuição Natural Earth")
     props=ATLAS.props(atlas,ATLAS.tokens_canal(ATLAS.canal("coringa")),geo,{})
-    if documentary_layout:props=layout_documental_privado(props)
+    if facility_detail is not None and not documentary_layout:raise ValueError('E409-FACILITY-LAYOUT-PRIVATE')
+    if documentary_layout:props=layout_documental_privado(props,facility_detail=facility_detail)
     jwrite(pasta/"props_atlas_formato.json",props)
     k={"schema":1,"renderer":"ATLAS/Formato/PalcoMapa/MapLibre",
        "palco_original":"Formato","atlas_sha256":hashlib.sha256(json.dumps(atlas,sort_keys=True).encode()).hexdigest(),
@@ -159,6 +178,7 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
        "quadro_alvo":[1080,1920],"fps":30,
        "mapeamento":proof,"documentary_layout":bool(documentary_layout),
        "editorial_title_baked":False if documentary_layout else None,
+       "facility_clean_layout":props.get("facility_clean_layout") is True,
        "credit_layout":"E396G_BOTTOM_RIGHT_PRIVATE" if documentary_layout else None,
        "status":"PREPARADO_NAO_RENDERIZADO",
        "aprovacao_humana":"PENDENTE","publicado":False}

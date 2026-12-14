@@ -184,7 +184,7 @@ def mapplan(ch,span):
 def mapclip(ch,span,*,plano_resolvido=None,documentary_layout=False):
     MAP.mkdir(parents=True,exist_ok=True)
     p=plano_resolvido if plano_resolvido is not None else mapplan(ch,span)
-    prep=B.preparar(p,0,span,MAP,PUBLIC,documentary_layout=documentary_layout)
+    prep=B.preparar(p,0,span,MAP,PUBLIC,documentary_layout=documentary_layout,facility_detail=ch.get('facility_detail') if documentary_layout else None)
     clip=MAP/'mapa.mp4'
     subprocess.run(['npx','--no-install','remotion','render','remotion/src/index.ts','Formato',str(clip.resolve()),
                     '--props='+str((MAP/'props_atlas_formato.json').resolve()),

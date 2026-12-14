@@ -73,3 +73,21 @@ def test_integrated_review_receipt_rejects_mismatched_original(tmp_path,monkeypa
     (inp/'receipt.json').write_text(json.dumps(receipt))
     assert L.apply_restored_reviews(stage)['changed_candidates']==15
     assert old.read_text()=='recovered'
+
+
+def test_local_facility_clean_map_preserves_mandatory_attribution_and_source_plan():
+    from src.v4.formatos.ponte_mapa_atlas import layout_documental_privado
+    props={'palco':[{'tipo':'mapa'}], 'camadas':[],
+           'rotulos':[{'estilo':'ponto','nome':'Instalação','lonlat':[90,29]}],
+           'rotas':[],'destaques':[],
+           'creditos':{'datasets':{'s2_2016':'EOX attribution','ne_vetor':'Courtesy'},
+                       'obrigatorias':['s2_2016']}}
+    facility={'schema':'coringa.e409.facility_detail.v1','publish':False}
+    original=layout_documental_privado(props)
+    assert original['rotulos']==props['rotulos']
+    clean=layout_documental_privado(props,facility_detail=facility)
+    assert clean['facility_clean_layout'] and not clean['rotulos']
+    assert clean['creditos']['datasets']=={'s2_2016':'EOX attribution'}
+    assert props['rotulos'] and 'ne_vetor' in props['creditos']['datasets']
+    with pytest.raises(ValueError,match='SCOPE'):
+        layout_documental_privado({**props,'rotas':[{}]},facility_detail=facility)

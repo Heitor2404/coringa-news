@@ -6,6 +6,8 @@ on:
       - '.github/workflows/qa-e409-visual-offline.yml'
       - 'motor4/scripts/qa_e409_caption.mjs'
       - 'motor4/scripts/qa_e409_altitude.mjs'
+      - 'motor4/scripts/qa_e409_native_motion.mjs'
+      - 'motor4/remotion/src/e409-dados-index.tsx'
       - 'motor4/scripts/qa_e409_photo_motion.mjs'
       - 'motor4/remotion/src/Root.tsx'
       - 'src/v4/**'
@@ -54,6 +56,7 @@ jobs:
           node --check motor4/scripts/qa_clean_compositor_e4022.mjs
           node --check motor4/scripts/qa_e409_caption.mjs
           node --check motor4/scripts/qa_e409_altitude.mjs
+          node --check motor4/scripts/qa_e409_native_motion.mjs
           node --check motor4/scripts/qa_e409_photo_motion.mjs
           cd motor4 && npx --no-install tsc -p remotion/tsconfig.json --noEmit
       - name: Prova de pixels sinteticos no navegador sem credenciais
@@ -67,3 +70,6 @@ jobs:
 
       - name: Prova de movimento de foto e rejeição de vínculo inválido
         run: cd motor4 && node scripts/qa_e409_photo_motion.mjs
+
+      - name: Prova de movimento dos cinco segmentos nativos reais (sem voz)
+        run: cd motor4 && node scripts/qa_e409_native_motion.mjs

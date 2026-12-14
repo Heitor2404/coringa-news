@@ -12,7 +12,7 @@ import {AltitudeComparisonE409,validateAltitudeComparison,type AltitudeCompariso
 type Props={data:AltitudeComparisonData;offset:number;frames:number;source:string};
 // Recorte vertical do componente: do título "Altitude e descida" (topo ~370)
 // às notas de rodapé (~1213), centralizado no palco 450..1350 do contrato limpo.
-const TOPO=370,BASE=1213,PALCO_Y=450,PALCO_H=900;
+const TOPO=370,BASE=1190,PALCO_Y=450,PALCO_H=900;
 const Segmento:React.FC<Props>=({data,offset})=>{
   const frame=offset+useCurrentFrame();
   const y=PALCO_Y+Math.round((PALCO_H-(BASE-TOPO))/2)-TOPO;

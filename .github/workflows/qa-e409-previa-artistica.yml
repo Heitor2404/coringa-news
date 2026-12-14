@@ -2,7 +2,7 @@ name: E409 - previa artistica privada preservada
 on:
   push:
     branches: [chatgpt-e409-direcao-artistica-20261214]
-    paths: ['docs/arquitetura/execucoes/E409_PREVIA_ARTISTICA_20261214_1.json']
+    paths: ['docs/arquitetura/execucoes/E409_PREVIA_ARTISTICA_20261214_2.json']
 permissions:
   contents: read
 concurrency:
@@ -16,6 +16,7 @@ jobs:
       REMOTION_CHROME: /usr/bin/google-chrome
       CORINGA_CHROME: /usr/bin/google-chrome
       REMOTION_DISABLE_TELEMETRY: '1'
+      E409_PREVIEW_STYLE: cinema
       CAIXA_TETO_USD: '0'
       CAIXA_MAX_CHAMADAS: '0'
       USAR_CLAUDE: '0'
@@ -38,6 +39,10 @@ jobs:
           bash scripts/preparar_ffmpeg_ci.sh
           python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
           npm ci --prefix motor4 --no-audit --no-fund
+      - name: Validar correções antes de recuperar mídia
+        run: |
+          python -m pytest -q tests/test_cinema_e409.py tests/test_portao_visual_e408.py
+          cd motor4 && npx --no-install tsc -p remotion/tsconfig.json --noEmit
       - name: Restaurar a nona producao autenticada
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}

@@ -82,6 +82,10 @@ def prove():
         q=read(proof)
         detail=q.get('facility_detail') or {}
         if detail.get('camera_final_zoom',0)<12:raise ValueError('E409-LOCAL-MAP-SCALE')
+        props=read(clip.parent/'props_atlas_formato.json')
+        if q.get('facility_clean_layout') is not True or props.get('facility_clean_layout') is not True or props.get('rotulos') or props.get('camadas'):
+            raise ValueError('E409-LOCAL-MAP-CALLOUT-NOT-REMOVED')
+        summary['facility_clean_layout']=True
         shutil.copyfile(clip,OUT/'mapa.mp4')
         shutil.copyfile(proof,OUT/'comprovante_atlas.json')
         shutil.copyfile(clip.parent/'planejamento.json',OUT/'planejamento.json')

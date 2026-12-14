@@ -16,8 +16,12 @@ def test_fato_que_abre_com_conectivo_depende_da_ultima_frase_do_fato_anterior():
               'E aí está o problema.',
               'O planalto é alto.')
     d = AF.dependencias(c)
-    assert d['f1:2'] == ['f1:1'] and d['f2:1'] == ['f1:2'] and d['f3:1'] == ['f2:1'] and d['f4:1'] == ['f3:1']
-    assert d['f5:1'] == [] and d['f1:1'] == []
+    assert d['f1:2'] == ['f1:1'] and d['f3:1'] == ['f2:1'] and d['f4:1'] == ['f3:1']
+    # Narrative sequencers/contrast do not chain facts; only deictic openers do.
+    assert d['f2:1'] == [] and d['f5:1'] == [] and d['f1:1'] == []
+    seq = _case('A baleia mergulha.', 'Depois o animal sobe.', 'Em seguida expulsa a água.', 'Isso garante o alimento.')
+    ds = AF.dependencias(seq)
+    assert ds['f2:1'] == [] and ds['f3:1'] == [] and ds['f4:1'] == ['f3:1']
 
 
 def test_ai_somente_como_conectivo():
@@ -26,7 +30,7 @@ def test_ai_somente_como_conectivo():
 
 
 def test_dependencias_explicitas_do_brief_continuam_prevalecendo():
-    c = _case('A.', 'Mas B.', 'C acima disso.')
+    c = _case('A.', 'Isso B.', 'C acima disso.')
     c['editorial_asset_first']['unit_dependencies'] = {'f3:1': ['f1:1']}
     d = AF.dependencias(c)
     assert d['f3:1'] == ['f1:1'] and d['f2:1'] == ['f1:1']

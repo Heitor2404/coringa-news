@@ -58,6 +58,14 @@ _DEPENDENTE=re.compile(r"^(?:ela|ele|elas|eles|isso|isto|esse|essa|esses|essas|e
     # back to the previous sentence exactly like "então"/"daí".
     r"a[íi](?=\s*[,;:])|e a[íi]|nesse caso|nessa situa[çc][ãa]o|nessas condi[çc][õo]es|nessa hora)\b",re.I)
 
+# E409: across a FACT boundary only a deictic/anaphoric opener needs the
+# previous fact's last sentence ("Aí, a tripulação…", "E aí está o problema",
+# "Isso…"); narrative sequencers ("Depois", "Em seguida", "Mas", "Além
+# disso") read correctly after any preceding fact and must not chain facts.
+_DEPENDENTE_FORTE=re.compile(r"^(?:a[íi](?=\s*[,;:])|e a[íi]|isso|isto|disso|nisso|desse|dessa|desses|dessas|deste|desta|"
+    r"nesse caso|nessa situa[çc][ãa]o|nessas condi[çc][õo]es|nessa hora|esse|essa|esses|essas|este|esta|estes|estas|"
+    r"ele|ela|eles|elas|l[áa]|ali|da[íi]|dali|tal|tais|o mesmo|a mesma|os mesmos|as mesmas)\b",re.I)
+
 def anaforicas(case,u=None):
     """Units whose dependency comes from anaphora/connective (not the brief).
     Their antecedent must be the immediately preceding spoken sentence: a
@@ -78,10 +86,12 @@ def dependencias(case,u=None):
         # E409: a fact that OPENS with a connective/anaphora ("Mas tudo muda…",
         # "Aí, a tripulação…") refers to the last sentence of the previous fact;
         # skipping that antecedent leaves the narration without its referent.
+        rx=_DEPENDENTE
         if prev not in u and int(i)==1:
             pos=order.index(k)
             prev=order[pos-1] if pos>0 and u[order[pos-1]]['fact']!=fact else None
-        out[k]=[prev] if prev in u and _DEPENDENTE.match(v['text'].strip().lstrip('"“«(')) else []
+            rx=_DEPENDENTE_FORTE
+        out[k]=[prev] if prev in u and rx.match(v['text'].strip().lstrip('"“«(')) else []
     return out
 
 def inventory(candidates):

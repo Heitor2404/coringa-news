@@ -169,7 +169,11 @@ def selecionar(propostas, transporte, cache_dir, *, descobrir=None):
                 continue
             try:
                 _, rb = descobrir(q, transporte, cache_dir / ('portfolio-' + p['id'] + '-' + str(b.get('id')) + '.json'))
-                lpb[b.get('id')] = ((rb or {}).get('licencas') or {}).get('aberta_pendente_recibo', 0)
+                # Catalogue hits often lack a licence hint until the receipt
+                # (run 49383722261: "Mount Everest from a plane" counted 0 though
+                # it is on Commons). Triage = every lead not restricted.
+                lic = (rb or {}).get('licencas') or {}
+                lpb[b.get('id')] = sum(v for k, v in lic.items() if k != 'restrita_referencia' and isinstance(v, int))
             except Exception:
                 lpb[b.get('id')] = None  # unknown, never zero
         r = avaliar(p, resumo, lpb)

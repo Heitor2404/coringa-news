@@ -62,3 +62,13 @@ jobs:
             files+=("$root/candidate.mp4" "$root/contact.jpg")
           fi
           bash scripts/arquivar_cofre_review.sh "review-e409-art-preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+
+      - name: Entregar prévia verificada no Telegram privado
+        if: ${{ success() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m scripts.entregar_previa_artistica_e409 "review-e409-art-preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"

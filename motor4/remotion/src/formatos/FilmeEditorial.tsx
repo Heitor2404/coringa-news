@@ -125,6 +125,18 @@ import {staticMapCaptionQA} from './staticMapCaptionQA';
 
 const W = 1080, H = 1920;
 const OFF_WHITE = '#F5F2EB', GOLD = '#FFD21F';
+
+/** E409: stable phrase, source of active index remains the existing caption timeline.
+ * No padding, weight, spacing or font changes as the highlight advances. Do
+ * not manufacture a spoken-word highlight for groups with zero/multiple flags.
+ * The existing measured text host still owns fit, overlay and protected ROI.
+ */
+const documentaryCaptionWords=(words:{w:string;hl?:boolean}[],markerEnabled:boolean)=>{
+  const single=markerEnabled&&words.filter(w=>w.hl===true).length===1;
+  return words.map((w,i)=><React.Fragment key={i}><span data-caption-active={w.hl===true?'true':undefined}
+    style={single&&w.hl?{color:'#111111',backgroundColor:GOLD,textShadow:'none'}:{color:w.hl?GOLD:OFF_WHITE}}>{w.w}</span>{i<words.length-1?' ':''}</React.Fragment>);
+};
+
 const SAFE = safety.slots;
 type SlotName = keyof typeof SAFE;
 const safeSlot=(part: SlotName): React.CSSProperties => {
@@ -1679,19 +1691,19 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     {shot>=0&&shots[shot].documentary_motion_supplement&&<MotionSupplement shot={shots[shot]} now={t} probe={documentary_text_probe}/>}
     {shot>=0&&shots[shot].documentary_observed_focus&&<ObservedFocus shot={shots[shot]} now={t}/>}
     {docCap&&shots[shot].type==='animation_clip'&&!cleanAnimation(shots[shot])&&(()=>{throw new Error('E213-LEGENDA-NAO-RECERTIFICADA')})()}
-    {docCap&&cleanAnimation(shots[shot])&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={cleanAnimationLayout(shots[shot]).slots.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={cleanAnimationLayout(shots[shot])}>{docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}</MeasuredDocText>}
+    {docCap&&cleanAnimation(shots[shot])&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={cleanAnimationLayout(shots[shot]).slots.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={cleanAnimationLayout(shots[shot])}>{documentaryCaptionWords(docCap.words,documentary_contract_version==='coringa.aderencia.e405.v1')}</MeasuredDocText>}
     {docCap&&realMedia(shots[shot])&&!shots[shot].documentary_causal_stage&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={detailZoomActive(shots[shot],t)?DETAIL_ZOOM_SLOTS.subtitle:pairActive(shots[shot],t)?DOC_MEDIA.subtitle:documentaryLayout(shots[shot]).slots.subtitle}
       text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={detailZoomActive(shots[shot],t)?detailZoomGeometry(shots[shot]).layout:pairActive(shots[shot],t)?pairLayout:undefined}>
-      {docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}
+      {documentaryCaptionWords(docCap.words,documentary_contract_version==='coringa.aderencia.e405.v1')}
     </MeasuredDocText>}
-    {docCap&&(shots[shot].documentary_chart_trial||shots[shot].documentary_causal_stage)&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={shots[shot].documentary_chart_context?.presentation?.composition==='BALANCED_PRIVATE_CANDIDATE'?[60,1360,906,1510]:maximumChartLayout(shots[shot].documentary_chart_context?.dimensions??[])?.slots.subtitle??CLEAN_TEXT.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={{mode:'STANDARD',slots:maximumChartLayout(shots[shot].documentary_chart_context?.dimensions??[])?.slots??CLEAN_TEXT,media:shots[shot].documentary_chart_context?.presentation?.media??maximumChartLayout(shots[shot].documentary_chart_context?.dimensions??[])?.chart??[66,505,905,1170],protected:shots[shot].documentary_chart_context?.presentation?.target?[shots[shot].documentary_chart_context!.presentation!.target!,shots[shot].documentary_chart_context!.presentation!.rect]:[],roiStatus:'OBSERVED',subtitleFont:60,safeTrialStatus:'E3885_TAIWAN_CHART_PENDING'}}>{docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}</MeasuredDocText>}
-    {docCap&&shots[shot].documentary_atlas_taiwan&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={atlasTaiwanSlots.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={atlasTaiwanLayout}>{docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}</MeasuredDocText>}
+    {docCap&&(shots[shot].documentary_chart_trial||shots[shot].documentary_causal_stage)&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={shots[shot].documentary_chart_context?.presentation?.composition==='BALANCED_PRIVATE_CANDIDATE'?[60,1360,906,1510]:maximumChartLayout(shots[shot].documentary_chart_context?.dimensions??[])?.slots.subtitle??CLEAN_TEXT.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={{mode:'STANDARD',slots:maximumChartLayout(shots[shot].documentary_chart_context?.dimensions??[])?.slots??CLEAN_TEXT,media:shots[shot].documentary_chart_context?.presentation?.media??maximumChartLayout(shots[shot].documentary_chart_context?.dimensions??[])?.chart??[66,505,905,1170],protected:shots[shot].documentary_chart_context?.presentation?.target?[shots[shot].documentary_chart_context!.presentation!.target!,shots[shot].documentary_chart_context!.presentation!.rect]:[],roiStatus:'OBSERVED',subtitleFont:60,safeTrialStatus:'E3885_TAIWAN_CHART_PENDING'}}>{documentaryCaptionWords(docCap.words,documentary_contract_version==='coringa.aderencia.e405.v1')}</MeasuredDocText>}
+    {docCap&&shots[shot].documentary_atlas_taiwan&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={atlasTaiwanSlots.subtitle} text={docCap.words.map(w=>w.w).join(' ')} probe={documentary_text_probe} layoutOverride={atlasTaiwanLayout}>{documentaryCaptionWords(docCap.words,documentary_contract_version==='coringa.aderencia.e405.v1')}</MeasuredDocText>}
     {docCap&&!shots[shot].documentary_atlas_taiwan&&!cleanAnimation(shots[shot])&&!shots[shot].documentary_chart_trial&&!realMedia(shots[shot])&&<div data-safe-role="subtitle" style={{...(shots[shot].type==='atlas_map'&&shots[shot].documentary_atlas_layout&&preview&&private_review_only?rectStyle(DOC_MEDIA.subtitle):safeSlot('subtitle')),display:'flex',alignItems:'center',
         justifyContent:shots[shot].type==='atlas_map'&&shots[shot].documentary_atlas_layout&&preview&&private_review_only?'flex-start':'center',
         textAlign:shots[shot].type==='atlas_map'&&shots[shot].documentary_atlas_layout&&preview&&private_review_only?'left':'center',pointerEvents:'none'}}>
       <div style={{fontFamily:'Inter,Arial,sans-serif',fontWeight:900,fontSize:44,lineHeight:1.08,color:OFF_WHITE,
         padding:'8px 14px',background:'rgba(4,11,20,.74)',borderRadius:8,textShadow:'0 2px 8px #000'}}>
-        {docCap.words.map((w,i)=><span key={i} style={{color:w.hl?GOLD:OFF_WHITE}}>{w.w}{i<docCap.words.length-1?' ':''}</span>)}
+        {documentaryCaptionWords(docCap.words,documentary_contract_version==='coringa.aderencia.e405.v1')}
       </div>
     </div>}
     {/* QA: margem transparente demonstra riscos sem alterar o vídeo de publicação. */}

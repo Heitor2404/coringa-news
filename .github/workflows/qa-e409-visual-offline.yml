@@ -1,10 +1,12 @@
-name: E409 - regressao visual e prova de legenda
+name: E409 - regressao visual, legenda e altitude
 on:
   push:
     branches: [chatgpt-e409-direcao-artistica-20261214]
     paths:
       - '.github/workflows/qa-e409-visual-offline.yml'
       - 'motor4/scripts/qa_e409_caption.mjs'
+      - 'motor4/scripts/qa_e409_altitude.mjs'
+      - 'motor4/remotion/src/Root.tsx'
       - 'src/v4/**'
       - 'scripts/qa_preflight_visual_e408.py'
       - 'scripts/qa_e408_geometria_sintetica.py'
@@ -15,6 +17,9 @@ on:
       - 'tests/**'
 permissions:
   contents: read
+concurrency:
+  group: e409-visual-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   offline:
     runs-on: ubuntu-24.04
@@ -46,9 +51,13 @@ jobs:
         run: |
           node --check motor4/scripts/qa_clean_compositor_e4022.mjs
           node --check motor4/scripts/qa_e409_caption.mjs
+          node --check motor4/scripts/qa_e409_altitude.mjs
           cd motor4 && npx --no-install tsc -p remotion/tsconfig.json --noEmit
       - name: Prova de pixels sinteticos no navegador sem credenciais
         run: python -m scripts.qa_e408_geometria_sintetica
 
       - name: Prova de legenda com marcador em pixels do navegador
         run: cd motor4 && node scripts/qa_e409_caption.mjs
+
+      - name: Prova de altitude em seis quadros e pixels do navegador
+        run: cd motor4 && node scripts/qa_e409_altitude.mjs

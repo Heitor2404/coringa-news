@@ -42,7 +42,7 @@ def select_range(p):
             if hi-lo<450 or lo<0 or hi>total:continue
             segment=shots[i:j+1]
             if any(round(a['end']*30)!=round(b['start']*30) for a,b in zip(segment,segment[1:])):continue
-            if any(a.get('type') not in ('photo','video','atlas_map','animation_clip') for a in segment):continue
+            if any(a.get('type') not in ('photo','video','atlas_map','animation_clip') or not a.get('asset') for a in segment):continue
             caps=[c for c in p['documentary_captions'] if c['start']<hi/30 and c['end']>lo/30]
             if not caps:continue
             # Prefer a useful motion + framing test, not the already-blocked opening.

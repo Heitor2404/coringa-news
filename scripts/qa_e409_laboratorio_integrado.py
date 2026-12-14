@@ -11,6 +11,94 @@ from src.v4.formatos import ponte_mapa_atlas as B
 ROOT=E.ROOT
 OUT=ROOT/'stage_documental/e409-integrated-lab'
 REF='refs/heads/chatgpt-e409-integracao-20261214'
+
+# These are the exact previously approved review archive and the map proof
+# from the preceding laboratory; neither is a new acquisition.
+INPUT=ROOT/'stage_documental/e409-replay-input'
+MAP_TAG='review-e409-integrated-lab-49415356567-1'
+MAP_FILES=('map-summary.json','delivery.json','mapa.mp4','comprovante_atlas.json','planejamento.json','contact.jpg')
+
+def restore_map_archive(archive):
+    M.OUT.mkdir(parents=True,exist_ok=True)
+    with zipfile.ZipFile(archive) as z:
+        for name in MAP_FILES:
+            key='e409-local-map/'+name
+            infos=[i for i in z.infolist() if i.filename==key]
+            if len(infos)!=1 or not 0<infos[0].file_size<=30_000_000:
+                raise ValueError('E409-REPLAY-MAP-MEMBER')
+            (M.OUT/name).write_bytes(z.read(infos[0]))
+    s=V.read(M.OUT/'map-summary.json')
+    d=V.read(M.OUT/'delivery.json')
+    if (s.get('source_run')!=M.RUN or s.get('publish') is not False
+            or s.get('authorizes_production') is not False
+            or s.get('status')!='RENDERED_DIAGNOSTIC_ONLY'
+            or s.get('camera_zoom',0)<12
+            or s.get('need_id')!=d.get('necessidade_id')
+            or s.get('video_sha256')!=d.get('expected_sha256')
+            or E.sha(M.OUT/'mapa.mp4')!=s.get('video_sha256')):
+        raise ValueError('E409-REPLAY-MAP-SCOPE')
+
+def restore_inputs():
+    """Credential-bound restoration only. The planner runs in a later step."""
+    import tempfile,time
+    from scripts import cofre_release_resiliente as C
+    from scripts.qa_recuperar_cofre_e405 import LeituraExata
+    from scripts import replay_recuperacao_e408 as R
+    M.guard()
+    C.confirmar_cofre(C.invoke,time.sleep)
+    imut=ROOT/'stage_documental'/f'restaurado-{M.RUN}'
+    original=imut/'revisao.json'
+    manifest=V.read(imut/'.manifesto-ensaio.json')
+    if E.sha(original)!=manifest['arquivos']['revisao.json']:
+        raise ValueError('E409-REPLAY-ORIGINAL')
+    recovered,_,_=R.load_archive()
+    report,changed=R.import_reviews(V.read(original),recovered)
+    if changed!=15:raise ValueError('E409-REPLAY-REVIEW-COUNT')
+    INPUT.mkdir(parents=True,exist_ok=True)
+    V.write(INPUT/'revisao.json',report)
+    V.write(INPUT/'receipt.json',{'source_run':M.RUN,'recovery_run':48867792174,'publish':False,
+        'original_sha256':E.sha(original),'report_sha256':E.sha(INPUT/'revisao.json'),'changed_candidates':changed})
+    rel=C.exact_release(MAP_TAG,C.invoke,time.sleep)
+    if not rel or rel.get('draft') is not True or rel.get('tag_name')!=MAP_TAG:
+        raise ValueError('E409-REPLAY-MAP-RELEASE')
+    assets=[a for a in rel.get('assets',[]) if a.get('name')=='e409-integrated-review.zip']
+    if len(assets)!=1 or type(assets[0].get('size')) is not int or not 0<assets[0]['size']<=150_000_000:
+        raise ValueError('E409-REPLAY-MAP-ASSET')
+    with tempfile.TemporaryDirectory() as tmp:
+        p=Path(tmp)/'proof.zip'
+        LeituraExata().asset(assets[0],p)
+        restore_map_archive(p)
+    print('E409 restored 15 previously reviewed candidates and local map proof; no new acquisition',flush=True)
+
+def apply_restored_reviews(stage):
+    receipt=V.read(INPUT/'receipt.json')
+    if (receipt.get('source_run')!=M.RUN or receipt.get('recovery_run')!=48867792174
+            or receipt.get('publish') is not False or receipt.get('changed_candidates')!=15
+            or receipt.get('original_sha256')!=E.sha(stage/'revisao.json')
+            or receipt.get('report_sha256')!=E.sha(INPUT/'revisao.json')):
+        raise ValueError('E409-REPLAY-RECEIPT')
+    shutil.copyfile(INPUT/'revisao.json',stage/'revisao.json')
+    return receipt
+
+def compact_rejections(g):
+    from collections import Counter
+    from scripts.diagnostico_detalhado_e408 import brief_ids,REJECT
+    needs,units,_=brief_ids()
+    allowed=REJECT|{'E409-AREA-DE-EVIDENCIA-INSUFICIENTE','REPETICAO_SEMANTICA',
+                     'RESERVA_SEM_REVISAO_REVALIDADA','JANELA_ACAO_COM_CORTE',
+                     'JANELA_REPETIDA_OU_MESMO_FATO_SEM_ACAO_DISTINTA'}
+    result={}
+    for row in g.get('tentativas_registro',[]):
+        i=row.get('id')
+        if i not in needs:continue
+        counts=Counter()
+        for attempt in row.get('attempts',[]):
+            for reason in attempt.get('reasons',[]):
+                code=reason.get('motivo')
+                counts[code if isinstance(code,str) and code in allowed else 'OTHER']+=1
+        if counts:result[i]=dict(counts)
+    return result
+
 def main():
     if os.getenv('GITHUB_REF')!=REF:raise ValueError('E409-LAB-REF')
     OUT.mkdir(parents=True,exist_ok=True)
@@ -24,6 +112,7 @@ def main():
         if (manifest.get('run_id'),manifest.get('commit'),manifest.get('case'))!=(M.RUN,M.COMMIT,M.CASE):raise ValueError('E409-LAB-SOURCE')
         if any(not (imut/k).is_file() or E.sha(imut/k)!=h for k,h in manifest['arquivos'].items()):raise ValueError('E409-LAB-HASH')
         stage=E.preparar_trabalho(imut)
+        summary['reviews_reused']=apply_restored_reviews(stage)['changed_candidates']
         # A new map enters the working copy only through its exact proof.
         # Otherwise retain the old map solely for diagnostics and report it.
         map_summary=M.OUT/'map-summary.json'
@@ -44,18 +133,20 @@ def main():
             summary['map_integrated']=True
         else:summary['map_integrated']=False
         for _,name,_ in E.ETAPAS:
-            if name!='integral.json':(stage/name).unlink(missing_ok=True)
+            (stage/name).unlink(missing_ok=True)
         dm=stage/'voz-preservada'/'duracoes-medidas-e407.json'
         if dm.is_file():env['CORINGA_E407_DURACOES_MEDIDAS']=str(dm)
         r=subprocess.run([sys.executable,'-m','scripts.qa_documentario_integral_e254',str(stage),'--ensaio-pos-voz'],cwd=ROOT,env=env,capture_output=True,text=True,timeout=1500)
         (OUT/'planner-diagnostic.txt').write_text((r.stdout+'\n'+r.stderr)[-30000:])
         g=V.read(stage/'integral.json') if (stage/'integral.json').is_file() else {}
         V.capture(stage,'replan')
+        summary['candidate_rejections']=compact_rejections(g)
         summary['replan']={'exit':r.returncode,'reason':g.get('motivo'),'capacity_s':g.get('capacidade_s'),'conditional':g.get('condicional'),'measurement':g.get('medicao'),'props_generated':(stage/'props.json').is_file()}
         if r.returncode==0 and (stage/'props.json').is_file() and g.get('ensaio_pos_voz') is True and g.get('condicional') is False and g.get('medicao')=='PALAVRAS_MEDIDAS':
             summary['new_cut']=V.stills(stage,'replan',env)
             summary['status']='LAB_GEOMETRY_PASS' if summary['new_cut']['status']=='GEOMETRY_PASS' and summary['map_integrated'] else 'LAB_BLOCKED'
         else:summary['new_cut']={'status':'NOT_ELIGIBLE'}
+        print('E409 rejection counts:',json.dumps(summary['candidate_rejections'],ensure_ascii=True),flush=True)
         # Exact reasons and assets stay private. No conditional passage.
     except Exception as exc:
         summary['error']=type(exc).__name__+':'+str(exc)[:160]
@@ -67,4 +158,7 @@ def main():
                 for p in folder.rglob('*'):
                     if p.is_file() and p.suffix!='.zip':z.write(p,str(folder.name)+'/'+str(p.relative_to(folder)))
         print('E409 integrated lab:',summary['status'],'map:',summary.get('map',{}).get('status'),'replan:',summary.get('replan'),flush=True)
-if __name__=='__main__':main()
+if __name__=='__main__':
+    if sys.argv[1:]==['restore-inputs']:restore_inputs()
+    elif not sys.argv[1:]:main()
+    else:raise SystemExit(2)

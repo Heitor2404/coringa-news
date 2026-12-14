@@ -37,11 +37,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
-          jq -e '.publish == false and .source_run == 48637421190 and .source_commit == "33a6ceeb21a3" and .purpose == "INTEGRATED_LAB_NO_FILM"' docs/arquitetura/execucoes/E409_LABORATORIO_INTEGRADO_20261214.json >/dev/null
+          jq -e '.publish == false and .source_run == 48637421190 and .source_commit == "33a6ceeb21a3" and .purpose == "INTEGRATED_LAB_NO_FILM" and .reuse_map_run == 49415356567 and .reuse_review_run == 48867792174' docs/arquitetura/execucoes/E409_LABORATORIO_INTEGRADO_20261214.json >/dev/null
           python -m scripts.qa_e409_instalacao_real restore
-      - name: Provar escala local do aeroporto
-        continue-on-error: true
-        run: python -m scripts.qa_e409_instalacao_real prove
+          python -m scripts.qa_e409_laboratorio_integrado restore-inputs
       - name: Replanejar uma vez com a nova arte e voz preservada
         run: python -m scripts.qa_e409_laboratorio_integrado
       - name: Preservar diagnóstico exclusivamente no cofre

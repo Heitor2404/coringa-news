@@ -53,3 +53,23 @@ def test_early_geometry_rejects_wide_integral_but_keeps_portrait():
         return {'kind':'video','candidate':{'aquisicao':{'width':w,'height':h}},'framing':None}
     assert ocupacao_cinematografica(entry(1920,1080))<.45
     assert ocupacao_cinematografica(entry(1080,1920))==1.
+
+def test_integrated_review_receipt_rejects_mismatched_original(tmp_path,monkeypatch):
+    from scripts import qa_e409_laboratorio_integrado as L
+    import json,hashlib
+    stage=tmp_path/'stage';stage.mkdir()
+    inp=tmp_path/'inputs';inp.mkdir()
+    monkeypatch.setattr(L,'INPUT',inp)
+    old=stage/'revisao.json';old.write_text('original')
+    revised=inp/'revisao.json';revised.write_text('recovered')
+    h=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+    receipt={'source_run':L.M.RUN,'recovery_run':48867792174,'publish':False,
+             'changed_candidates':15,'original_sha256':'wrong','report_sha256':h(revised)}
+    (inp/'receipt.json').write_text(json.dumps(receipt))
+    with pytest.raises(ValueError,match='RECEIPT'):
+        L.apply_restored_reviews(stage)
+    assert old.read_text()=='original'
+    receipt['original_sha256']=h(old)
+    (inp/'receipt.json').write_text(json.dumps(receipt))
+    assert L.apply_restored_reviews(stage)['changed_candidates']==15
+    assert old.read_text()=='recovered'

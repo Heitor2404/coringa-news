@@ -1,0 +1,15 @@
+{
+ "schema": "coringa.e409.triagem_vertical.v1",
+ "publicar": false,
+ "nota": "Metadados apenas (Commons/NASA/Openverse/Archive): nenhuma mídia baixada, nenhuma IA, nenhum crédito de cobertura. Lacunas comprovadas no laboratório local (§869).",
+ "pedidos": {
+  "tibete_avioes": [
+   {"unidade": "f11:1", "necessidades": ["n11_1", "n11_2"], "consultas_en": ["Tibet Airlines aircraft mountains", "airplane window Himalaya mountains", "aircraft flying over Tibetan Plateau"]},
+   {"unidade": "f1:2", "necessidades": ["n1_2"], "consultas_en": ["Himalayas from airplane", "Himalaya aerial video", "ISS Himalayas"]},
+   {"unidade": "f2:2", "necessidades": ["dyn-f2-2"], "consultas_en": ["Tibetan Plateau landscape", "Changtang plateau", "Tibetan Plateau from space"]},
+   {"unidade": "f8:2", "necessidades": ["n8_2"], "consultas_en": ["clouds over Tibetan Plateau", "airplane wing clouds Himalaya"]},
+   {"unidade": "f9:1", "necessidades": ["n9_1"], "consultas_en": ["airliner contrail Himalaya", "airliner cruising above clouds mountains"]},
+   {"unidade": "f9:2", "necessidades": ["n9_2", "dyn-f9-2"], "consultas_en": ["airplane over Himalaya", "Lhasa Gonggar airport aircraft"]}
+  ]
+ }
+}

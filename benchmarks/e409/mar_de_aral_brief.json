@@ -1,0 +1,874 @@
+{
+ "schema": "coringa.e409.brief_rascunho.v1",
+ "publicar": false,
+ "registrado_no_portao": false,
+ "nota": "Rascunho Claude 14/12 (§869). Validação offline (unidades, dependências, roteiro elástico, triagem). Âncoras copiadas do texto indexado; confirmação no preflight factual (metadados, US$ 0) antes de qualquer aquisição. Registro no portão comercial pendente de decisão humana.",
+ "caso": {
+  "id": "mar_de_aral",
+  "niche": "geografia_ambiental",
+  "tema": "Como um dos maiores lagos do mundo virou deserto?",
+  "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+  "editorial_fact_first": true,
+  "planning_status": "DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE",
+  "fatos": [
+   {
+    "id": "f1",
+    "tipo": "fato_documental",
+    "descricao": "No meio de um deserto, há navios enferrujados presos na areia. Ali já foi o fundo de um mar.",
+    "fonte": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea",
+    "curadoria_documental": {
+     "texto_revisado": "No meio de um deserto, há navios enferrujados presos na areia. Ali já foi o fundo de um mar.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea",
+       "ancoras": [
+        "Rusted ships stranded on the desiccated seabed"
+       ],
+       "frases": [
+        1,
+        2
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f2",
+    "tipo": "fato_documental",
+    "descricao": "Era o Mar de Aral, entre o Cazaquistão e o Uzbequistão. Ele já foi o quarto maior lago do mundo.",
+    "fonte": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003",
+    "curadoria_documental": {
+     "texto_revisado": "Era o Mar de Aral, entre o Cazaquistão e o Uzbequistão. Ele já foi o quarto maior lago do mundo.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://www.encyclopedia.com/places/commonwealth-independent-states-and-baltic-nations/cis-and-baltic-physical-geography/aral-sea",
+       "ancoras": [
+        "remote deserts of the republics of Uzbekistan and Kazakhstan"
+       ],
+       "frases": [
+        1
+       ]
+      },
+      {
+       "url": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003",
+       "ancoras": [
+        "Once the fourth largest lake in the world"
+       ],
+       "frases": [
+        2
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f3",
+    "tipo": "fato_documental",
+    "descricao": "Dois grandes rios o alimentavam: o Amu Dária e o Sir Dária.",
+    "fonte": "https://science.nasa.gov/earth/earth-observatory/world-of-change/aral-sea/",
+    "curadoria_documental": {
+     "texto_revisado": "Dois grandes rios o alimentavam: o Amu Dária e o Sir Dária.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://science.nasa.gov/earth/earth-observatory/world-of-change/aral-sea/",
+       "ancoras": [
+        "the Syr Darya and the Amu Darya rivers flowed down from the mountains"
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f4",
+    "tipo": "fato_documental",
+    "descricao": "Nos anos 1960, a União Soviética desviou esses rios para irrigar plantações de algodão.",
+    "fonte": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003",
+    "curadoria_documental": {
+     "texto_revisado": "Nos anos 1960, a União Soviética desviou esses rios para irrigar plantações de algodão.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003",
+       "ancoras": [
+        "began shrinking in the 1960s when the Union of Soviet Socialist Republics (USSR) diverted the Amu Darya",
+        "to irrigate the cotton crops"
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f5",
+    "tipo": "fato_documental",
+    "descricao": "Com pouca água chegando, o mar começou a evaporar e a encolher. Até se dividir em dois: o Aral do Norte e o Aral do Sul.",
+    "fonte": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003",
+    "curadoria_documental": {
+     "texto_revisado": "Com pouca água chegando, o mar começou a evaporar e a encolher. Até se dividir em dois: o Aral do Norte e o Aral do Sul.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003",
+       "ancoras": [
+        "little or no water reached the Aral Sea and the lake began to evaporate and shrink"
+       ],
+       "frases": [
+        1
+       ]
+      },
+      {
+       "url": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003",
+       "ancoras": [
+        "eventually splitting into two sections"
+       ],
+       "frases": [
+        2
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f6",
+    "tipo": "fato_documental",
+    "descricao": "Os satélites acompanharam esse recuo, ano após ano.",
+    "fonte": "https://svs.gsfc.nasa.gov/30165",
+    "curadoria_documental": {
+     "texto_revisado": "Os satélites acompanharam esse recuo, ano após ano.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://svs.gsfc.nasa.gov/30165",
+       "ancoras": [
+        "Animation of MODIS images show extent of Aral Sea from 2000 to 2013"
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f7",
+    "tipo": "fato_documental",
+    "descricao": "Em 2014, a parte leste do Aral do Sul desapareceu por completo.",
+    "fonte": "https://science.nasa.gov/earth/earth-observatory/world-of-change/aral-sea/",
+    "curadoria_documental": {
+     "texto_revisado": "Em 2014, a parte leste do Aral do Sul desapareceu por completo.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://science.nasa.gov/earth/earth-observatory/world-of-change/aral-sea/",
+       "ancoras": [
+        "In 2014, the eastern lobe of the South Aral Sea completely disappeared"
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f8",
+    "tipo": "fato_documental",
+    "descricao": "A pesca acabou. E os navios ficaram para trás.",
+    "fonte": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea",
+    "curadoria_documental": {
+     "texto_revisado": "A pesca acabou. E os navios ficaram para trás.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea",
+       "ancoras": [
+        "a sad reminder of the once thriving fishing industry"
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f9",
+    "tipo": "fato_documental",
+    "descricao": "Mas, em 2005, o Cazaquistão concluiu uma barragem entre as duas partes: a barragem de Kokaral.",
+    "fonte": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea",
+    "curadoria_documental": {
+     "texto_revisado": "Mas, em 2005, o Cazaquistão concluiu uma barragem entre as duas partes: a barragem de Kokaral.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea",
+       "ancoras": [
+        "the eight-mile Kok-Aral Dam, completed in August 2005, which separates the two parts of the Sea"
+       ]
+      },
+      {
+       "url": "https://svs.gsfc.nasa.gov/30165",
+       "ancoras": [
+        "After Kazakhstan built a dam between the northern and southern parts of the Aral Sea"
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f10",
+    "tipo": "fato_documental",
+    "descricao": "A água do Sir Dária passou a ficar no Aral do Norte. O nível subiu, e a salinidade caiu.",
+    "fonte": "https://svs.gsfc.nasa.gov/30165",
+    "curadoria_documental": {
+     "texto_revisado": "A água do Sir Dária passou a ficar no Aral do Norte. O nível subiu, e a salinidade caiu.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://svs.gsfc.nasa.gov/30165",
+       "ancoras": [
+        "all of the water flowing into the desert basin from the Syr Darya stayed in the Northern Aral Sea"
+       ],
+       "frases": [
+        1
+       ]
+      },
+      {
+       "url": "https://en.wikipedia.org/wiki/Dike_Kokaral",
+       "ancoras": [
+        "the water level of the North Aral has risen, and its salinity has decreased"
+       ],
+       "frases": [
+        2
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f11",
+    "tipo": "fato_documental",
+    "descricao": "Hoje, o Aral do Sul continua quase seco. Mas, no Aral do Norte, os peixes voltaram.",
+    "fonte": "https://pulitzercenter.org/node/16348",
+    "curadoria_documental": {
+     "texto_revisado": "Hoje, o Aral do Sul continua quase seco. Mas, no Aral do Norte, os peixes voltaram.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://pulitzercenter.org/node/16348",
+       "ancoras": [
+        "the fish stocks have returned to its waters"
+       ],
+       "frases": [
+        2
+       ]
+      },
+      {
+       "url": "https://science.nasa.gov/earth/earth-observatory/world-of-change/aral-sea/",
+       "ancoras": [
+        "In 2014, the eastern lobe of the South Aral Sea completely disappeared"
+       ],
+       "frases": [
+        1
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   }
+  ],
+  "necessidades": [
+   {
+    "id": "n1_1",
+    "fatos": [
+     "f1"
+    ],
+    "sujeito": "Cemitério de navios do Mar de Aral",
+    "mostrar": "Mostrar em movimento navios enferrujados encalhados na areia do antigo leito do Mar de Aral, em Moynaq ou Aralsk",
+    "necessidade": "registro",
+    "evidencia_visual": "movimento",
+    "papel_visual": "acao",
+    "preferencia_midia": "video_preferencial",
+    "consultas_en": [
+     "Aral Sea ship graveyard Moynaq",
+     "Muynak ships desert",
+     "Aral Sea abandoned ship video"
+    ]
+   },
+   {
+    "id": "n1_2",
+    "fatos": [
+     "f1"
+    ],
+    "sujeito": "Navio abandonado no leito seco do Aral",
+    "mostrar": "Mostrar navio abandonado no leito seco do Mar de Aral em foto real",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "contexto",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Aral Sea abandoned ship",
+     "Moynaq ship cemetery"
+    ]
+   },
+   {
+    "id": "n2_1",
+    "fatos": [
+     "f2"
+    ],
+    "sujeito": "Mar de Aral",
+    "mostrar": "Localizar o Mar de Aral entre o Cazaquistão e o Uzbequistão",
+    "necessidade": "territorio",
+    "evidencia_visual": "contexto",
+    "papel_visual": "localizacao",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Aral Sea location map"
+    ],
+    "objetivo_geografico": "localizacao"
+   },
+   {
+    "id": "n2_2",
+    "fatos": [
+     "f2"
+    ],
+    "sujeito": "Mar de Aral visto do espaço",
+    "mostrar": "Mostrar o Mar de Aral em imagem real de satélite com o contorno antigo do lago",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "estrutura",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Aral Sea 1989 Landsat",
+     "Aral Sea from space 1985"
+    ]
+   },
+   {
+    "id": "n3_1",
+    "fatos": [
+     "f3"
+    ],
+    "sujeito": "Rios Amu Dária e Sir Dária",
+    "mostrar": "Localizar os rios Amu Dária e Sir Dária chegando ao Mar de Aral",
+    "necessidade": "territorio",
+    "evidencia_visual": "contexto",
+    "papel_visual": "localizacao",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Amu Darya Syr Darya map"
+    ],
+    "objetivo_geografico": "localizacao"
+   },
+   {
+    "id": "n3_2",
+    "fatos": [
+     "f3"
+    ],
+    "sujeito": "Rio Amu Dária",
+    "mostrar": "Mostrar o rio Amu Dária em imagem real aérea ou de satélite",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "contexto",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Amu Darya river aerial",
+     "Amu Darya delta satellite"
+    ]
+   },
+   {
+    "id": "n4_1",
+    "fatos": [
+     "f4"
+    ],
+    "sujeito": "Irrigação de algodão",
+    "mostrar": "Mostrar canal de irrigação ou plantação de algodão na bacia do Amu Dária em registro real",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "mecanismo",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Uzbekistan cotton field",
+     "Karakum canal irrigation",
+     "Amu Darya irrigation canal cotton"
+    ]
+   },
+   {
+    "id": "n4_2",
+    "fatos": [
+     "f4"
+    ],
+    "sujeito": "Colheita de algodão",
+    "mostrar": "Mostrar em movimento campo de algodão no Uzbequistão ou Turcomenistão",
+    "necessidade": "registro",
+    "evidencia_visual": "movimento",
+    "papel_visual": "contexto",
+    "preferencia_midia": "video_preferencial",
+    "consultas_en": [
+     "cotton harvest Uzbekistan video",
+     "cotton field Turkmenistan"
+    ]
+   },
+   {
+    "id": "n5_1",
+    "fatos": [
+     "f5"
+    ],
+    "sujeito": "Mar de Aral encolhendo",
+    "mostrar": "Mostrar em movimento a sequência real de imagens de satélite do Mar de Aral encolhendo",
+    "necessidade": "registro",
+    "evidencia_visual": "movimento",
+    "papel_visual": "consequencia",
+    "preferencia_midia": "video_preferencial",
+    "consultas_en": [
+     "Shrinking Aral Sea animation",
+     "Aral Sea MODIS 2000 2013",
+     "Aral Sea time lapse satellite"
+    ]
+   },
+   {
+    "id": "n5_2",
+    "fatos": [
+     "f5"
+    ],
+    "sujeito": "Leito seco do Aral",
+    "mostrar": "Mostrar o leito seco e salgado do antigo Mar de Aral em foto real",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "contexto",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Aralkum desert dry seabed",
+     "Aral Sea dry seabed salt"
+    ]
+   },
+   {
+    "id": "n6_1",
+    "fatos": [
+     "f6"
+    ],
+    "sujeito": "Recuo do Aral por satélite",
+    "mostrar": "Mostrar a sequência real de imagens MODIS do Mar de Aral de 2000 a 2013",
+    "necessidade": "registro",
+    "evidencia_visual": "movimento",
+    "papel_visual": "consequencia",
+    "preferencia_midia": "video_preferencial",
+    "consultas_en": [
+     "Aral Sea MODIS series",
+     "World of Change Aral Sea"
+    ]
+   },
+   {
+    "id": "n7_1",
+    "fatos": [
+     "f7"
+    ],
+    "sujeito": "Aral do Sul em 2014",
+    "mostrar": "Mostrar imagem real de satélite de 2014 com a parte leste do Aral do Sul seca",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "consequencia",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Aral Sea 2014 eastern basin dry",
+     "Aral Sea August 2014 MODIS"
+    ]
+   },
+   {
+    "id": "n8_1",
+    "fatos": [
+     "f8"
+    ],
+    "sujeito": "Navios deixados para trás",
+    "mostrar": "Mostrar navios de pesca abandonados no leito seco do Mar de Aral",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "consequencia",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Aral Sea fishing boats abandoned",
+     "Aralsk ship graveyard"
+    ]
+   },
+   {
+    "id": "n8_2",
+    "fatos": [
+     "f8"
+    ],
+    "sujeito": "Antigo porto pesqueiro",
+    "mostrar": "Mostrar o antigo porto de Aralsk ou Moynaq longe da água em registro real",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "contexto",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Aralsk port",
+     "Moynaq former harbor"
+    ]
+   },
+   {
+    "id": "n9_1",
+    "fatos": [
+     "f9"
+    ],
+    "sujeito": "Barragem de Kokaral",
+    "mostrar": "Localizar a barragem de Kokaral entre o Aral do Norte e o Aral do Sul",
+    "necessidade": "territorio",
+    "evidencia_visual": "contexto",
+    "papel_visual": "localizacao",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Kokaral dam map"
+    ],
+    "objetivo_geografico": "localizacao"
+   },
+   {
+    "id": "n9_2",
+    "fatos": [
+     "f9"
+    ],
+    "sujeito": "Barragem de Kokaral",
+    "mostrar": "Mostrar a barragem de Kokaral em foto real ou imagem de satélite",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "estrutura",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Kokaral dam",
+     "Kok-Aral dike",
+     "Kokaral dam satellite"
+    ]
+   },
+   {
+    "id": "n10_1",
+    "fatos": [
+     "f10"
+    ],
+    "sujeito": "Aral do Norte com água",
+    "mostrar": "Mostrar o Aral do Norte com água em imagem real de satélite depois de 2005",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "consequencia",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "North Aral Sea recovery satellite",
+     "Small Aral Sea 2016"
+    ]
+   },
+   {
+    "id": "n10_2",
+    "fatos": [
+     "f10"
+    ],
+    "sujeito": "Rio Sir Dária",
+    "mostrar": "Mostrar o rio Sir Dária chegando ao Aral do Norte em imagem real",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "contexto",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Syr Darya delta",
+     "Syr Darya river Kazakhstan"
+    ]
+   },
+   {
+    "id": "n11_1",
+    "fatos": [
+     "f11"
+    ],
+    "sujeito": "Pesca no Aral do Norte",
+    "mostrar": "Mostrar pescadores ou peixes do Aral do Norte em registro real",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "consequencia",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "North Aral Sea fishermen",
+     "Aralsk fish"
+    ]
+   },
+   {
+    "id": "n11_2",
+    "fatos": [
+     "f11"
+    ],
+    "sujeito": "Os dois Arais",
+    "mostrar": "Retomar o Mar de Aral visto de satélite, com o Aral do Norte e o Aral do Sul",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "contexto",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Aral Sea satellite 2018",
+     "Aral Sea north south 2020"
+    ]
+   }
+  ],
+  "chapters": [
+   {
+    "title": "O mar no deserto",
+    "speech": "No meio de um deserto, há navios enferrujados presos na areia. Ali já foi o fundo de um mar.",
+    "needs": [
+     "n1_1",
+     "n1_2"
+    ],
+    "source": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea"
+   },
+   {
+    "title": "Mar de Aral",
+    "speech": "Era o Mar de Aral, entre o Cazaquistão e o Uzbequistão. Ele já foi o quarto maior lago do mundo.",
+    "needs": [
+     "n2_1",
+     "n2_2"
+    ],
+    "source": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003"
+   },
+   {
+    "title": "Os rios",
+    "speech": "Dois grandes rios o alimentavam: o Amu Dária e o Sir Dária.",
+    "needs": [
+     "n3_1",
+     "n3_2"
+    ],
+    "source": "https://science.nasa.gov/earth/earth-observatory/world-of-change/aral-sea/"
+   },
+   {
+    "title": "O algodão",
+    "speech": "Nos anos 1960, a União Soviética desviou esses rios para irrigar plantações de algodão.",
+    "needs": [
+     "n4_1",
+     "n4_2"
+    ],
+    "source": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003"
+   },
+   {
+    "title": "O mar encolhe",
+    "speech": "Com pouca água chegando, o mar começou a evaporar e a encolher. Até se dividir em dois: o Aral do Norte e o Aral do Sul.",
+    "needs": [
+     "n5_1",
+     "n5_2"
+    ],
+    "source": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003"
+   },
+   {
+    "title": "Visto do espaço",
+    "speech": "Os satélites acompanharam esse recuo, ano após ano.",
+    "needs": [
+     "n6_1"
+    ],
+    "source": "https://svs.gsfc.nasa.gov/30165"
+   },
+   {
+    "title": "2014",
+    "speech": "Em 2014, a parte leste do Aral do Sul desapareceu por completo.",
+    "needs": [
+     "n7_1"
+    ],
+    "source": "https://science.nasa.gov/earth/earth-observatory/world-of-change/aral-sea/"
+   },
+   {
+    "title": "A pesca acabou",
+    "speech": "A pesca acabou. E os navios ficaram para trás.",
+    "needs": [
+     "n8_1",
+     "n8_2"
+    ],
+    "source": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea"
+   },
+   {
+    "title": "Kokaral",
+    "speech": "Mas, em 2005, o Cazaquistão concluiu uma barragem entre as duas partes: a barragem de Kokaral.",
+    "needs": [
+     "n9_1",
+     "n9_2"
+    ],
+    "source": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea"
+   },
+   {
+    "title": "A água volta",
+    "speech": "A água do Sir Dária passou a ficar no Aral do Norte. O nível subiu, e a salinidade caiu.",
+    "needs": [
+     "n10_1",
+     "n10_2"
+    ],
+    "source": "https://svs.gsfc.nasa.gov/30165"
+   },
+   {
+    "title": "Hoje",
+    "speech": "Hoje, o Aral do Sul continua quase seco. Mas, no Aral do Norte, os peixes voltaram.",
+    "needs": [
+     "n11_1",
+     "n11_2"
+    ],
+    "source": "https://pulitzercenter.org/node/16348"
+   }
+  ],
+  "atlas_reviews": [
+   {
+    "case_id": "mar_de_aral",
+    "need_id": "n2_1",
+    "id": "aral_localizacao_e409",
+    "fatos": [
+     "f2"
+    ],
+    "mostrar": "Localizar o Mar de Aral entre o Cazaquistão e o Uzbequistão",
+    "title": "Mar de Aral",
+    "fonte_localizacao": "https://www.encyclopedia.com/places/commonwealth-independent-states-and-baltic-nations/cis-and-baltic-physical-geography/aral-sea",
+    "fonte_regiao": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003",
+    "scope": "Viewport editorial da Ásia Central em torno do Mar de Aral sobre relevo sombreado; marcador no centro aproximado do antigo lago, não contorno histórico nem fronteira oficial.",
+    "objective": "localizacao",
+    "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+    "publish": false,
+    "require_clean_editorial": true,
+    "delta": 1.2,
+    "fonte_continua": true,
+    "duration_s": 5.5,
+    "atlas": {
+     "roi": [
+      55.0,
+      40.0,
+      65.0,
+      49.0
+     ],
+     "lonlat": [
+      59.6,
+      45.0
+     ],
+     "label": "Mar de Aral"
+    }
+   },
+   {
+    "case_id": "mar_de_aral",
+    "need_id": "n3_1",
+    "id": "amu_darya_e409",
+    "fatos": [
+     "f3"
+    ],
+    "mostrar": "Localizar os rios Amu Dária e Sir Dária chegando ao Mar de Aral",
+    "title": "Amu Dária",
+    "fonte_localizacao": "https://science.nasa.gov/earth/earth-observatory/world-of-change/aral-sea/",
+    "fonte_regiao": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003",
+    "scope": "Viewport editorial da bacia do Aral; marcador na posição aproximada do delta do Amu Dária. Não é traçado oficial dos rios nem dos canais.",
+    "objective": "localizacao",
+    "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+    "publish": false,
+    "require_clean_editorial": true,
+    "delta": 1.2,
+    "fonte_continua": true,
+    "duration_s": 5.5,
+    "atlas": {
+     "roi": [
+      55.0,
+      38.0,
+      70.0,
+      48.0
+     ],
+     "lonlat": [
+      59.8,
+      43.6
+     ],
+     "label": "Amu Dária"
+    }
+   },
+   {
+    "case_id": "mar_de_aral",
+    "need_id": "n9_1",
+    "id": "kokaral_e409",
+    "fatos": [
+     "f9"
+    ],
+    "mostrar": "Localizar a barragem de Kokaral entre o Aral do Norte e o Aral do Sul",
+    "title": "Kokaral",
+    "fonte_localizacao": "https://en.wikipedia.org/wiki/Dike_Kokaral",
+    "fonte_regiao": "https://svs.gsfc.nasa.gov/30165",
+    "scope": "Viewport editorial do norte do Aral; marcador na posição aproximada da barragem de Kokaral. Não é planta da obra nem limite atual da água.",
+    "objective": "localizacao",
+    "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+    "publish": false,
+    "require_clean_editorial": true,
+    "delta": 1.2,
+    "fonte_continua": true,
+    "duration_s": 5.5,
+    "atlas": {
+     "roi": [
+      58.5,
+      44.8,
+      62.5,
+      47.2
+     ],
+     "lonlat": [
+      60.9,
+      46.1
+     ],
+     "label": "Kokaral"
+    }
+   }
+  ],
+  "editorial_asset_first": {
+   "schema": "coringa.asset_first.v1",
+   "core_units": [
+    "f1:1",
+    "f4:1",
+    "f5:1",
+    "f7:1",
+    "f9:1"
+   ],
+   "motion_units": [
+    "f1:1",
+    "f5:1"
+   ],
+   "subject_queries": [
+    "Aral Sea",
+    "Aral Sea ship graveyard",
+    "Shrinking Aral Sea satellite",
+    "Kokaral dam"
+   ],
+   "complement_units": {
+    "n2_1": "f2:1",
+    "n3_1": "f3:1",
+    "n9_1": "f9:1"
+   },
+   "review_units": {
+    "n1_1": "f1:1",
+    "n1_2": "f1:2",
+    "n2_2": "f2:2",
+    "n3_2": "f3:1",
+    "n4_1": "f4:1",
+    "n4_2": "f4:1",
+    "n5_1": "f5:1",
+    "n5_2": "f5:2",
+    "n6_1": "f6:1",
+    "n7_1": "f7:1",
+    "n8_1": "f8:2",
+    "n8_2": "f8:1",
+    "n9_2": "f9:1",
+    "n10_1": "f10:2",
+    "n10_2": "f10:1",
+    "n11_1": "f11:2",
+    "n11_2": "f11:1"
+   },
+   "fatos_reserva": {
+    "f6": {
+     "relevancia": 1
+    }
+   },
+   "unit_dependencies": {
+    "f1:2": [
+     "f1:1"
+    ],
+    "f5:2": [
+     "f5:1"
+    ],
+    "f10:2": [
+     "f10:1"
+    ]
+   },
+   "faixa_duracao_preferida_s": [
+    60,
+    72
+   ]
+  }
+ }
+}

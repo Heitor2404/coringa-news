@@ -24,6 +24,11 @@ def main():
     for r in out['fila']:
         print(f"E407 PAUTA {r['id']} apto={r['apto_preflight']} demanda={r['demanda']} gancho={r['gancho']} "
               f"visual={r['visual']} fontes={r['fontes']} portas={r['portas_reprovadas']}", flush=True)
+        # E409 (Claude): per-beat leads and how many can fill the 9:16 frame
+        for b in (r.get('beats_detalhe') or {}).get('detalhe') or []:
+            print(f"   beat {b['id']} {b['papel']} rotas={b['rotas']} leads={b.get('leads_triagem')} verticais={b.get('leads_verticais')}", flush=True)
+            for c in (r.get('candidatos_verticais_por_beat') or {}).get(b['id'], [])[:6]:
+                print(f"      {c['capacidade']:7} {c['tipo']:5} {c['dimensoes']} {c['licenca']} | {c['titulo']} | {c['pagina']}", flush=True)
 
 
 if __name__ == '__main__':

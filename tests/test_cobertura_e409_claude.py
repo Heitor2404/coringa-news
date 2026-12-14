@@ -1,0 +1,93 @@
+"""E409 (Claude) — regressões das correções genéricas de cobertura (§869).
+
+1. Frase fora da gravação preservada não segura imagem nem conta capacidade.
+2. Superfície divisível: recorte de cobertura CONTIDO na ROI revisada, só para
+   referentes de superfície, sem ampliação > 1,25x; objetos/relações intactos.
+3. Triagem de pautas conhece quem preenche o quadro 9:16 (metadados).
+"""
+import json
+
+from src.v4.formatos import duracoes_medidas_e407 as DM
+from src.v4.formatos import superficie_divisivel_e409 as S
+from src.v4.formatos.filme_editorial import propor_recorte_foto
+from src.v4 import descoberta_universal_rotas_e407 as DU
+from src.v4 import selecao_pautas_e407 as SP
+
+
+def _medidas(tmp_path, monkeypatch, textos):
+    p = tmp_path / 'dm.json'
+    p.write_text(json.dumps({'schema': DM.SCHEMA, 'medicao': 'PALAVRAS_MEDIDAS', 'publicar': False,
+                             'por_texto': {DM.chave(t): 2.0 for t in textos}}))
+    monkeypatch.setenv(DM.ENV, str(p))
+    DM._CACHE.clear()
+
+
+def test_fora_da_gravacao_detecta_frase_nunca_narrada(tmp_path, monkeypatch):
+    u = {'f1:1': {'text': 'A primeira frase.'}, 'f2:1': {'text': 'Frase que a voz juntou.'},
+         'f2:2': {'text': 'Segunda frase juntada.'}, 'f3:1': {'text': 'Frase que nunca foi gravada.'}}
+    # f2:1 + f2:2 were measured as ONE claim (adjacent join), f3:1 never voiced
+    _medidas(tmp_path, monkeypatch, ['A primeira frase.', 'Frase que a voz juntou. Segunda frase juntada.'])
+    assert DM.fora_da_gravacao(u) == {'f3:1'}
+
+
+def test_fora_da_gravacao_sem_medicao_nao_exclui(monkeypatch):
+    monkeypatch.delenv(DM.ENV, raising=False)
+    DM._CACHE.clear()
+    assert DM.fora_da_gravacao({'f1:1': {'text': 'x'}}) == set()
+
+
+def _need(mostrar, **kw):
+    return {'id': 'n', 'necessidade': 'registro', 'mostrar': mostrar + ' | Frase factual: algo com avião. | Exigir evidência direta.', **kw}
+
+
+def test_classifica_superficie_e_veta_objeto_ou_relacao():
+    assert S.classificar(_need('Mostrar terreno montanhoso remoto do Tibete'))
+    assert S.classificar(_need('Mostrar o relevo do planalto tibetano em imagem aérea ou de satélite'))
+    # the factual sentence (after '|') never decides; objects/relations veto
+    assert not S.classificar(_need('Mostrar montanhas nevadas vistas de um avião em voo'))
+    assert not S.classificar(_need('Mostrar o aeroporto de Lhasa'))
+    assert not S.classificar(_need('Mostrar paisagem do lago', papel_visual='comparacao'))
+    assert not S.classificar({'necessidade': 'lacuna_explicativa', 'mostrar': 'terreno'})
+
+
+def test_recorte_contido_alta_resolucao_preenche_vertical():
+    q = S.recorte_contido({'bbox': [0, 0, 1, 1]}, (5184, 3456))
+    assert q['height'] == 1920 and q['ampliacao'] <= S.MAX_AMPLIACAO and q['modo'] == 'superficie_contida_e409'
+
+
+def test_recorte_contido_recusa_ampliacao_e_janela_fora_da_roi():
+    # 1280x720: any 9:16/4:5 cover window would need > 1.25x upscale
+    assert S.recorte_contido({'bbox': [0, 0, 1, 1]}, (1280, 720)) is None
+    # a band ROI (lower 58%) cannot contain the full-height cover window
+    assert S.recorte_contido({'bbox': [0, .415, 1, 1]}, (1438, 1080)) is None
+
+
+def test_propor_recorte_foto_so_usa_superficie_com_sinalizacao():
+    sha = 'a' * 64
+    base = {'bbox': [0, 0, 1, 1], 'escala_origem': 'xy_0_1000', 'sha256': sha, 'revisao_id': 'r1'}
+    midia = {'expected_sha256': sha}
+    # without the planner's flag the existing rule (ROI must fit) is unchanged
+    assert propor_recorte_foto({'photo_roi_candidate': base}, midia, (5184, 3456)) is None
+    q = propor_recorte_foto({'photo_roi_candidate': {**base, 'superficie_divisivel': True}}, midia, (5184, 3456))
+    assert q and q['height'] == 1920 and q['revisao_id'] == 'r1'
+    # a different SHA never receives a crop
+    assert propor_recorte_foto({'photo_roi_candidate': {**base, 'superficie_divisivel': True}}, {'expected_sha256': 'b' * 64}, (5184, 3456)) is None
+
+
+def test_capacidade_vertical_por_metadados():
+    assert DU.capacidade_vertical('image', 2000, 3000) == 'capaz'
+    assert DU.capacidade_vertical('video', 720, 720) == 'parcial'  # 1.5x upscale
+    assert DU.capacidade_vertical('image', 5184, 3456) == 'capaz'
+    assert DU.capacidade_vertical('video', 1920, 1080) == 'parcial'
+    assert DU.capacidade_vertical('video', 1280, 720) == 'incapaz'
+    assert DU.capacidade_vertical('image', None, None) == 'desconhecida'
+
+
+def test_beat_so_com_letterbox_conta_como_sem_lead():
+    prop = {'beats': [{'id': 'b1', 'papel': 'gancho', 'rotas': ['video_real']},
+                      {'id': 'b2', 'papel': 'mecanismo', 'rotas': ['foto_real']}]}
+    nivel, det, _ = SP.beats(prop, {'b1': 30, 'b2': 12}, {'b1': 4, 'b2': 0})
+    assert det['beats_reais_sem_lead'] == ['b2']
+    # unknown vertical capacity never becomes zero
+    nivel2, det2, _ = SP.beats(prop, {'b1': 30, 'b2': 12}, {})
+    assert det2['beats_reais_sem_lead'] == [] and nivel2 == 'forte'

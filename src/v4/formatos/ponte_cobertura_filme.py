@@ -597,7 +597,9 @@ def ocupacao_cinematografica(entry):
             d=entry['candidate'].get('decisao') or {}
             roi=d.get('evidencia_direta_normalizada') or d.get('enquadramento_contextual_normalizado') or {}
             if d.get('revisao_id') and roi.get('escala_origem') in ('xy_0_1','xy_0_1000'):
-                q=F.propor_recorte_foto({'type':'photo','photo_roi_candidate':{**roi,'sha256':a['sha256'],'revisao_id':d['revisao_id']}},
+                from .superficie_divisivel_e409 import classificar as _sup
+                q=F.propor_recorte_foto({'type':'photo','photo_roi_candidate':{**roi,'sha256':a['sha256'],'revisao_id':d['revisao_id'],
+                                                                              **({'superficie_divisivel':True} if _sup(entry.get('need')) else {})}},
                     {'expected_sha256':a['sha256']},(w,h))
                 if q:area=max(area,q['height']/1920)
     except (ValueError,TypeError,KeyError,AttributeError):pass
@@ -935,6 +937,8 @@ def plano(case,chosen,tempos,subdivisoes=None):
                     roi=decision.get('evidencia_direta_normalizada') or decision.get('enquadramento_contextual_normalizado') or {}
                     if decision.get('revisao_id') and roi.get('escala_origem') in ('xy_0_1','xy_0_1000'):
                         shot['photo_roi_candidate']={**roi,'sha256':a['sha256'],'revisao_id':decision['revisao_id']}
+                        from .superficie_divisivel_e409 import classificar as _sup
+                        if _sup(n):shot['photo_roi_candidate']['superficie_divisivel']=True  # E409 (Claude)
             else:
                 shot.update(source_in_seconds=x['window']['source_in_seconds'],video_zoom=1,video_context_layout='cena_integral')
                 from . import observacao_temporal_e315 as O

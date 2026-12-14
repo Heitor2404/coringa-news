@@ -597,7 +597,7 @@ const taiwanDocumentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string
      photo.position?.length===2&&photo.position.every(v=>Number.isFinite(v)&&v>=0&&v<=1)){
     const chosen=maximumObservedViewport(photo.height,base.media,stage=>{
       return [expandBox([b[0],b[1]+stage[1],b[2],b[3]+stage[1]],12)];
-    },!cleanCredit(shot),Boolean(shot.lead?.trim()||shot.documentary_opening_title));
+    },!cleanCredit(shot),Boolean(shot.lead?.trim()||shot.documentary_opening_title),shot.documentary_cinema_style===true);
     if(chosen)return {...base,mode:'CENTERED_CROP_OBSERVED',media:chosen.stage,
       protected:chosen.protected.map(b=>Array.from(b)),slots:chosen.slots,
       roiStatus:'OBSERVED',centeredStage:chosen.stage,centeredFit:'cover',separateStage:undefined,
@@ -608,7 +608,7 @@ const taiwanDocumentaryLayout=(shot:FilmShot):DocLayout&{safeTrialStatus?:string
   if(shot.type==='video'&&!shot.documentary_integral_required&&shot.video_context_layout==='recorte_relacional_seguro'&&shot.documentary_roi_points?.length&&shot.framing_positions?.length){
     const credit=!cleanCredit(shot);
     const height=shot.documentary_viewport==='4:5'?1350:shot.documentary_viewport==='1:1'?1080:1920;
-    const chosen=maximumObservedViewport(height,base.media,stage=>documentaryProtected(shot,stage),credit,Boolean(shot.lead?.trim()||shot.documentary_opening_title));
+    const chosen=maximumObservedViewport(height,base.media,stage=>documentaryProtected(shot,stage),credit,Boolean(shot.lead?.trim()||shot.documentary_opening_title),shot.documentary_cinema_style===true);
     if(chosen)return {...base,mode:'CENTERED_CROP_OBSERVED',media:chosen.stage,protected:chosen.protected.map(b=>Array.from(b)),slots:adaptiveTaiwanCaption(chosen.stage,chosen.protected,chosen.slots,credit,true),roiStatus:'OBSERVED',centeredStage:chosen.stage,centeredFit:'cover',separateStage:undefined,ordinaryOverlayReview:true,subtitleFont:60,safeTrialStatus:'E388_TAIWAN_OVERLAY_PENDING'};
     // Positions were calculated for the selected aspect, not for the old 900px stage.
     // If text and ROI cannot coexist, preserve the complete source instead of a mismatched crop.
@@ -1447,7 +1447,7 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
   if(shot.type==='atlas_map') {
     if(shot.documentary_atlas_taiwan)return <AbsoluteFill style={{background:'#000'}}>
       <Body shot={shot} p={p} t={now-shot.start}/>
-      <TaiwanBrand slots={atlasTaiwanSlots} overlay/>
+      <TaiwanBrand slots={atlasTaiwanSlots} overlay compact={shot.documentary_cinema_style}/>
       {(shot.documentary_opening_title||shot.lead)&&<MeasuredDocText role="section" shot={shot} rect={atlasTaiwanSlots.section} text={(shot.documentary_opening_title||shot.lead).toUpperCase()} probe={textProbe} layoutOverride={atlasTaiwanLayout}/>}
     </AbsoluteFill>;
     // O clip ATLAS antigo tem tipografia/attribution rasterizadas internamente.

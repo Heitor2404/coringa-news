@@ -1,0 +1,29 @@
+{
+  "schema": "coringa.e409.altitude-comparison.private.v1",
+  "publish": false,
+  "cruise": [
+    9144,
+    12802
+  ],
+  "target": 3048,
+  "terrainMeanLower": 4500,
+  "axisMax": 14000,
+  "labels": {
+    "cruise": "Faixa de cruzeiro",
+    "target": "Alvo típico de descida",
+    "terrain": "Média do planalto"
+  },
+  "sources": [
+    "https://sg.style.yahoo.com/why-planes-avoid-area-thats-165046235.html",
+    "https://yourmileagemayvary.com/2026/04/11/why-planes-avoid-flying-over-tibet/",
+    "https://www.usgs.gov/media/images/roof-world"
+  ],
+  "frames": [
+    0,
+    97,
+    287,
+    336,
+    461,
+    525
+  ]
+}

@@ -453,17 +453,17 @@
    },
    "abordagem_visual": "Abrir em navios enferrujados na areia (Moynaq/Aral, fotos livres); sequência de satélite NASA 2000→2014 (domínio público) mostrando o recuo; mapa ATLAS dos rios Amu Darya e Syr Darya; fecho no norte recuperado.",
    "fontes_factuais": [
-    "https://earthobservatory.nasa.gov/world-of-change/AralSea",
     "https://svs.gsfc.nasa.gov/30165",
+    "https://en.wikipedia.org/wiki/Aral_Sea",
     "https://earth.esa.int/web/earth-watching/image-of-the-week/content/-/article/aral-sea-kazakhstan",
     "https://science.nasa.gov/earth/earth-observatory/the-shrinking-aral-sea-1396"
    ],
    "fatos_ancorados": [
     {
-     "texto": "Em 2014, a parte leste do Mar de Aral do Sul desapareceu completamente.",
-     "fonte": "https://earthobservatory.nasa.gov/world-of-change/AralSea",
+     "texto": "Em agosto de 2014, imagens de satélite da NASA mostraram, pela primeira vez na história moderna, a bacia leste do Mar de Aral completamente seca.",
+     "fonte": "https://en.wikipedia.org/wiki/Aral_Sea",
      "ancoras": [
-      "the eastern lobe of the South Aral Sea completely disappeared"
+      "for the first time in modern history the eastern basin of the Aral Sea had completely dried up"
      ]
     },
     {
@@ -474,24 +474,33 @@
      ]
     },
     {
-     "texto": "A bacia leste seca virou um deserto, chamado Aralkum.",
-     "fonte": "https://earth.esa.int/web/earth-watching/image-of-the-week/content/-/article/aral-sea-kazakhstan",
+     "texto": "Era o quarto maior lago do mundo e começou a encolher nos anos 1960, quando os rios que o alimentavam foram desviados para irrigação soviética.",
+     "fonte": "https://en.wikipedia.org/wiki/Aral_Sea",
+     "ancoras": [
+      "Formerly the fourth-largest lake in the world",
+      "after the rivers that fed it were diverted by Soviet irrigation"
+     ]
+    },
+    {
+     "texto": "A bacia leste seca virou o Deserto de Aralkum.",
+     "fonte": "https://en.wikipedia.org/wiki/Aral_Sea",
      "ancoras": [
       "The eastern basin is now called the Aralkum Desert"
      ]
     },
     {
-     "texto": "Entre 1973 e 2000, mais de 60% do lago desapareceu.",
+     "texto": "A pesca empregava cerca de 60 mil pessoas no início dos anos 1960; no começo dos anos 1980, a pesca comercial tinha acabado.",
      "fonte": "https://science.nasa.gov/earth/earth-observatory/the-shrinking-aral-sea-1396",
      "ancoras": [
-      "more than 60 percent of the lake has disappeared"
+      "employing roughly 60,000 people in the early 1960s",
+      "the commercial fishing industry had been eliminated"
      ]
     },
     {
-     "texto": "Com o lago secando, a pesca e as comunidades que dependiam dela entraram em colapso.",
-     "fonte": "https://earthobservatory.nasa.gov/world-of-change/AralSea",
+     "texto": "Para salvar o Mar de Aral do Norte, o Cazaquistão concluiu a barragem de Kokaral em 2005.",
+     "fonte": "https://en.wikipedia.org/wiki/Aral_Sea",
      "ancoras": [
-      "fisheries and the communities that depended on them collapsed"
+      "the Dike Kokaral dam was completed in 2005"
      ]
     }
    ],
@@ -548,8 +557,7 @@
    ],
    "sinais_audiencia": [],
    "fontes_candidatas": [
-    "https://en.wikipedia.org/wiki/Aral_Sea",
-    "https://earthobservatory.nasa.gov/images/84437/the-aral-sea-loses-its-eastern-lobe"
+    "https://science.nasa.gov/earth/earth-observatory/world-of-change/aral-sea/"
    ],
    "palavras_chave_fontes": [
     "irrigation",

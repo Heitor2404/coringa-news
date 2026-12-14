@@ -38,6 +38,7 @@ for(const frame of [10,30,50]){
   assert(records.length>0,'missing frame-specific caption receipt '+frame);
   const r=records.at(-1);
   assert(r.fits&&!r.evidenceCollision&&!r.unknownEvidenceOverlay,'caption failed protected fit');
+  assert.equal(r.subtitleNodes,1,'expected exactly one rendered subtitle node');
   assert.equal(r.text,words.join(' '));
   samples.push({frame,font:r.font,rect:r.rect,actual:r.actual});
 }
@@ -86,6 +87,7 @@ for(const frame of [10,18,30,50]){
   }});
   assert(records.length,'missing timed receipt');
   const r=records.at(-1);assert(r.fits&&!r.evidenceCollision&&!r.unknownEvidenceOverlay);
+  assert.equal(r.subtitleNodes,1,'expected exactly one rendered cinematic subtitle node');
   assert.equal(r.text,'Uma cidade cresce');
   timedRows.push({frame,font:r.font,rect:r.rect,actual:r.actual});
 }

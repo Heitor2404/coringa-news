@@ -52,3 +52,19 @@ def test_context_roi_is_geometry_not_direct_fact():
     assert a and a['origem']=='CONTEXTO_ESPECIFICO_GEOMETRIA_APENAS' and not a['enquadramento_verificado']
     r['contexto_editorial']['classe']='generico'
     assert normalizar_regiao_contextual(r,[1280,720]) is None
+
+
+def test_caption_duplicate_or_stale_overlay_is_rejected_not_exact_receipt_replay():
+    p={'shots':[{'id':'a','type':'video','start':0,'end':2}],
+       'documentary_captions':[{'start':0,'end':1}]}
+    identity={'routes':[{'id':'a','type':'video','route':'TAIWAN_MEDIA'}]}
+    r={'shot':'a','frame':12,'role':'subtitle','media':[0,0,1080,1920],
+       'fits':True,'rect':[100,1300,900,1450],'text':'Frase','subtitleNodes':1}
+    sample=[{'shot':'a','frame':12,'near_black_fraction':.1}]
+    def run(rows,samples=sample):return avaliar(p,identity,rows,samples,require_frame_binding=True)
+    assert run([r,dict(r)])['ok']
+    assert 'LEGENDA_DUPLICADA' in run([{**r,'subtitleNodes':2}])['scenes'][0]['failures']
+    assert 'LEGENDA_DUPLICADA' in run([r,{**r,'rect':[100,1450,900,1600]}])['scenes'][0]['failures']
+    assert 'LEGENDA_FORA_DA_FALA' in run([r,{**r,'frame':42}],sample+[{'shot':'a','frame':42}])['scenes'][0]['failures']
+    p['documentary_captions'].append({'start':.1,'end':.9})
+    assert 'LEGENDA_DUPLICADA' in run([r])['scenes'][0]['failures']

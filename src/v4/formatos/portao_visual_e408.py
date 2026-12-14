@@ -26,8 +26,19 @@ def avaliar(props, identity, probes, samples, *, require_frame_binding=False):
                 if not bound:
                     failures.append('QUADRO_SEM_MEDICAO_VINCULADA');continue
                 at=frame/30
-                if any(c['start']<=at<c['end'] for c in props.get('documentary_captions',[])) and not any(p.get('role')=='subtitle' for p in bound):
+                active=[c for c in props.get('documentary_captions',[]) if c['start']<=at<c['end']]
+                subs=[p for p in bound if p.get('role')=='subtitle']
+                if active and not subs:
                     failures.append('QUADRO_SEM_LEGENDA_MEDIDA')
+                if len(active)>1 or any(p.get('subtitleNodes',1)!=1 for p in subs):
+                    failures.append('LEGENDA_DUPLICADA')
+                # Browser re-renders can repeat the exact same receipt; distinct
+                # geometry/text in one frame is not a harmless repeat.
+                unique={json.dumps([p.get('rect'),p.get('text')],sort_keys=True) for p in subs}
+                if len(unique)>1:
+                    failures.append('LEGENDA_DUPLICADA')
+                if subs and not active:
+                    failures.append('LEGENDA_FORA_DA_FALA')
         if route.get('type')!=shot.get('type') or not route.get('route'):
             failures.append('VINCULO_IDENTIDADE_AUSENTE')
         has_caption=any(c.get('start',0)<shot.get('end',0) and c.get('end',0)>shot.get('start',0) for c in props.get('documentary_captions',[]))

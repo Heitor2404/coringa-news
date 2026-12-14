@@ -45,7 +45,23 @@ def avaliar(props, identity, probes, samples, *, require_frame_binding=False):
         if any(p.get('near_black_fraction',0)>=.995 for p in frames):
             failures.append('QUADRO_PRETO')
         rows.append({'id':sid,'route':route.get('route'),'min_area':min((a for a in areas if a is not None),default=None),'failures':list(dict.fromkeys(failures))})
+    # E409: failures become a bounded replan request, not a permission to stretch,
+    # blur, duplicate, or crop an unobserved region. A dark scene with full
+    # evidence is not an underfilled frame.
+    repairs=[]
+    by_id={s['id']:s for s in props.get('shots',[])}
+    for row in rows:
+        reasons=row['failures']
+        if 'AREA_DE_EVIDENCIA_INSUFICIENTE' in reasons:
+            shot=by_id[row['id']]
+            repairs.append({'shot':row['id'],'type':shot.get('type'),'asset':shot.get('asset'),
+                            'reason':'AREA_DE_EVIDENCIA_INSUFICIENTE','area':row['min_area'],
+                            'alternatives':['RECORTE_COM_ROI_VERIFICADA','SUBSTITUIR_POR_MIDIA_PERTINENTE','EXPLICACAO_VINCULADA_A_FATO_VERIFICADO'],
+                            'reuse_first':True,'no_unverified_crop':True,'publish':False})
+        elif any(x in reasons for x in ('TEXTO_ROI_OU_IDENTIDADE','ROI_DESCONHECIDA_SOB_TEXTO')):
+            repairs.append({'shot':row['id'],'reason':'TEXTO_OU_GEOMETRIA','alternatives':['REPOSICIONAR_TEXTO_SEM_COBRIR_EVIDENCIA','SUBSTITUIR_MIDIA_SE_NAO_COUBER'],'reuse_first':True,'publish':False})
     return {'schema':'coringa.visual_preflight.e408.v1','publish':False,'ok':bool(rows) and all(not r['failures'] for r in rows),
+            'repair_requests':repairs,
             'scenes':rows,'semantic_approval':False,'visual_approval':'PENDING','min_media_fraction':MIN_MEDIA}
 
 def main():
@@ -61,6 +77,7 @@ def main():
         sample['near_black_fraction']=float((a.max(axis=2)<=18).mean())
     report=avaliar(load('props.json'),load('identidade-documental.json'),load('text-probe.json'),samples,require_frame_binding=True)
     (root/'e408-preflight-visual.json').write_text(json.dumps(report,indent=2,ensure_ascii=False))
+    (root/'e409-visual-repair.json').write_text(json.dumps({'publish':False,'requests':report['repair_requests']},indent=2,ensure_ascii=False))
     if not report['ok']:
         gate=load('integral.json')
         gate.update(motivo='E408-PREFLIGHT-VISUAL-REPROVADO',pronto_para_render_privado=False)

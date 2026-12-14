@@ -46,11 +46,16 @@ def map_render(n,m,root,transport):
         with R.transporte_documental(transport):
             acquired=G.adquirir_bases(m)
         ch,p,cam=G.resolver(m,acquired,m['duration_s'])
+        from src.v4.formatos.escala_cartografica_e409 import validar_camera
+        validar_camera(m,cam,acquired['metas'])
         Geo.write(dest/'planejamento.json',{'publish':False,'scope':m['scope'],'source':m['fonte_localizacao'],'region_source':m['fonte_regiao'],'camera':cam,'rasters':acquired['metas'],'review':m})
         clip,proof=Geo.mapclip(ch,m['duration_s'],plano_resolvido=p,documentary_layout=True)
     finally:Geo.MAP=old
     qproof=json.loads(proof.read_text())
     if qproof.get('editorial_title_baked') is not False:raise ValueError('E405-ATLAS-LAYOUT')
+    if m.get('facility_detail'):
+        qproof['facility_detail']={**m['facility_detail'],'camera_final_zoom':cam['zoom_fim']}
+        proof.write_text(json.dumps(qproof,ensure_ascii=False,indent=2))
     if m.get('coordinate_receipt'):
         qproof['coordinate_receipt']=m['coordinate_receipt'];proof.write_text(json.dumps(qproof,ensure_ascii=False,indent=2))
     if m.get('objective')=='relevo':
@@ -247,6 +252,8 @@ def prepare(report,operation,root,*,map_producer,fetch,animation_search=None,geo
             if m is None and geography_resolver is not None:m=geography_resolver(n,case,root)
             if m is None:audit.append({'id':i,'status':'SEM_GEOGRAFIA_REVISADA'});continue
             m=review_scope(n,m,cid)
+            from src.v4.formatos.escala_cartografica_e409 import detalhe
+            m=detalhe(m)
             atlas[i]=map_producer(n,m,root,operation)
             audit.append({'id':i,'status':'COMPROVANTE_GERADO'})
         except (ValueError,RuntimeError,OSError,AssertionError,KeyError,TypeError,subprocess.SubprocessError) as exc:
@@ -295,7 +302,7 @@ def main():
         original_producer=map_producer
         def map_producer(n,m,root,operation):
             prior=(previous.get('atlas') or {}).get(n['id'])
-            if prior and prior.get('fatos')==n['fatos'] and prior.get('mostrar')==n['mostrar'] and prior.get('necessidade_id')==n['id'] and not B.validar_comprovante(prior):
+            if prior and not m.get('facility_detail') and prior.get('fatos')==n['fatos'] and prior.get('mostrar')==n['mostrar'] and prior.get('necessidade_id')==n['id'] and not B.validar_comprovante(prior):
                 return prior
             return original_producer(n,m,root,operation)
     if not preserved:

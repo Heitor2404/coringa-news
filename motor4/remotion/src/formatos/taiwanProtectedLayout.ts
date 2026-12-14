@@ -82,7 +82,7 @@ export function maximumChartLayout(dims:Rect){
 const area=(r:Rect)=>(r[2]-r[0])*(r[3]-r[1]);
 const goodRect=(r:Rect)=>r.length===4&&r.every(Number.isFinite)&&r[0]>=0&&r[1]>=0&&r[2]<=1080&&r[3]<=1920&&r[0]<r[2]&&r[1]<r[3];
 const contains=(outer:Rect,inner:Rect)=>inner[0]>=outer[0]&&inner[1]>=outer[1]&&inner[2]<=outer[2]&&inner[3]<=outer[3];
-export function maximumObservedViewport(height:number,baseline:Rect,project:(stage:Rect)=>Rect[]|null,credit:boolean,hasSection:boolean){
+export function maximumObservedViewport(height:number,baseline:Rect,project:(stage:Rect)=>Rect[]|null,credit:boolean,hasSection:boolean,cinema=false){
   if(![1080,1350,1920].includes(height)||!goodRect(baseline)||1080*height<area(baseline)-.01)return null;
   const out:{stage:Rect;protected:Rect[];slots:TaiwanSlots;score:number}[]=[];
   const center=(1920-height)/2;
@@ -97,7 +97,9 @@ export function maximumObservedViewport(height:number,baseline:Rect,project:(sta
     const heads=[{brand:[64,300,906,374],section:[64,388,1008,447]},
       {brand:[64,300,690,356],section:[64,370,1008,440]},
       {brand:[64,900,906,974],section:[64,988,1008,1047]}];
-    for(const {brand,section} of heads)for(const sub of [[64,1190,906,1340],[64,1360,906,1510],[64,1100,906,1250],[64,480,906,630]]){
+    const compactHeads=cinema?[{brand:[64,300,550,342],section:[64,352,906,414]},...heads]:heads;
+    const subs=cinema?[[64,1260,906,1410],[64,1190,906,1340],[64,1360,906,1510],[64,1100,906,1250],[64,480,906,630]]:[[64,1190,906,1340],[64,1360,906,1510],[64,1100,906,1250],[64,480,906,630]];
+    for(const {brand,section} of compactHeads)for(const sub of subs){
       const slots={brand,section,subtitle:sub,source:[64,1520,906,1580]};
       const reserved=[brand,[brand[0],brand[3]+4,brand[0]+140,brand[3]+9],...(hasSection?[section]:[]),sub,...(credit?[slots.source]:[])];
       if(reserved.every(goodRect)&&reserved.every(r=>boxes.every(b=>!intersects(r,b)))&&reserved.every((r,i)=>reserved.slice(i+1).every(b=>!intersects(r,b)))){

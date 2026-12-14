@@ -24,3 +24,32 @@ def test_replan_instead_of_fake_fill():
     assert r['repair_requests'][0]['no_unverified_crop']
     assert 'SUBSTITUIR_POR_MIDIA_PERTINENTE' in r['repair_requests'][0]['alternatives']
     assert r['repair_requests'][0]['reuse_first']
+
+
+def test_local_facility_needs_real_detail_not_regional_pin():
+    from src.v4.formatos.escala_cartografica_e409 import detalhe,validar_camera
+    from scripts.qa_atlas_multiscale import escalas
+    m={'objective':'localizacao','title':'Aeroporto de Lhasa','atlas':{'label':'Aeroporto de Lhasa','lonlat':[90.911951,29.298001],'roi':[90,28,92,31]}}
+    d=detalhe(m);r=d['atlas']['roi']
+    assert r[2]-r[0]<.08 and r[3]-r[1]<.05
+    assert d['atlas']['lonlat']==m['atlas']['lonlat']
+    assert m['atlas']['roi']==[90,28,92,31]
+    specs=escalas(r,d['delta'],fonte_continua=True,max_tile_zoom=14)
+    assert specs[-1]['zoom']>=12 and all(x['dataset']=='s2_2016' and x['tiles']<=100 for x in specs)
+    with pytest.raises(ValueError,match='ZOOM-INSUFICIENTE'):
+        validar_camera(d,{'zoom_fim':7},[])
+    with pytest.raises(ValueError,match='SEM-BASE-NATIVA'):
+        validar_camera(d,{'zoom_fim':12.2},[])
+    validar_camera(d,{'zoom_fim':12.2},[{'dataset':'s2_2016','fonte':{'zoom_tiles':13}}])
+
+def test_country_does_not_inherit_installation_zoom():
+    from src.v4.formatos.escala_cartografica_e409 import detalhe
+    m={'objective':'localizacao','title':'Tibete','atlas':{'label':'Tibete','lonlat':[90,30],'roi':[80,26,100,38]}}
+    assert detalhe(m)==m
+
+def test_early_geometry_rejects_wide_integral_but_keeps_portrait():
+    from src.v4.formatos.ponte_cobertura_filme import ocupacao_cinematografica
+    def entry(w,h):
+        return {'kind':'video','candidate':{'aquisicao':{'width':w,'height':h}},'framing':None}
+    assert ocupacao_cinematografica(entry(1920,1080))<.45
+    assert ocupacao_cinematografica(entry(1080,1920))==1.

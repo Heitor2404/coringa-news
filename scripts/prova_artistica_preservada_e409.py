@@ -14,10 +14,12 @@ REF='refs/heads/chatgpt-e409-direcao-artistica-20261214'
 RUN=48637421190
 COMMIT='33a6ceeb21a3'
 CASE='tibete_avioes'
-REQUEST=ROOT/'docs/arquitetura/execucoes/E409_PREVIA_ARTISTICA_20261214_1.json'
+CINEMA=os.environ.get('E409_PREVIEW_STYLE')=='cinema'
+REQUEST=ROOT/'docs/arquitetura/execucoes'/('E409_PREVIA_ARTISTICA_20261214_2.json' if CINEMA else 'E409_PREVIA_ARTISTICA_20261214_1.json')
 EXPECTED={'schema':'coringa.e409.art_preview.request.v1','source_run':RUN,'source_commit':COMMIT,
           'case':CASE,'publish':False,'new_voice':False,'new_acquisition':False,'max_frames':600,
           'purpose':'PRIVATE_DIAGNOSTIC_EXCERPT'}
+if CINEMA:EXPECTED.update(style='E409_CINEMA_PRIVATE')
 def read(p):return json.loads(p.read_text())
 def write(p,x):p.write_text(json.dumps(x,ensure_ascii=False,indent=2))
 def guard():
@@ -82,10 +84,22 @@ def prove():
             if not name or not file.is_relative_to(public.resolve()) or not file.is_file():raise ValueError('E409-MEDIA-MISSING')
         # Original props and full timeline preserved, renderMedia frameRange only.
         # Never mark original gate eligible; never run production render/dispatch.
-        (OUT/'props.json').write_bytes((imut/'props.json').read_bytes())
+        if CINEMA:
+            from src.v4.formatos.legenda_cinematografica_e409 import anexar_tempos
+            narration=read(imut/'narracao.json')
+            if narration.get('audio_sha256')!=E.sha(audio) or narration.get('publish') is not False:
+                raise ValueError('E409-VOICE-MEASUREMENT-BINDING')
+            case=read(imut/'revisao.json')['case']
+            context={'titulo':case.get('tema'),'narracao':{'fatos':case.get('fatos',[])}}
+            p['documentary_captions']=anexar_tempos(p['documentary_captions'],narration['words'],p['duracao'],context)
+            for shot in p['shots']:shot['documentary_cinema_style']=True
+            write(OUT/'props.json',p)
+            summary.update(style='E409_CINEMA_PRIVATE',word_sync='BOUND_TO_PRESERVED_VOICE',preview_props_sha256=E.sha(OUT/'props.json'))
+        else:
+            (OUT/'props.json').write_bytes((imut/'props.json').read_bytes())
         write(OUT/'range.json',{'publish':False,'from':lo,'to':hi-1})
         summary.update(range_frames=[lo,hi-1],duration_s=(hi-lo)/30,scene_count=len(segment),features=features,
-                       source_props_sha256=E.sha(OUT/'props.json'),source_voice_sha256=E.sha(audio),
+                       source_props_sha256=E.sha(imut/'props.json'),source_voice_sha256=E.sha(audio),
                        altitude_component_included=False)
         env=offline_env();env['CORINGA_PRIVATE_FRAME_RANGE']='1'
         result=subprocess.run(['node','scripts/qa_clean_compositor_e4022.mjs',str(OUT),'candidate.mp4','0.5'],
@@ -100,6 +114,17 @@ def prove():
         if abs(float(a.get('duration',probe['format']['duration']))-(hi-lo)/30)>.2:raise ValueError('E409-EXCERPT-AUDIO-DURATION')
         if int(v.get('nb_frames',hi-lo))!=hi-lo:raise ValueError('E409-EXCERPT-FRAMES')
         write(OUT/'probe.json',probe)
+        if CINEMA:
+            from src.v4.formatos.portao_visual_e408 import avaliar
+            # Geometry from actual browser receipts. This is a diagnostic;
+            # never declare editorial approval or use it to clear quarantine.
+            rows=read(OUT/'text-probe.json')
+            identity=read(imut/'identidade-documental.json')
+            selected={s['id'] for s in segment}
+            check=avaliar({**p,'shots':segment},identity,[r for r in rows if r.get('shot') in selected],
+                          [{'shot':s['id']} for s in segment])
+            write(OUT/'e409-visual-repair.json',check)
+            summary.update(geometry_ok=check['ok'],repair_requests=len(check['repair_requests']))
         # A private contact sheet and existing layout receipts for human diagnosis.
         subprocess.run(['ffmpeg','-v','error','-y','-i',str(movie),'-vf','fps=1/2,scale=216:384,tile=5x2','-frames:v','1',str(OUT/'contact.jpg')],env=env,check=True,capture_output=True)
         summary.update(status='RENDERED_DIAGNOSTIC_ONLY',video_sha256=E.sha(movie),audio_stream=True,dimensions=[540,960])
@@ -113,7 +138,7 @@ def prove():
         write(OUT/'preview-summary.json',summary)
         import zipfile
         with zipfile.ZipFile(OUT/'e409-review.zip','w',zipfile.ZIP_DEFLATED) as z:
-            for n in ('preview-summary.json','restore.json','props.json','range.json','probe.json','contact.jpg','renderer-diagnostic.txt','text-probe.json','detail-probe.json','chart-probe.json','chart-context-probe.json'):
+            for n in ('preview-summary.json','restore.json','props.json','range.json','probe.json','contact.jpg','renderer-diagnostic.txt','text-probe.json','detail-probe.json','chart-probe.json','chart-context-probe.json','e409-visual-repair.json'):
                 if (OUT/n).is_file():z.write(OUT/n,n)
         print('E409 excerpt status:',summary['status'],'seconds:',summary.get('duration_s'),'features:',summary.get('features'),flush=True)
 if __name__=='__main__':

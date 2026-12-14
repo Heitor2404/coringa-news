@@ -7,7 +7,7 @@ from scripts import formatos_raster as R
 from scripts import qa_documentario_geografia_e219 as E
 from src.v4.formatos import plano as A, direcao_eventos as DE
 
-def escalas(roi, delta=1.6, *, fonte_continua=False):
+def escalas(roi, delta=1.6, *, fonte_continua=False, max_tile_zoom=12):
     """Select tile levels and bounding boxes from the existing camera geometry.
     The start of each level covers the full vertical viewport, with overlap.
     No downloaded tile or visual quality is asserted by this planner.
@@ -18,7 +18,8 @@ def escalas(roi, delta=1.6, *, fonte_continua=False):
     if not -180<o<l<180 or not -84<s<n<84 or not .2<=delta<=1.8:
         raise ValueError('GEO-ROI')
     c=A.COMP['atlas.abertura']
-    cam=A.camera_roi(roi,c['quadro'],12,.86,c.get('centro_intencao'))
+    if max_tile_zoom not in (12,14):raise ValueError('GEO-NIVEL-DETALHE')
+    cam=A.camera_roi(roi,c['quadro'],max_tile_zoom,.86,c.get('centro_intencao'))
     end=cam['zoom']
     start=max(4.,end-delta)
     if end-start<.2:raise ValueError('GEO-ESCALA: usar mapa normal')
@@ -57,7 +58,7 @@ def adquirir_bases(caso):
     lon,lat=q['lonlat']
     if not o<=lon<=l or not s<=lat<=n:
         raise ValueError('GEO-MARCADOR')
-    specs=escalas(q['roi'],caso.get('delta',1.6),fonte_continua=caso.get('fonte_continua') is True)
+    specs=escalas(q['roi'],caso.get('delta',1.6),fonte_continua=caso.get('fonte_continua') is True,max_tile_zoom=(caso.get('facility_detail') or {}).get('max_tile_zoom',12))
     bases=[]; metas=[]
     relief=caso.get('objective')=='relevo'
     if relief:

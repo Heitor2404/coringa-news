@@ -1,7 +1,7 @@
 name: E407 - rotas reais de descoberta universal e selecao de pautas (metadados, sem midia)
 on:
   push:
-    branches: [claude-motor-assetfirst-20261208]
+    branches: [claude-motor-assetfirst-20261208, claude-e409-operacao-comercial-20261214]
     paths: ['docs/arquitetura/execucoes/E407_ROTAS_*.json', 'docs/arquitetura/execucoes/E407_PAUTAS_*.json', 'docs/arquitetura/execucoes/E407_FONTES_*.json']
 permissions:
   contents: read

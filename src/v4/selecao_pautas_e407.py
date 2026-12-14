@@ -74,8 +74,51 @@ def fontes(prop):
     return ('forte' if len(doms) >= 3 else 'parcial' if len(doms) == 2 else 'ausente' if len(doms) == 1 else 'desconhecida'), sorted(doms)
 
 
-def avaliar(prop, resumo):
+# E409 (lição do Tibete, 21 produções/revisões): o acervo agregado (118 leads)
+# escondia que o MECANISMO central (despressurização -> descida -> terreno)
+# não tinha nenhuma imagem real nem cena explicativa pronta. A pauta só é
+# pré-qualificada quando CADA beat central declara uma rota visual concreta.
+ROTAS_REAIS = ('video_real', 'satelite_movimento', 'foto_real', 'atlas')
+ROTAS = ROTAS_REAIS + ('nativo_dados', 'sem_rota')
+BEATS_CENTRAIS = ('gancho', 'mecanismo', 'consequencia', 'revelacao')
+
+
+def beats(prop, leads_por_beat=None):
+    """Visual route per narrative beat (declared plan + per-beat triage leads).
+    Returns (nivel, detalhe, portas). Leads never become coverage credit."""
+    rows = [b for b in prop.get('beats') or [] if isinstance(b, dict)]
+    if not rows:
+        return 'desconhecida', {'beats': 0}, []
+    leads_por_beat = leads_por_beat or {}
+    det, portas, so_nativo, sem_lead = [], [], [], []
+    for b in rows:
+        rotas = [r for r in (b.get('rotas') or []) if r in ROTAS] or ['sem_rota']
+        central = b.get('papel') in BEATS_CENTRAIS
+        reais = [r for r in rotas if r in ROTAS_REAIS]
+        n = leads_por_beat.get(b.get('id'))
+        if central and rotas == ['sem_rota']:
+            portas.append(f"COBERTURA_POR_BEAT: beat central {b.get('id')} sem rota visual")
+        if central and not reais and 'nativo_dados' in rotas:
+            so_nativo.append(b.get('id'))
+        if reais and reais != ['atlas'] and n == 0:
+            sem_lead.append(b.get('id'))
+        det.append({'id': b.get('id'), 'papel': b.get('papel'), 'rotas': rotas, 'leads_triagem': n})
+    centrais = [b for b in rows if b.get('papel') in BEATS_CENTRAIS]
+    if portas:
+        nivel = 'ausente'
+    elif not so_nativo and not sem_lead:
+        nivel = 'forte'
+    elif len(so_nativo) <= 1 and len(sem_lead) <= 1:
+        nivel = 'parcial'
+    else:
+        nivel = 'ausente'
+    return nivel, {'beats': len(rows), 'centrais': len(centrais), 'centrais_so_animacao': so_nativo,
+                   'beats_reais_sem_lead': sem_lead, 'detalhe': det}, portas
+
+
+def avaliar(prop, resumo, leads_por_beat=None):
     d, dm = demanda(prop.get('sinais_audiencia'))
+    bn, bd, bportas = beats(prop, leads_por_beat)
     v, vd = visual(prop, resumo)
     f, fd = fontes(prop)
     g = prop.get('gancho') if prop.get('gancho') in NIVEL else 'desconhecida'
@@ -84,12 +127,14 @@ def avaliar(prop, resumo):
         portas.append('VERACIDADE: premissa absoluta falsa; reformular a promessa')
     if not vd['atlas_proprio'] and not vd['leads_uteis_pendentes_recibo']:
         portas.append('DIREITOS: nenhuma rota de uso autorizado encontrada')
+    portas.extend(bportas)
     if f == 'desconhecida':
         # gate = no verifiable source at all; a single authoritative institution
         # (BAS, ABS, DOE) passes the gate and stays 'ausente' in independence.
         portas.append('FONTES: nenhuma fonte factual verificável')
     return {'id': prop['id'], 'titulo': prop.get('titulo'), 'pergunta': prop.get('pergunta'), 'promessa': prop.get('promessa'),
             'demanda': d, 'demanda_motivo': dm, 'gancho': g, 'visual': v, 'visual_detalhe': vd, 'fontes': f, 'fontes_dominios': fd,
+            'beats': bn, 'beats_detalhe': bd,
             'esforco': prop.get('esforco') if prop.get('esforco') in ('baixo', 'medio', 'alto') else 'desconhecido',
             'portas_reprovadas': portas, 'apto_preflight': not portas, 'papel': prop.get('papel', 'comercial'),
             'publicar': False, 'cobertura_comprovada': False}
@@ -97,8 +142,10 @@ def avaliar(prop, resumo):
 
 def ordenar(rows):
     esf = {'baixo': 2, 'medio': 1, 'alto': 0, 'desconhecido': 0}
+    # E409: per-beat visual readiness outranks aggregate lead counts; a proposal
+    # without the beat plan keeps its previous order ('desconhecida').
     return sorted(rows, key=lambda r: (r['apto_preflight'], r['papel'] == 'comercial', NIVEL[r['demanda']], NIVEL[r['gancho']],
-                                       NIVEL[r['visual']], NIVEL[r['fontes']], esf[r['esforco']]), reverse=True)
+                                       NIVEL[r.get('beats', 'desconhecida')], NIVEL[r['visual']], NIVEL[r['fontes']], esf[r['esforco']]), reverse=True)
 
 
 def selecionar(propostas, transporte, cache_dir, *, descobrir=None):
@@ -113,7 +160,19 @@ def selecionar(propostas, transporte, cache_dir, *, descobrir=None):
             _, resumo = descobrir(assunto, transporte, cache_dir / ('portfolio-' + p['id'] + '.json'))
         except Exception as exc:  # a failed discovery is unknown visual evidence, not zero
             resumo = {'erro': type(exc).__name__ + ':' + str(exc)[:120]}
-        r = avaliar(p, resumo)
+        # E409: per-beat triage (metadata only, cached) for beats that declare
+        # a real-media route and their own English query.
+        lpb = {}
+        for b in p.get('beats') or []:
+            q = b.get('consulta_en') if isinstance(b, dict) else None
+            if not q or not set(b.get('rotas') or []) & set(ROTAS_REAIS) - {'atlas'}:
+                continue
+            try:
+                _, rb = descobrir(q, transporte, cache_dir / ('portfolio-' + p['id'] + '-' + str(b.get('id')) + '.json'))
+                lpb[b.get('id')] = ((rb or {}).get('licencas') or {}).get('aberta_pendente_recibo', 0)
+            except Exception:
+                lpb[b.get('id')] = None  # unknown, never zero
+        r = avaliar(p, resumo, lpb)
         r['descoberta'] = {k: resumo.get(k) for k in ('leads', 'kinds', 'licencas', 'provedores', 'consultas', 'consultas_cache', 'erro') if k in resumo}
         rows.append(r)
     fila = ordenar(rows)

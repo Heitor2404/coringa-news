@@ -1,257 +1,693 @@
 {
-  "schema": "coringa.e407.fila_pautas.v1",
-  "publicar": false,
-  "origem": "docs/arquitetura/E407_PRIORIZACAO_COMERCIAL_PAUTAS.md (pesquisa editorial externa verificável, 09/12/2026; amostra não representativa)",
-  "propostas": [
+ "schema": "coringa.e407.fila_pautas.v1",
+ "publicar": false,
+ "origem": "docs/arquitetura/E407_PRIORIZACAO_COMERCIAL_PAUTAS.md (pesquisa editorial externa verificável, 09/12/2026; amostra não representativa)",
+ "propostas": [
+  {
+   "id": "tibete_avioes",
+   "papel": "comercial",
+   "titulo": "Por que muitos aviões evitam cruzar o planalto tibetano?",
+   "pergunta": "Por que as rotas aéreas contornam o planalto tibetano?",
+   "promessa": "Não é proibição: terreno muito alto torna difícil uma descida de emergência segura, há poucos aeroportos de alternativa e mais turbulência; voos para Lhasa existem.",
+   "premissa_absoluta_falsa": false,
+   "publico": "pt-BR",
+   "gancho": "forte",
+   "esforco": "baixo",
+   "assunto_en": "Tibetan Plateau",
+   "atlas": {
+    "roi": [
+     73.0,
+     26.0,
+     105.0,
+     40.0
+    ],
+    "lonlat": [
+     88.0,
+     33.0
+    ],
+    "label": "Planalto tibetano",
+    "objetivo": "relevo"
+   },
+   "abordagem_visual": "Abrir com mapa/relevo e pergunta; mostrar cruzeiro vs descida de emergência sem inventar trajetória real; terreno elevado; rotas ilustrativas identificadas (não tráfego em tempo real); voos para Lhasa.",
+   "fontes_factuais": [
+    "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
+    "https://www.frontiersin.org/journals/earth-science/articles/10.3389/feart.2025.1529934/full",
+    "https://www.faa.gov/air_traffic/publications/aim_html/chap7_section_6.html",
+    "https://www.usgs.gov/media/images/roof-world"
+   ],
+   "fatos_ancorados": [
     {
-      "id": "tibete_avioes",
-      "papel": "comercial",
-      "titulo": "Por que muitos aviões evitam cruzar o planalto tibetano?",
-      "pergunta": "Por que as rotas aéreas contornam o planalto tibetano?",
-      "promessa": "Não é proibição: terreno muito alto torna difícil uma descida de emergência segura, há poucos aeroportos de alternativa e mais turbulência; voos para Lhasa existem.",
-      "premissa_absoluta_falsa": false,
-      "publico": "pt-BR",
-      "gancho": "forte",
-      "esforco": "baixo",
-      "assunto_en": "Tibetan Plateau",
-      "atlas": {
-        "roi": [
-          73.0,
-          26.0,
-          105.0,
-          40.0
-        ],
-        "lonlat": [
-          88.0,
-          33.0
-        ],
-        "label": "Planalto tibetano",
-        "objetivo": "relevo"
-      },
-      "abordagem_visual": "Abrir com mapa/relevo e pergunta; mostrar cruzeiro vs descida de emergência sem inventar trajetória real; terreno elevado; rotas ilustrativas identificadas (não tráfego em tempo real); voos para Lhasa.",
-      "fontes_factuais": [
-        "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
-        "https://www.frontiersin.org/journals/earth-science/articles/10.3389/feart.2025.1529934/full",
-        "https://www.faa.gov/air_traffic/publications/aim_html/chap7_section_6.html",
-        "https://www.usgs.gov/media/images/roof-world"
-      ],
-      "fatos_ancorados": [
-        {
-          "texto": "A altitude média do planalto tibetano passa de 4.500 metros.",
-          "fonte": "https://www.usgs.gov/media/images/roof-world",
-          "ancoras": [
-            "average elevation is more than 4,500 meters"
-          ]
-        },
-        {
-          "texto": "Os aviões voam muito acima da altitude média do planalto.",
-          "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
-          "ancoras": [
-            "Planes fly far higher than the average"
-          ]
-        },
-        {
-          "texto": "Se a cabine perde pressão, os pilotos podem precisar descer para uma altitude respirável, mais baixa que boa parte do terreno.",
-          "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
-          "ancoras": [
-            "pilots may need to descend to around"
-          ]
-        },
-        {
-          "texto": "Faltam áreas para um pouso de emergência.",
-          "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
-          "ancoras": [
-            "a lack of areas where an emergency landing"
-          ]
-        },
-        {
-          "texto": "As cordilheiras provocam muita turbulência.",
-          "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
-          "ancoras": [
-            "the mountain ranges result in a lot of turbulence"
-          ]
-        }
-      ],
-      "sinais_audiencia": [
-        {
-          "plataforma": "youtube",
-          "formato": "short",
-          "url": "https://www.youtube.com/watch?v=yvDGgc6O_Uw",
-          "canal": "FactTechz",
-          "postado": "2025-10-07",
-          "capturado": "2026-12-09",
-          "views": 12376203,
-          "likes": 442000,
-          "mediana_canal": null
-        },
-        {
-          "plataforma": "youtube",
-          "formato": "short",
-          "url": "https://www.youtube.com/watch?v=KzJTMDudXi8",
-          "canal": "Maplore World",
-          "postado": "2026-10-22",
-          "capturado": "2026-12-09",
-          "views": 1899,
-          "likes": 31,
-          "mediana_canal": null,
-          "nota": "exemplo fraco registrado (viés de sobrevivência)"
-        },
-        {
-          "plataforma": "youtube",
-          "formato": "short",
-          "duracao_s": 61,
-          "url": "https://digitalcreators.jp/en/channel/en/UCPKVNqfbunZCkbvjBgf6CdA/popular-videos/",
-          "canal": "GeoGlobeTales",
-          "postado": "2024-08-04",
-          "capturado": "2026-12-09",
-          "views": 33394341,
-          "mediana_canal": null,
-          "nota": "índice independente"
-        }
-      ],
-      "fontes_candidatas": [
-        "https://en.wikipedia.org/wiki/Lhasa_Gonggar_International_Airport",
-        "https://en.wikipedia.org/wiki/Tibetan_Plateau",
-        "https://en.wikipedia.org/wiki/Cabin_pressurization",
-        "https://svs.gsfc.nasa.gov/2686/",
-        "https://svs.gsfc.nasa.gov/11734",
-        "https://www.slashgear.com/1834856/why-planes-dont-fly-over-tibet-reason",
-        "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/",
-        "https://yourmileagemayvary.com/2026/04/11/why-planes-avoid-flying-over-tibet/",
-        "https://sg.style.yahoo.com/why-planes-avoid-area-thats-165046235.html",
-        "https://migflug.com/afterburner/de/why-airliners-dont-fly-over-tibet/",
-        "https://euflightcompensation.com/why-dont-planes-fly-over-tibet",
-        "https://en.wikipedia.org/wiki/Uncontrolled_decompression",
-        "https://en.wikipedia.org/wiki/Emergency_oxygen_system"
-      ],
-      "palavras_chave_fontes": [
-        "4,?500",
-        "14,?[0-9]00",
-        "10,000",
-        "3,000",
-        "descen",
-        "descent",
-        "emergency land",
-        "oxygen",
-        "mask",
-        "depressur",
-        "decompress",
-        "Lhasa",
-        "alternat",
-        "divert",
-        "terrain",
-        "cruis",
-        "35,000",
-        "turbulen"
-      ]
+     "texto": "A altitude média do planalto tibetano passa de 4.500 metros.",
+     "fonte": "https://www.usgs.gov/media/images/roof-world",
+     "ancoras": [
+      "average elevation is more than 4,500 meters"
+     ]
     },
     {
-      "id": "antartida_subglacial",
-      "papel": "comercial",
-      "titulo": "O que existe debaixo do gelo da Antártida?",
-      "pergunta": "Como é o relevo escondido sob o gelo antártico?",
-      "promessa": "Mapas reais de relevo subglacial e lagos; sem civilização secreta.",
-      "premissa_absoluta_falsa": false,
-      "publico": "pt-BR",
-      "gancho": "forte",
-      "esforco": "medio",
-      "assunto_en": "Antarctica subglacial topography",
-      "atlas": {
-        "roi": [
-          -180.0,
-          -90.0,
-          180.0,
-          -60.0
-        ],
-        "lonlat": [
-          0.0,
-          -80.0
-        ],
-        "label": "Antártida",
-        "objetivo": "relevo"
-      },
-      "abordagem_visual": "Bedmap3 (licença pendente de revisão), lagos subglaciais, revelação do relevo.",
-      "fontes_factuais": [
-        "https://www.bas.ac.uk/project/bedmap3/",
-        "https://www.bas.ac.uk/data/our-data/publication/bedmap3-bed-topography-of-antarctica/"
-      ],
-      "sinais_audiencia": [
-        {
-          "plataforma": "youtube",
-          "formato": "longo",
-          "url": "https://www.youtube.com/watch?v=XfGEMCb6BQU",
-          "canal": "Cleo Abram",
-          "postado": "2026-05-09",
-          "capturado": "2026-12-09",
-          "views": 10656005,
-          "likes": 223000,
-          "mediana_canal": null,
-          "nota": "demanda temática, não prova de retenção em Shorts"
-        }
-      ]
+     "texto": "Os aviões voam muito acima da altitude média do planalto.",
+     "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
+     "ancoras": [
+      "Planes fly far higher than the average"
+     ]
     },
     {
-      "id": "australia_interior",
-      "papel": "comercial",
-      "titulo": "Por que o interior da Austrália é tão pouco povoado?",
-      "pergunta": "Por que quase todos os australianos vivem perto da costa?",
-      "promessa": "Distribuição real da população, geografia e clima; o interior não é desabitado.",
-      "premissa_absoluta_falsa": false,
-      "publico": "pt-BR",
-      "gancho": "parcial",
-      "esforco": "medio",
-      "assunto_en": "Australian Outback",
-      "atlas": {
-        "roi": [
-          112.0,
-          -44.0,
-          154.0,
-          -10.0
-        ],
-        "lonlat": [
-          134.0,
-          -25.0
-        ],
-        "label": "Austrália",
-        "objetivo": "localizacao"
-      },
-      "abordagem_visual": "Mapas de distribuição populacional e clima; sem assumir percentuais.",
-      "fontes_factuais": [
-        "https://www.abs.gov.au/statistics/people/population/regional-population/2024-25"
-      ],
-      "sinais_audiencia": []
+     "texto": "Se a cabine perde pressão, os pilotos podem precisar descer para uma altitude respirável, mais baixa que boa parte do terreno.",
+     "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
+     "ancoras": [
+      "pilots may need to descend to around"
+     ]
     },
     {
-      "id": "hidro_reversivel",
-      "papel": "homologacao",
-      "titulo": "Como uma usina pode armazenar eletricidade usando água?",
-      "pergunta": "Como uma usina guarda energia bombeando água morro acima?",
-      "promessa": "Dois reservatórios em alturas diferentes; a água desce para gerar e sobe para recarregar.",
-      "premissa_absoluta_falsa": false,
-      "publico": "pt-BR",
-      "gancho": "parcial",
-      "esforco": "baixo",
-      "assunto_en": "pumped storage hydropower",
-      "atlas": {
-        "roi": [
-          -79.86,
-          38.18,
-          -79.77,
-          38.26
-        ],
-        "lonlat": [
-          -79.815,
-          38.22
-        ],
-        "label": "Bath County",
-        "objetivo": "relevo"
-      },
-      "abordagem_visual": "Homologação técnica: progresso preservado; não repetir filme reprovado.",
-      "fontes_factuais": [
-        "https://www.energy.gov/cmei/water/pumped-storage-hydropower",
-        "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower"
-      ],
-      "sinais_audiencia": []
+     "texto": "Faltam áreas para um pouso de emergência.",
+     "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
+     "ancoras": [
+      "a lack of areas where an emergency landing"
+     ]
+    },
+    {
+     "texto": "As cordilheiras provocam muita turbulência.",
+     "fonte": "https://www.iflscience.com/why-do-planes-avoid-flying-over-tibet-76946",
+     "ancoras": [
+      "the mountain ranges result in a lot of turbulence"
+     ]
     }
-  ]
+   ],
+   "sinais_audiencia": [
+    {
+     "plataforma": "youtube",
+     "formato": "short",
+     "url": "https://www.youtube.com/watch?v=yvDGgc6O_Uw",
+     "canal": "FactTechz",
+     "postado": "2025-10-07",
+     "capturado": "2026-12-09",
+     "views": 12376203,
+     "likes": 442000,
+     "mediana_canal": null
+    },
+    {
+     "plataforma": "youtube",
+     "formato": "short",
+     "url": "https://www.youtube.com/watch?v=KzJTMDudXi8",
+     "canal": "Maplore World",
+     "postado": "2026-10-22",
+     "capturado": "2026-12-09",
+     "views": 1899,
+     "likes": 31,
+     "mediana_canal": null,
+     "nota": "exemplo fraco registrado (viés de sobrevivência)"
+    },
+    {
+     "plataforma": "youtube",
+     "formato": "short",
+     "duracao_s": 61,
+     "url": "https://digitalcreators.jp/en/channel/en/UCPKVNqfbunZCkbvjBgf6CdA/popular-videos/",
+     "canal": "GeoGlobeTales",
+     "postado": "2024-08-04",
+     "capturado": "2026-12-09",
+     "views": 33394341,
+     "mediana_canal": null,
+     "nota": "índice independente"
+    }
+   ],
+   "fontes_candidatas": [
+    "https://en.wikipedia.org/wiki/Lhasa_Gonggar_International_Airport",
+    "https://en.wikipedia.org/wiki/Tibetan_Plateau",
+    "https://en.wikipedia.org/wiki/Cabin_pressurization",
+    "https://svs.gsfc.nasa.gov/2686/",
+    "https://svs.gsfc.nasa.gov/11734",
+    "https://www.slashgear.com/1834856/why-planes-dont-fly-over-tibet-reason",
+    "https://greekreporter.com/2025/08/08/airlines-dont-fly-tibet/",
+    "https://yourmileagemayvary.com/2026/04/11/why-planes-avoid-flying-over-tibet/",
+    "https://sg.style.yahoo.com/why-planes-avoid-area-thats-165046235.html",
+    "https://migflug.com/afterburner/de/why-airliners-dont-fly-over-tibet/",
+    "https://euflightcompensation.com/why-dont-planes-fly-over-tibet",
+    "https://en.wikipedia.org/wiki/Uncontrolled_decompression",
+    "https://en.wikipedia.org/wiki/Emergency_oxygen_system"
+   ],
+   "palavras_chave_fontes": [
+    "4,?500",
+    "14,?[0-9]00",
+    "10,000",
+    "3,000",
+    "descen",
+    "descent",
+    "emergency land",
+    "oxygen",
+    "mask",
+    "depressur",
+    "decompress",
+    "Lhasa",
+    "alternat",
+    "divert",
+    "terrain",
+    "cruis",
+    "35,000",
+    "turbulen"
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "texto": "Himalaia visto de um avião",
+     "rotas": [
+      "video_real"
+     ],
+     "consulta_en": "Mount Everest from a plane"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "texto": "despressurização obriga descida rápida para ~3.000 m",
+     "rotas": [
+      "nativo_dados"
+     ]
+    },
+    {
+     "id": "b3",
+     "papel": "consequencia",
+     "texto": "chão do planalto acima de 4.500 m",
+     "rotas": [
+      "atlas",
+      "nativo_dados"
+     ]
+    },
+    {
+     "id": "b4",
+     "papel": "revelacao",
+     "texto": "voos para Lhasa existem",
+     "rotas": [
+      "foto_real",
+      "atlas"
+     ],
+     "consulta_en": "Lhasa airport"
+    }
+   ],
+   "nota_e409": "Retroanálise E409: o beat central de mecanismo só tinha rota de animação explicativa; a seleção agregada (118 leads) não mostrava isso."
+  },
+  {
+   "id": "antartida_subglacial",
+   "papel": "comercial",
+   "titulo": "O que existe debaixo do gelo da Antártida?",
+   "pergunta": "Como é o relevo escondido sob o gelo antártico?",
+   "promessa": "Mapas reais de relevo subglacial e lagos; sem civilização secreta.",
+   "premissa_absoluta_falsa": false,
+   "publico": "pt-BR",
+   "gancho": "forte",
+   "esforco": "medio",
+   "assunto_en": "Antarctica subglacial topography",
+   "atlas": {
+    "roi": [
+     -180.0,
+     -90.0,
+     180.0,
+     -60.0
+    ],
+    "lonlat": [
+     0.0,
+     -80.0
+    ],
+    "label": "Antártida",
+    "objetivo": "relevo"
+   },
+   "abordagem_visual": "Bedmap3 (licença pendente de revisão), lagos subglaciais, revelação do relevo.",
+   "fontes_factuais": [
+    "https://www.bas.ac.uk/project/bedmap3/",
+    "https://www.bas.ac.uk/data/our-data/publication/bedmap3-bed-topography-of-antarctica/"
+   ],
+   "sinais_audiencia": [
+    {
+     "plataforma": "youtube",
+     "formato": "longo",
+     "url": "https://www.youtube.com/watch?v=XfGEMCb6BQU",
+     "canal": "Cleo Abram",
+     "postado": "2026-05-09",
+     "capturado": "2026-12-09",
+     "views": 10656005,
+     "likes": 223000,
+     "mediana_canal": null,
+     "nota": "demanda temática, não prova de retenção em Shorts"
+    }
+   ]
+  },
+  {
+   "id": "australia_interior",
+   "papel": "comercial",
+   "titulo": "Por que o interior da Austrália é tão pouco povoado?",
+   "pergunta": "Por que quase todos os australianos vivem perto da costa?",
+   "promessa": "Distribuição real da população, geografia e clima; o interior não é desabitado.",
+   "premissa_absoluta_falsa": false,
+   "publico": "pt-BR",
+   "gancho": "parcial",
+   "esforco": "medio",
+   "assunto_en": "Australian Outback",
+   "atlas": {
+    "roi": [
+     112.0,
+     -44.0,
+     154.0,
+     -10.0
+    ],
+    "lonlat": [
+     134.0,
+     -25.0
+    ],
+    "label": "Austrália",
+    "objetivo": "localizacao"
+   },
+   "abordagem_visual": "Mapas de distribuição populacional e clima; sem assumir percentuais.",
+   "fontes_factuais": [
+    "https://www.abs.gov.au/statistics/people/population/regional-population/2024-25"
+   ],
+   "sinais_audiencia": []
+  },
+  {
+   "id": "hidro_reversivel",
+   "papel": "homologacao",
+   "titulo": "Como uma usina pode armazenar eletricidade usando água?",
+   "pergunta": "Como uma usina guarda energia bombeando água morro acima?",
+   "promessa": "Dois reservatórios em alturas diferentes; a água desce para gerar e sobe para recarregar.",
+   "premissa_absoluta_falsa": false,
+   "publico": "pt-BR",
+   "gancho": "parcial",
+   "esforco": "baixo",
+   "assunto_en": "pumped storage hydropower",
+   "atlas": {
+    "roi": [
+     -79.86,
+     38.18,
+     -79.77,
+     38.26
+    ],
+    "lonlat": [
+     -79.815,
+     38.22
+    ],
+    "label": "Bath County",
+    "objetivo": "relevo"
+   },
+   "abordagem_visual": "Homologação técnica: progresso preservado; não repetir filme reprovado.",
+   "fontes_factuais": [
+    "https://www.energy.gov/cmei/water/pumped-storage-hydropower",
+    "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower"
+   ],
+   "sinais_audiencia": []
+  },
+  {
+   "id": "hunga_tonga_2022",
+   "papel": "comercial",
+   "titulo": "A explosão que fez o ar do planeta inteiro tremer",
+   "pergunta": "Como um vulcão quase invisível no meio do Pacífico mandou uma onda que deu a volta na Terra?",
+   "promessa": "Erupção submarina de 15/01/2022 (Hunga Tonga-Hunga Ha'apai): satélites filmaram a nuvem e as ondas de choque; a onda de pressão contornou o planeta; estrondo ouvido até no Alasca; tsunami cruzou o Pacífico.",
+   "premissa_absoluta_falsa": false,
+   "publico": "pt-BR",
+   "gancho": "forte",
+   "esforco": "baixo",
+   "assunto_en": "Hunga Tonga eruption",
+   "atlas": {
+    "roi": [
+     -180.0,
+     -60.0,
+     -60.0,
+     65.0
+    ],
+    "lonlat": [
+     -175.39,
+     -20.55
+    ],
+    "label": "Hunga Tonga",
+    "objetivo": "localizacao"
+   },
+   "abordagem_visual": "Abrir no loop real do GOES-17 (domínio público) com a nuvem guarda-chuva se abrindo; ondas de choque nos quadros infravermelhos; mapa ATLAS do Pacífico com Tonga, Alasca e Japão; tsunami por mapa e fotos de satélite; sem simular a onda.",
+   "fontes_factuais": [
+    "https://sos.noaa.gov/catalog/datasets/hunga-tonga-hunga-ha-apai-2022-volcano-eruption",
+    "https://www.usgs.gov/media/images/hunga-tonga-hunga-haapai-erupts",
+    "https://www.earthdata.nasa.gov/news/worldview-image-archive/explosive-eruption-hunga-tonga-hunga-haapai-volcano",
+    "https://science.nasa.gov/resource/tonga-eruption"
+   ],
+   "fatos_ancorados": [
+    {
+     "texto": "Em 15 de janeiro de 2022, um vulcão submarino no Pacífico Sul lançou vapor, cinzas e dióxido de enxofre a alturas recorde.",
+     "fonte": "https://sos.noaa.gov/catalog/datasets/hunga-tonga-hunga-ha-apai-2022-volcano-eruption",
+     "ancoras": [
+      "blasting steam, ash, and sulfur dioxide to record heights"
+     ]
+    },
+    {
+     "texto": "O estrondo foi ouvido até no Alasca.",
+     "fonte": "https://sos.noaa.gov/catalog/datasets/hunga-tonga-hunga-ha-apai-2022-volcano-eruption",
+     "ancoras": [
+      "created a sonic boom heard as far north as Alaska"
+     ]
+    },
+    {
+     "texto": "A erupção mandou uma rara onda de pressão que se espalhou pelo mundo inteiro.",
+     "fonte": "https://sos.noaa.gov/catalog/datasets/hunga-tonga-hunga-ha-apai-2022-volcano-eruption",
+     "ancoras": [
+      "sent a rare pressure wave rippling around the world"
+     ]
+    },
+    {
+     "texto": "O tsunami destruiu casas em ilhas próximas e cruzou o oceano até o Japão e as Américas.",
+     "fonte": "https://sos.noaa.gov/catalog/datasets/hunga-tonga-hunga-ha-apai-2022-volcano-eruption",
+     "ancoras": [
+      "triggered a tsunami that destroyed homes on nearby islands"
+     ]
+    },
+    {
+     "texto": "O satélite GOES-17 filmou a série de explosões, com ondas de choque visíveis.",
+     "fonte": "https://www.usgs.gov/media/images/hunga-tonga-hunga-haapai-erupts",
+     "ancoras": [
+      "This looping video shows the intense series of eruptions"
+     ]
+    }
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "texto": "nuvem da explosão vista do espaço",
+     "rotas": [
+      "satelite_movimento",
+      "video_real"
+     ],
+     "consulta_en": "Hunga Tonga eruption satellite"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "texto": "ondas de choque concêntricas na atmosfera",
+     "rotas": [
+      "satelite_movimento"
+     ],
+     "consulta_en": "Hunga Tonga shock wave"
+    },
+    {
+     "id": "b3",
+     "papel": "consequencia",
+     "texto": "onda de pressão contorna a Terra; estrondo no Alasca",
+     "rotas": [
+      "atlas",
+      "nativo_dados"
+     ]
+    },
+    {
+     "id": "b4",
+     "papel": "revelacao",
+     "texto": "tsunami atravessa o Pacífico",
+     "rotas": [
+      "atlas",
+      "foto_real"
+     ],
+     "consulta_en": "Tonga tsunami damage"
+    },
+    {
+     "id": "b5",
+     "papel": "conclusao",
+     "texto": "ilha quase desaparecida antes e depois",
+     "rotas": [
+      "foto_real",
+      "satelite_movimento"
+     ],
+     "consulta_en": "Hunga Tonga Hunga Ha'apai island before after"
+    }
+   ],
+   "sinais_audiencia": [],
+   "fontes_candidatas": [
+    "https://en.wikipedia.org/wiki/2022_Hunga_Tonga%E2%80%93Hunga_Ha%CA%BBapai_eruption_and_tsunami",
+    "https://www.usgs.gov/media/images/hunga-tonga-volcano-ash-plume"
+   ],
+   "palavras_chave_fontes": [
+    "shock",
+    "pressure wave",
+    "tsunami",
+    "Alaska",
+    "GOES",
+    "record"
+   ],
+   "nota_e409": "Pré-qualificação Claude 2026-12-14: domínio público (NOAA/USGS/NASA) com MOVIMENTO real; mecanismo visível nos próprios quadros. Demanda não amostrada (desconhecida)."
+  },
+  {
+   "id": "mar_de_aral",
+   "papel": "comercial",
+   "titulo": "O mar que virou deserto e deixou navios na areia",
+   "pergunta": "Como o quarto maior lago do mundo secou a ponto de navios ficarem encalhados no deserto?",
+   "promessa": "A irrigação desviou os rios que alimentavam o Mar de Aral; satélites mostram a água recuando; em 2014 a bacia leste secou por completo; o norte foi parcialmente recuperado por uma barragem.",
+   "premissa_absoluta_falsa": false,
+   "publico": "pt-BR",
+   "gancho": "forte",
+   "esforco": "baixo",
+   "assunto_en": "Aral Sea",
+   "atlas": {
+    "roi": [
+     55.0,
+     40.0,
+     65.0,
+     48.0
+    ],
+    "lonlat": [
+     60.0,
+     45.0
+    ],
+    "label": "Mar de Aral",
+    "objetivo": "relevo"
+   },
+   "abordagem_visual": "Abrir em navios enferrujados na areia (Moynaq/Aral, fotos livres); sequência de satélite NASA 2000→2014 (domínio público) mostrando o recuo; mapa ATLAS dos rios Amu Darya e Syr Darya; fecho no norte recuperado.",
+   "fontes_factuais": [
+    "https://earthobservatory.nasa.gov/world-of-change/AralSea",
+    "https://svs.gsfc.nasa.gov/30165",
+    "https://earth.esa.int/web/earth-watching/image-of-the-week/content/-/article/aral-sea-kazakhstan",
+    "https://science.nasa.gov/earth/earth-observatory/the-shrinking-aral-sea-1396"
+   ],
+   "fatos_ancorados": [
+    {
+     "texto": "Em 2014, a parte leste do Mar de Aral do Sul desapareceu completamente.",
+     "fonte": "https://earthobservatory.nasa.gov/world-of-change/AralSea",
+     "ancoras": [
+      "the eastern lobe of the South Aral Sea completely disappeared"
+     ]
+    },
+    {
+     "texto": "A irrigação fez o deserto florescer, mas devastou o Mar de Aral.",
+     "fonte": "https://svs.gsfc.nasa.gov/30165",
+     "ancoras": [
+      "Although irrigation made the desert bloom, it devastated the Aral Sea"
+     ]
+    },
+    {
+     "texto": "A bacia leste seca virou um deserto, chamado Aralkum.",
+     "fonte": "https://earth.esa.int/web/earth-watching/image-of-the-week/content/-/article/aral-sea-kazakhstan",
+     "ancoras": [
+      "The eastern basin is now called the Aralkum Desert"
+     ]
+    },
+    {
+     "texto": "Entre 1973 e 2000, mais de 60% do lago desapareceu.",
+     "fonte": "https://science.nasa.gov/earth/earth-observatory/the-shrinking-aral-sea-1396",
+     "ancoras": [
+      "more than 60 percent of the lake has disappeared"
+     ]
+    },
+    {
+     "texto": "Com o lago secando, a pesca e as comunidades que dependiam dela entraram em colapso.",
+     "fonte": "https://earthobservatory.nasa.gov/world-of-change/AralSea",
+     "ancoras": [
+      "fisheries and the communities that depended on them collapsed"
+     ]
+    }
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "texto": "navios abandonados no deserto",
+     "rotas": [
+      "foto_real",
+      "video_real"
+     ],
+     "consulta_en": "Aral Sea ship graveyard Moynaq"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "texto": "rios desviados para irrigação",
+     "rotas": [
+      "atlas",
+      "foto_real"
+     ],
+     "consulta_en": "Amu Darya irrigation canal cotton"
+    },
+    {
+     "id": "b3",
+     "papel": "consequencia",
+     "texto": "satélite mostra o recuo da água",
+     "rotas": [
+      "satelite_movimento"
+     ],
+     "consulta_en": "Aral Sea satellite shrinking"
+    },
+    {
+     "id": "b4",
+     "papel": "revelacao",
+     "texto": "bacia leste seca em 2014 (Aralkum)",
+     "rotas": [
+      "satelite_movimento",
+      "atlas"
+     ],
+     "consulta_en": "Aral Sea 2014 eastern basin"
+    },
+    {
+     "id": "b5",
+     "papel": "conclusao",
+     "texto": "norte parcialmente recuperado",
+     "rotas": [
+      "foto_real",
+      "satelite_movimento"
+     ],
+     "consulta_en": "North Aral Sea Kokaral dam"
+    }
+   ],
+   "sinais_audiencia": [],
+   "fontes_candidatas": [
+    "https://en.wikipedia.org/wiki/Aral_Sea",
+    "https://earthobservatory.nasa.gov/images/84437/the-aral-sea-loses-its-eastern-lobe"
+   ],
+   "palavras_chave_fontes": [
+    "irrigation",
+    "eastern",
+    "1960",
+    "percent",
+    "fisheries",
+    "Kokaral"
+   ],
+   "nota_e409": "Pré-qualificação Claude 2026-12-14: série temporal NASA em domínio público dá movimento real; mecanismo mostrado por mapa (rios). Demanda não amostrada."
+  },
+  {
+   "id": "darvaza_portao_inferno",
+   "papel": "comercial",
+   "titulo": "O buraco em chamas há mais de 50 anos que está se apagando",
+   "pergunta": "Por que existe uma cratera pegando fogo no meio do deserto há décadas — e por que agora ela está apagando?",
+   "promessa": "Cratera de gás natural no Karakum (Turcomenistão), em chamas desde 1971 segundo a versão mais difundida (origem exata incerta); centenas de focos; em 2022 o governo mandou apagar; poços laterais capturam o gás e o fogo diminuiu.",
+   "premissa_absoluta_falsa": false,
+   "publico": "pt-BR",
+   "gancho": "forte",
+   "esforco": "medio",
+   "assunto_en": "Darvaza gas crater",
+   "atlas": {
+    "roi": [
+     52.0,
+     36.0,
+     66.0,
+     43.0
+    ],
+    "lonlat": [
+     58.4396,
+     40.2525
+    ],
+    "label": "Darvaza",
+    "objetivo": "localizacao"
+   },
+   "abordagem_visual": "Abrir na cratera à noite (fotos/vídeos livres do Commons); mapa ATLAS do deserto de Karakum; centenas de chamas em detalhe; origem contada como incerta; fecho no fogo enfraquecendo (dado de satélite ou foto datada).",
+   "fontes_factuais": [
+    "https://en.wikipedia.org/wiki/Darvaza_gas_crater",
+    "https://www.popsci.com/environment/darvaza-gas-crater/",
+    "https://www.rferl.org/a/turkmenistan-gas-crater-extinguish-darvaza-fire/33637002.html",
+    "https://boingboing.net/2026/07/23/darvaza-gates-of-hell.html"
+   ],
+   "fatos_ancorados": [
+    {
+     "texto": "Centenas de focos de gás natural iluminam o fundo e a borda da cratera.",
+     "fonte": "https://en.wikipedia.org/wiki/Darvaza_gas_crater",
+     "ancoras": [
+      "Hundreds of natural gas fires illuminate the floor and rim of the crater"
+     ]
+    },
+    {
+     "texto": "A cratera queima desde 1971, segundo a versão mais difundida.",
+     "fonte": "https://en.wikipedia.org/wiki/Darvaza_gas_crater",
+     "ancoras": [
+      "The gas crater has been burning since 1971"
+     ]
+    },
+    {
+     "texto": "A causa exata ainda é um mistério.",
+     "fonte": "https://www.popsci.com/environment/darvaza-gas-crater/",
+     "ancoras": [
+      "remains a mystery"
+     ]
+    },
+    {
+     "texto": "Em 2025, autoridades disseram que o fogo encolheu a um terço, com poços perfurados ao redor para capturar o metano.",
+     "fonte": "https://en.wikipedia.org/wiki/Darvaza_gas_crater",
+     "ancoras": [
+      "reduced three-fold",
+      "several wells were drilled around the crater to capture methane"
+     ]
+    }
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "texto": "cratera em chamas à noite",
+     "rotas": [
+      "foto_real",
+      "video_real"
+     ],
+     "consulta_en": "Darvaza gas crater night"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "texto": "gás escapando e queimando em centenas de focos",
+     "rotas": [
+      "video_real",
+      "foto_real"
+     ],
+     "consulta_en": "Darvaza crater flames close"
+    },
+    {
+     "id": "b3",
+     "papel": "revelacao",
+     "texto": "origem incerta (perfuração soviética?)",
+     "rotas": [
+      "atlas",
+      "foto_real"
+     ],
+     "consulta_en": "Derweze Turkmenistan desert"
+    },
+    {
+     "id": "b4",
+     "papel": "consequencia",
+     "texto": "fogo diminuindo após poços de captura",
+     "rotas": [
+      "foto_real",
+      "nativo_dados"
+     ],
+     "consulta_en": "Darvaza crater 2025 flames weaker"
+    },
+    {
+     "id": "b5",
+     "papel": "conclusao",
+     "texto": "o fim do Portão do Inferno",
+     "rotas": [
+      "foto_real"
+     ]
+    }
+   ],
+   "sinais_audiencia": [],
+   "fontes_candidatas": [
+    "https://www.nationalgeographic.com/premium/article/gate-hell-darvaza-gas-crater-turkmenistan-extinguish",
+    "https://geology.com/oil-and-gas/darvaza-gas-crater"
+   ],
+   "palavras_chave_fontes": [
+    "1971",
+    "burning",
+    "methane",
+    "three-fold",
+    "wells",
+    "Kourounis"
+   ],
+   "nota_e409": "Pré-qualificação Claude 2026-12-14: assunto altamente visual (fogo real); risco no beat de 'apagando' (foto datada 2025 com licença livre ainda não localizada). Origem deve ser narrada como incerta."
+  }
+ ]
 }

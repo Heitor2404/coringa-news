@@ -33,7 +33,7 @@ export function altitudeState(d:AltitudeComparisonData,frame:number){
   const [,descend,pause,terrain,conflict]=d.frames;
   return {beat:frame<descend?0:frame<pause?1:frame<terrain?2:frame<conflict?3:4,
     pressure:chartEase(frame,0,Math.max(24,descend-4)),
-    target:chartEase(frame,descend,18),arrow:chartEase(frame,descend+4,Math.max(16,pause-descend-9)),
+    target:chartEase(frame,descend,18),arrow:chartEase(frame,descend+4,Math.max(16,pause-descend-18)),
     terrain:chartEase(frame,terrain,24),conflict:chartEase(frame,conflict,18)};
 }
 export const AltitudeComparisonE409:React.FC<{data:AltitudeComparisonData;frame:number;probe?:boolean}>=({data:d,frame,probe=false})=>{

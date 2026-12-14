@@ -21,7 +21,7 @@ export function validateAltitudeComparison(d:AltitudeComparisonData){
     !(0<d.target&&d.target<d.terrainMeanLower&&d.terrainMeanLower<d.cruise[0]&&d.cruise[0]<d.cruise[1]&&d.cruise[1]<=d.axisMax)||
     !Array.isArray(d.frames)||d.frames.length!==6||d.frames[0]!==0||
     d.frames.some((f,i)=>!Number.isInteger(f)||(i>0&&f-d.frames[i-1]<24))||
-    !d.labels||Object.values(d.labels).some(s=>typeof s!=='string'||!s.trim()||s.length>32)||
+    !d.labels||[d.labels.cruise,d.labels.target,d.labels.terrain].some(s=>typeof s!=='string'||!s.trim()||s.length>32)||
     !Array.isArray(d.sources)||d.sources.length!==3||d.sources.some(s=>typeof s!=='string'||!s.startsWith('https://')))throw Error('E409-ALTITUDE-CONTRACT');
 }
 const format=(v:number)=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0}).format(v);
@@ -61,6 +61,10 @@ export const AltitudeComparisonE409:React.FC<{data:AltitudeComparisonData;frame:
       <line x1="276" x2="760" y1={y(d.cruise[0])} y2={y(d.cruise[0])} stroke={BLUE} strokeWidth="2"/>
       <text x="296" y={cy-10} fontSize="27" fill={WHITE} fontWeight="700">{d.labels.cruise}</text>
       <text x="296" y={cy+24} fontSize="27" fill={BLUE} fontWeight="800">{format(d.cruise[0])}–{format(d.cruise[1])} m</text>
+    </g>
+    <g transform={'translate(694 '+cy+')'} aria-label="Aeronave ilustrativa">
+      {s.beat===0&&<circle r="38" stroke={GOLD} strokeWidth="2" fill="none" opacity=".8"/>}
+      <path d="M -35 4 L -12 -3 L -3 -25 L 5 -25 L 10 -4 L 30 0 Q 42 5 30 10 L 10 12 L 2 26 L -6 26 L -12 12 L -35 10 Z" fill={WHITE} stroke="#0B1722" strokeWidth="2"/>
     </g>
     {s.terrain>0&&<g opacity={s.terrain}>
       {/* Uniform reference band, explicitly not a geographical profile. */}

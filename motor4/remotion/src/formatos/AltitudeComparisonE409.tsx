@@ -46,6 +46,8 @@ export const AltitudeComparisonE409:React.FC<{data:AltitudeComparisonData;frame:
       <linearGradient id="e409-alt-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#142D40"/><stop offset=".72" stopColor="#09141E"/><stop offset="1" stopColor="#060C12"/></linearGradient>
       <linearGradient id="e409-alt-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8B644C" stopOpacity=".65"/><stop offset="1" stopColor="#30251F" stopOpacity=".12"/></linearGradient>
       <pattern id="e409-alt-hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="14" stroke={TERRAIN} strokeWidth="3" opacity=".5"/></pattern>
+      <clipPath id="e409-alt-terrain-reveal"><rect x="135" y="450" width={875*s.terrain} height="620"/></clipPath>
+      <clipPath id="e409-alt-conflict-reveal"><rect x="135" y={gy} width={875*s.conflict} height={ty-gy}/></clipPath>
     </defs>
     <rect width="1080" height="1920" fill="url(#e409-alt-bg)"/>
     <g fill={WHITE} fontWeight="800">
@@ -77,9 +79,14 @@ export const AltitudeComparisonE409:React.FC<{data:AltitudeComparisonData;frame:
       <text x="184" y="900" fill={GOLD} fontSize="40" fontWeight="800">Perda de pressão</text>
       <text x="184" y="939" fill="#B5C9D7" fontSize="22">Indicador ilustrativo</text>
     </g>}
-    {s.terrain>0&&<g opacity={s.terrain}>
+    {s.beat===1&&s.arrow>0&&<g aria-label="Faixa de altitude percorrida no esquema, não uma trajetória real">
+      <rect x="532" y={cy} width="478" height={(ty-cy)*s.arrow} fill="#AA792B" opacity=".88"/>
+      <line x1="532" x2="1010" y1={cy+(ty-cy)*s.arrow} y2={cy+(ty-cy)*s.arrow} stroke={GOLD} strokeWidth="6"/>
+      <path d={'M 532 '+cy+' V '+(cy+(ty-cy)*s.arrow)} stroke="#DDBD75" strokeWidth="3" fill="none"/>
+    </g>}
+    {s.terrain>0&&<g clipPath="url(#e409-alt-terrain-reveal)">
       {/* Uniform reference band, explicitly not a geographical profile. */}
-      <rect x="136" y={gy} width="874" height={1070-gy} fill="url(#e409-alt-ground)"/>
+      <rect x="136" y={gy} width="874" height={1070-gy} fill="#80593E"/>
       <rect x="136" y={gy} width="874" height={1070-gy} fill="url(#e409-alt-hatch)" opacity=".48"/>
       <line x1="136" x2="1010" y1={gy} y2={gy} stroke={TERRAIN} strokeWidth="4"/>
       <text x="155" y={gy-35} fill={TERRAIN} fontSize="25" fontWeight="800">{d.labels.terrain}</text>
@@ -97,11 +104,17 @@ export const AltitudeComparisonE409:React.FC<{data:AltitudeComparisonData;frame:
       <path d={'M 674 '+(cy+(ty-cy)*s.arrow-22)+' L 694 '+(cy+(ty-cy)*s.arrow)+' L 714 '+(cy+(ty-cy)*s.arrow-22)}/>
       {s.beat===1&&<g transform={'translate(694 '+(cy+(ty-cy)*s.arrow)+')'}><circle r="34" stroke={GOLD} strokeWidth="4" fill="#0B1722"/><path d="M -26 -4 L -9 -4 L 0 -19 L 6 -19 L 9 -4 L 25 0 L 25 5 L 9 8 L 2 20 L -4 20 L -9 8 L -26 8 Z" fill={WHITE} stroke="none"/></g>}
     </g>}
-    {s.conflict>0&&<g opacity={s.conflict}>
-      <rect x="636" y={gy} width={124*s.conflict} height={ty-gy} fill={GOLD} opacity=".18"/>
+    {s.conflict>0&&<g>
+      <g clipPath="url(#e409-alt-conflict-reveal)">
+        <rect x="136" y={gy} width="874" height={ty-gy} fill="#C7953D"/>
+        <path d={'M 136 '+(gy+3)+' H 1010 M 136 '+(ty-3)+' H 1010'} stroke={GOLD} strokeWidth="4" fill="none"/>
+        <rect x="136" y={gy} width="874" height={ty-gy} fill="url(#e409-alt-hatch)" opacity=".5"/>
+      </g>
+      <g opacity={s.conflict}>
       <path d={'M 742 '+gy+' H 755 V '+ty+' H 742'} fill="none" stroke={GOLD} strokeWidth="4"/>
       <circle cx="694" cy={gy} r="16" fill="#0B1722" stroke={GOLD} strokeWidth="4"/>
       <path d={'M 686 '+(gy-8)+' L 702 '+(gy+8)+' M 702 '+(gy-8)+' L 686 '+(gy+8)} stroke={GOLD} strokeWidth="3"/>
+      </g>
     </g>}
     <text x="112" y="1114" fontSize="37" fontWeight="800" fill={s.beat===4?GOLD:WHITE}>
       {['Perda de pressão na cabine','Descida de emergência','Mas há um obstáculo…','Compare com a altitude média','O terreno pode impedir a descida'][s.beat]}

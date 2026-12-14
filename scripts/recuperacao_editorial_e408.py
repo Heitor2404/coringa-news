@@ -132,7 +132,8 @@ def revisar():
             seen.add(key);before=copy.deepcopy(c)
             try:
                 d=review_candidate(n,c,stage,ask)
-                refresh_row(row)
+                # Keep the registered asset identity immutable. Selection of
+                # alternatives belongs to the canonical bridge, not this review.
                 events.append({'need':n['id'],'result':d['estado'],'reason':d.get('motivo'),'old':before.get('decisao'),'new':d})
             except Exception as exc:
                 c.clear();c.update(before)

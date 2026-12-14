@@ -54,15 +54,15 @@ def _aprovados(row):
     for rodada in row.get('rodadas') or []:
         for c in (rodada.get('pesquisa') or {}).get('candidatos') or []:
             d = c.get('decisao') or {}
-            if d.get('estado') != 'PERTINENTE_PRIVADO' or d.get('necessidade_id') != row.get('necessidade_id'):
-                continue
             h = (c.get('aquisicao') or {}).get('sha256')
-            out.add((h, d.get('revisao_id')))
+            if not h:continue
+            if d.get('estado') == 'PERTINENTE_PRIVADO' and d.get('necessidade_id') == row.get('necessidade_id'):
+                out.add((h, d.get('revisao_id')))
             if c.get('tipo') == 'video':
                 for j in c.get('janelas') or []:
                     dj = j.get('decisao') or {}
                     rid = (j.get('pacote') or {}).get('revisao_id')
-                    if rid and dj.get('estado') == 'PERTINENTE_PRIVADO' and dj.get('revisao_id') == rid:
+                    if rid and dj.get('estado') == 'PERTINENTE_PRIVADO' and dj.get('revisao_id') == rid and dj.get('necessidade_id') == row.get('necessidade_id'):
                         out.add((h, rid))
     return out
 

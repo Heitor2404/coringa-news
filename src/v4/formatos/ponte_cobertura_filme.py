@@ -516,11 +516,11 @@ def variantes_janelas_revisadas(n,c):
     Primary selection keeps its existing validation path; each alternative
     is rebuilt from its own source-bound observation and revalidated.
     """
-    yield c
+    if (c.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO':yield c
     if c.get('tipo')!='video':return
     from . import direcao_eventos as DE,revisao_documental as R
     a=c.get('aquisicao') or {}
-    seen={(c.get('decisao') or {}).get('revisao_id')}
+    seen={(c.get('decisao') or {}).get('revisao_id')} if (c.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO' else set()
     for row in c.get('janelas') or []:
         pk=row.get('pacote') or {};q=pk.get('revisao_assistida') or {};d=row.get('decisao') or {}
         rid=pk.get('revisao_id')
@@ -608,9 +608,10 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
     for i in pendentes:
         n=tri[i];r=rows.get(i) or {};selected=r.get('selecionado')
         if r.get('estado')!='CANDIDATO_PRIVADO_REVISADO' or not selected:continue
-        pool=[c for round_ in r['rodadas'] for c in round_['pesquisa']['candidatos'] if (c.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO']
+        # A primary refusal cannot erase independently reviewed windows.
+        # Every alternative still passes the source-bound canonical checks.
+        pool=[c for round_ in r['rodadas'] for c in round_['pesquisa']['candidatos'] if (c.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO' or (c.get('tipo')=='video' and any((j.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO' for j in c.get('janelas') or []))]
         primary=[c for c in pool if [c.get('fonte'),c.get('source_id') or c.get('url')]==list(selected)]
-        if not primary:continue
         originals=list(reversed(primary))+[c for c in reversed(pool) if c not in primary]
         cands=[];seen=set()
         for original in originals:
@@ -638,7 +639,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             # A slot never inherits the base need's primary status: its option
             # must be rebuilt and revalidated from its own source-bound review.
             opcoes.setdefault(i,[]).append({'chave':f'{i}#{ci}','reserva':{**extra,'_c':c,'_w':entry['window']},'cap':entry['cap'],'min':entry['min'],
-                                            'qualidade':float(q) if isinstance(q,(int,float)) else .5,'modalidade':entry['kind'],'entry':entry,'candidato':c,'primario':ci==0 and not c.get('alternativa_janela_revisada') and slot_base(n,i)==i})
+                                            'qualidade':float(q) if isinstance(q,(int,float)) else .5,'modalidade':entry['kind'],'entry':entry,'candidato':c,'primario':ci==0 and [c.get('fonte'),c.get('source_id') or c.get('url')]==list(selected) and not c.get('alternativa_janela_revisada') and slot_base(n,i)==i})
     for i in list(opcoes):
         n=tri[i]
         def admissivel(m,n=n):

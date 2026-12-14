@@ -1,0 +1,11 @@
+{
+  "schema": "coringa.e409.art_preview.request.v1",
+  "source_run": 48637421190,
+  "source_commit": "33a6ceeb21a3",
+  "case": "tibete_avioes",
+  "publish": false,
+  "new_voice": false,
+  "new_acquisition": false,
+  "max_frames": 600,
+  "purpose": "PRIVATE_DIAGNOSTIC_EXCERPT"
+}

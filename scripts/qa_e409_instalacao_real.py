@@ -85,6 +85,7 @@ def prove():
         shutil.copyfile(clip,OUT/'mapa.mp4')
         shutil.copyfile(proof,OUT/'comprovante_atlas.json')
         shutil.copyfile(clip.parent/'planejamento.json',OUT/'planejamento.json')
+        write(OUT/'delivery.json',delivery)
         subprocess.run(['ffmpeg','-v','error','-y','-i',str(clip),'-vf','fps=1,scale=270:480,tile=5x1','-frames:v','1',str(OUT/'contact.jpg')],check=True,capture_output=True)
         summary.update(status='RENDERED_DIAGNOSTIC_ONLY',duration_s=m['duration_s'],camera_zoom=detail['camera_final_zoom'],
                        video_sha256=E.sha(clip),need_id=n['id'])

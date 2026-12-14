@@ -999,6 +999,7 @@ def aplicar_identidade_documental(props: dict, plano: dict) -> tuple[dict, dict]
         if plano.get('documentary_identity')==A.IDENTITY and row['route'] in ('TAIWAN_MEDIA','CLEAN_ANIMATION','NATIVE_ATLAS'):
             s['documentary_art_direction']='E407_UNIFIED_PRIVATE'
             row['art_direction']='E407_UNIFIED_PRIVATE'
+            s['documentary_cinema_style']=True
         rows.append(row)
     PA.exigir(result['shots'],modo=result.get('animation_policy_mode'),privado=True)
     return result,{'publish':False,'status':'PREPARED_NOT_VISUALLY_APPROVED','routes':rows,

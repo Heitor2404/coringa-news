@@ -287,7 +287,7 @@ const originalDocumentaryPixelRect=(shot:FilmShot):readonly number[]=>{
 };
 const intersects=(a:readonly number[],b:readonly number[])=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 type DocSlots={brand:readonly number[];section:readonly number[];subtitle:readonly number[];source:readonly number[]};
-type DocLayout={ordinaryOverlayReview?:boolean;subtitleFont?:number;taiwanTrialBlocked?:'SPECIALIZED_LANE'|'PROTECTED_REGION';slots:DocSlots;mode:'STANDARD'|'UPPER_TEXT'|'LOWER_TEXT'|'MIDDLE_TEXT'|'PORTRAIT_REVIEW'|'INTEGRAL_PROTECTED'|'CENTERED_INTEGRAL'|'CENTERED_CROP_REVIEW'|'CENTERED_CROP_OBSERVED'|'PAIR_REVIEW'|'DETAIL_ZOOM_REVIEW';media:readonly number[];protected:readonly number[][];roiStatus:'OBSERVED'|'FULL_SOURCE_PROTECTED'|'UNKNOWN_REVIEW';separateStage?:readonly number[];centeredStage?:readonly number[];centeredFit?:'contain'|'cover'};
+type DocLayout={photoMotion?:{origin:[number,number];gain:number;at:number;span:number};ordinaryOverlayReview?:boolean;subtitleFont?:number;taiwanTrialBlocked?:'SPECIALIZED_LANE'|'PROTECTED_REGION';slots:DocSlots;mode:'STANDARD'|'UPPER_TEXT'|'LOWER_TEXT'|'MIDDLE_TEXT'|'PORTRAIT_REVIEW'|'INTEGRAL_PROTECTED'|'CENTERED_INTEGRAL'|'CENTERED_CROP_REVIEW'|'CENTERED_CROP_OBSERVED'|'PAIR_REVIEW'|'DETAIL_ZOOM_REVIEW';media:readonly number[];protected:readonly number[][];roiStatus:'OBSERVED'|'FULL_SOURCE_PROTECTED'|'UNKNOWN_REVIEW';separateStage?:readonly number[];centeredStage?:readonly number[];centeredFit?:'contain'|'cover'};
 const stackedDocSlots=(y:number):DocSlots=>({
   brand:[120,y,500,y+38],section:[120,y+43,760,y+93],
   subtitle:[120,y+101,760,y+191],source:[120,y+199,760,y+321],
@@ -661,7 +661,10 @@ const unifiedLayout=(shot:FilmShot,base:DocLayout&{safeTrialStatus?:string},cred
   const slots=unifiedTaiwanSlots(base.media,blockers,base.slots,credit,Boolean(shot.documentary_opening_title||shot.lead),known);
   return {...base,slots,subtitleFont:Math.max(base.subtitleFont??60,68)};
 };
-const documentaryLayout=(shot:FilmShot)=>unifiedLayout(shot,taiwanDocumentaryLayout(shot),!cleanCredit(shot));
+const documentaryLayout=(shot:FilmShot)=>{
+  const base=unifiedLayout(shot,taiwanDocumentaryLayout(shot),!cleanCredit(shot));
+  return protectedPhotoMotion(shot,base);
+};
 // Preserve the reserved native map geometry and its baked attribution.
 // The real map pixels and platform UI still need a separate visual review.
 const atlasTaiwanSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1260,905,1410]};
@@ -725,8 +728,50 @@ const detailScreenBox=(shot:FilmShot,layout:DocLayout):number[]|null=>{
     docRects(layout.slots).some(t=>intersects(t,expandBox(outer,5))))return null;
   return outer;
 };
+// E409: only move toward a source-bound reviewed detail, never add generic motion.
+const motionBox=(box:readonly number[],origin:readonly number[],scale:number)=>
+  box.map((v,i)=>origin[i%2]+(v-origin[i%2])*scale);
+const photoMotionScale=(layout:DocLayout,t:number)=>{
+  const m=layout.photoMotion;if(!m)return 1;
+  const q=clamp((t-m.at)/m.span);
+  return 1+(m.gain-1)*q*q*(3-2*q);
+};
+const protectedPhotoMotion=(shot:FilmShot,base:DocLayout&{safeTrialStatus?:string}):DocLayout&{safeTrialStatus?:string}=>{
+  if(shot.type!=='photo'||shot.documentary_art_direction!=='E407_UNIFIED_PRIVATE'||
+    base.roiStatus!=='OBSERVED'||base.centeredFit!=='cover'||!base.centeredStage||
+    shot.documentary_integral_required||shot.documentary_motion_supplement||shot.documentary_observed_focus||
+    shot.documentary_comparison_panel||shot.documentary_reported_fact||shot.documentary_chart_trial||
+    shot.documentary_causal_stage||base.taiwanTrialBlocked)return base;
+  const reveal=shot.documentary_static_reveal;
+  if(reveal&&(reveal.detail_zoom||reveal.panel_focus||reveal.status!=='PRIVATE_STATIC_REVEAL_PENDING'||
+    !Number.isFinite(reveal.at)||reveal.at<0||!reveal.label||reveal.label.length>34||
+    intersects(base.media,base.slots.section)))return base;
+  const detail=reveal?{...reveal,status:'PRIVATE_DETAIL_REVIEW_PENDING'}:shot.documentary_detail_roi;
+  if(!detail||!(/^[a-f0-9]{64}$/).test(detail.sha256)||
+    !['.jpg','.png','.webp'].some(e=>shot.asset==='film_editorial/'+detail.sha256+e))return base;
+  const marked=detailScreenBox({...shot,documentary_detail_roi:detail},base);
+  if(!marked)return base;
+  const at=reveal?reveal.at:.3,remaining=shot.end-shot.start-at;
+  if(remaining<1.35)return base;
+  const origin:[number,number]=[(marked[0]+marked[2])/2,(marked[1]+marked[3])/2];
+  const media=base.centeredStage;
+  if(media.some((v,i)=>Math.abs(v-base.media[i])>.001))return base;
+  const blockers=[...base.protected,expandBox(marked,5)];
+  const inside=(b:readonly number[])=>b[0]>=media[0]&&b[1]>=media[1]&&b[2]<=media[2]&&b[3]<=media[3];
+  // The interpolation is monotonic around one fixed origin. The union of the
+  // endpoints conservatively contains every intermediate protected rectangle.
+  for(const gain of [1.25,1.18,1.12]){
+    const swept=blockers.map(b=>{const end=motionBox(b,origin,gain);return [
+      Math.min(b[0],end[0]),Math.min(b[1],end[1]),Math.max(b[2],end[2]),Math.max(b[3],end[3])];});
+    if(swept.every(b=>inside(b)&&docRects(base.slots).every(r=>!intersects(r,b))))
+      return {...base,protected:swept,photoMotion:{origin,gain,at,span:Math.min(.9,remaining-.45)}};
+  }
+  return base;
+};
 const ObservedDetail:React.FC<{shot:FilmShot;layout:DocLayout;t:number;probe?:boolean}>=({shot,layout,t,probe})=>{
-  const box=detailScreenBox(shot,layout);
+  const raw=detailScreenBox(shot,layout);
+  const globalTime=shot.documentary_static_reveal?shot.documentary_static_reveal.at+t-.3:t;
+  const box=raw&&layout.photoMotion?motionBox(raw,layout.photoMotion.origin,photoMotionScale(layout,globalTime)):raw;
   // Give the establishing view first; short fade-in, no moving target inference.
   const opacity=Math.min(1,Math.max(0,(t-.3)/.3));
   if(probe&&t>.65)console.log('E309_DETAIL '+JSON.stringify({shot:shot.id,box,opacity,media:layout.media}));
@@ -943,10 +988,12 @@ const Body: React.FC<{shot: FilmShot;p:number;t:number;portrait?:boolean;mediaFi
   if(docLayout?.centeredStage){
     const position=shot.type==='photo'&&docLayout.centeredFit==='cover'&&shot.photo_crop_preview?shot.photo_crop_preview.position:enquadramentoNoTempo(shot.framing_positions,t,shot.focus||[.5,.5]);
     const fit=docLayout.centeredFit||'contain';
+    const m=docLayout.photoMotion,scale=photoMotionScale(docLayout,t);
     const style={position:'absolute' as const,inset:0,width:'100%',height:'100%',objectFit:fit,
-      objectPosition:fit==='cover'?`${position[0]*100}% ${position[1]*100}%`:'50% 50%'};
+      objectPosition:fit==='cover'?`${position[0]*100}% ${position[1]*100}%`:'50% 50%',
+      ...(m?{transform:`scale(${scale})`,transformOrigin:`${m.origin[0]-docLayout.centeredStage[0]}px ${m.origin[1]-docLayout.centeredStage[1]}px`}:{})};
     return <AbsoluteFill>
-      <div data-media-layout="centered-editorial" data-media-fit={fit} style={{...rectStyle(docLayout.centeredStage),overflow:'hidden'}}>
+      <div data-media-layout="centered-editorial" data-media-fit={fit} data-photo-motion={m?scale:undefined} style={{...rectStyle(docLayout.centeredStage),overflow:'hidden'}}>
         {shot.type==='video'?<Sequence from={Math.round(shot.start*30)} durationInFrames={Math.ceil((shot.end-shot.start)*30)}>
           <OffthreadVideo src={staticFile(shot.asset||'')} muted startFrom={Math.max(0,Math.round((shot.source_in_seconds||0)*30))} style={style}/>
         </Sequence>:<Img src={staticFile(shot.asset||'')} style={style}/>}

@@ -92,6 +92,7 @@ def pre_voz(root):
     for nome in ('narracao48k-raw.wav','narracao48k.wav','audio-master.json','narracao.json','sincronia-medida.json','titulo-selecionado.json','plano-adaptativo-e405.json','roteiro-factual-e405.json'):
         (root/nome).unlink(missing_ok=True)
     shutil.rmtree(root/'voz-recuperacao',ignore_errors=True)
+    shutil.rmtree(root/'voz-preservada-corte-e409',ignore_errors=True)  # E409: never a stale cut
     # E406: planner-derived explanatory obligations (validated against the brief).
     from src.v4.formatos import narrativa_evidencia_e406 as NE
     report=NE.aplicar_derivados(report,NE.ler_derivados(root))
@@ -120,6 +121,9 @@ def pre_voz(root):
         packets,audit=E.selecionar_registrados(report,entregas.get('revisoes_complemento') or {},entregas.get('fontes_complemento') or {})
         write(root/'roteamento-complementos.json',audit)
         candidates=list(packets.values())
+    # E409: verified data-scene segments (run-local registration, byte checked).
+    from src.v4.formatos import cena_dados_e409 as CD
+    CD.RAIZ['raiz']=str(root)
     from src.v4.formatos.plano_adaptativo_e405 import choose
     def bridge(r,c,**kw):
         return P.preparar_cobertura(r,c,atlas=entregas.get('atlas'),progressao=entregas.get('progressao'),animacoes=entregas.get('animacoes'),complementos_revisados=candidates,**kw)
@@ -201,7 +205,20 @@ def selecionar_preservando_voz(root):
             write(root/'selecao-voz-preservada-e407.json',{'publicar':False,'voz_preservada_reaproveitavel':True,'selecao':'GENERICA_COM_VOZ_EXISTENTE'})
             return ctx
     write(root/'selecao-voz-preservada-e407.json',{'publicar':False,'voz_preservada_reaproveitavel':False,'selecao':'DURACOES_MEDIDAS'})
-    return pre_voz(root)
+    ctx=pre_voz(root)
+    if ctx is not None:
+        # E409: the measured-duration selection may differ from the recording
+        # only by whole dropped sentences: cut them, never synthesize.
+        cenas=[{'fala':ch['speech']} for ch in ctx['case']['chapters']]
+        try:
+            from src.v4.formatos import corte_voz_e409 as CV
+            novo=CV.cortar(root,ctx['case'],[c['fala'] for c in cenas])
+            if novo is not None and voz.medir_gravacao(novo,cenas,cache=novo.parent/'narracao-palavras-medidas.json') is not None:
+                write(root/'selecao-voz-preservada-e407.json',{'publicar':False,'voz_preservada_reaproveitavel':True,'selecao':'DURACOES_MEDIDAS_COM_CORTE_E409',
+                      'corte':json.loads((novo.parent/'corte-e409.json').read_text())})
+        except Exception as exc:
+            print('E409 CORTE DE VOZ NAO APLICADO',type(exc).__name__,str(exc)[:200],flush=True)
+    return ctx
 
 
 def main():
@@ -226,6 +243,14 @@ def main():
     cenas=[{'fala':ch['speech']} for ch in case['chapters']]
     preservada=root/'voz-preservada'/'narracao48k-raw.wav'
     cache_preservada=root/'voz-preservada'/'narracao-palavras-medidas.json'
+    # E409: a sentence-only cut of the same recording (made at selection,
+    # byte-identical to its manifest) replaces it; the script is re-checked.
+    from src.v4.formatos import corte_voz_e409 as CV
+    corte=root/CV.PASTA/'narracao48k-raw.wav'
+    if corte.is_file() and preservada.is_file():
+        info=json.loads((root/CV.PASTA/'corte-e409.json').read_text())
+        if info.get('origem_sha256')==CV._sha(preservada) and info.get('sha256')==CV._sha(corte) and info.get('tts') is False:
+            preservada,cache_preservada=corte,root/CV.PASTA/'narracao-palavras-medidas.json'
     medicao='PALAVRAS_MEDIDAS'
     try:
         reaproveitada=voz.medir_gravacao(preservada,cenas,cache=cache_preservada) if preservada.is_file() else None

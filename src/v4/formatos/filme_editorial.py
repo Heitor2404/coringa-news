@@ -1148,6 +1148,15 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
             movement.append({'id':c['id'],'type':c['type'],**result})
         (destino/'progressao-pixels.json').write_text(json.dumps(movement,ensure_ascii=False,indent=2),encoding='utf8')
         stalled=[r['id'] for r in movement if r['status']=='REVISAR_CENA_QUASE_ESTATICA']
+        # E409 LAB ONLY: an explicit conditional laboratory run records the
+        # stall of a data-scene segment and continues, so every later blocker
+        # is listed in one pass. Production never sets this variable.
+        import os
+        dados={c['id'] for c in plano['shots'] if c.get('cena_dados_e409')}
+        if stalled and os.getenv('CORINGA_E409_LAB_CONDICIONAL')=='1' and set(stalled)<=dados:
+            (destino/'e409-bloqueios-condicionais.json').write_text(json.dumps({'publicar':False,'condicional':True,
+                'F-REPLANEJAR-CENA-QUASE-ESTATICA':[r for r in movement if r['id'] in stalled]},ensure_ascii=False,indent=2),encoding='utf8')
+            stalled=[]
         if stalled:raise ValueError('F-REPLANEJAR-CENA-QUASE-ESTATICA '+','.join(stalled))
     shots=[]
     from src.v4.formatos import comparacao_documental_e311 as COMPAR

@@ -1,0 +1,3 @@
+# E409 — integração privada de cinema e planejamento
+
+Base artística 93bbc57849b9598395ea7236c15d1f77e3e92db3; código e testes do Claude 14858c7f50c8dccf8f2fb27e8d7f8ecc5b572fbf. Candidato isolado; não modifica main nem branches dos colaboradores. Integra apenas código, dados e testes; pedidos históricos e workflows comerciais do Claude não são disparados. Os três arquivos compartilhados foram conciliados explicitamente para preservar a cena de altitude, a voz medida e o filtro de ocupação. CI offline; produção integral e publicação continuam bloqueadas. A escala local de Lhasa ainda exige aquisição/render real e inspeção, sem confundir mapa regional com visualização da instalação. Não é homologação.

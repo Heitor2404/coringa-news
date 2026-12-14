@@ -1,7 +1,7 @@
 name: E409 - regressao visual, legenda e altitude
 on:
   push:
-    branches: [chatgpt-e409-direcao-artistica-20261214]
+    branches: [chatgpt-e409-direcao-artistica-20261214, chatgpt-e409-integracao-20261214]
     paths:
       - '.github/workflows/qa-e409-visual-offline.yml'
       - 'motor4/scripts/qa_e409_caption.mjs'
@@ -47,7 +47,7 @@ jobs:
           npm ci --prefix motor4 --no-audit --no-fund
       - name: Contratos E408 e regressoes do fluxo canonico
         run: |
-          python -m pytest -q tests/test_cinema_e409.py tests/test_recuperacao_portfolio_e408.py tests/test_portao_visual_e408.py tests/test_evidencia_contexto_e407.py tests/test_asset_first_e405.py tests/test_espelho_cofre_e254.py tests/test_documentario_integral_e254.py tests/test_cobertura_documental_e253.py tests/test_revisao_documental_e247.py tests/test_direcao_observacao_e239.py tests/test_revisao_adaptativa_e248.py
+          python -m pytest -q tests/test_cena_dados_e409.py tests/test_contexto_referente_e409.py tests/test_dependencias_narrativas_e409.py tests/test_arco_narrativo_e409.py tests/test_selecao_beats_e409.py tests/test_cinema_e409.py tests/test_recuperacao_portfolio_e408.py tests/test_portao_visual_e408.py tests/test_evidencia_contexto_e407.py tests/test_asset_first_e405.py tests/test_espelho_cofre_e254.py tests/test_documentario_integral_e254.py tests/test_cobertura_documental_e253.py tests/test_revisao_documental_e247.py tests/test_direcao_observacao_e239.py tests/test_revisao_adaptativa_e248.py
       - name: Checar compositor
         if: always()
         run: |

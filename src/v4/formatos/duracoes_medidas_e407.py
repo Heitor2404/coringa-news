@@ -75,3 +75,27 @@ def segundos(textos) -> float | None:
         return junto
     partes = [m.get(chave(t)) for t in textos]
     return sum(partes) if all(x is not None for x in partes) else None
+
+
+def fora_da_gravacao(unidades) -> set:
+    """E409: units of the brief that the preserved recording does NOT voice.
+
+    ``unidades``: ordered {unit: {'text': ...}} (``asset_first_e405.units``).
+    A unit counts as recorded when its own text, or its text joined with an
+    adjacent unit (sentences voiced as one claim), has a measured duration.
+    Without a measurement nothing is excluded (empty set). Used only when a
+    new voice is forbidden: such a unit can never be voiced by a cut of the
+    same recording, so it must not hold pictures nor count capacity."""
+    m = carregar()
+    if not m:
+        return set()
+    ordem = list(unidades)
+    fora = set()
+    for j, k in enumerate(ordem):
+        t = unidades[k]['text']
+        viz = [unidades[ordem[j - 1]]['text'] + ' ' + t] if j else []
+        if j + 1 < len(ordem):
+            viz.append(t + ' ' + unidades[ordem[j + 1]]['text'])
+        if chave(t) not in m and not any(chave(x) in m for x in viz):
+            fora.add(k)
+    return fora

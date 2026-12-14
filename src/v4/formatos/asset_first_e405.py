@@ -426,6 +426,16 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     u,tri,rows,mapping=binding(case,report);p=case['editorial_asset_first'];core=set(p['core_units']);motion=set(p['motion_units'])
     mapping={i:k for i,k in mapping.items() if i not in set(excluir) and slot_base(tri[i]) not in set(excluir)}
     audit={'schema':VERSION,'publish':False,'applied':False,'script_changed':False,'required_units':sorted(core),'missing_core_units':sorted(core),'verified_capacity_s':0,'reason':'NO_REVIEWED_EVIDENCE','visual_approval':'PENDING'}
+    # E409 (Claude): with a new voice forbidden, a sentence absent from the
+    # preserved recording can never be voiced (a cut only removes sentences).
+    # It must neither hold pictures nor count capacity (run 49417096678 counted
+    # 3.8 s for f10:1, never narrated). No effect without a measured recording.
+    import os
+    from src.v4.formatos import duracoes_medidas_e407 as DM
+    fora=DM.fora_da_gravacao(u) if os.getenv('CORINGA_E406_SEM_NOVA_VOZ')=='1' else set()
+    if fora:
+        mapping={i:k for i,k in mapping.items() if k not in fora}
+        audit['units_outside_preserved_voice']=sorted(fora)
     by=defaultdict(list)
     for i,k in mapping.items():
         if rows[i]['estado'] in ('CANDIDATO_PRIVADO_REVISADO','DELEGAR_ATLAS') or tri[i]['necessidade']=='lacuna_explicativa':by[k].append(i)

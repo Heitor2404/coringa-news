@@ -187,6 +187,13 @@ def propor_recorte_foto(cena, midia, dimensoes):
         # The candidate remains PRIVATE_CANDIDATE_REVIEW_PENDING.
         return {'height':height,'position':[.5 if vw>=1 else left/(1-vw),.5 if vh>=1 else top/(1-vh)],
                 'status':'PRIVATE_CANDIDATE_REVIEW_PENDING','essential_screen':screen,'revisao_id':r['revisao_id']}
+    # E409 (Claude): a divisible SURFACE (flag set only by the planner from the
+    # brief's need) may use a cover window CONTAINED in the reviewed region,
+    # never one that cuts an object/relation; upscale <= 1.25.
+    if r.get('superficie_divisivel') is True:
+        from .superficie_divisivel_e409 import recorte_contido
+        q=recorte_contido(r,(w,h))
+        if q:return {**q,'revisao_id':r['revisao_id']}
     return None
 
 

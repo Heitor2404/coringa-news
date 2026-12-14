@@ -83,26 +83,33 @@ ROTAS = ROTAS_REAIS + ('nativo_dados', 'sem_rota')
 BEATS_CENTRAIS = ('gancho', 'mecanismo', 'consequencia', 'revelacao')
 
 
-def beats(prop, leads_por_beat=None):
+def beats(prop, leads_por_beat=None, verticais_por_beat=None):
     """Visual route per narrative beat (declared plan + per-beat triage leads).
-    Returns (nivel, detalhe, portas). Leads never become coverage credit."""
+    Returns (nivel, detalhe, portas). Leads never become coverage credit.
+    E409: a real-media beat whose leads are KNOWN to be letterbox-only
+    (no source able to fill >= 45% of the 9:16 frame) counts as without lead."""
     rows = [b for b in prop.get('beats') or [] if isinstance(b, dict)]
     if not rows:
         return 'desconhecida', {'beats': 0}, []
     leads_por_beat = leads_por_beat or {}
+    verticais_por_beat = verticais_por_beat or {}
     det, portas, so_nativo, sem_lead = [], [], [], []
     for b in rows:
         rotas = [r for r in (b.get('rotas') or []) if r in ROTAS] or ['sem_rota']
         central = b.get('papel') in BEATS_CENTRAIS
         reais = [r for r in rotas if r in ROTAS_REAIS]
         n = leads_por_beat.get(b.get('id'))
+        nv = verticais_por_beat.get(b.get('id'))
+        if n and nv == 0:
+            n = 0  # every lead known to be letterbox-only
         if central and rotas == ['sem_rota']:
             portas.append(f"COBERTURA_POR_BEAT: beat central {b.get('id')} sem rota visual")
         if central and not reais and 'nativo_dados' in rotas:
             so_nativo.append(b.get('id'))
         if reais and reais != ['atlas'] and n == 0:
             sem_lead.append(b.get('id'))
-        det.append({'id': b.get('id'), 'papel': b.get('papel'), 'rotas': rotas, 'leads_triagem': n})
+        det.append({'id': b.get('id'), 'papel': b.get('papel'), 'rotas': rotas, 'leads_triagem': leads_por_beat.get(b.get('id')),
+                    'leads_verticais': nv})
     centrais = [b for b in rows if b.get('papel') in BEATS_CENTRAIS]
     if portas:
         nivel = 'ausente'
@@ -116,9 +123,9 @@ def beats(prop, leads_por_beat=None):
                    'beats_reais_sem_lead': sem_lead, 'detalhe': det}, portas
 
 
-def avaliar(prop, resumo, leads_por_beat=None):
+def avaliar(prop, resumo, leads_por_beat=None, verticais_por_beat=None):
     d, dm = demanda(prop.get('sinais_audiencia'))
-    bn, bd, bportas = beats(prop, leads_por_beat)
+    bn, bd, bportas = beats(prop, leads_por_beat, verticais_por_beat)
     v, vd = visual(prop, resumo)
     f, fd = fontes(prop)
     g = prop.get('gancho') if prop.get('gancho') in NIVEL else 'desconhecida'
@@ -162,7 +169,7 @@ def selecionar(propostas, transporte, cache_dir, *, descobrir=None):
             resumo = {'erro': type(exc).__name__ + ':' + str(exc)[:120]}
         # E409: per-beat triage (metadata only, cached) for beats that declare
         # a real-media route and their own English query.
-        lpb = {}
+        lpb, lpv, cand = {}, {}, {}
         for b in p.get('beats') or []:
             q = b.get('consulta_en') if isinstance(b, dict) else None
             if not q or not set(b.get('rotas') or []) & set(ROTAS_REAIS) - {'atlas'}:
@@ -174,9 +181,16 @@ def selecionar(propostas, transporte, cache_dir, *, descobrir=None):
                 # it is on Commons). Triage = every lead not restricted.
                 lic = (rb or {}).get('licencas') or {}
                 lpb[b.get('id')] = sum(v for k, v in lic.items() if k != 'restrita_referencia' and isinstance(v, int))
+                # E409 (Claude): how many of them can FILL the 9:16 frame
+                # (Tibet: 118 leads, 11 sentences left with letterbox only).
+                vc = ((rb or {}).get('vertical') or {}).get('contagem') or {}
+                if vc and set(vc) != {'desconhecida'}:
+                    lpv[b.get('id')] = vc.get('capaz', 0) + vc.get('parcial', 0)
+                cand[b.get('id')] = ((rb or {}).get('vertical') or {}).get('candidatos') or []
             except Exception:
                 lpb[b.get('id')] = None  # unknown, never zero
-        r = avaliar(p, resumo, lpb)
+        r = avaliar(p, resumo, lpb, lpv)
+        r['candidatos_verticais_por_beat'] = cand
         r['descoberta'] = {k: resumo.get(k) for k in ('leads', 'kinds', 'licencas', 'provedores', 'consultas', 'consultas_cache', 'erro') if k in resumo}
         rows.append(r)
     fila = ordenar(rows)

@@ -57,7 +57,7 @@ def commons(t, kind, q):
     if kind not in COMMONS_TIPOS:
         return []
     d = _json(t, HOSTS['commons'], '/w/api.php', {'action': 'query', 'format': 'json', 'generator': 'search', 'gsrnamespace': 6, 'gsrlimit': 20,
-                                                    'gsrsearch': q[:200] + ' ' + COMMONS_TIPOS[kind], 'prop': 'imageinfo', 'iiprop': 'url|extmetadata',
+                                                    'gsrsearch': q[:200] + ' ' + COMMONS_TIPOS[kind], 'prop': 'imageinfo', 'iiprop': 'url|size|extmetadata',
                                                     'iiurlwidth': 320})
     out = []
     for p in ((d.get('query') or {}).get('pages') or {}).values():
@@ -69,7 +69,49 @@ def commons(t, kind, q):
                    media=ii.get('url'), provider='commons', license_hint=lic)
         if x:
             out.append(x)
+            if isinstance(ii.get('width'), int) and isinstance(ii.get('height'), int):
+                DIMENSOES[x['id']] = (ii['width'], ii['height'])
     return out
+
+
+# E409 (Claude): source dimensions observed in catalogue metadata (side table:
+# a lead's identity is validated byte-for-byte and must not change). Unknown
+# dimensions stay unknown, never "incapable".
+DIMENSOES: dict = {}
+# 9:16 cover window from a landscape source with upscale <= 1.25 needs a
+# source height >= 1920/1.25; a 4:5 window needs >= 1350/1.25.
+ALTURA_VERTICAL = 1536
+ALTURA_4X5 = 1080
+
+
+def capacidade_vertical(kind, w, h):
+    """'capaz' | 'parcial' | 'incapaz' | 'desconhecida' (metadata only).
+    capaz: native portrait/square, or landscape tall enough for a sharp 9:16
+    window; parcial: only a 4:5 window (still >= 45% of the screen) if the
+    reviewed region is narrow; incapaz: letterbox only (Tibet, run 49417096678)."""
+    if kind not in ('image', 'video', 'animation') or not isinstance(w, int) or not isinstance(h, int) or w <= 0 or h <= 0:
+        return 'desconhecida'
+    if h >= w:
+        return 'capaz' if w >= 720 else 'parcial'
+    if h >= ALTURA_VERTICAL:
+        return 'capaz'
+    if h >= ALTURA_4X5:
+        return 'parcial'
+    return 'incapaz'
+
+
+def resumo_vertical(leads, limite=12):
+    from collections import Counter
+    c = Counter()
+    melhores = []
+    for x in leads:
+        wh = DIMENSOES.get(x['id'])
+        k = capacidade_vertical(x['kind'], *(wh or (None, None)))
+        c[k] += 1
+        if k in ('capaz', 'parcial') and len(melhores) < limite:
+            melhores.append({'titulo': x['title'][:90], 'pagina': x['page'], 'tipo': x['kind'], 'dimensoes': list(wh),
+                             'licenca': x.get('license_hint'), 'capacidade': k})
+    return {'contagem': dict(c), 'candidatos': melhores, 'coverage_credit': False}
 
 
 def nasa(t, kind, q):
@@ -161,7 +203,7 @@ def descobrir(subject, transporte, caminho, *, provedores=None):
                   consultas=port.calls, consultas_cache=port.hits, erros=port.errors,
                   web_universal={'brave': 'CONFIGURADO' if os.getenv('BRAVE_API_KEY') else 'NAO_CONFIGURADO_SEM_CUSTO_AUTORIZADO',
                                  'youtube': 'CONFIGURADO' if os.getenv('YOUTUBE_API_KEY') else 'NAO_CONFIGURADO_SEM_CUSTO_AUTORIZADO'},
-                  assunto=subject)
+                  assunto=subject, vertical=resumo_vertical(leads))
     return leads, resumo
 
 

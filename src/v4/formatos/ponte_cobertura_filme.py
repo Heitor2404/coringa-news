@@ -185,6 +185,7 @@ def diagnostico_direcao(case, tri, rows, chosen, issues, *, minimo_s=60):
             elif n.get('necessidade')=='territorio':action='VALIDAR_ATLAS'
             elif n.get('necessidade')=='lacuna_explicativa' and state=='LACUNA_PENDENTE':
                 action='REVISAR_LACUNA_E_CATALOGO_E314'
+            elif 'E409-AREA-DE-EVIDENCIA-INSUFICIENTE' in by_issue.get(i,[]):action='REUTILIZAR_ROI_REVISADA_OU_BUSCAR_REGISTRO_COM_ENQUADRAMENTO_VERTICAL'
             elif n.get('evidencia_visual')=='movimento':action='BUSCAR_ACAO_EXATA_EM_OUTRO_INTERVALO_OU_FONTE'
             else:action='REVISAR_REGISTRO_DO_FATO'
             item={'id':i,'facts':n.get('fatos',[]),'need':n.get('mostrar'),'route':kind,
@@ -603,9 +604,23 @@ def ocupacao_cinematografica(entry):
     return area
 
 
+def necessidades_com_referentes(report,case):
+    """Use the registered brief's referents in ALL phases of the same plan.
+    Never derive a referent from the candidate or transfer its review.
+    """
+    from src.v4.evidencia_contexto_e407 import termos_referente
+    registered={n['id']:termos_referente(n) for n in case.get('necessidades') or []
+                if isinstance(n,dict) and n.get('id')}
+    tri={}
+    for n in report['triagem']:
+        i=n['id'];terms=registered.get(slot_base(n,i))
+        tri[i]={**n,'termos_referente':terms} if terms else n
+    return tri
+
+
 def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60,orcamento_capitulos=None,metas_capitulos=None,auditoria=None):
     if report.get('publish') is not False:raise ValueError('E254-PRIVADO')
-    tri={n['id']:n for n in report['triagem']}
+    tri=necessidades_com_referentes(report,case)
     rows={r['necessidade_id']:r for r in report['cobertura']}
     if len(tri)!=len(report['triagem']) or len(rows)!=len(report['cobertura']) or not set(rows)<=set(tri):
         raise ValueError('E254-COBERTURA-IDS')
@@ -679,8 +694,6 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
     # gates becomes an OPTION; the global planner (planejador_global_e405) is
     # the selection authority, with semantic repetition (P26) as a conflict.
     from src.v4 import planejador_global_e405 as PG,repeticao_semantica_e405 as RS
-    from src.v4.evidencia_contexto_e407 import termos_referente
-    termos_brief={x['id']:termos_referente(x) for x in case.get('necessidades') or [] if isinstance(x,dict) and x.get('id')}
     ordered={};opcoes={};rejeicoes={};tentativas_cache={};vazio=lambda:{'pages':set(),'hashes':set(),'video_ranges':{},'video_pages':{}}
     for i in pendentes:
         n=tri[i];r=rows.get(i) or {};selected=r.get('selecionado')
@@ -691,10 +704,6 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
         # re-decided offline with the current one (same receipt, no new call).
         from . import revisao_documental as R
         nb=n if slot_base(n,i)==i else {**n,'id':slot_base(n,i)}
-        # E409: the triage copy lacks the brief's queries; referent names come
-        # from the registered brief need (never from the candidate itself).
-        tr=termos_brief.get(slot_base(n,i))
-        if tr:nb={**nb,'termos_referente':tr}
         pool=[c for round_ in r['rodadas'] for c in (R.redecidir_por_politica(nb,x) for x in round_['pesquisa']['candidatos']) if (c.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO' or (c.get('tipo')=='video' and any((j.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO' for j in c.get('janelas') or []))]
         primary=[c for c in pool if [c.get('fonte'),c.get('source_id') or c.get('url')]==list(selected)]
         originals=list(reversed(primary))+[c for c in reversed(pool) if c not in primary]
@@ -711,7 +720,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             ck=(slot_base(n,i),c.get('fonte'),c.get('source_id') or c.get('url'),(c.get('decisao') or {}).get('revisao_id'),json.dumps(c.get('selecao_janela') or {},sort_keys=True,default=str))
             try:
                 if ck in tentativas_cache:entry,extra=tentativas_cache[ck]
-                else:entry,extra=tentativas_cache.setdefault(ck,_tentar(i,{**n,'termos_referente':tr} if tr else n,c,vazio(),progressao=progressao))
+                else:entry,extra=tentativas_cache.setdefault(ck,_tentar(i,n,c,vazio(),progressao=progressao))
                 if entry is not None and entry['need'] is not n:entry={**entry,'need':n}
             except (KeyError,TypeError,ValueError,OSError,StopIteration,AttributeError) as exc:
                 rejeicoes.setdefault(i,[]).append({'source_id':c.get('source_id'),'motivo':type(exc).__name__});continue

@@ -86,3 +86,21 @@ def test_redecisao_por_politica_reaproveita_recibo_sem_nova_chamada():
         assert R.redecidir_por_politica(need, x) is x
     y = {**c, 'revisao': {**r, 'mostrar': 'outra frase'}}
     assert R.redecidir_por_politica(need, y) is y
+
+
+def test_referente_do_brief_persiste_na_selecao_e_revalidacao_de_slot():
+    from src.v4.formatos.ponte_cobertura_filme import necessidades_com_referentes,slot_base
+    n={'id':'n2_2','necessidade':'registro','mostrar':'M'}
+    slot={**n,'id':'n2_2_extra','slot_de':'n2_2'}
+    other={'id':'n5_1','mostrar':'Outro'}
+    report={'triagem':[n,slot,other]}
+    tri=necessidades_com_referentes(report,{'necessidades':[PLATEAU,DESCENT]})
+    assert 'termos_referente' not in n and 'termos_referente' not in slot
+    assert tri['n2_2']['termos_referente']==tri['n2_2_extra']['termos_referente']==['Tibetan','Tibet']
+    base={**tri['n2_2_extra'],'id':slot_base(tri['n2_2_extra'],'n2_2_extra')}
+    assert base['id']=='n2_2' and E.termos_referente(base)==['Tibetan','Tibet']
+    assert E.termos_referente(tri['n5_1'])==[]
+    candidate={'tipo':'foto','aquisicao':{'sha256':SHA},'titulo':'Tibet Plateau aerial'}
+    response={'veredito':'contexto','contexto_editorial':{'classe':'generico','ganho':'Ilustra o relevo do planalto elevado.','limite':'Não mede altitude.'}}
+    assert R.decidir(base,candidate,_rev('n2_2',response),tipo='foto')['estado']=='PERTINENTE_PRIVADO'
+    assert R.decidir(n,candidate,_rev('n2_2',response),tipo='foto')['estado']=='INSUFICIENTE'

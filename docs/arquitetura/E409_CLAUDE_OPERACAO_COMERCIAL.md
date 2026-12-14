@@ -59,3 +59,13 @@ A demanda das três não foi amostrada (`desconhecida`, nunca zero). Falta colet
 - `src/v4/formatos/ponte_cobertura_filme.py`, `revisao_documental.py`, `src/v4/evidencia_contexto_e407.py`: só a regra de admissão de contexto e a redecisão. Não houve mudança de composição, enquadramento nem render.
 - `PROMPT_PONTO_DE_VISTA`: uma frase a mais para que revisões futuras não chamem de genérica uma vista a bordo. Não altera `revisao_id`.
 - Pedido ao ChatGPT: um componente de perfil de altitude (gráfico vertical, escala proporcional, faixas rotuladas) a partir de `benchmarks/e409/tibete_perfil_altitude.json`.
+
+## 6. Triagem real por beat (run 49392026079, commit 4d4b4f0; só metadados, US$ 0)
+| Pauta | Beats | Leads úteis / com movimento | Leads por beat |
+|---|---|---|---|
+| `mar_de_aral` | **forte** | 89 / 49 | gancho 40 · mecanismo 1 (+ATLAS) · consequência 5 · revelação 5 · conclusão 3 |
+| `hunga_tonga_2022` | parcial | 64 / 41 | gancho 33 · mecanismo 5 · tsunami 5 · ilha antes/depois **0** (trocar por ATLAS/satélite ou cortar) |
+| `darvaza_portao_inferno` | **ausente** | 18 / 4 | gancho 27 · origem 15 · chamas de perto **0** · "apagando" **0** |
+| `tibete_avioes` (retro) | parcial | 82 / 32 | gancho 33 · Lhasa 46 · mecanismo **só animação** |
+
+Ordem de produção recomendada: **Mar de Aral → Hunga Tonga**. O Darvaza fica na reserva até aparecer material livre das chamas de perto e do fogo enfraquecido. Se houver troca, a candidata é a cratera Batagaika (série Landsat da NASA e vídeo do USGS em domínio público), que ainda não passou pela triagem.

@@ -34,16 +34,42 @@ def prove():
         from scripts.entregas_integral_e405 import review_scope,map_render
         report=read(imut/'revisao.json')
         if E.sha(imut/'revisao.json')!=m['arquivos']['revisao.json']:raise ValueError('E409-LOCAL-MAP-REVIEW-HASH')
+        from src.v4.formatos import narrativa_evidencia_e406 as NE
+        report=NE.aplicar_derivados(report,NE.ler_derivados(imut))
         needs={n['id']:n for n in report['triagem']}
-        candidates=[]
-        for path in (imut/'_atlas').rglob('planejamento.json'):
+        candidates={}
+        reviews=list(report['case'].get('atlas_reviews') or [])
+        plans=list((imut/'_atlas').rglob('planejamento.json'))
+        for path in plans:
             if E.sha(path)!=m['arquivos'][path.relative_to(imut).as_posix()]:raise ValueError('E409-LOCAL-MAP-PLAN-HASH')
             review=read(path).get('review')
-            if not review or review.get('need_id') not in needs:continue
-            new=detalhe(review_scope(needs[review['need_id']],review,CASE))
-            if new.get('facility_detail'):candidates.append((needs[review['need_id']],new))
+            if review:reviews.append(review)
+        # Older checkpoints may omit the planner's raster metadata. Re-derive
+        # only from the preserved verified factual documents, not from a guess.
+        factual=imut/'verificacao-factual.json'
+        if factual.is_file():
+            if E.sha(factual)!=m['arquivos'][factual.name]:raise ValueError('E409-LOCAL-MAP-FACT-HASH')
+            from src.v4.formatos.geografia_documental_e406 import resolve
+            verification=read(factual)
+            for n in needs.values():
+                if n.get('necessidade')!='territorio':continue
+                if not any(k in str(n.get('sujeito','')).lower() for k in ('lhasa','gonggar')):continue
+                v=resolve(n,report['case'],imut,verification)
+                if v:reviews.append(v)
+        for review in reviews:
+            if review.get('need_id') not in needs:continue
+            n=needs[review['need_id']]
+            new=detalhe(review_scope(n,review,CASE))
+            if new.get('facility_detail'):candidates.setdefault(n['id'],[]).append((n,new))
+        summary.update(review_count=len(reviews),restored_map_plans=len(plans),
+                       facility_need_ids=sorted(candidates))
         if len(candidates)!=1:raise ValueError('E409-LOCAL-MAP-REVIEW-NOT-UNIQUE')
-        n,m=candidates[0]
+        variants=next(iter(candidates.values()))
+        # Reuse the earliest authenticated review; duplicate copies of the
+        # same need are not multiple editorial obligations.
+        if len({json.dumps(v[1]['atlas']['lonlat']) for v in variants})!=1:
+            raise ValueError('E409-LOCAL-MAP-REVIEW-DIVERGENT')
+        n,m=variants[0]
         from src.v4.aquisicao_documental import Transporte
         # This is a separate bounded visual QA, not a canonical acquisition
         # attempt or a replacement of the production ledger.

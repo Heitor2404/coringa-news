@@ -1,0 +1,59 @@
+name: E409 - previa artistica privada preservada
+on:
+  push:
+    branches: [chatgpt-e409-direcao-artistica-20261214]
+    paths: ['docs/arquitetura/execucoes/E409_PREVIA_ARTISTICA_20261214_1.json']
+permissions:
+  contents: read
+concurrency:
+  group: cofre-unico
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      REMOTION_CHROME: /usr/bin/google-chrome
+      CORINGA_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+      CAIXA_TETO_USD: '0'
+      CAIXA_MAX_CHAMADAS: '0'
+      USAR_CLAUDE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Confirmar cofre privado
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ -n "${GH_TOKEN:-}" ]]
+          [[ "$(gh api repos/Heitor2404/coringa-cofre --jq '.private and (.id == 1454059520)')" == true ]]
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Instalar dependencias existentes
+        run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
+          npm ci --prefix motor4 --no-audit --no-fund
+      - name: Restaurar a nona producao autenticada
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.prova_artistica_preservada_e409 restore
+      - name: Renderizar somente trecho de diagnostico sem credenciais
+        run: python -m scripts.prova_artistica_preservada_e409 prove
+      - name: Arquivar exclusivamente no cofre privado
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          set -euo pipefail
+          root=stage_documental/e409-art-preview
+          [[ -s "$root/preview-summary.json" && -s "$root/e409-review.zip" ]] || exit 1
+          files=("$root/preview-summary.json" "$root/e409-review.zip")
+          if [[ -s "$root/candidate.mp4" ]] && jq -e '.status == "RENDERED_DIAGNOSTIC_ONLY" and .publish == false and .authorizes_production == false' "$root/preview-summary.json" >/dev/null; then
+            files+=("$root/candidate.mp4" "$root/contact.jpg")
+          fi
+          bash scripts/arquivar_cofre_review.sh "review-e409-art-preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"

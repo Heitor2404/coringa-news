@@ -69,3 +69,9 @@ A demanda das três não foi amostrada (`desconhecida`, nunca zero). Falta colet
 | `tibete_avioes` (retro) | parcial | 82 / 32 | gancho 33 · Lhasa 46 · mecanismo **só animação** |
 
 Ordem de produção recomendada: **Mar de Aral → Hunga Tonga**. O Darvaza fica na reserva até aparecer material livre das chamas de perto e do fogo enfraquecido. Se houver troca, a candidata é a cratera Batagaika (série Landsat da NASA e vídeo do USGS em domínio público), que ainda não passou pela triagem.
+
+## 7. Integração da cena de altitude e laboratório integrado (§857-CL)
+- **Encaixe sem duplicação:** o registro de cena fica em `benchmarks/e409/cenas_dados_e409.json`. As obrigações são materializadas em memória, a opção é elástica e o render acontece depois da sincronia, com as fronteiras reais. A entrada é a rota E314, com a origem determinística restrita ao prefixo.
+- **Voz preservada:** o corte só retira frases inteiras, com as palavras medidas derivadas (`corte_voz_e409.py`). Nenhum TTS.
+- **Laboratório do Tibete:** a prova é viável e sincronizada, com props e stills gerados. A aprovação continua condicional a três itens: o movimento do componente (ChatGPT), a geometria de 10 planos reais (ChatGPT) e a revisão de arte por pixels.
+- **Hunga Tonga:** brief pronto, mas o disparo depende de alteração no portão de autorização, que foi bloqueada pela verificação de segurança e aguarda decisão do Heitor.

@@ -49,6 +49,13 @@ def test_decisao_de_contexto_exige_procedencia():
     bom = {'aquisicao': {'sha256': sha}, 'titulo': 'Himalaya from a plane'}
     ruim = {'aquisicao': {'sha256': sha}, 'titulo': 'Himalaya from a ridge'}
     a = R.decidir(n, bom, rev, tipo='foto'); b = R.decidir(n, ruim, rev, tipo='foto')
+    # E408/E409: a platform alone names no referent (an on-board view of any
+    # suburb would pass, §840); without the specific editorial verdict the
+    # receipt stays insufficient. With declared place terms in the source text,
+    # the view is the referent (E409, test_contexto_referente_e409).
+    assert a['estado'] == 'INSUFICIENTE' and a['motivo'] == 'E408-CONTEXTO-EDITORIAL-SEM-PROVA'
+    nl = {**n, 'ponto_de_vista': {**POV, 'termos_local': ['Himalaya']}}
+    a = R.decidir(nl, bom, rev, tipo='foto')
     assert a['estado'] == 'PERTINENTE_PRIVADO' and a['grau_evidencia'] == 'contexto'
     assert b['estado'] != 'PERTINENTE_PRIVADO' and b['motivo'] == 'PONTO_DE_VISTA_SEM_PROCEDENCIA'
 

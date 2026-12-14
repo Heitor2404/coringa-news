@@ -485,6 +485,10 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     direta={k for k in motion if acao_indispensavel(u[k]['text']) and not _pov(k)}
     def mostra(i,k):return chosen[i]['kind'] in DYNAMIC and (k not in direta or chosen[i].get('grau_evidencia','direta')=='direta')
     valid={k:(v if k not in motion or any(mostra(i,k) for i in v) else []) for k,v in valid.items()}
+    # E409: a data-scene segment is cut to the MEASURED sentence; it is the
+    # claim's only picture (another shot would overfill it and break the
+    # scene's continuous timeline across consecutive sentences).
+    valid={k:([i for i in v if tri[i].get('cena_dados_e409')] or v) for k,v in valid.items()}
     def acao_de(k):return ('direta' if k in direta else True) if k in motion else False
     missing=core-{k for k,v in valid.items() if v}
     audit.update(verified_capacity_s=round(sum(x['cap'] for x in chosen.values()),3),missing_core_units=sorted(missing),reviewed_units=[k for k in u if valid.get(k)])
@@ -552,7 +556,10 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
             falado=used+apoio
             missing_dep=[d for d in deps[k] if d not in covered and d not in falado]
             # Anaphora binds to the sentence spoken immediately before it.
-            if not missing_dep and k in ana and (not falado or falado[-1]!=deps[k][0]):missing_dep=list(deps[k])
+            # E409: across a fact boundary the antecedent is the last sentence
+            # of the previous chapter actually spoken (``covered`` is ordered).
+            ultimo=falado[-1] if falado else (covered[-1] if covered else None)
+            if not missing_dep and k in ana and ultimo!=deps[k][0]:missing_dep=list(deps[k])
             if missing_dep:
                 skipped.append({'unit':k,'reason':'DEPENDENCIA_SEMANTICA_AUSENTE','depends_on':missing_dep});continue
             ids=valid.get(k,[])

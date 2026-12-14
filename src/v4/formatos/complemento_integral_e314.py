@@ -6,6 +6,18 @@ import math,hashlib,json
 from pathlib import Path
 from . import ponte_animacao_editorial as B,politica_animacao as PA,cobertura_documental as C
 
+# E409: a deterministic data scene (registered component, anchored values,
+# measured timing) has its own receipt; it is accepted ONLY for its renderer
+# prefix and only with a receipt that re-hashes to the review id. The pixel
+# art review still runs before the voice in the canonical route.
+ORIGENS=('CURADORIA_HUMANA','INSPECAO_ASSISTIDA_PRIVADA','VERIFICACAO_DETERMINISTICA_E409')
+
+def _origem_valida(packet):
+    from . import cena_dados_e409 as CD
+    o=packet.get('origem')
+    if o==CD.ORIGEM:return CD.verificacao_valida(packet)
+    return not str(packet.get('renderer','')).startswith(CD.PREFIXO) or o=='INSPECAO_ASSISTIDA_PRIVADA'
+
 def source_path(source):
     p=Path(source)
     if p.is_absolute() or p.parts[:1]!=('stage_documental',) or '..' in p.parts or p.is_symlink() or not p.resolve().is_relative_to(Path('stage_documental').resolve()):
@@ -16,7 +28,7 @@ def entrega(n,row,packet,*,canonical=False):
     if (n.get('necessidade')!='lacuna_explicativa' or not n.get('lacuna') or
         row.get('estado')!='LACUNA_PENDENTE' or not isinstance(packet,dict) or
         packet.get('publicar') is not False or packet.get('direitos_aprovados') is not False or
-        packet.get('origem') not in ('CURADORIA_HUMANA','INSPECAO_ASSISTIDA_PRIVADA') or
+        packet.get('origem') not in ORIGENS or not _origem_valida(packet) or
         packet.get('necessidade_id')!=n['id'] or packet.get('fatos')!=n['fatos'] or
         packet.get('acao')!=n['mostrar'] or packet.get('lacuna')!=n['lacuna'] or
         packet.get('midia_adequada') is not False or
@@ -54,7 +66,7 @@ def validar(shot):
         r.get('motivo_lacuna')!=p['motivo_lacuna'] or r.get('sha256')!=p['sha256'] or r.get('renderer')!=p['renderer'] or r.get('referencia')!=p['source'] or
         r.get('local_source')!=shot.get('animation_local_source') or r.get('publicar') is not False or
         r.get('direitos_aprovados') is not False or r.get('midia_adequada') is not False or
-        r.get('origem') not in ('CURADORIA_HUMANA','INSPECAO_ASSISTIDA_PRIVADA') or
+        r.get('origem') not in ORIGENS or not _origem_valida(r) or
         not r.get('fatos') or not r.get('revisao_id') or shot.get('literal_identity') or
         shot.get('assetB') or shot.get('source_in_seconds') is not None):
         raise ValueError('E314-VINCULO')

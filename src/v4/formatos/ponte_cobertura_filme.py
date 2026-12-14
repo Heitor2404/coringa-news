@@ -192,7 +192,7 @@ def diagnostico_direcao(case, tri, rows, chosen, issues, *, minimo_s=60):
                   'capacity_s':round(x['cap'],3) if x else 0,'visual_approval':'PENDING',
                   'publish':False}
             if kind=='animation_clip':
-                item['renderer']=x['clip']['animation_proof'].get('renderer')
+                item['renderer']='dados_e409:'+x['cena_dados']['cena']['id'] if x.get('cena_dados') else x['clip']['animation_proof'].get('renderer')
             if kind=='video':
                 from . import amostragem_documental as AD
                 item['continuity']=AD.continuidade_janela((x['candidate'].get('exploracao_temporal') or {}).get('varredura_local'),
@@ -613,6 +613,14 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             hashes.add(m['expected_sha256'])
             chosen[i]={'need':n,'kind':'atlas_map','cap':round(span*30)/30,'min':round(span*30)/30,'atlas':m}
             continue
+        # E409: a registered data scene is rendered AFTER the joint sync with
+        # the actual cut lengths (elastic within the J/L limit); never a
+        # pre-rendered rigid clip that the solver cannot absorb.
+        from . import cena_dados_e409 as CD
+        if r.get('estado')=='LACUNA_PENDENTE' and n.get('cena_dados_e409'):
+            op=CD.opcao(n,report)
+            if op is not None:
+                chosen[i]=op;continue
         if complementos_revisados is not None:
             from . import complemento_integral_e314 as E
             decision,clip=E.selecionar_registrado(n,r,complementos_revisados)
@@ -831,7 +839,7 @@ def _distribuir(ids,chosen,length,title):
 
 
 def plano(case,chosen,tempos,subdivisoes=None):
-    shots=[];media={};start=0;maps=[];attachment_reviews={}
+    shots=[];media={};start=0;maps=[];attachment_reviews={};cenas_pend=[]
     for idx,(ch,end) in enumerate(zip(case['chapters'],tempos,strict=True)):
         ids=ch['needs'];length=end-start
         groups=(subdivisoes or {}).get(idx)
@@ -845,6 +853,11 @@ def plano(case,chosen,tempos,subdivisoes=None):
         else:frames=_distribuir(ids,chosen,length,ch['title'])
         for i,count in zip(ids,frames):
             x=chosen[i];n=x['need']
+            if x['kind']=='animation_clip' and x.get('cena_dados'):
+                n=x['need']
+                shots.append({'id':i,'type':'animation_clip','start':start/30,'end':(start+count)/30,'subject':n['sujeito'],
+                              'headline':n['mostrar'],'lead':'Esquema de dados','cues':[]})
+                cenas_pend.append((len(shots)-1,x,count));start+=count;continue
             if x['kind']=='animation_clip':
                 clip={**x['clip'],'start':start/30,'end':(start+count)/30}
                 if count!=round(x['cap']*30):raise ValueError('E314-SEM-RETIMAR')
@@ -894,6 +907,9 @@ def plano(case,chosen,tempos,subdivisoes=None):
             if review and (x['kind']=='photo' or (review['source_in']==shot.get('source_in_seconds') and isinstance(review['reviewed_span'],(int,float)) and review['reviewed_span']>=span)):
                 attachment_reviews[i]=review
             shots.append(shot);start+=count
+    if cenas_pend:
+        from . import cena_dados_e409 as CD
+        shots=CD.renderizar_plano(shots,cenas_pend)
     result={'formato':'filme_editorial','tipo':'PROVA_VISUAL_PRIVADA','publicar':False,
             'titulo':case['tema'],'duracao':start/30,'media':media,'shots':shots,'documentary_framing':'ADAPTIVE_REVIEW_V1',
             'necessidades_direcao':[{'id':i,'fatos':chosen[i]['need']['fatos'],'mostrar':chosen[i]['need']['mostrar'],'papel_visual':chosen[i]['need'].get('papel_visual','a_definir'),'evidencia_visual':chosen[i]['need'].get('evidencia_visual'),'preferencia_midia':chosen[i]['need'].get('preferencia_midia','adequada_ao_fato'),**({'representacao_documentada':True} if chosen[i]['need'].get('representacao_documentada') is True else {})} for i in (s['id'] for s in shots)]}

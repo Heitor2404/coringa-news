@@ -165,8 +165,8 @@ def contexto_referente_comprovado(n: dict, candidato: dict, resposta: dict) -> b
     measurement") — run 48867792174 lost the hook f1:1 and the plateau support.
     Pixels never establish place (§831); the source text does, and the reviewer
     confirms the subject is visible. Requirements, all of them:
-    - point-of-view needs: platform provenance, plus place terms when the
-      brief declares them (§831, unchanged);
+    - point-of-view needs: platform provenance AND declared place terms found
+      in the source text (a platform alone names no referent, §840);
     - other needs: a referent name (proper names of the need's own queries)
       appears in the candidate's source text;
     - authentic record with the subject visible (``contexto_verdadeiro``);
@@ -177,7 +177,10 @@ def contexto_referente_comprovado(n: dict, candidato: dict, resposta: dict) -> b
     # Point of view (§831): the platform provenance (and the place terms, when
     # declared) IS the referent; otherwise a named referent must be in the text.
     if ponto_de_vista(n):
-        if not procedencia_ponto_de_vista(n, candidato):
+        # A platform without a declared PLACE does not name a referent: an
+        # on-board view of any suburb would pass (§840: "Saída segura" over San
+        # Jose). Then the explicit specific editorial verdict (E408) decides.
+        if not (n.get('ponto_de_vista') or {}).get('termos_local') or not procedencia_ponto_de_vista(n, candidato):
             return False
     elif not referente_na_procedencia(n, candidato):
         return False

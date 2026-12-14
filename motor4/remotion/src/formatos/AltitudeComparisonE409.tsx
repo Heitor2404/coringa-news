@@ -32,13 +32,14 @@ export function altitudeState(d:AltitudeComparisonData,frame:number){
   if(!Number.isFinite(frame)||frame<0||frame>=d.frames[5])throw Error('E409-ALTITUDE-FRAME');
   const [,descend,pause,terrain,conflict]=d.frames;
   return {beat:frame<descend?0:frame<pause?1:frame<terrain?2:frame<conflict?3:4,
-    target:chartEase(frame,descend,18),arrow:chartEase(frame,descend+18,Math.max(24,pause-descend-32)),
+    pressure:chartEase(frame,0,Math.max(24,descend-4)),
+    target:chartEase(frame,descend,18),arrow:chartEase(frame,descend+4,Math.max(16,pause-descend-9)),
     terrain:chartEase(frame,terrain,24),conflict:chartEase(frame,conflict,18)};
 }
 export const AltitudeComparisonE409:React.FC<{data:AltitudeComparisonData;frame:number;probe?:boolean}>=({data:d,frame,probe=false})=>{
   const s=altitudeState(d,frame),y=(v:number)=>altitudeY(v,d.axisMax),cy=y((d.cruise[0]+d.cruise[1])/2),ty=y(d.target),gy=y(d.terrainMeanLower);
   const ticks=Array.from({length:8},(_,i)=>d.axisMax*i/7);
-  if(probe)console.log('E409_ALTITUDE '+JSON.stringify({frame,beat:s.beat,axis:[450,1070],cruise:[y(d.cruise[1]),y(d.cruise[0])],targetY:ty,terrainY:gy,targetProgress:s.target,arrowProgress:s.arrow,terrainProgress:s.terrain,conflictProgress:s.conflict,publish:false}));
+  if(probe)console.log('E409_ALTITUDE '+JSON.stringify({frame,beat:s.beat,axis:[450,1070],cruise:[y(d.cruise[1]),y(d.cruise[0])],targetY:ty,terrainY:gy,pressureProgress:s.pressure,targetProgress:s.target,arrowProgress:s.arrow,terrainProgress:s.terrain,conflictProgress:s.conflict,publish:false}));
   return <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{position:'absolute',inset:0,fontFamily:'Inter,Arial,sans-serif'}}>
     <defs>
       <linearGradient id="e409-alt-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#142D40"/><stop offset=".72" stopColor="#09141E"/><stop offset="1" stopColor="#060C12"/></linearGradient>
@@ -52,37 +53,47 @@ export const AltitudeComparisonE409:React.FC<{data:AltitudeComparisonData;frame:
       <text x="150" y="400" fontSize="40">Altitude e descida</text>
       <text x="150" y="432" fontSize="23" fill="#B5C9D7" fontWeight="600">ESQUEMA · ESCALA VERTICAL EM METROS</text>
     </g>
-    <rect x="275" y="450" width="485" height="620" fill="#09131E" opacity=".55"/>
-    {ticks.map(m=><g key={m}><line x1="275" x2="760" y1={y(m)} y2={y(m)} stroke="#516679" opacity=".45"/><text x="262" y={y(m)+8} textAnchor="end" fontSize="23" fill="#C2D1DB">{format(m)}</text></g>)}
-    <line x1="275" x2="275" y1="450" y2="1070" stroke="#A7BACB" strokeWidth="2"/>
+    <rect x="185" y="450" width="710" height="620" fill="#09131E" opacity=".55"/>
+    {ticks.map(m=><g key={m}><line x1="185" x2="895" y1={y(m)} y2={y(m)} stroke="#516679" opacity=".45"/><text x="172" y={y(m)+8} textAnchor="end" fontSize="23" fill="#C2D1DB">{format(m)}</text></g>)}
+    <line x1="185" x2="185" y1="450" y2="1070" stroke="#A7BACB" strokeWidth="2"/>
     <g>
-      <rect x="276" y={y(d.cruise[1])} width="484" height={y(d.cruise[0])-y(d.cruise[1])} fill={BLUE} opacity=".13"/>
-      <line x1="276" x2="760" y1={y(d.cruise[1])} y2={y(d.cruise[1])} stroke={BLUE} strokeWidth="2"/>
-      <line x1="276" x2="760" y1={y(d.cruise[0])} y2={y(d.cruise[0])} stroke={BLUE} strokeWidth="2"/>
-      <text x="296" y={cy-10} fontSize="27" fill={WHITE} fontWeight="700">{d.labels.cruise}</text>
-      <text x="296" y={cy+24} fontSize="27" fill={BLUE} fontWeight="800">{format(d.cruise[0])}–{format(d.cruise[1])} m</text>
+      <rect x="186" y={y(d.cruise[1])} width="709" height={y(d.cruise[0])-y(d.cruise[1])} fill={BLUE} opacity=".13"/>
+      <line x1="186" x2="895" y1={y(d.cruise[1])} y2={y(d.cruise[1])} stroke={BLUE} strokeWidth="2"/>
+      <line x1="186" x2="895" y1={y(d.cruise[0])} y2={y(d.cruise[0])} stroke={BLUE} strokeWidth="2"/>
+      <text x="207" y={cy-10} fontSize="33" fill={WHITE} fontWeight="700">{d.labels.cruise}</text>
+      <text x="207" y={cy+24} fontSize="33" fill={BLUE} fontWeight="800">{format(d.cruise[0])}–{format(d.cruise[1])} m</text>
     </g>
     <g transform={'translate(694 '+cy+')'} aria-label="Aeronave ilustrativa">
       {s.beat===0&&<circle r="38" stroke={GOLD} strokeWidth="2" fill="none" opacity=".8"/>}
       <path d="M -35 4 L -12 -3 L -3 -25 L 5 -25 L 10 -4 L 30 0 Q 42 5 30 10 L 10 12 L 2 26 L -6 26 L -12 12 L -35 10 Z" fill={WHITE} stroke="#0B1722" strokeWidth="2"/>
     </g>
+    {s.beat===0&&<g aria-label="Indicador qualitativo de perda de pressão, sem escala numérica">
+      <rect x="220" y="690" width="642" height="225" rx="16" fill="#102636" stroke="#577C90" strokeWidth="2"/>
+      <text x="248" y="738" fill={WHITE} fontSize="34" fontWeight="800">Pressão da cabine</text>
+      <rect x="248" y="763" width="560" height="38" rx="8" fill="#273F50"/>
+      <rect x="248" y="763" width={560*(1-.75*s.pressure)} height="38" rx="8" fill={BLUE}/>
+      <path d="M 803 825 V 874 M 786 857 L 803 874 L 820 857" stroke={GOLD} strokeWidth="8" fill="none"/>
+      <text x="248" y="864" fill={GOLD} fontSize="32" fontWeight="800">Perda de pressão</text>
+      <text x="248" y="897" fill="#B5C9D7" fontSize="22">Indicador ilustrativo</text>
+    </g>}
     {s.terrain>0&&<g opacity={s.terrain}>
       {/* Uniform reference band, explicitly not a geographical profile. */}
-      <rect x="276" y={gy} width="484" height={1070-gy} fill="url(#e409-alt-ground)"/>
-      <rect x="276" y={gy} width="484" height={1070-gy} fill="url(#e409-alt-hatch)" opacity=".48"/>
-      <line x1="276" x2="760" y1={gy} y2={gy} stroke={TERRAIN} strokeWidth="4"/>
-      <text x="295" y={gy-35} fill={TERRAIN} fontSize="25" fontWeight="800">{d.labels.terrain}</text>
-      <text x="295" y={gy-9} fill={WHITE} fontSize="27" fontWeight="800">&gt; {format(d.terrainMeanLower)} m</text>
+      <rect x="186" y={gy} width="709" height={1070-gy} fill="url(#e409-alt-ground)"/>
+      <rect x="186" y={gy} width="709" height={1070-gy} fill="url(#e409-alt-hatch)" opacity=".48"/>
+      <line x1="186" x2="895" y1={gy} y2={gy} stroke={TERRAIN} strokeWidth="4"/>
+      <text x="205" y={gy-35} fill={TERRAIN} fontSize="25" fontWeight="800">{d.labels.terrain}</text>
+      <text x="205" y={gy-9} fill={WHITE} fontSize="33" fontWeight="800">&gt; {format(d.terrainMeanLower)} m</text>
     </g>}
     {s.target>0&&<g opacity={s.target}>
-      <line x1="276" x2="760" y1={ty} y2={ty} stroke={GOLD} strokeWidth="3" strokeDasharray="12 8"/>
-      <rect x="290" y={ty+9} width="292" height="61" rx="5" fill="#0B1722"/>
-      <text x="300" y={ty+32} fontSize="23" fill={WHITE} fontWeight="650">{d.labels.target}</text>
-      <text x="300" y={ty+62} fontSize="26" fill={GOLD} fontWeight="800">≈ {format(d.target)} m</text>
+      <line x1="186" x2="895" y1={ty} y2={ty} stroke={GOLD} strokeWidth="3" strokeDasharray="12 8"/>
+      <rect x="204" y={ty+9} width="430" height="76" rx="5" fill="#0B1722"/>
+      <text x="216" y={ty+39} fontSize="30" fill={WHITE} fontWeight="650">{d.labels.target}</text>
+      <text x="216" y={ty+73} fontSize="33" fill={GOLD} fontWeight="800">≈ {format(d.target)} m</text>
     </g>}
-    {s.arrow>0&&<g stroke={GOLD} strokeWidth="6" fill="none" opacity={1-s.conflict*.55}>
+    {s.arrow>0&&<g stroke={GOLD} strokeWidth="10" fill="none" opacity={1-s.conflict*.55}>
       <line x1="694" y1={cy} x2="694" y2={cy+(ty-cy)*s.arrow} strokeDasharray="12 8"/>
-      <path d={'M 680 '+(cy+(ty-cy)*s.arrow-15)+' L 694 '+(cy+(ty-cy)*s.arrow)+' L 708 '+(cy+(ty-cy)*s.arrow-15)}/>
+      <path d={'M 674 '+(cy+(ty-cy)*s.arrow-22)+' L 694 '+(cy+(ty-cy)*s.arrow)+' L 714 '+(cy+(ty-cy)*s.arrow-22)}/>
+      {s.beat===1&&<circle cx="694" cy={cy+(ty-cy)*s.arrow} r="25" stroke={GOLD} strokeWidth="4" fill="#0B1722" fillOpacity=".8"/>}
     </g>}
     {s.conflict>0&&<g opacity={s.conflict}>
       <rect x="636" y={gy} width="124" height={ty-gy} fill={GOLD} opacity=".18"/>
@@ -90,7 +101,7 @@ export const AltitudeComparisonE409:React.FC<{data:AltitudeComparisonData;frame:
       <circle cx="694" cy={gy} r="16" fill="#0B1722" stroke={GOLD} strokeWidth="4"/>
       <path d={'M 686 '+(gy-8)+' L 702 '+(gy+8)+' M 702 '+(gy-8)+' L 686 '+(gy+8)} stroke={GOLD} strokeWidth="3"/>
     </g>}
-    <text x="150" y="1114" fontSize="29" fontWeight="800" fill={s.beat===4?GOLD:WHITE}>
+    <text x="150" y="1114" fontSize="35" fontWeight="800" fill={s.beat===4?GOLD:WHITE}>
       {['Perda de pressão na cabine','Descida de emergência','Mas há um obstáculo…','Compare com a altitude média','O terreno pode impedir a descida'][s.beat]}
     </text>
     <text x="150" y="1150" fontSize="21" fill="#B5C9D7">Comparação ilustrativa; não é rota nem perfil real.</text>

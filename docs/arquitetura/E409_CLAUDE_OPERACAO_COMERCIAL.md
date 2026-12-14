@@ -27,7 +27,7 @@ Nada foi publicado. Não houve voz nova, chamada de visão nem render integral. 
 Causas corrigidas, todas genéricas:
 1. **Conflito E408 × §831.** "Mount Everest from a plane" foi classificado como genérico porque "não aparece o avião", embora a câmera estivesse a bordo. Pelo mesmo critério, a foto real "Tibet Plateau…" foi recusada porque "não mede altitude". Regra nova (`contexto_referente_comprovado`): o contexto é admissível quando o nome do referente aparece no texto da própria fonte, o sujeito é visível e o revisor não marcou `incerto`. O nome vem dos `termos_local` do ponto de vista ou dos nomes próprios das consultas do brief. O contexto intercambiável continua recusado (ex.: janela de San Jose para "descer rápido"). O teste `test_ponto_de_vista_e407`, quebrado desde o E408, voltou a passar.
 2. **Recusas só de política** (`E408-CONTEXTO-EDITORIAL-SEM-PROVA`) passam a ser redecididas offline com o mesmo recibo, sem nova chamada.
-3. **Anáfora entre fatos.** "Mas tudo muda…", "Aí, a tripulação…" e "E aí está o problema" agora dependem da última frase do fato anterior, para que o roteiro não fique sem referente.
+3. **Anáfora entre fatos.** Aberturas dêiticas como "Aí, a tripulação…", "E aí está o problema" e "Isso…" agora dependem da última frase do fato anterior, para que o roteiro não fique sem referente. Sequenciadores como "Depois", "Em seguida", "Mas" e "Além disso" não encadeiam fatos; isso evitou uma regressão no `test_acao_com_registros_e406`. A suíte e25x/e40x terminou com 767 testes aprovados.
 4. **Nativo explicativo.** Recebe as frases antecedentes verificadas. A n6_3 foi recusada em 48637421190 porque os 3.000 m de f5:1 não estavam no pedido.
 
 **Bloqueio restante (editorial, não de código):** a cadeia central f4:1→f5:1→f6:1→f6:2→f6:3 (≈17 s medidos) não tem filmagem real licenciada de despressurização ou descida. O que existe é contexto intercambiável, corretamente recusado, e uma foto de cockpit antigo.
@@ -42,6 +42,8 @@ A lição do Tibete é que 118 leads agregados não mostravam que o **mecanismo*
 - um mecanismo que só tem animação é sinalizado e ordenado abaixo, e a triagem de leads é feita por beat (só metadados, com cache).
 
 Na retroanálise, o Tibete sai `beats: parcial` (b2 só com animação).
+A primeira triagem real por beat (run 49383722261) mostrou um falso zero: o vídeo "Mount Everest from a plane" existe no Commons, mas foi contado como 0 lead porque o catálogo não informa a licença. A partir daí, a triagem conta todo lead que não seja restrito. A nova execução é a 4d4b4f0.
+Resultado da primeira triagem (contagem antiga, conservadora): na Hunga Tonga, o gancho teve 22 leads e o mecanismo 5; no Darvaza, o gancho 3 e a origem 10; no Mar de Aral, quase nenhum lead por beat com consulta longa. Nesse último caso, o limite está na consulta, não no acervo: a pauta inteira teve 35 leads úteis e 20 com movimento.
 
 ## 4. Três pautas pré-qualificadas (`benchmarks/e407/fila_pautas.json`)
 O preflight factual foi executado no CI, só com metadados, e confirmou todas as âncoras.

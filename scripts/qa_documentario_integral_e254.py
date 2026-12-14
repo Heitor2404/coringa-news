@@ -464,6 +464,9 @@ def main():
         if b>a:groups.append({'start':a,'end':b,'words':grupo})
     asset='e202/'+h+'.wav'
     (PUBLIC/'e202').mkdir(exist_ok=True);shutil.copyfile(audio,PUBLIC/asset)
+    if medicao=='PALAVRAS_MEDIDAS':
+        from src.v4.formatos.legenda_cinematografica_e409 import anexar_tempos
+        groups=anexar_tempos(groups,words,duration,contexto)
     props=D.anexar_audio_documental(props,asset,groups,PUBLIC,'PALAVRAS_MEDIDAS')
     # Private integral selection after authenticated voice alignment.
     # Only the owner-approved anchored composition may enter the render;

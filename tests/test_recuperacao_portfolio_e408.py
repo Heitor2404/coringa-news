@@ -29,3 +29,18 @@ def test_slot_capacity_counts_independent_bound_windows():
     assert N._aprovados(r)=={('a'*64,'good')}
     d['necessidade_id']='other'
     assert not N._aprovados(r)
+
+def test_merge_preserves_only_bound_contiguous_geometry():
+    sha='a'*64
+    def option(start,rid):
+        a={'sha256':sha,'width':1920,'height':1080}
+        f={'modo':'relacao_observada','sha256_origem':sha,'inspecao':'Observação concreta do objeto visível nos quadros originais.',
+           'pontos':[{'at':t,'fonte_s':start+t,'elementos':[{'nome':'objeto','bbox':[.44,.3,.55,.5]}]} for t in (0.,1.5,2.7)]}
+        w={'revisao_id':rid,'source_in_seconds':start,'duracao_s':3.,'video_framing':f}
+        return {'candidato':{'aquisicao':a,'decisao':{'revisao_id':rid}},'reserva':{'range':(start,start+3.),'_w':w}}
+    a,b=option(0.,'a'),option(3.,'b')
+    merged=P.enquadramento_mesclado([a,b],0.,6.)
+    assert merged and [p['at'] for p in merged['pontos']]==[0.,1.5,2.7,3.,4.5,5.7]
+    assert P.enquadramento_mesclado([a,option(3.1,'c')],0.,6.1) is None
+    b['reserva']['_w'].pop('video_framing')
+    assert P.enquadramento_mesclado([a,b],0.,6.) is None

@@ -435,6 +435,43 @@ def progressao_mesclada(need,componentes,inicio,duracao):
             'origem':'JANELAS_REVISADAS_CONTIGUAS_E406','publicar':False}
 
 
+def enquadramento_mesclado(componentes,inicio,duracao):
+    """Preserve actual sampled geometry when joining reviewed continuous windows.
+    No extrapolation across unreviewed source gaps, no fabricated ROI, and no
+    cropping when even one component requires the whole source or lacks proof.
+    The resulting projection must independently pass the existing solver.
+    """
+    try:
+        if len(componentes)<2 or not math.isfinite(inicio) or duracao<=0:return None
+        components=sorted(componentes,key=lambda o:o['reserva']['range'][0])
+        a=components[0]['candidato']['aquisicao'];sha=a['sha256']
+        points={};descriptions=[];end=inicio
+        for o in components:
+            c=o['candidato'];ac=c['aquisicao'];w=o['reserva']['_w'];b,e=o['reserva']['range'][:2]
+            if ac['sha256']!=sha or (ac['width'],ac['height'])!=(a['width'],a['height']) or b>end+.001 or e<=b:return None
+            if abs(b-w['source_in_seconds'])>1e-6:return None
+            f=enquadramento_da_janela_revisada(w,c['decisao']['revisao_id'],ac,b,e-b)
+            if not f or f.get('modo')!='relacao_observada':return None
+            descriptions.append(f['inspecao']);end=max(end,e)
+            for p in f['pontos']:
+                t=round(p['fonte_s']-inicio,6)
+                if not 0<=t<duracao:continue
+                elements=points.setdefault(t,[])
+                for item in p['elementos']:
+                    if item not in elements:elements.append(item)
+        if end+1e-6<inicio+duracao or not points or min(points)>.001:return None
+        out=[]
+        for t,items in sorted(points.items()):
+            # At an identical source time, retain every independently located
+            # element. Distinct names only disambiguate duplicate labels.
+            out.append({'at':t,'fonte_s':round(inicio+t,6),'elementos':[{'nome':f"{k+1}: {x['nome']}",'bbox':x['bbox']} for k,x in enumerate(items)]})
+        f={'modo':'relacao_observada','sha256_origem':sha,'inspecao':' | '.join(dict.fromkeys(descriptions)),'pontos':out}
+        trial={'type':'video','start':0,'end':duracao,'source_in_seconds':inicio,'video_zoom':1,'video_framing':f}
+        F.resolver_relacao_video(trial,{'expected_sha256':sha},(a['width'],a['height']),adaptativo=True)
+        return f
+    except (KeyError,TypeError,ValueError,AttributeError):return None
+
+
 def mesclar_janelas_continuas(i,opcoes,admissivel=None):
     vids={}
     for o in opcoes:
@@ -657,7 +694,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             segunda=min(e['at'] for e in prog['eventos'] if e['acao_visivel']!=prog['eventos'][0]['acao_visivel'])
             m['min']=max(m['min'],math.ceil(segunda*30+1)/30)
             if m['min']>m['cap']:return False
-            m['entry']={**m['entry'],'progressao':prog,'min':m['min']}
+            m['entry']={**m['entry'],'progressao':prog,'min':m['min'],'framing':enquadramento_mesclado(m['componentes_opcoes'],m['reserva']['range'][0],m['cap'])}
             return True
         opcoes[i]=mesclar_janelas_continuas(i,opcoes[i],admissivel)
     # E407: signatures and pairwise repetition verdicts depend only on the
@@ -727,7 +764,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
                 if any(max(rng[0],b)<min(rng[1],e)-.001 for b,e,*_ in state['video_ranges'].get(sha_m,[])):
                     entry,extra=None,[{'id':i,'motivo':'JANELA_REPETIDA_OU_MESMO_FATO_SEM_ACAO_DISTINTA'}]
                 else:
-                    entry={**entry,'cap':o['cap'],'min':o['min'],'window':o['reserva']['_w'],'progressao':o['entry'].get('progressao'),'framing':None};extra={**extra,'range':rng}
+                    entry={**entry,'cap':o['cap'],'min':o['min'],'window':o['reserva']['_w'],'progressao':o['entry'].get('progressao'),'framing':o['entry'].get('framing')};extra={**extra,'range':rng}
             if entry is None:
                 issues.append({'id':i,'motivo':'PLANO_GLOBAL_INCONSISTENTE','detalhe':extra});continue
             _reservar(state,extra);chosen[i]=entry

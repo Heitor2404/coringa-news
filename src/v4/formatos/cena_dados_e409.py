@@ -163,16 +163,22 @@ def renderizar(cena, frames, dest, *, motor='motor4', render=None):
     comp = COMPONENTES[cena['componente']]
     dest = Path(dest);dest.mkdir(parents=True, exist_ok=True)
     data = dados_render(cena, frames)
+    # Cache must follow the actual renderer as well as the timing props.
+    # Otherwise a visual correction silently reuses the previous static clip.
+    renderer_sha = hashlib.sha256(''.join(_sha(Path(motor)/p) for p in (
+        comp['entrada'], 'remotion/src/formatos/AltitudeComparisonE409.tsx',
+        'remotion/src/formatos/chartPresentationE405.ts')).encode()).hexdigest()
     out = []
     for j, k in enumerate(cena['unidades']):
         a, b = frames[j], frames[j + 1]
         pj = dest / f'props-{j}.json';video = dest / f'segmento-{j}.mp4'
         pj.write_text(_canon({'data': data, 'offset': a, 'frames': b - a, 'source': data['sources'][0]}), encoding='utf8')
-        if not video.is_file() or json.loads((dest / f'props-{j}.ok').read_text() if (dest / f'props-{j}.ok').is_file() else '{}').get('props') != _sha(pj):
+        cached = json.loads((dest / f'props-{j}.ok').read_text() if (dest / f'props-{j}.ok').is_file() else '{}')
+        if not video.is_file() or cached.get('props') != _sha(pj) or cached.get('renderer') != renderer_sha or cached.get('video') != _sha(video):
             cmd = ['npx', '--no-install', 'remotion', 'render', comp['entrada'], comp['composicao'], str(video.resolve()), '--props=' + str(pj.resolve()),
                    '--codec=h264', '--crf=20', '--concurrency=1', '--log=error']
             (render or (lambda c: subprocess.run(c, cwd=motor, check=True, timeout=600)))(cmd)
-            (dest / f'props-{j}.ok').write_text(json.dumps({'props': _sha(pj), 'video': _sha(video)}))
+            (dest / f'props-{j}.ok').write_text(json.dumps({'props': _sha(pj), 'video': _sha(video), 'renderer': renderer_sha}))
         out.append((k, video, b - a))
     return out
 

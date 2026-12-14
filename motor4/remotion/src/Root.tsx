@@ -6,6 +6,8 @@ import { Camada } from './Camada';
 import { TipoLottie } from './TipoLottie';
 import { Formato } from './formatos/Formato';
 import { FilmeEditorial } from './formatos/FilmeEditorial';
+import { AltitudeComparisonProofE409 } from './formatos/AltitudeComparisonE409';
+import altitudeFixture from './formatos/altitude-comparison-e409-fixture.json';
 import { LeverMechanism2D } from './formatos/LeverMechanism2D';
 import leverContract from './formatos/lever2d-contract.json';
 import { Mechanism2DOtherModels } from './formatos/Mechanism2DOtherModels';
@@ -46,6 +48,7 @@ export const Root: React.FC = () => (
     <Composition id="Camada" component={Camada as any} {...base} defaultProps={{ duracao: 3, palavras: [], cenas: [] } as any} />
     <Composition id="Formato" component={Formato as any} {...base} defaultProps={{ duracao: 3, formato: 'atlas', tokens: {} as any, palco: [{ t: 0, tipo: 'mesa' }], camadas: [] } as any} />
     <Composition id="FilmeEditorial" component={FilmeEditorial as any} {...base} defaultProps={{ duracao: 3, shots: [], preview: true } as any} />
+    <Composition id="ProvaAltitudeE409" component={AltitudeComparisonProofE409 as any} {...base} defaultProps={{data:altitudeFixture,duracao:altitudeFixture.frames[5]/30,private_review_only:true} as any}/>
     {/* Laboratório isolado: não entra no catálogo nem na produção. */}
     <Composition id="ProvaMecanismo2D" component={LeverMechanism2D as any}
       {...base} defaultProps={{

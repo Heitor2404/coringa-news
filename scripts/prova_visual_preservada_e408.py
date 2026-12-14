@@ -27,7 +27,8 @@ def restore():
 
 def offline_env():
     # Only non-secret execution settings. Do not expose a vault credential to renderer.
-    keep=('PATH','HOME','LANG','LC_ALL','TMPDIR','SYSTEMROOT','GITHUB_REF','REMOTION_CHROME','CORINGA_CHROME','REMOTION_DISABLE_TELEMETRY')
+    keep=('PATH','HOME','LANG','LC_ALL','TMPDIR','SYSTEMROOT','GITHUB_REF','REMOTION_CHROME','CORINGA_CHROME','REMOTION_DISABLE_TELEMETRY',
+          'CORINGA_E409_LAB_CONDICIONAL')  # E409: explicit conditional LAB verdict only (never production)
     e={k:os.environ[k] for k in keep if k in os.environ}
     e.update(PYTHONPATH=str(ROOT),HTTP_PROXY='http://127.0.0.1:9',HTTPS_PROXY='http://127.0.0.1:9',
              http_proxy='http://127.0.0.1:9',https_proxy='http://127.0.0.1:9',NO_PROXY='localhost,127.0.0.1',

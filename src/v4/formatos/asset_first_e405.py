@@ -53,7 +53,18 @@ def page(c):
 _DEPENDENTE=re.compile(r"^(?:ela|ele|elas|eles|isso|isto|esse|essa|esses|essas|este|esta|estes|estas|aquele|aquela|aqueles|aquelas|"
     r"seu|sua|seus|suas|l[áa]|ali|assim|ent[ãa]o|depois|tamb[ée]m|mas|por[ée]m|contudo|entretanto|portanto|por isso|com isso|"
     r"desse|dessa|desses|dessas|deste|desta|nesse|nessa|nesses|nessas|neste|nesta|nele|nela|neles|nelas|da[íi]|dali|"
-    r"o mesmo|a mesma|os mesmos|as mesmas|tal|tais|ainda|al[ée]m disso|em seguida|nesse momento|naquele)\b",re.I)
+    r"o mesmo|a mesma|os mesmos|as mesmas|tal|tais|ainda|al[ée]m disso|em seguida|nesse momento|naquele|"
+    # E409: temporal "aí" ("Aí, a tripulação precisa descer") and "e aí" refer
+    # back to the previous sentence exactly like "então"/"daí".
+    r"a[íi](?=\s*[,;:])|e a[íi]|nesse caso|nessa situa[çc][ãa]o|nessas condi[çc][õo]es|nessa hora)\b",re.I)
+
+# E409: across a FACT boundary only a deictic/anaphoric opener needs the
+# previous fact's last sentence ("Aí, a tripulação…", "E aí está o problema",
+# "Isso…"); narrative sequencers ("Depois", "Em seguida", "Mas", "Além
+# disso") read correctly after any preceding fact and must not chain facts.
+_DEPENDENTE_FORTE=re.compile(r"^(?:a[íi](?=\s*[,;:])|e a[íi]|isso|isto|disso|nisso|desse|dessa|desses|dessas|deste|desta|"
+    r"nesse caso|nessa situa[çc][ãa]o|nessas condi[çc][õo]es|nessa hora|esse|essa|esses|essas|este|esta|estes|estas|"
+    r"ele|ela|eles|elas|l[áa]|ali|da[íi]|dali|tal|tais|o mesmo|a mesma|os mesmos|as mesmas)\b",re.I)
 
 def anaforicas(case,u=None):
     """Units whose dependency comes from anaphora/connective (not the brief).
@@ -72,7 +83,15 @@ def dependencias(case,u=None):
             if any(order.index(d)>order.index(k) for d in explicit[k]):raise ValueError('E405-AF-DEPENDENCIAS')
             out[k]=list(explicit[k]);continue
         fact,i=k.rsplit(':',1);prev=f'{fact}:{int(i)-1}'
-        out[k]=[prev] if prev in u and _DEPENDENTE.match(v['text'].strip().lstrip('"“«(')) else []
+        # E409: a fact that OPENS with a connective/anaphora ("Mas tudo muda…",
+        # "Aí, a tripulação…") refers to the last sentence of the previous fact;
+        # skipping that antecedent leaves the narration without its referent.
+        rx=_DEPENDENTE
+        if prev not in u and int(i)==1:
+            pos=order.index(k)
+            prev=order[pos-1] if pos>0 and u[order[pos-1]]['fact']!=fact else None
+            rx=_DEPENDENTE_FORTE
+        out[k]=[prev] if prev in u and rx.match(v['text'].strip().lstrip('"“«(')) else []
     return out
 
 def inventory(candidates):
@@ -466,6 +485,10 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     direta={k for k in motion if acao_indispensavel(u[k]['text']) and not _pov(k)}
     def mostra(i,k):return chosen[i]['kind'] in DYNAMIC and (k not in direta or chosen[i].get('grau_evidencia','direta')=='direta')
     valid={k:(v if k not in motion or any(mostra(i,k) for i in v) else []) for k,v in valid.items()}
+    # E409: a data-scene segment is cut to the MEASURED sentence; it is the
+    # claim's only picture (another shot would overfill it and break the
+    # scene's continuous timeline across consecutive sentences).
+    valid={k:([i for i in v if tri[i].get('cena_dados_e409')] or v) for k,v in valid.items()}
     def acao_de(k):return ('direta' if k in direta else True) if k in motion else False
     missing=core-{k for k,v in valid.items() if v}
     audit.update(verified_capacity_s=round(sum(x['cap'] for x in chosen.values()),3),missing_core_units=sorted(missing),reviewed_units=[k for k in u if valid.get(k)])
@@ -533,7 +556,10 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
             falado=used+apoio
             missing_dep=[d for d in deps[k] if d not in covered and d not in falado]
             # Anaphora binds to the sentence spoken immediately before it.
-            if not missing_dep and k in ana and (not falado or falado[-1]!=deps[k][0]):missing_dep=list(deps[k])
+            # E409: across a fact boundary the antecedent is the last sentence
+            # of the previous chapter actually spoken (``covered`` is ordered).
+            ultimo=falado[-1] if falado else (covered[-1] if covered else None)
+            if not missing_dep and k in ana and ultimo!=deps[k][0]:missing_dep=list(deps[k])
             if missing_dep:
                 skipped.append({'unit':k,'reason':'DEPENDENCIA_SEMANTICA_AUSENTE','depends_on':missing_dep});continue
             ids=valid.get(k,[])

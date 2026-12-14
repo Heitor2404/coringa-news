@@ -1,0 +1,84 @@
+{
+ "schema": "coringa.e409.cena_dados_explicativa.v1",
+ "publicar": false,
+ "caso": "tibete_avioes",
+ "finalidade": "Cobrir a cadeia central f4:1 -> f5:1 -> f6:1 -> f6:2 -> f6:3 (≈17 s medidos na voz preservada) com UMA cena explicativa de dados reais; a cadeia não tem filmagem real licenciada (laboratório E409, recuperação 48867792174).",
+ "responsavel_visual": "ChatGPT (direção artística/motion). Claude fornece dados, âncoras e o encaixe no planejador.",
+ "unidades": [
+  {
+   "unidade": "f4:1",
+   "frase": "Mas tudo muda se a cabine perder pressão.",
+   "segundos_medidos": 3.233,
+   "estado_visual": "avião em cruzeiro; alerta de perda de pressão (sem máscara inventada)"
+  },
+  {
+   "unidade": "f5:1",
+   "frase": "Aí, a tripulação precisa descer rápido, para perto de três mil metros, onde o ar é respirável.",
+   "segundos_medidos": 6.333,
+   "estado_visual": "trajetória desce da faixa de cruzeiro até a linha de 3.000 m"
+  },
+  {
+   "unidade": "f6:1",
+   "frase": "E aí está o problema.",
+   "segundos_medidos": 1.633,
+   "estado_visual": "pausa; câmera revela o terreno abaixo"
+  },
+  {
+   "unidade": "f6:2",
+   "frase": "Em boa parte do planalto, o chão está acima disso.",
+   "segundos_medidos": 4.167,
+   "estado_visual": "perfil do planalto sobe acima da linha de 3.000 m (média > 4.500 m)"
+  },
+  {
+   "unidade": "f6:3",
+   "frase": "Descer até lá pode não ser possível.",
+   "segundos_medidos": 2.133,
+   "estado_visual": "zona de conflito entre a descida e o terreno destacada"
+  }
+ ],
+ "valores": [
+  {
+   "rotulo": "Cruzeiro",
+   "faixa_m": [
+    9144,
+    12802
+   ],
+   "exibir": "9–12 km",
+   "fonte": "https://sg.style.yahoo.com/why-planes-avoid-area-thats-165046235.html",
+   "ancora": "cruising altitude is usually between 30,000 and 42,000 feet"
+  },
+  {
+   "rotulo": "Ar respirável",
+   "valor_m": 3048,
+   "exibir": "~3.000 m",
+   "fonte": "https://yourmileagemayvary.com/2026/04/11/why-planes-avoid-flying-over-tibet/",
+   "ancora": "pilots need to descend quickly to around 10,000 feet"
+  },
+  {
+   "rotulo": "Planalto tibetano (média)",
+   "valor_m_min": 4500,
+   "exibir": "> 4.500 m",
+   "fonte": "https://www.usgs.gov/media/images/roof-world",
+   "ancora": "average elevation is more than 4,500 meters"
+  },
+  {
+   "rotulo": "Aeroporto de Lhasa",
+   "valor_m": 3600,
+   "exibir": "3.600 m",
+   "fonte": "https://en.wikipedia.org/wiki/Lhasa_Gonggar_International_Airport",
+   "ancora": "Situated at an elevation of 3,600 metres",
+   "uso": "opcional, só se a cena seguir até f10:2"
+  }
+ ],
+ "proibicoes": [
+  "não desenhar rota real nem trajetória de voo específico",
+  "não inventar perfil topográfico exato: usar faixa média declarada",
+  "não mostrar máscaras de oxigênio nem pânico (sem fonte visual)",
+  "escala vertical proporcional e identificada"
+ ],
+ "encaixe_no_motor": {
+  "opcao_recomendada": "três necessidades lacuna_explicativa (f4:1, f5:1, f6:2) com o MESMO contrato de dados em segmentos contínuos; complement_units por unidade; nenhuma mudança de voz (texto idêntico).",
+  "pre_requisito": "componente determinístico de gráfico de altitude (MotionChartCoreE3883/chartPresentationE405 ou equivalente) aprovado pelo ChatGPT; o gerador nativo E202 por IA foi recusado em 48637421190 e não deve ser a rota principal.",
+  "prova_antes_de_producao": "laboratório local E409 (restauração + replanejamento offline, ~40 s) precisa mostrar pronto_para_tts com a voz preservada antes de qualquer execução integral."
+ }
+}

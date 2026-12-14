@@ -45,7 +45,11 @@ PROMPT_FOTO += (' Campo adicional contexto_editorial: {"classe":"especifico|gene
                 'o contexto por si so nao prova essa relacao.')
 PROMPT_JANELA = PROMPT_FOTO.replace('na imagem', 'nos quadros')
 PROMPT_PONTO_DE_VISTA = ('\nA procedência declara que a câmera estava a bordo de: {plataforma}. Não exija ver a plataforma '
-                         'nos quadros; julgue se a VISTA a partir dela mostra o sujeito pedido. Não confirme a procedência pelos pixels.')
+                         'nos quadros; julgue se a VISTA a partir dela mostra o sujeito pedido. Não confirme a procedência pelos pixels.'
+                         # E409: the E408 editorial field must not contradict this contract (run 48867792174
+                         # classified an on-board Himalaya view "generico" only because no airplane was visible).
+                         ' Em contexto_editorial, a ausência da plataforma nos quadros NÃO torna a vista genérica: julgue só se a '
+                         'vista mostra o sujeito/local pedido.')
 
 NATUREZAS_REGISTRO = ('registro_compativel', 'mosaico_observacional')
 
@@ -115,3 +119,82 @@ def contexto_editorial_especifico(resposta: dict) -> bool:
     return (isinstance(e,dict) and e.get('classe')=='especifico'
             and isinstance(e.get('ganho'),str) and len(e['ganho'].strip())>=25
             and isinstance(e.get('limite'),str) and len(e['limite'].strip())>=12)
+
+
+# Capitalised words that name a category, not a referent ("Mount Everest" names
+# Everest; "Mount" alone names nothing). Lower-case query words never count.
+_GENERICOS_NOME = frozenset('''mount monte lake lago river rio plateau planalto airport aeroporto city cidade
+island ilha valley vale sea mar ocean oceano bay baia national park desert deserto glacier geleira volcano vulcao
+north south east west the a an of from in on at to over view aerial footage photo photograph image video file
+beautiful airplane plane aircraft flight window cabin'''.split())
+
+
+def termos_referente(n: dict) -> list[str]:
+    """Proper names that identify the referent of a need: declared place terms
+    of a point of view, else capitalised non-generic words of its English
+    queries (brief data already used for discovery; no new field)."""
+    if isinstance(n.get('termos_referente'), list):
+        return [str(t) for t in n['termos_referente'] if str(t).strip()]
+    pov = n.get('ponto_de_vista') if isinstance(n.get('ponto_de_vista'), dict) else {}
+    if pov.get('termos_local'):
+        return [str(t) for t in pov['termos_local'] if str(t).strip()]
+    out = []
+    pesquisa = n.get('pesquisa') if isinstance(n.get('pesquisa'), dict) else {}
+    for q in (n.get('consultas_en') or pesquisa.get('consultas_en') or []):
+        for w in re.findall(r"[A-Z][\w'-]{3,}", str(q)):
+            if w.casefold() not in _GENERICOS_NOME and w not in out:
+                out.append(w)
+    return out
+
+
+def referente_na_procedencia(n: dict, candidato: dict) -> bool:
+    termos = termos_referente(n)
+    if not termos:
+        return False
+    txt = ' '.join(str(candidato.get(k) or '') for k in ('titulo', 'descricao', 'pagina', 'source_title')).casefold()
+    return any(re.search(r'(?<!\w)' + re.escape(t.casefold()) + r'(?!\w)', txt) for t in termos)
+
+
+def contexto_referente_comprovado(n: dict, candidato: dict, resposta: dict) -> bool:
+    """E409: true context of the NAMED referent, identity from the source text.
+
+    E408 rightly refuses interchangeable context (a San Jose suburb for "the
+    crew must descend"). It also refused, as "generic", footage whose own source
+    text names the very place of the sentence: "Mount Everest from a plane"
+    ("no airplane is visible") and "Tibet Plateau ... aerial view" ("no altitude
+    measurement") — run 48867792174 lost the hook f1:1 and the plateau support.
+    Pixels never establish place (§831); the source text does, and the reviewer
+    confirms the subject is visible. Requirements, all of them:
+    - point-of-view needs: platform provenance AND declared place terms found
+      in the source text (a platform alone names no referent, §840);
+    - other needs: a referent name (proper names of the need's own queries)
+      appears in the candidate's source text;
+    - authentic record with the subject visible (``contexto_verdadeiro``);
+    - the reviewer did not call the contribution ``incerto``.
+    Explanatory units still need an independent non-context proof
+    (asset_first E408) — this never proves a quantity, mechanism or cause.
+    """
+    # Point of view (§831): the platform provenance (and the place terms, when
+    # declared) IS the referent; otherwise a named referent must be in the text.
+    if ponto_de_vista(n):
+        # A platform without a declared PLACE does not name a referent: an
+        # on-board view of any suburb would pass (§840: "Saída segura" over San
+        # Jose). Then the explicit specific editorial verdict (E408) decides.
+        if not (n.get('ponto_de_vista') or {}).get('termos_local') or not procedencia_ponto_de_vista(n, candidato):
+            return False
+    elif not referente_na_procedencia(n, candidato):
+        return False
+    if not contexto_verdadeiro(resposta):
+        return False
+    e = resposta.get('contexto_editorial')
+    return not (isinstance(e, dict) and e.get('classe') == 'incerto')
+
+
+def contexto_admissivel(n: dict, candidato: dict, resposta: dict) -> str | None:
+    """Single E408/E409 decision used by review and bridge: why this context
+    receipt may support the sentence, or None."""
+    if contexto_editorial_especifico(resposta):
+        return 'CONTEXTO_EDITORIAL_ESPECIFICO'
+    if contexto_referente_comprovado(n, candidato, resposta):
+        return 'REFERENTE_NOMEADO_NA_PROCEDENCIA'
+    return None

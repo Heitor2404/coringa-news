@@ -59,7 +59,14 @@ def obligations(report,packets):
         if n['id'] in packets or n['necessidade']!='lacuna_explicativa' or rows[n['id']]['estado']!='LACUNA_PENDENTE' or rows[n['id']].get('bloqueio_factual') or k not in u:continue
         if n['fatos']!=[u[k]['fact']] or not n.get('lacuna'):raise ValueError('E405-NATIVE-SCOPE')
         if AF.tipo_lacuna(n,u[k]['text'])=='acao_real_indispensavel':continue
-        out.append((n,u[k],k in core))
+        # E409: an anaphoric fact ("o chão está acima DISSO") is only
+        # demonstrable with its verified antecedent sentences (run 48637421190:
+        # n6_3 declined because the 3,000 m of f5:1 was not in its request).
+        dep=AF.dependencias(case,u)
+        cadeia=[];k0=k
+        while dep.get(k0) and len(cadeia)<3:
+            k0=dep[k0][0];cadeia.insert(0,{'unidade':k0,'frase':u[k0]['text'],'fonte':u[k0]['source']})
+        out.append((n,{**u[k],'antecedentes':cadeia} if cadeia else u[k],k in core))
     return sorted(out,key=lambda x:not x[2])
 
 def catalogo_disponivel(n,unit):
@@ -96,7 +103,9 @@ TIPO DE LACUNA: """+_tipo(n,unit)+'. '+ORIENTACAO_TIPO.get(_tipo(n,unit),'')+"""
 Retorne exclusivamente um objeto JSON com as chaves scene e reason. reason deve justificar em pelo menos 30 caracteres a relação conceitual. scene tem a estrutura abaixo, não um episódio ou lista de cenas. Use exatamente o id da necessidade e os ids dos fatos fornecidos.
 {"scene":{"id":"ID DA NECESSIDADE","verbo":"DEMONSTRAR","acontecimento":"ação a mostrar","modalidade":"cena_declarativa","justificativa_modalidade":"limite do esquema","atores":[{"id":"a","rotulo":"rótulo curto","papel":"origem","forma":{"tipo":"primitiva","nome":"recipiente","cor":"#3985AF"},"fatos":["ID DO FATO"]}],"relacoes":[],"beats":[{"fala":"frase baseada no fato","etapa":"etapa","fatos":["ID DO FATO"],"acoes":[{"verbo":"fluxo","de":"a","para":"b","item":{"rotulo":"Água","cor":"#55BAEA"},"quantidade":6,"inicio":0.1,"fim":0.9}],"camera":{"foco":"b","enquadramento":"geral","motivo":"mostrar a relação"}}]},"reason":"justificativa concreta"}
 O exemplo de campos não é uma cena pronta: declare todos os atores usados e ajuste forma, ações e relações ao fato.
-""" + D.VOCABULARIO + '\n'+catalogo_disponivel(n,unit)+'\nUm desenho SVG próprio simples (svg_ia) é permitido quando baseado na forma visual reconhecível do referente, sem copiar referência protegida, inventar anatomia ou escala; não recuse por ausência de ícone se essa representação conceitual for fiel.\nNECESSIDADE: '+json.dumps({'id':n['id'],'mostrar':n['mostrar'],'fatos':n['fatos'],'fact':unit['text'],'source':unit['source']},ensure_ascii=False)
+""" + D.VOCABULARIO + '\n'+catalogo_disponivel(n,unit)+'\nUm desenho SVG próprio simples (svg_ia) é permitido quando baseado na forma visual reconhecível do referente, sem copiar referência protegida, inventar anatomia ou escala; não recuse por ausência de ícone se essa representação conceitual for fiel.\nNECESSIDADE: '+json.dumps({'id':n['id'],'mostrar':n['mostrar'],'fatos':n['fatos'],'fact':unit['text'],'source':unit['source']},ensure_ascii=False)+(
+        '\nANTECEDENTES VERIFICADOS (frases narradas imediatamente antes, já curadas com fonte; use-os só para resolver referências como "disso"/"lá" e os valores que elas citam, sem acrescentar outros): '
+        +json.dumps(unit['antecedentes'],ensure_ascii=False) if unit.get('antecedentes') else '')
 
 def require_recognizable_action(n,scene):
     """Physical behavior is not a flowchart. The actor performing the action
@@ -249,7 +258,8 @@ def revalidar_arte_reutilizada(report,packets,root,*,ask=accounted_ask):
         if raw.get('private_review_only') is not True:raise ValueError('E406-ART-BASELINE-PRIVADA')
         baseline={s['animation_proof']['sha256']:s['id'] for s in raw['shots'] if s.get('type')=='animation_clip' and (s.get('animation_proof') or {}).get('sha256')}
     for i,p in packets.items():
-        if not str(p.get('renderer','')).startswith(('native_e405_','external_e406_')):continue
+        # E409: deterministic data scenes also need the current pixel art review.
+        if not str(p.get('renderer','')).startswith(('native_e405_','external_e406_','dados_e409_')):continue
         if i not in units:
             kept.pop(i);audit.append({'id':i,'status':'REUSO_FORA_DO_ESCOPO_ATUAL'});continue
         n,unit=units[i]

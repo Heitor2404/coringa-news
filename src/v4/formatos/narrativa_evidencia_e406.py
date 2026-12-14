@@ -181,6 +181,10 @@ def aplicar_derivados(report, art):
     """Merge a derived-complement artifact into an in-memory report after
     re-deriving every need from the brief (no free-form need is accepted)."""
     from . import asset_first_e405 as AF
+    # E409: registered data scenes (component + anchored values) materialize
+    # their obligations first, deterministically (brief unchanged on disk).
+    from . import cena_dados_e409 as CD
+    report = CD.aplicar(report)
     if not art:
         return report
     if art.get('schema') != SCHEMA or art.get('publicar') is not False or art.get('credito_cobertura') is not False:

@@ -122,11 +122,13 @@ def decidir(necessidade,candidato,revisao,*,tipo):
     """One canonical decision, including current editorial context requirements."""
     d=_decidir_contexto(necessidade,candidato,revisao,tipo=tipo)
     if d.get('estado')=='PERTINENTE_PRIVADO' and d.get('grau_evidencia')=='contexto':
-        from src.v4.evidencia_contexto_e407 import contexto_editorial_especifico
+        from src.v4.evidencia_contexto_e407 import contexto_admissivel
         r=revisao.get('resposta') or revisao.get('resposta_observada') or {}
-        if not contexto_editorial_especifico(r):
+        base=contexto_admissivel(necessidade,candidato,r)
+        if base is None:
             return {**d,'estado':'INSUFICIENTE','motivo':'E408-CONTEXTO-EDITORIAL-SEM-PROVA',
                     'revisao_editorial_pendente':True}
+        d={**d,'contexto_admitido_por':base}
         if tipo=='foto':
             area=normalizar_regiao_contextual(r,revisao.get('px'))
             if area is not None:d={**d,'enquadramento_contextual_normalizado':area}
@@ -662,3 +664,23 @@ def normalizar_regiao_contextual(r,px):
     if area is None or area.get('escala_origem') not in ('xy_0_1','xy_0_1000'):return None
     m=medir_legibilidade_foto(area,px)
     return {**area,'origem':'CONTEXTO_ESPECIFICO_GEOMETRIA_APENAS'} if m and m['suficiente'] else None
+
+
+# E409: refusals that depend only on the editorial POLICY applied to an
+# existing receipt (not on pixels, bytes, rights or the need). When the policy
+# changes, the stored receipt is re-decided offline; a new vision call would
+# only re-ask what the receipt already answers.
+RECUSAS_DE_POLITICA=frozenset(('E408-CONTEXTO-EDITORIAL-SEM-PROVA',))
+
+def redecidir_por_politica(necessidade,candidato):
+    """Return a copy of a photo candidate re-decided by the current policy, or
+    the candidate itself. Same receipt, same need and wording, zero calls."""
+    d=candidato.get('decisao') or {};q=candidato.get('revisao') or {}
+    if (candidato.get('tipo')!='foto' or d.get('estado')!='INSUFICIENTE' or d.get('motivo') not in RECUSAS_DE_POLITICA
+            or q.get('mostrar')!=necessidade.get('mostrar') or q.get('necessidade_id')!=necessidade.get('id')
+            or d.get('necessidade_id')!=necessidade.get('id')):
+        return candidato
+    try:fresh=decidir(necessidade,candidato,q,tipo='foto')
+    except (KeyError,TypeError,ValueError,AttributeError):return candidato
+    if fresh.get('estado')!='PERTINENTE_PRIVADO' or fresh.get('revisao_id')!=q.get('revisao_id'):return candidato
+    return {**candidato,'decisao':{**fresh,'redecidida_por':'E409-POLITICA-VIGENTE','decisao_anterior':d.get('motivo')}}

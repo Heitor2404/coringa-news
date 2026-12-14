@@ -1,0 +1,68 @@
+{
+ "schema": "coringa.e409.cenas_dados.v1",
+ "publicar": false,
+ "nota": "Contratos de cenas de dados por caso. Valores exibidos exigem âncora CURADA no brief (mesma URL). Visual: componente do ChatGPT; tempos: palavras medidas.",
+ "casos": {
+  "tibete_avioes": [
+   {
+    "id": "perfil_altitude",
+    "componente": "altitude_comparison_e409",
+    "sujeito": "Altitudes comparadas",
+    "unidades": [
+     "f4:1",
+     "f5:1",
+     "f6:1",
+     "f6:2",
+     "f6:3"
+    ],
+    "valores": [
+     {
+      "rotulo": "Faixa de cruzeiro",
+      "exibido": true,
+      "valor_m": [
+       9144,
+       12802
+      ],
+      "fonte": "https://sg.style.yahoo.com/why-planes-avoid-area-thats-165046235.html",
+      "ancora": "cruising altitude is usually between 30,000 and 42,000 feet"
+     },
+     {
+      "rotulo": "Alvo típico de descida",
+      "exibido": true,
+      "valor_m": 3048,
+      "fonte": "https://yourmileagemayvary.com/2026/04/11/why-planes-avoid-flying-over-tibet/",
+      "ancora": "pilots need to descend quickly to around 10,000 feet"
+     },
+     {
+      "rotulo": "Média do planalto",
+      "exibido": true,
+      "valor_m": 4500,
+      "fonte": "https://www.usgs.gov/media/images/roof-world",
+      "ancora": "average elevation is more than 4,500 meters"
+     }
+    ],
+    "dados": {
+     "schema": "coringa.e409.altitude-comparison.private.v1",
+     "publish": false,
+     "cruise": [
+      9144,
+      12802
+     ],
+     "target": 3048,
+     "terrainMeanLower": 4500,
+     "axisMax": 14000,
+     "labels": {
+      "cruise": "Faixa de cruzeiro",
+      "target": "Alvo típico de descida",
+      "terrain": "Média do planalto"
+     },
+     "sources": [
+      "https://sg.style.yahoo.com/why-planes-avoid-area-thats-165046235.html",
+      "https://yourmileagemayvary.com/2026/04/11/why-planes-avoid-flying-over-tibet/",
+      "https://www.usgs.gov/media/images/roof-world"
+     ]
+    }
+   }
+  ]
+ }
+}

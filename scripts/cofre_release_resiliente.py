@@ -75,7 +75,9 @@ def exact_release(tag,run,pause,view=None,*,pages=12):
                 if rel.get('id')!=rid or rel.get('tag_name')!=tag:raise ValueError('COFRE_RELEASE_ID_DIVERGENTE')
                 return inventory(rel,run,pause)
             if not transient(resp) and not re.search(r'HTTP\s+404',resp.stderr or '',re.I):checked(resp)
-    elif not transient(view) and not re.search(r'HTTP\s+404|release not found',view.stderr or '',re.I):checked(view)
+    # E409: some sandboxes (agent sessions) refuse GitHub GraphQL, which
+    # `gh release view` uses; the REST listing below is the same identity.
+    elif not transient(view) and not re.search(r'HTTP\s+404|release not found|GraphQL is not available',view.stderr or '',re.I):checked(view)
     return find_recent(tag,run,pause,pages=pages)
 
 

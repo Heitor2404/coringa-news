@@ -1,0 +1,285 @@
+{
+  "capturado": "2026-12-14",
+  "metodo": "WebSearch com allowed_domains youtube.com/tiktok.com + WebFetch. YouTube: curl bloqueado pelo proxy (403), WebFetch limitado e depois redirecionado para captcha; paginas /shorts/ voltam vazias. TikTok: robots_disallowed. Por isso nenhum numero de views/likes foi observado; todos ficam null (nao estimados).",
+  "vies_de_sobrevivencia": "Vies de sobrevivencia: amostras vem de busca (mostra o que ja performou/rankeou); sem numeros observados nao da para medir nem a cauda de videos fracos.",
+  "pautas": {
+    "hunga_tonga_2022": {
+      "sinais_audiencia": [
+        {
+          "plataforma": "YouTube",
+          "formato": "short",
+          "url": "https://www.youtube.com/shorts/i555FVXtpyg",
+          "canal": null,
+          "idioma": "en",
+          "titulo": "The Largest Eruption on Earth Ever Caught on Camera",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos apenas em resultado de busca; pagina do YouTube bloqueada (proxy 403 / captcha google.com/sorry / pagina Shorts sem metadados via fetch)"
+        },
+        {
+          "plataforma": "YouTube",
+          "formato": "short",
+          "url": "https://www.youtube.com/shorts/LeWzu8Bx2Eo",
+          "canal": null,
+          "idioma": "en",
+          "titulo": "Hunga Tonga: The Eruption That Shook the World",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos apenas em resultado de busca; pagina do YouTube bloqueada (proxy 403 / captcha google.com/sorry / pagina Shorts sem metadados via fetch)"
+        },
+        {
+          "plataforma": "YouTube",
+          "formato": "short",
+          "url": "https://www.youtube.com/shorts/oHhNXRC2E4w",
+          "canal": null,
+          "idioma": "en",
+          "titulo": "The loudest bang we have ever heard! #tonga #volcano #explosion",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos apenas em resultado de busca; pagina do YouTube bloqueada (proxy 403 / captcha google.com/sorry / pagina Shorts sem metadados via fetch)"
+        },
+        {
+          "plataforma": "TikTok",
+          "formato": "tiktok",
+          "url": "https://www.tiktok.com/@dw.science/video/7392222153485094177",
+          "canal": "dw.science",
+          "idioma": "en",
+          "titulo": "Tonga volcano eruption still impacts Earth in 2024",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos em resultado de busca; TikTok bloqueado para leitura (robots_disallowed)"
+        },
+        {
+          "plataforma": "YouTube",
+          "formato": "longo",
+          "url": "https://www.youtube.com/watch?v=15hqIVeAUvA",
+          "canal": null,
+          "idioma": "en",
+          "titulo": "Hunga Tonga WORLDWIDE Shockwave January 15 2022",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos apenas em resultado de busca; pagina do YouTube bloqueada (proxy 403 / captcha google.com/sorry / pagina Shorts sem metadados via fetch)"
+        }
+      ],
+      "gatilhos_atualidade": [
+        {
+          "texto": "JAMSTEC (31/07/2026): amostras do fundo mostram dois magmas primarios cuja mistura rasa pode ter alimentado a erupcao de 2022",
+          "url": "https://www.jamstec.go.jp/e/about/press_release/20260731/"
+        },
+        {
+          "texto": "NOC (05/05/2026): nova pesquisa para identificar vulcoes submarinos mais perigosos (derivada de Hunga Tonga)",
+          "url": "https://www.noc.ac.uk/news/new-research-enables-identification-most-hazardous-underwater-volcanoes"
+        },
+        {
+          "texto": "Gancho de calendario: 4o aniversario em 15/01/2027 (fato; data derivada)",
+          "url": "https://www.usgs.gov/media/images/hunga-tonga-hunga-haapai-erupts"
+        }
+      ],
+      "avaliacao": "desconhecida",
+      "motivo": "Ha oferta abundante de Shorts/TikToks em ingles (e discover pages do TikTok em es/de), mas nenhum numero de views foi observado. Nenhuma amostra em pt-BR encontrada. Atualidade moderada (estudos 2026 + aniversario em jan)."
+    },
+    "mar_de_aral": {
+      "sinais_audiencia": [
+        {
+          "plataforma": "TikTok",
+          "formato": "tiktok",
+          "url": "https://www.tiktok.com/@cademeupassaporte/video/7674702463248944405",
+          "canal": "cademeupassaporte",
+          "idioma": "pt-BR",
+          "titulo": "O maior desastre ambiental da historia humana! O Mar de Aral...",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos em resultado de busca; TikTok bloqueado para leitura (robots_disallowed)"
+        },
+        {
+          "plataforma": "YouTube",
+          "formato": "short",
+          "url": "https://www.youtube.com/shorts/RSDt7Kmllxk",
+          "canal": null,
+          "idioma": "en",
+          "titulo": "How the 4th Largest Lake Vanished in One Lifetime",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos apenas em resultado de busca; pagina do YouTube bloqueada (proxy 403 / captcha google.com/sorry / pagina Shorts sem metadados via fetch)"
+        },
+        {
+          "plataforma": "YouTube",
+          "formato": "short",
+          "url": "https://www.youtube.com/shorts/gJNdXTH__v8",
+          "canal": null,
+          "idioma": "en",
+          "titulo": "The Aral Sea: One of the World's Biggest Environmental Disasters",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos apenas em resultado de busca; pagina do YouTube bloqueada (proxy 403 / captcha google.com/sorry / pagina Shorts sem metadados via fetch)"
+        },
+        {
+          "plataforma": "TikTok",
+          "formato": "tiktok",
+          "url": "https://www.tiktok.com/@brunomaltor/video/7491316620984323350",
+          "canal": "brunomaltor",
+          "idioma": "fr",
+          "titulo": "Je decouvre un cimetiere de bateaux au milieu du desert",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos em resultado de busca; TikTok bloqueado para leitura (robots_disallowed)"
+        },
+        {
+          "plataforma": "YouTube",
+          "formato": "longo",
+          "url": "https://www.youtube.com/watch?v=YIhJve5zCs0",
+          "canal": null,
+          "idioma": "en",
+          "titulo": "Karakalpakstan, Muynak - ARAL SEA - The Biggest Man-Made Disaster in Uzbekistan",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos apenas em resultado de busca; pagina do YouTube bloqueada (proxy 403 / captcha google.com/sorry / pagina Shorts sem metadados via fetch)"
+        }
+      ],
+      "gatilhos_atualidade": [
+        {
+          "texto": "Euronews (19/02/2026): Mar de Aral do Norte se recupera; volume 24,1 bi m3, area +36% em 20 anos",
+          "url": "https://euronews.com/2026/02/19/north-aral-sea-regains-a-third-of-its-water-thanks-to-restoration-efforts-spearheaded-by-k"
+        },
+        {
+          "texto": "Global Voices (29/05/2026): como o Cazaquistao ressuscitou o Aral do Norte",
+          "url": "https://globalvoices.org/2026/05/29/how-kazakhstan-resurrected-the-north-aral-sea/"
+        },
+        {
+          "texto": "Astana Times (07/2026): Cazaquistao acelera restauracao do Aral",
+          "url": "https://astanatimes.com/2026/07/kazakhstan-steps-up-aral-restoration-water-infrastructure-and-conservation-reforms/"
+        },
+        {
+          "texto": "Imprensa BR recente sobre o cemiterio de navios (Gazeta SP; Click Petroleo e Gas)",
+          "url": "https://www.gazetasp.com.br/turismo/cemiterio-de-navios-revela-desastre-ambiental/"
+        }
+      ],
+      "avaliacao": "desconhecida",
+      "motivo": "Unica pauta com amostra em pt-BR (TikTok de viajante) e cobertura de imprensa brasileira; oferta de Shorts em ingles. Nenhum numero observado. Bom gancho de contraste 2026 (Aral do Norte voltando x Aral do Sul/Moynaq seco)."
+    },
+    "darvaza_portao_inferno": {
+      "sinais_audiencia": [
+        {
+          "plataforma": "YouTube",
+          "formato": "short",
+          "url": "https://www.youtube.com/shorts/z5HB_S49Ajk",
+          "canal": null,
+          "idioma": "en",
+          "titulo": "Why This \"Door To Hell\" Has Been On Fire For 50 Years",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos apenas em resultado de busca; pagina do YouTube bloqueada (proxy 403 / captcha google.com/sorry / pagina Shorts sem metadados via fetch)"
+        },
+        {
+          "plataforma": "YouTube",
+          "formato": "short",
+          "url": "https://www.youtube.com/shorts/WgizCBtK0Y4",
+          "canal": null,
+          "idioma": "en",
+          "titulo": "The Door to Hell: 55 Years of Fire in the Desert",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos apenas em resultado de busca; pagina do YouTube bloqueada (proxy 403 / captcha google.com/sorry / pagina Shorts sem metadados via fetch)"
+        },
+        {
+          "plataforma": "TikTok",
+          "formato": "tiktok",
+          "url": "https://www.tiktok.com/@curiositathi/video/7376287135445372166",
+          "canal": "curiositathi",
+          "idioma": "pt-BR",
+          "titulo": "Conheca a \"Porta do Inferno\"... queimado ha mais de 50 anos",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos em resultado de busca; TikTok bloqueado para leitura (robots_disallowed)"
+        },
+        {
+          "plataforma": "TikTok",
+          "formato": "tiktok",
+          "url": "https://www.tiktok.com/@vousemvoltaoficial/video/7547779420040334598",
+          "canal": "vousemvoltaoficial",
+          "idioma": "pt-BR",
+          "titulo": "O Fogo Eterno da Porta do Inferno no Turcomenistao",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos em resultado de busca; TikTok bloqueado para leitura (robots_disallowed)"
+        },
+        {
+          "plataforma": "YouTube",
+          "formato": "longo",
+          "url": "https://www.youtube.com/watch?v=HFCTPTYo988",
+          "canal": null,
+          "idioma": "en",
+          "titulo": "Darvaza Gas Crater: The Door To Hell",
+          "postado": null,
+          "capturado": "2026-12-14",
+          "views": null,
+          "likes": null,
+          "duracao_s": null,
+          "fonte_do_numero": "numero nao observado: titulo/URL vistos apenas em resultado de busca; pagina do YouTube bloqueada (proxy 403 / captcha google.com/sorry / pagina Shorts sem metadados via fetch)"
+        }
+      ],
+      "gatilhos_atualidade": [
+        {
+          "texto": "AFP/Dawn (07/08/2025): Turkmengaz diz que o brilho visivel a km virou 'apenas uma fonte fraca de combustao'",
+          "url": "https://www.dawn.com/news/1929209"
+        },
+        {
+          "texto": "Boing Boing (23/07/2026): cratera 'finalmente se apagando'; Capterio mede queda de calor >75% em 3 anos",
+          "url": "https://boingboing.net/2026/07/23/darvaza-gates-of-hell.html"
+        },
+        {
+          "texto": "RFE/RL: 'Closing the Gates of Hell' - Turcomenistao extinguindo o fogo",
+          "url": "https://www.rferl.org/a/turkmenistan-gas-crater-extinguish-darvaza-fire/33637002.html"
+        },
+        {
+          "texto": "Popular Science: 'Door to Hell' starting to close",
+          "url": "https://www.popsci.com/environment/darvaza-gas-crater/"
+        }
+      ],
+      "avaliacao": "desconhecida",
+      "motivo": "Maior oferta observada de Shorts/TikToks (inclusive >=2 em pt-BR) e gancho de atualidade mais forte (apagando 2025-2026, 'ultima chance de ver'). Mas nenhum numero de views observado; oferta alta nao prova demanda."
+    }
+  }
+}

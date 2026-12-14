@@ -573,6 +573,36 @@ def variantes_janelas_revisadas(n,c):
         yield {**c,'decisao':fresh,'selecao_janela':window,'alternativa_janela_revisada':True}
 
 
+def ocupacao_cinematografica(entry):
+    """Early geometry capacity, not pixel/semantic approval. Reuse reviewed
+    crops only; an integral wide image cannot become vertical by wishing."""
+    a=entry['candidate']['aquisicao'];w,h=a['width'],a['height']
+    if not all(type(v) in (int,float) and math.isfinite(v) and v>0 for v in (w,h)):return 0.
+    area=min((w/h)/(1080/1920),(1080/1920)/(w/h))
+    try:
+        if entry['kind']=='video':
+            framing=entry.get('framing')
+            if not framing or framing.get('modo')=='fonte_integral':return area
+            trial={'type':'video','start':0,'end':entry['cap'],'source_in_seconds':entry['window']['source_in_seconds'],'video_zoom':1,'video_framing':framing}
+            meta={'expected_sha256':a['sha256']}
+            if framing.get('modo')=='roi_observada':
+                q=F.resolver_roi_video_canonico(trial,meta,(w,h))
+            elif framing.get('modo')=='relacao_observada':
+                q=F.resolver_relacao_video(trial,meta,(w,h),adaptativo=True)
+            else:return area
+            if q.get('layout')=='recorte_relacional_seguro' and q.get('framing_positions'):
+                area=max(area,{'4:5':1350/1920,'1:1':1080/1920}.get(q.get('documentary_viewport'),1.))
+        elif entry['kind']=='photo':
+            d=entry['candidate'].get('decisao') or {}
+            roi=d.get('evidencia_direta_normalizada') or d.get('enquadramento_contextual_normalizado') or {}
+            if d.get('revisao_id') and roi.get('escala_origem') in ('xy_0_1','xy_0_1000'):
+                q=F.propor_recorte_foto({'type':'photo','photo_roi_candidate':{**roi,'sha256':a['sha256'],'revisao_id':d['revisao_id']}},
+                    {'expected_sha256':a['sha256']},(w,h))
+                if q:area=max(area,q['height']/1920)
+    except (ValueError,TypeError,KeyError,AttributeError):pass
+    return area
+
+
 def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60,orcamento_capitulos=None,metas_capitulos=None,auditoria=None):
     if report.get('publish') is not False:raise ValueError('E254-PRIVADO')
     tri={n['id']:n for n in report['triagem']}
@@ -671,6 +701,12 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
                 rejeicoes.setdefault(i,[]).append({'source_id':c.get('source_id'),'sha256':(c.get('aquisicao') or {}).get('sha256'),'reasons':extra});continue
             if extra['sha'] in hashes:
                 rejeicoes.setdefault(i,[]).append({'source_id':c.get('source_id'),'reasons':[{'id':i,'motivo':'REPETICAO'}]});continue
+            if case.get('editorial_asset_first') and case.get('cinema_visual_preselection',True):
+                occupation=ocupacao_cinematografica(entry)
+                if occupation<.45:
+                    rejeicoes.setdefault(i,[]).append({'source_id':c.get('source_id'),'sha256':extra['sha'],
+                        'reasons':[{'id':i,'motivo':'E409-AREA-DE-EVIDENCIA-INSUFICIENTE','max_area':round(occupation,4),
+                                    'acao':'REUTILIZAR_ALTERNATIVA_COM_ROI_OU_EXPLICACAO_VERIFICADA'}]});continue
             d=c.get('decisao') or {}
             q=d.get('qualidade_explicativa',d.get('relevancia'))
             # A slot never inherits the base need's primary status: its option
@@ -695,6 +731,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             m['min']=max(m['min'],math.ceil(segunda*30+1)/30)
             if m['min']>m['cap']:return False
             m['entry']={**m['entry'],'progressao':prog,'min':m['min'],'framing':enquadramento_mesclado(m['componentes_opcoes'],m['reserva']['range'][0],m['cap'])}
+            if case.get('editorial_asset_first') and case.get('cinema_visual_preselection',True) and ocupacao_cinematografica(m['entry'])<.45:return False
             return True
         opcoes[i]=mesclar_janelas_continuas(i,opcoes[i],admissivel)
     # E407: signatures and pairwise repetition verdicts depend only on the

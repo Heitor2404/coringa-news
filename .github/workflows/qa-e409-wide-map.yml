@@ -16,3 +16,5 @@ jobs:
         with: {python-version: '3.13'}
       - run: python -m pip install -q pillow
       - run: python -m scripts.qa_e409_wide_map
+
+# E409: validate source-edge minimum scale as well as point separation.

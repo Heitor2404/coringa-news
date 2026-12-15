@@ -24,6 +24,12 @@ def evaluate(spec, safe):
     maximum=min(usable_w/dx if dx else math.inf,usable_h/dy if dy else math.inf,
                 512*2**m['nitido_ate'])
     minimum=max(w/((east-west)/360),h/(A.merc(0,south)[1]-A.merc(0,north)[1]),h)
+    # A point near a raster edge needs enough world pixels to retain its
+    # marker margin without moving the viewport beyond the source.
+    bx0,by0=A.merc(west,north);bx1,by1=A.merc(east,south)
+    distances=(min(xx)-bx0,bx1-max(xx),min(yy)-by0,by1-max(yy))
+    edge_floor=max((48/d if d>0 else math.inf for d in distances))
+    minimum=max(minimum,edge_floor)
     legacy_min=1920
     # The global legacy camera fills 1920 px vertically; a smaller map
     # canvas has a smaller legitimate minimum world size.
@@ -33,7 +39,6 @@ def evaluate(spec, safe):
             'publish':False,'coverage_credit':False}
     if minimum>maximum:return report
     world=min(maximum,max(minimum,minimum*1.08))
-    bx0,by0=A.merc(west,north);bx1,by1=A.merc(east,south)
     # A viewport center must satisfy both raster bounds and all marker
     # margins. Intersect intervals instead of recentering blindly.
     xlo=max(bx0+w/2/world,max(xx)-usable_w/2/world)

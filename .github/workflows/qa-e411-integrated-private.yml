@@ -1,4 +1,4 @@
-name: E411 INTEGRADO - comando unico, originais no cofre e previa visual completa
+name: E411 INTEGRADO - FFmpeg corrigido, checkpoint recuperavel e previa completa
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -33,9 +33,13 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$(gh api repos/Heitor2404/coringa-cofre --jq '.private and (.id == 1454059520)')" == true ]]
+      - name: Preparar binarios (GITHUB_PATH efetivo na etapa seguinte)
+        run: bash scripts/preparar_ffmpeg_ci.sh
       - name: Dependencias e regressao conjunta
         run: |
-          bash scripts/preparar_ffmpeg_ci.sh
+          command -v ffmpeg
+          command -v ffprobe
+          ffmpeg -version | sed -n '1p'
           python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml pytest onnxruntime tokenizers huggingface_hub
           npm ci --prefix motor4 --no-audit --no-fund
           python -m pytest -q tests/test_autonomia_e411.py tests/test_e411_art_handoff.py tests/test_e411_art_review_queue.py tests/test_e411_art_round2.py tests/test_e411_private_reel.py tests/test_surface_e410.py
@@ -50,6 +54,7 @@ jobs:
             done
           fi
       - name: Um comando (snapshot Claude E411, sem voz)
+        id: producer
         env:
           COMANDO: Quero um vídeo sobre o branqueamento de corais
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -57,20 +62,30 @@ jobs:
           CORINGA_SEM_COTA_DOCUMENTAL: '1'
         run: python -m src.v4.autonomia_e411 "$COMANDO" stage_documental/e411
       - name: Preservar originais antes de qualquer render
-        if: ${{ !cancelled() }}
+        id: checkpoint
+        if: ${{ !cancelled() && steps.producer.outcome != 'skipped' && steps.producer.outcome != '' }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
           set -euo pipefail
           root=stage_documental/e411
-          test -s "$root/plano-compositor.json"
-          python -m scripts.e411_source_checkpoint "$root" stage_documental/e411-selected
-          python -m scripts.e411_source_checkpoint "$root" stage_documental/e411-selected --verify
+          if [[ ! -s "$root/plano-compositor.json" ]]; then
+            [[ -s "$root/resultado.json" ]] || exit 1
+            mkdir -p stage_documental/e411-package
+            cp "$root"/*.json stage_documental/e411-package/
+            (cd stage_documental/e411-package && zip -q -0 -r ../e411-selected-private.zip .)
+            bash scripts/arquivar_cofre_review.sh "review-e411-integrated-sources-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" stage_documental/e411-selected-private.zip "$root/resultado.json"
+            echo "E411: sem plano; diagnostico preservado"
+            exit 1
+          fi
+          python -m scripts.e411_source_checkpoint "$root" stage_documental/e411-selected --allow-partial
+          python -m scripts.e411_source_checkpoint "$root" stage_documental/e411-selected --verify --allow-partial
           mkdir -p stage_documental/e411-package
           cp "$root"/*.json stage_documental/e411-package/
           mv stage_documental/e411-selected stage_documental/e411-package/selected
           (cd stage_documental/e411-package && zip -q -0 -r ../e411-selected-private.zip .)
           bash scripts/arquivar_cofre_review.sh "review-e411-integrated-sources-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" stage_documental/e411-selected-private.zip stage_documental/e411-package/selected/manifest.json
+          python -m scripts.e411_source_checkpoint "$root" stage_documental/e411-package/selected --verify
       - name: Renderizar a linha do tempo visual se integralmente materializada
         run: |
           python -m scripts.e411_private_reel stage_documental/e411 stage_documental/e411-package/selected stage_documental/e411-reel

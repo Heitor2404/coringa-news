@@ -52,3 +52,21 @@ def test_native_not_silently_dropped(tmp_path):
     root,p,a,d=sample(tmp_path)
     p["cenas"][0]["planos"][0]["tipo"]="esquema"
     assert ready(p,a,{"missing":[]})=="NATIVE_COMPLEMENTS_PENDING"
+
+
+def test_target_shortfall_only():
+    from scripts.e411_private_reel import target_shortfall_only
+    plan={"caso":"test","estado":"BLOQUEADO","quadros":1889,"duracao_s":62.97,"cenas":[{"planos":[{"tipo":"video"}]}]}
+    result={"caso":"test","estado":"BLOQUEADO","publicar":False,"credito_cobertura_canonica":False,
+        "brief_canonico":{"valido":True},"plano":{"duracao_s":62.97,"cenas":1,"planos":1,"real_s":63.03,"direto_s":56.49},
+        "bloqueios":[{"causa":"LIMITACAO_TEMPORAL","motivo":"fala com imagem soma 63.46 s de 65.0 s"}]}
+    assert target_shortfall_only(plan,result)
+    assert plan["estado"]=="BLOQUEADO"
+    result["bloqueios"].append({"causa":"LIMITACAO_TEMPORAL","motivo":"frase central sem imagem"})
+    assert not target_shortfall_only(plan,result)
+    result["bloqueios"].pop()
+    plan["quadros"]=1799
+    assert not target_shortfall_only(plan,result)
+    plan["quadros"]=1889
+    result["plano"]["direto_s"]=10
+    assert not target_shortfall_only(plan,result)

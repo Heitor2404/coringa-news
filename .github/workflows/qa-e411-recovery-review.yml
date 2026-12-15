@@ -1,0 +1,19 @@
+name: E411 - recuperacao sem redownload e ponte de revisao canonica
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e411-recovery-review.yml']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: |
+          python -m pip install -q pytest pillow
+          python -m pytest -q tests/test_e411_art_handoff.py tests/test_e411_art_review_queue.py tests/test_e411_art_round2.py tests/test_e411_private_reel.py tests/test_e411_restore.py

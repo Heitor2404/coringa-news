@@ -42,3 +42,16 @@ def test_checkpoint_does_not_accept_outside_root(tmp_path):
     root=tmp_path/"in";out=tmp_path/"out";d,raw=fixture(root)
     outside=tmp_path/"elsewhere";raw.rename(outside);raw.symlink_to(outside)
     assert checkpoint(root,out)["missing"]==[d]
+
+
+def test_partial_checkpoint_preserves_verified_subset(tmp_path):
+    root=tmp_path/"in";out=tmp_path/"out";d,raw=fixture(root)
+    raw.unlink()
+    m=checkpoint(root,out)
+    assert m["missing"]==[d] and m["originals"]=={}
+    assert verify(out,root/"plano-compositor.json")["missing"]==[d]
+
+def test_checkpoint_rejects_parent_output(tmp_path):
+    root=tmp_path/"in";d,raw=fixture(root)
+    with pytest.raises(ValueError,match="OUTPUT-SEPARATE"):
+        checkpoint(root,tmp_path)

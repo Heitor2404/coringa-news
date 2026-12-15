@@ -1,0 +1,40 @@
+name: E411 ART - fila de revisao factual e reuso de originais
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e411-art-review-queue.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  queue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: |
+          python -m pip install -q pytest
+          python -m pytest -q tests/test_e411_art_handoff.py tests/test_e411_art_review_queue.py
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: e411-*
+          merge-multiple: false
+          path: stage_documental/e411-input
+          run-id: 49550875519
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: e411-art-handoff-private
+          path: stage_documental/e411-art
+          run-id: 49556610473
+          github-token: ${{ github.token }}
+      - run: python -m scripts.e411_art_review_queue stage_documental/e411-input stage_documental/e411-art stage_documental/e411-review-queue
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: e411-art-review-queue-private
+          path: stage_documental/e411-review-queue/
+          retention-days: 7

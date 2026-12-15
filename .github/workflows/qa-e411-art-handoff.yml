@@ -1,0 +1,49 @@
+name: E411 ART - interface real corrigida (foto sem tempo de fonte)
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e411-art-handoff.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  handoff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      REMOTION_CHROME: /usr/bin/google-chrome
+      CORINGA_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+      CAIXA_TETO_USD: '0'
+      CAIXA_MAX_CHAMADAS: '0'
+      USAR_CLAUDE: '0'
+      CORINGA_CI_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml pytest
+          npm ci --prefix motor4 --no-audit --no-fund
+          python -m pytest -q tests/test_e411_art_handoff.py tests/test_ponte_mapa_atlas_filme.py tests/test_surface_e410.py
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: e411-*
+          merge-multiple: false
+          path: stage_documental/e411-input
+          run-id: 49550875519
+          github-token: ${{ github.token }}
+      - name: Auditar cinco planos reais e renderizar somente localizadores solicitados
+        run: |
+          test "$(find stage_documental/e411-input -name plano-compositor.json | wc -l)" -eq 5
+          python -m scripts.e411_art_handoff stage_documental/e411-input stage_documental/e411-art --render-maps
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: e411-art-handoff-private
+          path: stage_documental/e411-art/
+          retention-days: 7

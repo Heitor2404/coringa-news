@@ -338,7 +338,7 @@ def candidatos_archive(busca: str, *, documental=False) -> list[dict]:
             q=' AND '.join('('+' OR '.join(f'{field}:"{term}"' for field in fields)+')' for term in terms)
             q+=' AND mediatype:movies AND (licenseurl:*creativecommons.org* OR licenseurl:*publicdomain*)'
         r = requests.get('https://archive.org/advancedsearch.php', headers=UA, timeout=30,
-                         params={'q': q, 'fl[]': ['identifier', 'title', 'year', 'subject', 'description'] if documental else ['identifier','title','year'], 'rows': 24 if documental else 8, 'output': 'json'})
+                         params={'q': q, 'fl[]': ['identifier', 'title', 'year', 'subject', 'description', 'licenseurl'] if documental else ['identifier','title','year'], 'rows': 24 if documental else 8, 'output': 'json'})
         r.raise_for_status()
         docs=(r.json().get('response') or {}).get('docs') or []
         if documental:
@@ -360,7 +360,7 @@ def candidatos_archive(busca: str, *, documental=False) -> list[dict]:
                     'pagina':'https://archive.org/details/'+ident,'source_id':ident,
                     'titulo':doc.get('title',''),'descricao':str(doc.get('description') or doc.get('title') or '')[:400],
                     'descricao_integral':str(doc.get('description') or '')[:8000],
-                    'credito':'','licenca':'','variantes':[]})
+                    'credito':'','licenca':'','licenca_url':doc.get('licenseurl'),'variantes':[]})
                 continue
             meta = requests.get(f'https://archive.org/metadata/{ident}', headers=UA, timeout=30).json()
             mp4 = [f for f in meta.get('files') or [] if str(f.get('name', '')).lower().endswith('.mp4')

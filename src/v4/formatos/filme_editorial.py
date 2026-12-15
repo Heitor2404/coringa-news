@@ -122,11 +122,14 @@ def recibo_documental_valido(asset:dict)->bool:
         if not isinstance(ident,str) or ident in ('.','..') or not re.fullmatch(r'[A-Za-z0-9_.-]{1,150}',ident):return False
         licenses={'https://creativecommons.org/licenses/by/4.0':'CC BY 4.0',
                   'https://creativecommons.org/publicdomain/zero/1.0':'CC0',
-                  'https://creativecommons.org/publicdomain/mark/1.0':'Public domain'}
+                  'https://creativecommons.org/publicdomain/mark/1.0':'Public domain',
+                  # E411: same open licences of LICENCAS; NC/ND never listed.
+                  'https://creativecommons.org/licenses/publicdomain':'Public domain',
+                  **{f'https://creativecommons.org/licenses/{k}/{v}':f'CC {k.upper()} {v}' for k in ('by','by-sa') for v in ('2.0','3.0','4.0')}}
         if not valid_sha(receipt.get('metadata_sha256')) or licenses.get(receipt.get('licenca_url'))!=asset.get('license') or not exact(asset.get('page'),'archive.org','/details/'+ident):return False
         try:host=urlsplit(url).hostname
         except (ValueError,TypeError,AttributeError):return False
-        if not isinstance(host,str) or not re.fullmatch(r'ia[0-9]+(?:\.us)?\.archive\.org',host) or not exact(url,host):return False
+        if not isinstance(host,str) or not re.fullmatch(r'(?:ia|dn)[0-9]+(?:\.(?:us|ca))?\.archive\.org',host) or not exact(url,host):return False
         rows=receipt.get('variantes')
         return isinstance(rows,list) and any(isinstance(row,dict) and row.get('url')==url
             and type(row.get('size')) is int and row['size']==d.get('bytes') and row['size']>0

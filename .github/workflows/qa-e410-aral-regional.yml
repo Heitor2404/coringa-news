@@ -1,4 +1,4 @@
-name: E410 ART - mapas regionais e capacidade real Aral
+name: E410 ART - corrigir rotulos densos e reaproveitar mapa aprovado
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -45,7 +45,15 @@ jobs:
           path: stage_atlas/e409-aral-rivers
           run-id: 49541842936
           github-token: ${{ github.token }}
-      - name: Renderizar apenas dois localizadores novos e medir capacidade
+      - uses: actions/download-artifact@v4
+        with:
+          name: e410-aral-regional-private
+          path: stage_atlas/e410-aral-regional
+          run-id: 49551458885
+          github-token: ${{ github.token }}
+      - name: Regressao do posicionamento denso sem ocultar pinos
+        run: node --experimental-strip-types scripts/test_e410_dense_labels.mjs
+      - name: Renderizar apenas Kokaral, reutilizar mapa aprovado e medir capacidade
         run: python -m scripts.e410_aral_regional
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

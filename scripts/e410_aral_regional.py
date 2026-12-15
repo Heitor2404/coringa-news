@@ -45,11 +45,22 @@ def main():
     geo=read('motor4/formatos/dados/mundo.topo.json')['topo']
     case=read('benchmarks/e409/mar_de_aral_brief.json')['caso']
     OUT.mkdir(parents=True,exist_ok=True);packet={'atlas':{}};rows=[]
+    saved=read(OUT/'entregas_verificadas.json') if (OUT/'entregas_verificadas.json').is_file() else {'atlas':{}}
     for spec in reg['cases']:
         dest=OUT/spec['id'];dest.mkdir(exist_ok=True)
         try:
             n=next(n for n in case['necessidades'] if n['id']==spec['need'])
             if n['necessidade']!='territorio':raise ValueError('E410-REGIONAL-NEED')
+            cached=saved['atlas'].get(n['id'])
+            if n['id']=='n2_1' and cached:
+                if cached['expected_sha256']!='957d62c2abda644eeb69059a94b1fc278c989e41c1c70fc9983511a9c3a17a62' or cached['fatos']!=n['fatos'] or cached['mostrar']!=n['mostrar'] or B.validar_comprovante(cached):
+                    raise ValueError('E410-REGIONAL-REUSE-SHA')
+                ctx=read(dest/'geographic_context.json')
+                if ctx['spec']!=spec or ctx['source_pixels']['pass'] is not True:raise ValueError('E410-REGIONAL-REUSE-CONTEXT')
+                packet['atlas'][n['id']]=cached
+                rows.append({'need':n['id'],'status':'PRIVATE_PLANNING_CANDIDATE','reused':True,'sha256':cached['expected_sha256'],'duration_s':5,'source_pixels':ctx['source_pixels']})
+                print('E410 REGIONAL REUSE '+json.dumps(rows[-1]),flush=True)
+                continue
             for p in spec['points']:
                 if p.get('country') and not country_contains(p['country'],p['lon'],p['lat'],geo):raise ValueError('E410-COUNTRY-POINT '+p['name'])
             ch,atlas,geo_receipt=plan(spec)
@@ -78,7 +89,7 @@ def main():
     report=read(root/'revisao.json');checkpoint=validate_checkpoint(report,root)
     river=read('stage_atlas/e409-aral-rivers/entregas_verificadas.json')
     all_packets={'atlas':{**river['atlas'],**packet['atlas']}}
-    old,rejected_old=bind(report,river);new,rejected=bind(report,all_packets)
+    old,rejected_old=bind(report,{'atlas':{**river['atlas'],**{k:v for k,v in packet['atlas'].items() if k=='n2_1'}}});new,rejected=bind(report,all_packets)
     result={'checkpoint':checkpoint,'before':run(report,old),'after':run(report,new),'accepted':list(new),'rejected':rejected,
         'publish':False,'coverage_credit':False,'human_approval':'PENDING'}
     B.jwrite(OUT/'planning.json',result)

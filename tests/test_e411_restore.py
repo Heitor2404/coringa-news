@@ -15,7 +15,7 @@ def package(tmp_path):
     for name,v in [("plano-compositor",p),("aquisicao",a),("revisao-dirigida-candidatos",r)]:
         (root/(name+".json")).write_text(json.dumps(v))
     selected=tmp_path/"selected";checkpoint(root,selected)
-    for n in ("brief.json",):
+    for n in ("brief.json","resultado.json"):
         (root/n).write_text("{}")
     archive=tmp_path/"source.zip"
     with zipfile.ZipFile(archive,"w") as z:
@@ -50,3 +50,34 @@ def test_restore_wrong_source_bytes(tmp_path):
 def test_reviewer_no_implicit_authorization(tmp_path):
     from scripts.e411_canonical_review import execute
     with pytest.raises(ValueError,match="AUTHORIZED-REVIEWER"):execute(tmp_path,tmp_path/"out",ask=None,max_calls=10)
+
+
+def test_optional_producer_cache_not_extracted(tmp_path,monkeypatch):
+    from scripts import e411_restore as R
+    archive,manifest,d=package(tmp_path)
+    # Real producer copies *.json, including compound cache names. Exercise
+    # both dot-separated cache names and optional metadata over the limit.
+    with zipfile.ZipFile(archive,"a") as z:
+        z.writestr("portfolio.web-aberta.json",b"{}")
+        z.writestr("portfolio_água.json",b"{}")
+        z.writestr("portfolio.json",b"x"*4096)
+    monkeypatch.setattr(R,"MAX_JSON",2048)
+    dest=tmp_path/"restored"
+    q=unpack(archive,dest,manifest)
+    assert (dest/"resultado.json").is_file()
+    assert not (dest/"portfolio.json").exists()
+    assert len(json.loads((dest/"restore-inventory.json").read_text())["skipped_optional"])==3
+    assert q["originals"][d]["bytes"]==7
+
+def test_missing_core_result_rejected(tmp_path):
+    archive,manifest,d=package(tmp_path)
+    bad=tmp_path/"missing.zip"
+    with zipfile.ZipFile(archive) as src,zipfile.ZipFile(bad,"w") as dst:
+        for n in src.namelist():
+            if n!="resultado.json":dst.writestr(n,src.read(n))
+    with pytest.raises(ValueError,match="INCOMPLETE"):unpack(bad,tmp_path/"restored",manifest)
+
+def test_unsafe_optional_json_rejected(tmp_path):
+    archive,manifest,d=package(tmp_path)
+    with zipfile.ZipFile(archive,"a") as z:z.writestr("a/../portfolio.json","{}")
+    with pytest.raises(ValueError,match="UNEXPECTED-FILE"):unpack(archive,tmp_path/"restored",manifest)

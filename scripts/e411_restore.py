@@ -13,7 +13,12 @@ from scripts.e411_source_checkpoint import sha,verify,read
 MAX_BYTES=2_000_000_000
 MAX_JSON=40_000_000
 TAG=re.compile(r"review-e411-integrated-sources-[1-9][0-9]*-[1-9][0-9]*\Z")
-SAFE_JSON=re.compile(r"[a-zA-Z0-9_-]+\.json\Z")
+SAFE_JSON=re.compile(r"[\w-][\w.-]*\.json\Z")
+# The producer archives ALL top-level JSON files, including discovery caches.
+# Only the known handoff documents need extraction; optional caches remain
+# authenticated inside the original archive, without inflating the worker.
+CORE_JSON={"plano-compositor.json","aquisicao.json","brief.json","revisao-dirigida-candidatos.json","resultado.json"}
+RETAIN_JSON=CORE_JSON|{"diagnostico.json","diario.json","redacao.json"}
 SHA=re.compile(r"[a-f0-9]{64}\Z")
 
 def unpack(archive,dest,manifest_file):
@@ -28,16 +33,17 @@ def unpack(archive,dest,manifest_file):
             or not 0<v["bytes"]<=MAX_BYTES for d,v in expected.items())):raise ValueError("E411-RESTORE-INDEX")
     if sum(v["bytes"] for v in expected.values())!=manifest.get("total_bytes") or manifest["total_bytes"]>MAX_BYTES:
         raise ValueError("E411-RESTORE-BUDGET")
-    required={"plano-compositor.json","aquisicao.json","brief.json","revisao-dirigida-candidatos.json","selected/manifest.json"}
+    required=CORE_JSON|{"selected/manifest.json"}
     tmp=dest.with_name(dest.name+".partial")
     if tmp.exists():raise ValueError("E411-RESTORE-PARTIAL-EXISTS")
     tmp.mkdir(parents=True)
     try:
         with zipfile.ZipFile(archive) as z:
-            names=set();media=set();total=0
+            names=set();media=set();total=0;skipped=[]
+            if len(z.infolist())>1000:raise ValueError("E411-RESTORE-ENTRY-LIMIT")
             for info in z.infolist():
                 name=info.filename
-                if name in names or stat.S_ISLNK(info.external_attr>>16) or info.flag_bits&1:
+                if name in names or stat.S_ISLNK(info.external_attr>>16) or info.flag_bits&1 or "\\" in name or any(ord(ch)<32 for ch in name):
                     raise ValueError("E411-RESTORE-UNSAFE-ZIP")
                 names.add(name)
                 if info.is_dir():
@@ -48,8 +54,18 @@ def unpack(archive,dest,manifest_file):
                     if d not in expected or info.file_size!=expected[d]["bytes"]:
                         raise ValueError("E411-RESTORE-UNEXPECTED-MEDIA")
                     media.add(d)
-                elif (name!="selected/manifest.json" and not SAFE_JSON.fullmatch(name)) or info.file_size>MAX_JSON:
-                    raise ValueError("E411-RESTORE-UNEXPECTED-FILE")
+                elif name=="selected/manifest.json":
+                    if info.file_size>MAX_JSON:raise ValueError("E411-RESTORE-MANIFEST-LIMIT")
+                else:
+                    if not SAFE_JSON.fullmatch(name) or ".." in name or len(name)>200:
+                        raise ValueError("E411-RESTORE-UNEXPECTED-FILE "+repr(name)[:180])
+                    if name not in RETAIN_JSON:
+                        skipped.append({"name":name,"bytes":info.file_size})
+                        continue
+                    if info.file_size>MAX_JSON:
+                        if name in CORE_JSON:raise ValueError("E411-RESTORE-CORE-JSON-LIMIT "+name+" "+str(info.file_size))
+                        skipped.append({"name":name,"bytes":info.file_size})
+                        continue
                 total+=info.file_size
                 if total>MAX_BYTES+200_000_000:raise ValueError("E411-RESTORE-ZIP-BUDGET")
                 p=tmp/name;p.parent.mkdir(parents=True,exist_ok=True)
@@ -58,6 +74,9 @@ def unpack(archive,dest,manifest_file):
             if not required<=names or media!=set(expected):raise ValueError("E411-RESTORE-INCOMPLETE")
         if sha(tmp/"selected/manifest.json")!=sha(manifest_file):raise ValueError("E411-RESTORE-MANIFEST-SHA")
         q=verify(tmp/"selected",tmp/"plano-compositor.json")
+        # Record only names and sizes (no private metadata in public logs).
+        (tmp/"restore-inventory.json").write_text(json.dumps({"publish":False,"skipped_optional":skipped},ensure_ascii=False,indent=2))
+        print("E411 RESTORE OPTIONAL",json.dumps({"count":len(skipped),"bytes":sum(x["bytes"] for x in skipped)}),flush=True)
         tmp.rename(dest)
         return q
     except Exception:
@@ -86,6 +105,7 @@ def recover(tag,root):
     m=unpack(root/"e411-selected-private.zip",root/"restored",root/"manifest.json")
     result={"case":m["case"],"source_tag":tag,"release_id":rel["id"],"originals":len(m["originals"]),
             "missing":len(m["missing"]),"bytes":m["total_bytes"],"origin_requests":0,
+            "skipped_optional":read(root/"restored"/"restore-inventory.json")["skipped_optional"],
             "publish":False,"coverage_credit":False}
     (root/"recovery.json").write_text(json.dumps(result,indent=2))
     print("E411 RECOVERY",json.dumps(result),flush=True)

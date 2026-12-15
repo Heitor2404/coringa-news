@@ -1,4 +1,4 @@
-name: E411 - retomar corais do cofre e renderizar diagnostico de 60s
+name: E411 - restauracao seletiva de checkpoint real e previa integral
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -58,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           cd stage_documental
-          files=(e411-recovered/recovery.json)
+          files=(e411-recovered/recovery.json e411-recovered/restored/restore-inventory.json)
           for d in e411-review-ready e411-reel; do
             if [[ -d "$d" ]]; then files+=("$d"); fi
           done

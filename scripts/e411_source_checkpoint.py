@@ -83,6 +83,11 @@ def verify(output,planfile):
     expected={x["sha256"] for c in p["cenas"] for x in c["planos"] if x["tipo"] in ("photo","video")}
     if set(m["originals"])|set(m["missing"])!=expected or set(m["originals"])&set(m["missing"]):
         raise ValueError("E411-CHECKPOINT-INVENTORY")
+    if (not isinstance(m["missing"],list) or len(m["missing"])!=len(set(m["missing"]))
+            or any(not isinstance(d,str) or not HEX.fullmatch(d) for d in m["missing"])
+            or any(type(v.get("bytes")) is not int or v["bytes"]<=0 for v in m["originals"].values())
+            or sum(v["bytes"] for v in m["originals"].values())!=m.get("total_bytes")):
+        raise ValueError("E411-CHECKPOINT-INVENTORY-TOTAL")
     for d,v in m["originals"].items():
         f=output/d
         if not HEX.fullmatch(d) or v["file"]!=d or f.is_symlink() or not f.is_file() or f.stat().st_size!=v["bytes"] or sha(f)!=d:

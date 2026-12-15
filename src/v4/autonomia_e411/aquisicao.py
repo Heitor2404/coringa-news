@@ -14,6 +14,7 @@ import re
 import subprocess
 import tempfile
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -29,6 +30,8 @@ MIN_PLANO_S = 1.4
 OCUPACAO_MIN = .45
 TETO_ARQUIVO = 130_000_000
 MAX_JANELAS = 4
+# mídia que deforma o tema: só entra se a própria consulta pedir
+VETADOS = {'denial', 'denier', 'hoax', 'karikatur', 'caricature', 'cartoon', 'cosplay', 'parody', 'meme', 'toy', 'lego', 'gameplay', 'trailer', 'podcast'}
 _CC = re.compile(r'^https?://creativecommons\.org/(?:licenses/(by|by-sa)/([234]\.0)|publicdomain/(zero|mark)/1\.0)(?:/|$)', re.I)
 
 
@@ -44,6 +47,18 @@ def licenca_aberta(u):
     if not m:
         return None
     return f'CC {m[1].upper()} {m[2]}' if m[1] else ('CC0' if m[3].lower() == 'zero' else 'Public domain')
+
+
+def licenca_arquivo(u):
+    u = str(u or '')
+    return bool(licenca_aberta(u)) or 'licenses/publicdomain' in u
+
+
+def familia(c):
+    """Série do mesmo autor/cena ('... (cropped)', numeração): variações não são planos novos."""
+    t = re.sub(r'\.(jpe?g|png|webp|webm|ogv|mp4|tiff?)$', '', str(c.get('titulo') or c.get('pagina') or '').lower())
+    t = re.sub(r'\b(cropped|crop|edit|edited|version|retouched|restored)\b', '', t)
+    return re.sub(r'[^a-zà-ÿ]+', ' ', t).strip()[:34]
 
 
 def rotear(lead):
@@ -141,11 +156,13 @@ class Aquisidor:
         self.assunto = set(termos(assunto_en))
         self.assunto_en = assunto_en
         self.visao, self.rotas, self.sample, self.canonico, self.analise, self.quadro = visao, rotas, sample, canonico, analise, quadro
+        self.vagas = {}
         self.novo_t = transporte or (lambda: TransporteLimitado(max_http=60, max_bytes=360_000_000, max_wait=20, max_elapsed=420))
         self.paralelos, self.teto = paralelos, teto_bytes
         self.buscas, self.falhas_fonte, self.suspensas = {}, {}, set()
         self.pool, self.tentados, self.ativos = {}, {}, []
         self.referencias = []
+        self.erros_busca, self.espera_s = {}, 6
         self.bytes = 0
         self.lock = threading.Lock()
         self.cont = {'consultas': 0, 'consultas_evitadas': 0, 'consultas_falhas': 0, 'downloads': 0, 'downloads_falhos': 0, 'downloads_evitados': 0, 'janelas_repetidas': 0}
@@ -153,10 +170,19 @@ class Aquisidor:
     # ── descoberta ──
     def _uma(self, tarefa):
         nome, fn, tipo, q = tarefa
-        try:
-            return nome, tipo, q, fn(q) or [], None
-        except Exception as e:
-            return nome, tipo, q, [], type(e).__name__ + ':' + str(e)[:90]
+        # no máximo duas consultas simultâneas por fonte; uma repetição após recusa transitória
+        with self.lock:
+            vaga = self.vagas.setdefault(nome, threading.Semaphore(2))
+        with vaga:
+            for tentativa in (0, 1):
+                try:
+                    return nome, tipo, q, fn(q) or [], None
+                except Exception as e:
+                    erro = type(e).__name__ + ':' + str(e)[:90]
+                    if tentativa or not re.search(r'429|50[234]|[Tt]imeout|Connection|HTTPError', erro):
+                        break
+                    time.sleep(self.espera_s)
+        return nome, tipo, q, [], erro
 
     def buscar(self, consultas, tipos):
         tarefas = []
@@ -180,6 +206,8 @@ class Aquisidor:
                 self.cont['consultas'] += 1
                 if erro:
                     self.cont['consultas_falhas'] += 1
+                    self.erros_busca[f'{nome}:{erro[:60]}'] = self.erros_busca.get(f'{nome}:{erro[:60]}', 0) + 1
+                    del self.buscas[(nome, tipo, ' '.join(sorted(set(termos(q)))))]  # falha não é 'zero resultado'
                     n = self.falhas_fonte[nome] = self.falhas_fonte.get(nome, 0) + 1
                     if n >= 4:
                         self.suspensas.add(nome)
@@ -201,7 +229,8 @@ class Aquisidor:
         if k in self.pool:
             self.pool[k]['consultas'].add(q)
             return 0
-        self.pool[k] = {'c': c, 'consultas': {q}, 'termos': set(termos(' '.join(str(c.get(x) or '') for x in ('titulo', 'descricao', 'descricao_integral', 'source_title', 'categories'))))}
+        self.pool[k] = {'c': c, 'consultas': {q}, 'termos': set(termos(' '.join(str(c.get(x) or '') for x in ('titulo', 'descricao', 'descricao_integral', 'source_title', 'categories')))),
+                        'titulo': {t[:5] for t in termos(str(c.get('titulo') or '') + ' ' + str(c.get('source_title') or ''))}, 'familia': familia(c)}
         return 1
 
     def receber_pistas(self, leads, commons_infos=None):
@@ -236,6 +265,22 @@ class Aquisidor:
                     self.cont['consultas_falhas'] += 1
         return usados
 
+    def reabrir_fontes(self):
+        """Suspensão vale uma rodada: a fonte ganha uma nova chance depois da pausa."""
+        for n in self.suspensas:
+            self.falhas_fonte[n] = 3
+        self.suspensas.clear()
+
+    @staticmethod
+    def vetado(p, consultas):
+        v = VETADOS & (p['termos'] if len(p['termos']) < 40 else {t for t in termos(p['c'].get('titulo'))})
+        return bool(v - {t for q in consultas for t in termos(q)}) and any(x[:5] in p['titulo'] for x in v)
+
+    @staticmethod
+    def no_titulo(p, consultas):
+        """O próprio título fala do que se busca (descrição longa casa com quase tudo)."""
+        return bool(p['titulo'] & {t[:5] for q in consultas for t in termos(q)})
+
     # ── relevância por metadados (prioridade; nunca aprovação) ──
     def afinidade(self, tks, consultas):
         """Fração da melhor consulta coberta, exigindo um termo do assunto ou da consulta inteira."""
@@ -266,14 +311,16 @@ class Aquisidor:
             c = p['c']
             if movimento and c['tipo'] != 'video':
                 continue
-            if c.get('natureza_preliminar') == 'REPRESENTACAO_DECLARADA':
+            if c.get('natureza_preliminar') == 'REPRESENTACAO_DECLARADA' or self.vetado(p, consultas):
                 continue
+            if c['fonte'] == 'archive_video' and c.get('licenca_url') and not licenca_arquivo(c['licenca_url']):
+                continue  # licença restrita já declarada: não gasta download
             a = self.afinidade(p['termos'], consultas)
             if a < .5:
                 continue
             w, h = c.get('largura_declarada'), c.get('altura_declarada')
             nit = 0 if not (w and h) else 1 if min(w, h) >= 1080 else .5 if min(w, h) >= 700 else -1
-            out.append((a + .3 * self.especifico(p['termos'], consultas) + .12 * nit + (.1 if movimento or c['tipo'] == 'video' else 0) - .25 * (c.get('grau_maximo') == 'contexto'), k))
+            out.append((a + .25 * self.no_titulo(p, consultas) + .3 * self.especifico(p['termos'], consultas) + .12 * nit + (.1 if movimento or c['tipo'] == 'video' else 0) - .25 * (c.get('grau_maximo') == 'contexto'), k))
         return [k for _, k in sorted(out, key=lambda x: (-x[0], x[1]))]
 
     # ── bytes ──
@@ -355,7 +402,7 @@ class Aquisidor:
             if not js:
                 self.tentados[k] = {'estado': 'INCOMPATIVEL', 'motivo': 'SEM_JANELA_DISTINTA', 'fonte': c['fonte'], 'need': need['id']}
                 continue
-            at = {'chave': k, 'candidato': {**c, 'aquisicao': meta, 'local_source': str(f)}, 'analise': an, 'janelas': js, 'termos': self.pool[k]['termos'], 'need': need['id']}
+            at = {'chave': k, 'candidato': {**c, 'aquisicao': meta, 'local_source': str(f)}, 'analise': an, 'janelas': js, 'termos': self.pool[k]['termos'], 'pista': self.pool[k], 'need': need['id']}
             self.ativos.append(at)
             self.tentados[k] = {'estado': 'ADQUIRIDO', 'fonte': c['fonte'], 'need': need['id'], 'janelas': len(js)}
             novos.append(at)
@@ -366,5 +413,10 @@ class Aquisidor:
         for t in self.tentados.values():
             x = por.setdefault(t.get('fonte') or '?', {'adquiridos': 0, 'falhas': 0, 'incompativeis': 0})
             x[{'ADQUIRIDO': 'adquiridos', 'FALHA_AQUISICAO': 'falhas', 'INCOMPATIVEL': 'incompativeis'}.get(t['estado'], 'falhas')] += 1
-        return {**self.cont, 'candidatos': len(self.pool), 'originais': len(self.ativos), 'janelas': sum(len(a['janelas']) for a in self.ativos), 'bytes': self.bytes,
+        motivos = {}
+        for t in self.tentados.values():
+            if t.get('motivo'):
+                m = f"{t.get('fonte')}:{t['motivo'][:70]}"
+                motivos[m] = motivos.get(m, 0) + 1
+        return {'motivos': dict(sorted(motivos.items(), key=lambda x: -x[1])[:8]), 'erros_busca': dict(sorted(self.erros_busca.items(), key=lambda x: -x[1])[:6]), **self.cont, 'candidatos': len(self.pool), 'originais': len(self.ativos), 'janelas': sum(len(a['janelas']) for a in self.ativos), 'bytes': self.bytes,
                 'por_fonte': por, 'fontes_suspensas': sorted(self.suspensas), 'referencias_sem_uso_autorizado': len(self.referencias)}

@@ -107,8 +107,10 @@ def resolver(assunto, wiki):
     principal = arts.get('en') or arts['pt']
     rel = []
     try:
-        for t in wiki.buscar(principal['lang'], principal['titulo'], 6):
-            if len(rel) < 2 and t != principal['titulo'] and set(termos(t)) & set(termos(principal['titulo'])) and not re.match(r'(list|lista|index|outline|timeline) ', t, re.I):
+        # 'morelike' compara o CONTEÚDO; busca por título trazia homônimos
+        # (run 49550875519: 'Cannibal Holocaust' e 'James E. Webb')
+        for t in wiki.buscar(principal['lang'], 'morelike:' + principal['titulo'], 6):
+            if len(rel) < 2 and t != principal['titulo'] and not re.match(r'(list|lista|index|outline|timeline) ', t, re.I):
                 a = wiki.artigo(principal['lang'], t)
                 if a and not a['desambiguacao']:
                     rel.append(a)

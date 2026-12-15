@@ -71,7 +71,7 @@ class Motor:
             leads, rd = self.descobrir(res['assunto_en'], self.raiz)
         except Exception as e:
             leads, rd = [], {'erros': [type(e).__name__ + ':' + str(e)[:120]]}
-        self.log('DESCOBERTA', pistas=len(leads), dominios=rd.get('domains'), tipos=rd.get('kinds'), provedores=rd.get('provedores'), erros=len(rd.get('erros') or []))
+        self.log('DESCOBERTA', pistas=len(leads), dominios=rd.get('domains'), tipos=rd.get('kinds'), provedores=rd.get('provedores'), erros=[f"{e.get('provider')}:{e.get('reason')}"[:80] if isinstance(e, dict) else e for e in rd.get('erros') or []])
         paginas = self.paginas
         if paginas is None:
             from src.v4.paginas_publicas_e410 import PublicPages
@@ -123,10 +123,12 @@ class Motor:
             sem_ganho = 0 if len(hist) < 2 or chave(hist[-1]) > chave(hist[-2]) else sem_ganho + 1
             if not fez or sem_ganho >= 2:
                 faltam = [d['frase'] for d in diag if d['frase'] is not None and (d['central'] or not d['reserva'])]
+                if not sel['abertura_filmada'] and 0 not in faltam:
+                    faltam.insert(0, 0)
                 if reformulou < 2 and faltam and aq.ativos and self._tempo() > 120:
                     reformulou += 1
                     sem_ganho = 0
-                    livres = [f"{'VIDEO' if a['candidato']['tipo'] == 'video' else 'FOTO'}: {str(a['candidato'].get('titulo') or a['candidato'].get('source_title'))[:110]}" for a in aq.ativos]
+                    livres = [f"{'VIDEO' if a['candidato']['tipo'] == 'video' else 'FOTO'}: {str(a['candidato'].get('titulo') or a['candidato'].get('source_title'))[:110]}" for a in sorted(aq.ativos, key=lambda a: a['candidato']['tipo'] != 'video')]
                     novas = red.substituir(res, ps, roteiro, faltam, livres)
                     for i, f in novas.items():
                         fs[i] = f
@@ -183,6 +185,7 @@ class Motor:
     def _recuperar(self, aq, fs, al, sel, diag, rodada):
         """Uma ação por causa; devolve quantas ações NOVAS aconteceram (0 = nada mais a tentar)."""
         novos_c = novos_a = tent = 0
+        aq.reabrir_fontes()
         alvos = [d for d in diag if d['frase'] is not None]
         falta_tempo = sel['fala_s'] < CP.ALVO_S[0] or sel['real_s'] < .65 * sel['fala_s']
         # reservas só gastam rede quando a base não basta
@@ -202,18 +205,22 @@ class Motor:
             i, f = d['frase'], fs[d['frase']]
             mov = i == 0 and not sel['abertura_filmada']
             # rodada 1: consultas da frase; depois alternativas; depois sujeito amplo
+            if mov and rodada > 1:
+                # a abertura pode ser outra frase: procura filme do assunto, não só desta frase
+                aq.buscar([aq.assunto_en, f'{aq.assunto_en} film', f'{aq.assunto_en} footage', *f['consultas_en']], ('video',))
             qs = f['consultas_en'][:2] if rodada == 1 else f['consultas_en'][2:] + f['alternativas_en'] if rodada == 2 else [f"{aq.assunto_en} {w}" for w in f['mostrar_en'].split()[:4] if len(w) > 4][:2]
-            tipos = ('video',) if mov else ('video', 'foto') if f['evidencia'] == 'movimento' or i == 0 else ('foto', 'video') if rodada > 1 else ('foto',)
-            if len(aq.fila(f['consultas_en'] + f['alternativas_en'], mov)) < 4:
+            tipos = ('video', 'foto')
+            alvo_q = f['consultas_en'] + f['alternativas_en'] + ([aq.assunto_en] if mov else [])
+            if len(aq.fila(alvo_q, mov)) < (2 if rodada == 1 else 4) or rodada == 1:
                 n = aq.buscar(qs, tipos)
                 novos_c += n
-            fila = aq.fila(f['consultas_en'] + f['alternativas_en'], mov)
+            fila = aq.fila(alvo_q, mov)
             q = 3 if d['central'] else 2
             need = {'id': f'n{i + 1}_1', 'necessidade': 'registro', 'evidencia_visual': 'movimento' if mov else f['evidencia'], 'mostrar': f['mostrar_en'], 'sujeito': f['sujeito'], 'fatos': [f'f{i + 1}'],
                     'consultas_en': f['consultas_en'], 'pesquisa': {'consultas_en': f['consultas_en']}}
             tent += len(fila[:q])
             novos_a += len(aq.adquirir(fila[:q], need))
-        self.log('RECUPERACAO', rodada=rodada, frases=len(alvos), novos_candidatos=novos_c, downloads_tentados=tent, novos_originais=novos_a)
+        self.log('RECUPERACAO', rodada=rodada, filmes=sum(a['candidato']['tipo'] == 'video' for a in aq.ativos), frases=len(alvos), novos_candidatos=novos_c, downloads_tentados=tent, novos_originais=novos_a)
         return novos_c + tent
 
     def _fim(self, caso_id, assunto, estado, bloqueios, *, res=None, roteiro=None, aq=None, red=None, rd=None, plano=None, sel=None, diag=None, hist=None, ps=None, lugares=None, al=None, visao=None):

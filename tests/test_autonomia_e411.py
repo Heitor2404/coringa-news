@@ -178,9 +178,9 @@ def test_substituta_central_preserva_fato():
     res = {'assunto': 'x', 'assunto_en': 'x'}
     ps = [{'id': 'p1', 'texto': 'The comet crossed the valley.', 'titulo': 'c', 'url': 'u'}, {'id': 'p2', 'texto': 'The museum opened later.', 'titulo': 'c', 'url': 'u'}]
     f = {'texto': 'O cometa cruzou o vale naquela noite.', 'papel': 'mecanismo', 'central': True, 'reserva': False, 'passagens': ['p1']}
-    troca = {'i': 0, 'texto': 'O museu abriu as portas muito depois.', 'passagens': ['p2'], 'mostrar_en': 'museum door open', 'consultas_en': ['museum door']}
+    troca = {'i': 1, 'texto': 'O museu abriu as portas muito depois.', 'passagens': ['p2'], 'mostrar_en': 'museum door open', 'consultas_en': ['museum door']}
     r = ED.Redator(lambda p, leve: {'frases': [troca]} if 'SEM IMAGEM' in p else {'vereditos': [{'i': 0, 'veredito': 'SUSTENTA'}]})
-    assert r.substituir(res, ps, {'frases': [f]}, [0], []) == {}
+    assert r.substituir(res, ps, {'frases': [{**f, 'texto': 'Abertura diferente do cometa.'}, f]}, [1], []) == {}
 
 
 def test_direitos_separados_da_descoberta():
@@ -222,3 +222,58 @@ def test_provedor_pago_e_recusado(monkeypatch):
     monkeypatch.setattr(caixa, 'faturamento', lambda p: 'pago')
     with pytest.raises(RuntimeError, match='NAO-GRATUITO'):
         M.texto_gratuito('x', True)
+
+
+def _aq(tmp_path, itens, en='The Holocaust'):
+    a = AQ.Aquisidor(tmp_path, en)
+    for k, (t, d) in enumerate(itens):
+        a.somar({'fonte': 'commons', 'tipo': 'foto', 'titulo': t, 'descricao': d, 'pagina': f'p{k}', 'url': 'u', 'largura_declarada': 2000, 'altura_declarada': 2000}, 'q')
+    return a
+
+
+def test_regressoes_da_primeira_execucao_real(tmp_path):
+    """Run 49550875519: homônimo, série repetida, título alheio e mídia que deforma o tema."""
+    a = _aq(tmp_path, [('Holocaust Denial Books', 'holocaust books'), ('Auschwitz Main Camp 305899', 'holocaust auschwitz camp'), ('Auschwitz Main Camp 305899 (cropped)', 'holocaust auschwitz camp'),
+                       ('House flag George Thompson', 'holocaust auschwitz camp gate words everywhere')])
+    q = ['holocaust auschwitz camp']
+    assert 'p0' not in a.fila(q, False) and 'p0' in a.fila(['holocaust denial books'], False)
+    assert a.pool['p1']['familia'] == a.pool['p2']['familia'] != a.pool['p3']['familia']
+    assert a.fila(q, False)[-1] == 'p3' and not a.no_titulo(a.pool['p3'], q)
+    f = {'consultas_en': q, 'alternativas_en': [], 'mostrar_en': 'camp gate', 'central': True}
+    at = {'termos': a.pool['p3']['termos'], 'pista': a.pool['p3'], 'candidato': a.pool['p3']['c']}
+    assert CP.avaliar(a, at, {'movimento': False}, f)[0] is None
+    assert CP.avaliar(a, at, {'movimento': False}, {**f, 'central': False})[0] == 'CONTEXTO'
+
+
+def test_arquivo_com_licenca_restrita_nao_gasta_download(tmp_path):
+    a = AQ.Aquisidor(tmp_path, 'coral')
+    for k, lic in enumerate(('http://creativecommons.org/licenses/by-nc-nd/4.0/', 'http://creativecommons.org/licenses/publicdomain/', 'https://creativecommons.org/licenses/by/3.0/')):
+        a.somar({'fonte': 'archive_video', 'tipo': 'video', 'titulo': 'coral reef film', 'descricao': '', 'pagina': f'a{k}', 'url': 'u', 'licenca_url': lic}, 'q')
+    assert sorted(a.fila(['coral reef'], True)) == ['a1', 'a2']
+
+
+def test_recibo_archive_aceita_dominio_publico_e_recusa_nc():
+    from scripts import qa_pesquisa_documental_e246 as Q
+
+    class T:
+        lic = None
+
+        def get(self, *a):
+            return json.dumps({'dir': '/1/items/x', 'server': 'ia800.us.archive.org', 'metadata': {'identifier': 'x', 'licenseurl': self.lic, 'creator': 'NARA'},
+                               'files': [{'name': 'x.mp4', 'md5': 'a' * 32, 'size': '10'}]}).encode()
+    t = T()
+    t.lic = 'http://creativecommons.org/licenses/publicdomain/'
+    c = {'source_id': 'x'}
+    assert Q.archive_receipt(c, t)[0] and c['licenca'] == 'Public Domain'
+    t.lic = 'http://creativecommons.org/licenses/by-nc/3.0/'
+    with pytest.raises(ValueError, match='LICENCA'):
+        Q.archive_receipt({'source_id': 'x'}, t)
+
+
+def test_central_cortada_por_antecedente_volta_ao_diagnostico():
+    fs = [{'texto': 'a b c d e.', 'central': c, 'reserva': False, 'consultas_en': [], 'alternativas_en': []} for c in (True, False, True)]
+
+    class A:
+        pool, tentados = {}, {}
+    d = CP.diagnosticar(A(), fs, {'escolha': {0: [], 2: []}, 'nativos': {}, 'opcoes': {}}, {'sequencia': [0], 'deps': {2: [1]}}, None)
+    assert any(x.get('acao') == 'COBRIR_ANTECEDENTE' and x['frase'] == 1 for x in d)

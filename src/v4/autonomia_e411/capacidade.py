@@ -12,6 +12,8 @@ from .aquisicao import MIN_PLANO_S, PLANO_S
 from .editorial import ALVO_S, TAXA
 
 P_COMPATIVEL, P_CONTEXTO, P_DIRETO = .30, .12, .60
+MIN_POSTO = .5                  # o quadro precisa combinar mais com esta frase que com a metade das outras
+MAX_FAMILIA = 2
 MIN_FRACAO_DIRETA = .5          # contexto acompanha; não sustenta o filme
 MAX_FRACAO_ESQUEMA = .35         # mesmo teto da E406 para reconstruções
 MAX_MAPAS = 3
@@ -34,16 +36,25 @@ def avaliar(aq, ativo, j, f, gancho=False):
         pix, nat = j.setdefault('_p', {}).get(ck) or j['_p'].setdefault(ck, V.probabilidade(aq.visao, j['_vet'], ck))
         if nat in V.NAO_REGISTRO and not any(w in f['mostrar_en'].lower() for w in ('map', 'document', 'text', 'newspaper', 'diagram', 'chart', 'graph', 'letter', 'poster')):
             return None, 0
-    if meta < .5:
+    if meta < .5 or aq.vetado(ativo['pista'], qs):
         return None, 0
+    posto = 1.
+    if pix is not None and len(getattr(aq, 'pedidos', ())) >= 4:
+        s = j.get('_s')
+        if s is None or j.get('_sp') is not aq.pedidos:
+            s = j['_s'] = {p: float(aq.visao.texto('a photo of ' + p) @ j['_vet']) for p in aq.pedidos}
+            j['_sp'] = aq.pedidos
+        eu = s.get(f['mostrar_en'])
+        if eu is not None:
+            posto = sum(v < eu for v in s.values()) / max(1, len(s) - 1)
     if ativo['candidato'].get('grau_maximo') == 'contexto':
         return (None if f['central'] else 'CONTEXTO'), .3 * meta
     if pix is not None and pix < P_COMPATIVEL:
         return ('CONTEXTO', .4 * meta + pix) if pix >= P_CONTEXTO and not f['central'] else (None, 0)
     # casar só com o nome do assunto prova o tema, não o que a frase afirma: é contexto
-    if not aq.especifico(ativo['termos'], qs) and (pix is None or pix < P_DIRETO):
+    if (not aq.especifico(ativo['termos'], qs) and (pix is None or pix < P_DIRETO)) or posto < MIN_POSTO or not aq.no_titulo(ativo['pista'], qs):
         return (None if f['central'] else 'CONTEXTO'), .5 * meta + (pix or 0)
-    return 'COMPATIVEL', meta + (pix or 0) + (.15 if j['movimento'] else 0)
+    return 'COMPATIVEL', meta + .5 * (pix or 0) + .6 * posto + (.15 if j['movimento'] else 0)
 
 
 def nativo(f, lugares, usados):
@@ -60,6 +71,9 @@ def nativo(f, lugares, usados):
 def alocar(aq, frases, deps, lugares):
     """Frases centrais e as com menos opções escolhem primeiro."""
     ops = {}
+    aq.pedidos = tuple(dict.fromkeys(f['mostrar_en'] for f in frases))
+    fam_uso = {}
+    fam = lambda o: aq.ativos[o[1]]['pista']['familia'] if aq.ativos[o[1]]['candidato']['tipo'] != 'video' else None
     for i, f in enumerate(frases):
         ops[i] = []
         for a, at in enumerate(aq.ativos):
@@ -77,6 +91,7 @@ def alocar(aq, frases, deps, lugares):
         uso.add(o[1:3])
         por_original[o[1]] = por_original.get(o[1], 0) + 1
         escolha.setdefault(i, []).append(o)
+        fam_uso[fam(o)] = fam_uso.get(fam(o), 0) + 1
     if abre is not None:
         pegar(abre, filmada(abre)[0])
     ordem = sorted(range(len(frases)), key=lambda i: (i != abre, not frases[i]['central'], frases[i]['reserva'], len(ops[i])))
@@ -85,7 +100,7 @@ def alocar(aq, frases, deps, lugares):
         cap = sum(aq.ativos[a]['janelas'][b]['cap'] for _, a, b, _ in escolha.get(i, []))
         while cap < alvo - 1e-6:
             # diversidade: originais menos usados ganham em nota próxima
-            livres = [o for o in ops[i] if o[1:3] not in uso]
+            livres = [o for o in ops[i] if o[1:3] not in uso and (fam(o) is None or (fam_uso.get(fam(o), 0) < MAX_FAMILIA and fam(o) not in {fam(x) for x in escolha.get(i, [])}))]
             if not livres:
                 break
             o = max(livres, key=lambda o: o[0] - .2 * por_original.get(o[1], 0))
@@ -96,6 +111,7 @@ def alocar(aq, frases, deps, lugares):
                 # não segura trecho que outra frase pode usar
                 for o in escolha.pop(i, []):
                     uso.discard(o[1:3])
+                    fam_uso[fam(o)] -= 1
                     por_original[o[1]] -= 1
     usados = {'mapa': 0, 'lugares': set()}
     nat = {}
@@ -151,7 +167,7 @@ def selecionar(aq, frases, deps, al):
         caps = [(aq.ativos[a]['janelas'][b]['cap'], nv) for _, a, b, nv in al['escolha'].get(i, [])]
         if caps:
             dir_s += min(dur(i), sum(c for c, _ in caps)) * sum(c for c, nv in caps if nv == 'COMPATIVEL') / sum(c for c, _ in caps)
-    return {'direto_s': round(dir_s, 2), 'sequencia': seq, 'fala_s': round(total, 2), 'real_s': round(real, 2), 'nativo_planejado_s': round(total - real, 2) if total > real else 0.,
+    return {'deps': deps, 'direto_s': round(dir_s, 2), 'sequencia': seq, 'fala_s': round(total, 2), 'real_s': round(real, 2), 'nativo_planejado_s': round(total - real, 2) if total > real else 0.,
             'bruto_s': round(sum(aq.ativos[a]['janelas'][b]['cap'] for i in seq for _, a, b, _ in al['escolha'].get(i, [])), 2),
             'centrais_sem_imagem': [i for i, f in enumerate(frases) if f['central'] and i not in ok], 'abertura_filmada': al['abertura'] in ok if al['abertura'] is not None else False}
 
@@ -159,14 +175,21 @@ def selecionar(aq, frases, deps, al):
 def diagnosticar(aq, frases, al, sel, buscadas):
     """Uma causa por frase descoberta, com a próxima ação automática."""
     out = []
+    deps = sel.get('deps') or {}
     for i, f in enumerate(frases):
-        if i in al['escolha'] or i in al['nativos']:
+        if i in sel['sequencia'] or (not f['central'] and (i in al['escolha'] or i in al['nativos'])):
             continue
         qs = f['consultas_en'] + f['alternativas_en']
         rel = [k for k, p in aq.pool.items() if aq.afinidade(p['termos'], qs) >= .5]
         est = [aq.tentados[k]['estado'] for k in rel if k in aq.tentados]
         livres = len([k for k in rel if k not in aq.tentados])
-        if al['opcoes'].get(i):
+        antes = [d for d in deps.get(i, []) if d not in sel['sequencia']]
+        if (i in al['escolha'] or i in al['nativos']) and antes:
+            out.append({'frase': antes[0], 'texto': frases[antes[0]]['texto'], 'central': True, 'reserva': False, 'causa': 'INSUFICIENCIA_NARRATIVA', 'acao': 'COBRIR_ANTECEDENTE', 'candidatos': 0, 'nao_tentados': 0, 'sustenta': i})
+            continue
+        if i in al['nativos']:
+            causa, acao = 'INCOMPATIBILIDADE_VISUAL', 'REGISTRO_REAL_NO_LUGAR_DO_ESQUEMA'
+        elif al['opcoes'].get(i):
             causa, acao = 'LIMITACAO_TEMPORAL', 'MAIS_TRECHOS_DISTINTOS'
         elif not rel:
             causa, acao = 'FALTA_DE_MATERIAL', 'BUSCAR_ALTERNATIVAS'

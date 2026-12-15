@@ -75,6 +75,11 @@ def archive_receipt(c,t):
     if not isinstance(lic,str):raise ValueError('ARCHIVE_LICENCA_PENDENTE')
     lic=lic.rstrip('/')
     if lic.startswith('http://creativecommons.org/'):lic='https://'+lic[7:]
+    # E411: same open licences the renderer already accepts (F.LICENCAS) plus the
+    # deprecated CC public-domain declaration used by most archival film items
+    # (run 49550875519: 73 of 73 Archive downloads refused). NC/ND stay refused.
+    allowed.update({f'https://creativecommons.org/licenses/{k}/{v}':f'CC {k.upper()} {v}' for k in ('by','by-sa') for v in ('2.0','3.0','4.0')})
+    allowed['https://creativecommons.org/licenses/publicdomain']='Public Domain'
     if lic not in allowed:raise ValueError('ARCHIVE_LICENCA_PENDENTE')
     directory=d.get('dir')
     if not isinstance(directory,str) or not re.fullmatch(r'/[0-9]+/items/'+re.escape(ident),directory):raise ValueError('ARCHIVE_DIRETORIO_PENDENTE')

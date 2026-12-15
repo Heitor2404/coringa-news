@@ -196,7 +196,7 @@ def propor_recorte_foto(cena, midia, dimensoes):
     if r.get('superficie_divisivel') is True:
         from .superficie_divisivel_e409 import recorte_contido
         q=recorte_contido(r,(w,h))
-        if q:return {**q,'revisao_id':r['revisao_id']}
+        if q:return {**q,'revisao_id':r['revisao_id'],**({'surface_roi':r['bbox'],'surface_sha256':r['sha256']} if r.get('apresentacao_e410') is True else {})}
     return None
 
 
@@ -307,7 +307,7 @@ def resolver_roi_video_canonico(cena,midia,dimensoes):
     raise last
 
 
-def resolver_video_documental_e409(cena, midia, dimensoes, *, necessidade=None, adaptativo=False):
+def resolver_video_documental_e409(cena, midia, dimensoes, *, necessidade=None, adaptativo=False, apresentacao_e410=False):
     """Shared private planning/render decision. Validation of source, clock
     and annotations is never bypassed by the contained-surface fallback."""
     from .superficie_divisivel_e409 import classificar, recorte_video_contido
@@ -326,7 +326,7 @@ def resolver_video_documental_e409(cena, midia, dimensoes, *, necessidade=None, 
             if not isinstance(p,dict):return None
             at,src=p.get('at'),p.get('fonte_s')
             if any(type(v) not in (int,float) or not math.isfinite(v) for v in (at,src)) or not 0<=at<span or abs(src-origin-at)>.12:return None
-        return recorte_video_contido(contrato,dimensoes)
+        return recorte_video_contido(contrato,dimensoes,alturas=(1080,) if apresentacao_e410 else (1920,1350,1080))
     if modo=='relacao_observada':
         q=resolver_relacao_video(cena,midia,dimensoes,adaptativo=adaptativo)
     elif modo=='roi_observada' and adaptativo:
@@ -1214,7 +1214,7 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
         if c.get('type')=='animation_clip':
             from . import complemento_integral_e314 as E
             shots.append(E.preparar(c,public_root));continue
-        x={k:v for k,v in c.items() if k not in ('literal_identity','notes','documentary_roi_points','documentary_integral_required','documentary_atlas_layout','documentary_safe_trial','documentary_composition_v2','documentary_observed_viewport_trial','documentary_balance_trial','documentary_reported_fact','documentary_detail_roi','documentary_comparison_panel','documentary_observed_label','observacao_temporal_candidata','static_fact_reveal','documentary_static_reveal')}
+        x={k:v for k,v in c.items() if k not in ('literal_identity','notes','documentary_roi_points','documentary_integral_required','documentary_atlas_layout','documentary_safe_trial','documentary_composition_v2','documentary_observed_viewport_trial','documentary_balance_trial','documentary_reported_fact','documentary_detail_roi','documentary_surface_e410','documentary_comparison_panel','documentary_observed_label','observacao_temporal_candidata','static_fact_reveal','documentary_static_reveal')}
         if c.get('mechanism') == 'auto':
             resolved, issues = catalogo_mecanismos.decidir(c)
             if issues or not resolved:
@@ -1288,9 +1288,11 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
                     strategy=resolver_video_documental_e409(
                         c,plano['media'][c['asset']],dimensoes_reais,
                         necessidade=need if privado and c.get('superficie_divisivel') is True else None,
-                        adaptativo=privado and plano.get('publicar') is False and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1')
+                        apresentacao_e410=True,adaptativo=privado and plano.get('publicar') is False and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1')
                     x['video_context_layout']=strategy['layout']
                     x['framing_positions']=strategy['framing_positions']
+                    if strategy.get('modo')=='superficie_contida_e409' and strategy.get('documentary_viewport')=='1:1':
+                        x['documentary_surface_e410']={'roi':strategy['roi_contida'],'sha256':medias[c['asset']]['sha256'],'position':strategy['framing_positions'][0]['position'],'height':1080}
                     if strategy.get('documentary_viewport'):
                         x['documentary_viewport']=strategy['documentary_viewport']
                 elif c['video_framing'].get('modo')=='fonte_integral':
@@ -1299,7 +1301,7 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
                     x['framing_positions']=[]
                 elif privado and plano.get('publicar') is False and plano.get('documentary_identity')=='TAIWAN_CURRENT_PRIVATE' and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1':
                     strategy=resolver_video_documental_e409(c,plano['media'][c['asset']],dimensoes_reais,
-                        necessidade=need if c.get('superficie_divisivel') is True else None,adaptativo=True)
+                        necessidade=need if c.get('superficie_divisivel') is True else None,adaptativo=True,apresentacao_e410=True)
                     x['video_context_layout']=strategy['layout']
                     x['framing_positions']=strategy['framing_positions']
                     if strategy.get('documentary_viewport'):x['documentary_viewport']=strategy['documentary_viewport']
@@ -1335,7 +1337,10 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
         x.pop('photo_crop_preview',None)
         if privado and c.get('type')=='photo' and not plano['media'][c['asset']].get('original_graphic'):
             crop=propor_recorte_foto(c,plano['media'][c['asset']],(medias[c['asset']]['width'],medias[c['asset']]['height']))
-            if crop:x['photo_crop_preview']=crop
+            if crop:
+                x['photo_crop_preview']=crop
+                if crop.get('surface_roi') and crop['height']==1080:
+                    x['documentary_surface_e410']={'roi':crop['surface_roi'],'sha256':crop['surface_sha256'],'position':crop['position'],'height':1080}
             detail=detalhe_fotografico(c,plano['media'][c['asset']],medias[c['asset']]['sha256'])
             if detail:x['documentary_detail_roi']=detail
             from . import progressao_estatica_e322 as R322

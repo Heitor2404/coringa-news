@@ -60,7 +60,7 @@ def classificar(need) -> bool:
     return bool(palavras & set(SUPERFICIE))
 
 
-def recorte_contido(roi, dimensoes):
+def recorte_contido(roi, dimensoes, *, alturas=(1920,1350,1080)):
     """Largest cover viewport (9:16 → 4:5 → 1:1) fully inside the reviewed
     ROI with source upscale <= MAX_AMPLIACAO. None when impossible."""
     b = (roi or {}).get('bbox')
@@ -70,7 +70,7 @@ def recorte_contido(roi, dimensoes):
     w, h = dimensoes
     if not (0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1) or min(w, h) < 600:
         return None
-    for height in (1920, 1350, 1080):
+    for height in alturas:
         scale = max(1080 / w, height / h)
         if scale > MAX_AMPLIACAO + 1e-9:
             continue
@@ -85,7 +85,7 @@ def recorte_contido(roi, dimensoes):
     return None
 
 
-def recorte_video_contido(contrato, dimensoes):
+def recorte_video_contido(contrato, dimensoes, *, alturas=(1920,1350,1080)):
     """E409: same rule for a reviewed VIDEO window. The surface region is the
     reviewed region present at EVERY observed point (intersection of each
     point's single named surface/essential area); the cover window must fit inside
@@ -124,11 +124,11 @@ def recorte_video_contido(contrato, dimensoes):
         caixas.append(b)
     if len(nomes)>1:return None
     inter = [max(b[0] for b in caixas), max(b[1] for b in caixas), min(b[2] for b in caixas), min(b[3] for b in caixas)]
-    q = recorte_contido({'bbox': inter}, dimensoes)
+    q = recorte_contido({'bbox': inter}, dimensoes, alturas=alturas)
     if not q:
         return None
     pos = [{'at': round(float(pt['at']), 4), 'position': [round(q['position'][0], 6), round(q['position'][1], 6)]} for pt in contrato['pontos']]
-    out = {'layout': 'recorte_relacional_seguro', 'framing_positions': pos, 'modo': 'superficie_contida_e409', 'ampliacao': q['ampliacao']}
+    out = {'layout': 'recorte_relacional_seguro', 'framing_positions': pos, 'modo': 'superficie_contida_e409', 'ampliacao': q['ampliacao'], 'roi_contida': inter}
     vp = {1350: '4:5', 1080: '1:1'}.get(q['height'])
     if vp:
         out['documentary_viewport'] = vp

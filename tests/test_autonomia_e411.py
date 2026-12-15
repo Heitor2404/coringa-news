@@ -242,7 +242,13 @@ def test_regressoes_da_primeira_execucao_real(tmp_path):
     f = {'consultas_en': q, 'alternativas_en': [], 'mostrar_en': 'camp gate', 'central': True}
     at = {'termos': a.pool['p3']['termos'], 'pista': a.pool['p3'], 'candidato': a.pool['p3']['c']}
     assert CP.avaliar(a, at, {'movimento': False}, f)[0] is None
-    assert CP.avaliar(a, at, {'movimento': False}, {**f, 'central': False})[0] == 'CONTEXTO'
+    assert CP.avaliar(a, at, {'movimento': False}, {**f, 'central': False})[0] is None
+    # com o assunto no próprio título, casar só com o tema vale como contexto
+    k = {'titulo': {'holoc'}, 'termos': {'holocaust', 'monument', 'night'}, 'familia': 'x'}
+    b = {'termos': k['termos'], 'pista': k, 'candidato': at['candidato']}
+    g = {**f, 'consultas_en': ['holocaust monument'], 'central': False}
+    assert CP.avaliar(a, b, {'movimento': False}, g)[0] == 'COMPATIVEL'
+    assert CP.avaliar(a, {**b, 'termos': {'holocaust'}}, {'movimento': False}, {**g, 'consultas_en': ['holocaust']})[0] == 'CONTEXTO'
 
 
 def test_arquivo_com_licenca_restrita_nao_gasta_download(tmp_path):

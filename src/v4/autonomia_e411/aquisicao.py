@@ -229,7 +229,7 @@ class Aquisidor:
         if k in self.pool:
             self.pool[k]['consultas'].add(q)
             return 0
-        self.pool[k] = {'c': c, 'consultas': {q}, 'termos': set(termos(' '.join(str(c.get(x) or '') for x in ('titulo', 'descricao', 'descricao_integral', 'source_title', 'categories')))),
+        self.pool[k] = {'c': c, 'consultas': {q}, 'termos': set(termos(' '.join(str(c.get(x) or '') for x in ('titulo', 'descricao', 'source_title', 'categories')))),
                         'titulo': {t[:5] for t in termos(str(c.get('titulo') or '') + ' ' + str(c.get('source_title') or ''))}, 'familia': familia(c)}
         return 1
 

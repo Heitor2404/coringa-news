@@ -38,6 +38,9 @@ def avaliar(aq, ativo, j, f, gancho=False):
             return None, 0
     if meta < .5 or aq.vetado(ativo['pista'], qs):
         return None, 0
+    # nem o título nem a busca do assunto: não é sequer contexto
+    if not aq.no_titulo(ativo['pista'], qs) and not aq.no_titulo(ativo['pista'], [aq.assunto_en]):
+        return None, 0
     posto = 1.
     if pix is not None and len(getattr(aq, 'pedidos', ())) >= 4:
         s = j.get('_s')

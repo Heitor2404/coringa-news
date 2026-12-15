@@ -137,6 +137,11 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
     const fx = (k: string) => (o[k] ? desenrolar(feature(P.geo!.topo, o[k]) as any) : turf.featureCollection([]));
     return { paises: fx('paises'), lagos: fx('lagos'), rios: fx('rios'), rota: fx('rota') };
   }, [P.geo]);
+  const riverReveals=P.e409_river_reveals??[];
+  if(riverReveals.length && (!P.documentary_layout || P.neo_benchmark || panel ||
+      riverReveals.some(r=>!r.nome || !Number.isFinite(r.t0) || !Number.isFinite(r.t1) || r.t0<0 || r.t1<=r.t0 ||
+        !fc.rios.features.some((f:any)=>f.properties?.name===r.nome))))
+    throw Error('E409-RIVER-REVEAL-SCOPE');
   const rota = fc.rota.features[0] as any;
   const km = rota ? turf.length(rota, { units: 'kilometers' }) : 0;
   // rota = trajeto medido do arquivo (OSM) OU conexão entre dois pontos (arco de círculo máximo, desenho do canal —
@@ -187,6 +192,12 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
         { id: `destg_${i}`, type: 'line', source: d.fonte, filter: ['==', ['get', 'name'], d.nome], paint: { 'line-color': cor(d.cor), 'line-width': 16, 'line-blur': 12, 'line-opacity': 0 } },
         { id: `destl_${i}`, type: 'line', source: d.fonte, filter: ['==', ['get', 'name'], d.nome], layout: { 'line-join': 'round' },
           paint: { 'line-color': foco(d) ? 'rgba(70,16,10,.85)' : cor(d.cor), 'line-width': foco(d) ? 1.6 : 4.5, 'line-opacity': 0 } }]),
+      ...riverReveals.flatMap((r,i)=>[
+        {id:'river_edge_'+i,type:'line',source:'rios',filter:['==',['get','name'],r.nome],layout:{'line-cap':'round','line-join':'round'},
+          paint:{'line-color':'#071A29','line-width':12,'line-opacity':0}},
+        {id:'river_real_'+i,type:'line',source:'rios',filter:['==',['get','name'],r.nome],layout:{'line-cap':'round','line-join':'round'},
+          paint:{'line-color':'#53DAFF','line-width':6,'line-opacity':0}}
+      ]),
       ...(P.rotas || []).flatMap((r, i) => [
         { id: `rota_s_${i}`, type: 'line', source: `rota_${i}`, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#000', 'line-width': neo ? 5 : 24, 'line-opacity': neo ? 0 : .5, 'line-blur': 8 } },
         { id: `rota_c_${i}`, type: 'line', source: `rota_${i}`, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0B0F17', 'line-width': neo ? (P.neo_route_overview ? 8 : 5) : 15 } },
@@ -244,6 +255,12 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
       map.setPaintProperty(`dest_${i}`, 'fill-opacity', (e396e ? .10 : foco(d) ? ((T as any).pais_opacidade ?? .9) : d.fonte === 'lagos' ? .38 : .26) * v);
       map.setPaintProperty(`destg_${i}`, 'line-opacity', e396e || foco(d) ? 0 : .55 * v);
       map.setPaintProperty(`destl_${i}`, 'line-opacity', v);
+    });
+    riverReveals.forEach((r,i)=>{
+      // Reveal the observed river as a whole, never simulate its discharge.
+      const a=vis(t,r.t0,r.t1,.65,.15);
+      map.setPaintProperty('river_edge_'+i,'line-opacity',a*.9);
+      map.setPaintProperty('river_real_'+i,'line-opacity',a);
     });
     (P.rotas || []).forEach((r, i) => {
       const k = (r.marcos_progresso ? progressoMarcos(t,r.marcos_progresso,r.interpolacao!) : progresso(t,r.t0,r.t1,'easeIO')) * (r.ate ?? 1);

@@ -311,6 +311,19 @@ def resolver_video_documental_e409(cena, midia, dimensoes, *, necessidade=None, 
     contrato=cena.get('video_framing') or {}
     modo=contrato.get('modo')
     superficie=adaptativo and classificar(necessidade)
+    def contained():
+        # A normal ROI resolver may stop at the FIRST unfit point. Validate
+        # the remaining source clock before considering a different geometry.
+        import math
+        pts=contrato.get('pontos') or []
+        if not pts or not isinstance(pts[0],dict) or pts[0].get('at')!=0:return None
+        origin=cena.get('source_in_seconds',0)
+        span=cena['end']-cena['start']
+        for p in pts:
+            if not isinstance(p,dict):return None
+            at,src=p.get('at'),p.get('fonte_s')
+            if any(type(v) not in (int,float) or not math.isfinite(v) for v in (at,src)) or not 0<=at<span or abs(src-origin-at)>.12:return None
+        return recorte_video_contido(contrato,dimensoes)
     if modo=='relacao_observada':
         q=resolver_relacao_video(cena,midia,dimensoes,adaptativo=adaptativo)
     elif modo=='roi_observada' and adaptativo:
@@ -319,13 +332,13 @@ def resolver_video_documental_e409(cena, midia, dimensoes, *, necessidade=None, 
         except ValueError as exc:
             if not superficie or not str(exc).startswith('F-ROI-NAO-CABE:'):
                 raise
-            crop=recorte_video_contido(contrato,dimensoes)
+            crop=contained()
             if crop:return crop
             raise
     else:
         raise ValueError('E409-VIDEO-ENQUADRAMENTO')
     if superficie and q.get('layout')!='recorte_relacional_seguro':
-        return recorte_video_contido(contrato,dimensoes) or q
+        return contained() or q
     return q
 
 

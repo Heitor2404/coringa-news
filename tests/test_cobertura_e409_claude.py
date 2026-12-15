@@ -149,7 +149,7 @@ def test_superficie_video_planejador_e_compositor_mesma_regra_e_sha():
     contract={'modo':'relacao_observada','sha256_origem':sha,
               'inspecao':'Inspecao real dos dois pontos da mesma superficie da imagem.',
               'pontos':[{'at':at,'fonte_s':at,'elementos':[{'nome':'lago','bbox':[.2,0,.77,1]}]} for at in (0.,1.9)]}
-    c={'start':0,'end':2.,'source_in_seconds':0.,'video_zoom':1,'video_framing':contract}
+    c={'type':'video','start':0,'end':2.,'source_in_seconds':0.,'video_zoom':1,'video_framing':contract}
     need=_need('Mostrar imagem real de satélite do lago')
     q=resolver_video_documental_e409(c,{'expected_sha256':sha},(3840,2160),necessidade=need,adaptativo=True)
     assert q['layout']=='recorte_relacional_seguro' and q.get('modo')=='superficie_contida_e409'
@@ -157,3 +157,16 @@ def test_superficie_video_planejador_e_compositor_mesma_regra_e_sha():
         resolver_video_documental_e409(c,{'expected_sha256':'b'*64},(3840,2160),necessidade=need,adaptativo=True)
     other=resolver_video_documental_e409(c,{'expected_sha256':sha},(3840,2160),necessidade=_need('Mostrar avião sobre lago'),adaptativo=True)
     assert other.get('modo')!='superficie_contida_e409'
+
+
+
+def test_superficie_roi_nao_esconde_erro_de_tempo_posterior():
+    import pytest
+    from src.v4.formatos.filme_editorial import resolver_video_documental_e409
+    sha='a'*64
+    contract={'modo':'roi_observada','sha256_origem':sha,'inspecao':'Quadros reais de uma superficie revisada.',
+       'pontos':[{'at':0.,'fonte_s':0.,'area_essencial':[0,0,1,1]},
+                 {'at':1.9,'fonte_s':99.,'area_essencial':[0,0,1,1]}]}
+    c={'type':'video','start':0,'end':2.,'source_in_seconds':0.,'video_zoom':1,'video_framing':contract}
+    with pytest.raises(ValueError):
+        resolver_video_documental_e409(c,{'expected_sha256':sha},(3840,2160),necessidade=_need('Mostrar terreno'),adaptativo=True)

@@ -19,7 +19,7 @@ def origem_documental(c,a):
             return None
         provider=source.get('fonte')
         source=source.get('recibos') or {}
-    key={'nasa':'recibo_nasa','nasa_video':'recibo_nasa','archive_video':'recibo_archive','usgs_pagina':'recibo_usgs','nps_gallery':'recibo_nps','figshare':'recibo_cientifico',
+    key={'nasa_svs':'recibo_svs','nasa':'recibo_nasa','nasa_video':'recibo_nasa','archive_video':'recibo_archive','usgs_pagina':'recibo_usgs','nps_gallery':'recibo_nps','figshare':'recibo_cientifico',
          'pexels_video':'recibo_stock','pixabay_video':'recibo_stock'}.get(provider)
     if key is None:return None
     receipt=source.get(key)
@@ -31,7 +31,7 @@ def origem_documental(c,a):
 def licenca_documental(c,a):
     lic={'CC0 1.0':'CC0','Public Domain':'Public domain'}.get(c.get('licenca'),c.get('licenca'))
     receipt=origem_documental(c,a)
-    if receipt and receipt['provedor'] in ('nasa','nasa_video','pexels_video','pixabay_video'):lic='REVIEW_PENDING'
+    if receipt and receipt['provedor'] in ('nasa','nasa_video','nasa_svs','pexels_video','pixabay_video'):lic='REVIEW_PENDING'
     # E407: platform-licensed stock is admissible only with its own receipt.
     if c.get('fonte') in ('pexels_video','pixabay_video') or (c.get('recibo_restaurado') or {}).get('fonte') in ('pexels_video','pixabay_video'):
         if not receipt:return None
@@ -42,7 +42,7 @@ def licenca_documental(c,a):
     # license alone is insufficient for an unfamiliar documentary host.
     from urllib.parse import urlsplit
     host=urlsplit(str(c.get('pagina') or '')).hostname
-    if (c.get('fonte')=='figshare' or (c.get('recibo_restaurado') or {}).get('fonte')=='figshare' or host in ('images.nasa.gov','archive.org','npgallery.nps.gov') or c.get('fonte')=='usgs_pagina' or (c.get('recibo_restaurado') or {}).get('fonte')=='usgs_pagina') and not F.recibo_documental_valido(asset):return None
+    if (c.get('fonte')=='figshare' or (c.get('recibo_restaurado') or {}).get('fonte')=='figshare' or host in ('images.nasa.gov','svs.gsfc.nasa.gov','archive.org','npgallery.nps.gov') or c.get('fonte')=='usgs_pagina' or (c.get('recibo_restaurado') or {}).get('fonte')=='usgs_pagina') and not F.recibo_documental_valido(asset):return None
     if lic not in F.LICENCAS and not (receipt and F.recibo_documental_valido(asset)):return None
     if not asset['page'] or not asset['credit']:return None
     return asset

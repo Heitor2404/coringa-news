@@ -1,0 +1,41 @@
+name: E410 - adquirir original cientifico da web aberta no livro existente
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e410-svs-acquire.yml']
+permissions:
+  contents: read
+jobs:
+  acquisition:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    concurrency:
+      group: cofre-unico
+      cancel-in-progress: false
+    env:
+      CAIXA_TETO_USD: '0'
+      CAIXA_MAX_CHAMADAS: '0'
+      USAR_CLAUDE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml pytest
+          python -m pytest -q tests/test_fontes_svs_e410.py tests/test_web_aberta_e410.py tests/test_descoberta_universal_e407.py
+      - name: Adquirir exclusivamente variante declarada, 35 MB reservados no livro existente
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.e410_svs_acquire
+      - name: Preservar originais e recibos no cofre
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          root=stage_documental/e410-svs-aral
+          [[ -s "$root/candidate.json" ]] || exit 0
+          (cd "$root" && zip -q -r ../e410-svs-aral.zip .)
+          bash scripts/arquivar_cofre_review.sh "review-e410-svs-aral-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" stage_documental/e410-svs-aral.zip "$root/candidate.json"

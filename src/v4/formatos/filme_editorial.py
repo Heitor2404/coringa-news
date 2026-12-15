@@ -64,6 +64,9 @@ def recibo_documental_valido(asset:dict)->bool:
                 and urlsplit(str(url)).hostname in HOSTS_MIDIA[prov] and urlsplit(str(asset.get('page'))).hostname in HOSTS_PAGINA[prov]
                 and receipt.get('pagina')==asset.get('page') and asset.get('credit')==str(receipt.get('autor'))+' · '+nome
                 and type(d.get('bytes')) is int and d['bytes']>0)
+    if d.get('provedor')=='nasa_svs':
+        from src.v4.fontes_svs_e410 import valid
+        return valid(asset,d,receipt,url)
     if d.get('provedor') in ('nasa','nasa_video'):
         nid=receipt.get('nasa_id')
         if not isinstance(nid,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,100}',nid):return False

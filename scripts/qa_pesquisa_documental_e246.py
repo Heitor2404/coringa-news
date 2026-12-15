@@ -210,6 +210,9 @@ def sample(c,out,t,*,progressivo=False,max_variantes=None,min_video_px=360,max_v
             raise ValueError('REPRESENTACAO_NAO_E_REGISTRO')
     if c['fonte'] in ('nasa','nasa_video'):
         choices=nasa_receipt(c,t,progressivo=progressivo,min_video_px=min_video_px);hosts={'images-assets.nasa.gov'}
+    elif c.get('fonte')=='nasa_svs':
+        from src.v4.fontes_svs_e410 import choices as svs_choices
+        choices,hosts=svs_choices(c,t)
     elif c.get('fonte')=='archive_video':
         choices,hosts=archive_receipt(c,t)
     elif c.get('fonte')=='usgs_pagina':

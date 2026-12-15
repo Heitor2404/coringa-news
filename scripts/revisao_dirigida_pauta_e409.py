@@ -171,12 +171,17 @@ def executar(path, caso, saida):
         t.max_bytes = min(t.max_bytes, p['limites']['bytes_aquisicao'])
         for nid, ped in pedidos.items():
             n = needs[nid]
-            for kind, refs in (('video', ped.get('videos') or {}), ('foto', {f: None for f in ped.get('fotos') or []})):
+            # E411: candidates already acquired by the autonomous engine (any canonical
+            # source, not only Commons titles) enter the SAME acquisition/review path.
+            rotas = [('video', ped.get('videos') or {}, None), ('foto', {f: None for f in ped.get('fotos') or []}, None)]
+            rotas += [('video' if x['candidato']['tipo'] == 'video' else 'foto', {str(x['candidato'].get('titulo') or x['candidato']['pagina']): x.get('inicios')},
+                       [{k: v for k, v in x['candidato'].items() if k not in ('aquisicao', 'local_source', 'revisao', 'decisao')}]) for x in ped.get('candidatos') or []]
+            for kind, refs, prontos in rotas:
                 if not refs:
                     continue
                 n2 = {**n, ('referencias_video_commons' if kind == 'video' else 'referencias_fotos_commons'): list(refs)}
                 try:
-                    found = A.referencias_video_commons(n2) if kind == 'video' else A.referencias_fotos_commons(n2)
+                    found = prontos or (A.referencias_video_commons(n2) if kind == 'video' else A.referencias_fotos_commons(n2))
                 except Exception as exc:
                     eventos.append({'need': nid, 'status': 'METADADOS_FALHARAM', 'motivo': type(exc).__name__ + ':' + str(exc)[:120]})
                     persist()

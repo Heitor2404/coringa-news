@@ -1,0 +1,11 @@
+{
+ "nota": "Cada item é SÓ o comando do usuário. Nenhum brief, fonte, consulta ou mídia preparada por assunto.",
+ "publicar": false,
+ "comandos": [
+  "Quero um vídeo sobre o Holocausto",
+  "Quero um vídeo sobre o telescópio James Webb",
+  "Quero um vídeo sobre o branqueamento de corais",
+  "Quero um vídeo sobre Machu Picchu",
+  "Quero um vídeo sobre vaga-lumes"
+ ]
+}

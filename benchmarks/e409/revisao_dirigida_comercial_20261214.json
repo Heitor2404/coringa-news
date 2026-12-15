@@ -1,0 +1,154 @@
+{
+ "schema": "coringa.e409.revisao_dirigida.v1",
+ "publicar": false,
+ "cobertura_por_metadado": false,
+ "autorizacao": "2026-12-14 23:04 BRT — Heitor: Autorizo a abertura dos livros de visão e aquisição de Hunga Tonga e Mar de Aral, com 16 chamadas de visão e 1,5 GB de aquisição por pauta, mantendo o custo de APIs em US$ 0.",
+ "limites": {
+  "chamadas_visao": 16,
+  "operacoes_visao": 32,
+  "max_operacoes_por_chamada": 2,
+  "bytes_aquisicao": 1500000000,
+  "teto_usd": 0
+ },
+ "casos": {
+  "hunga_tonga_2022": {
+   "brief": "benchmarks/e409/hunga_tonga_2022_brief.json",
+   "livro": "e405-validacao-hunga-tonga-2022",
+   "bytes_anteriores_sem_livro": [
+    49435407553,
+    49437152297
+   ],
+   "necessidades": {
+    "n1_1": {
+     "videos": {
+      "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm": [
+       1.5,
+       6.5
+      ]
+     }
+    },
+    "n3_1": {
+     "videos": {
+      "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm": [
+       8.5
+      ]
+     }
+    },
+    "n1_2": {
+     "videos": {
+      "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm": [
+       25.3
+      ]
+     }
+    },
+    "n6_2": {
+     "videos": {
+      "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm": [
+       31.0,
+       35.0
+      ]
+     }
+    },
+    "n7_1": {
+     "videos": {
+      "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm": [
+       42.2
+      ]
+     }
+    },
+    "n5_2": {
+     "videos": {
+      "File:022-01-15 eruption of Hunga Tonga.webm": [
+       0.0
+      ]
+     }
+    },
+    "n6_1": {
+     "videos": {
+      "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm": [
+       13.0,
+       17.5
+      ]
+     }
+    },
+    "n7_2": {
+     "videos": {
+      "File:Gravity waves from Hunga Tonga Eruption (SVS31277 - btemp diff himawari b08 1080p15).webm": [
+       0.5
+      ]
+     }
+    },
+    "n9_1": {
+     "fotos": [
+      "File:NZDF over Tonga 18 January 2022.jpg",
+      "File:NZDF over Nomuka Tonga January 2022.jpg"
+     ]
+    },
+    "n9_2": {
+     "fotos": [
+      "File:NZDF over Nomuka Tonga January 2022.jpg"
+     ]
+    }
+   }
+  },
+  "mar_de_aral": {
+   "brief": "benchmarks/e409/mar_de_aral_brief.json",
+   "livro": "e405-validacao-mar-de-aral",
+   "bytes_anteriores_sem_livro": [
+    49435407553,
+    49437152297
+   ],
+   "necessidades": {
+    "n1_1": {
+     "videos": {
+      "File:Aral Sea Kazakhstan Uzbekistan Google Earth Timelapse 1984-2018.webm": [
+       0.5,
+       4.5
+      ]
+     }
+    },
+    "n5_1": {
+     "videos": {
+      "File:The Disappearing Aral Sea (CIRA 2024-07-31 - nolabels portrait).webm": [
+       0.2,
+       4.5
+      ]
+     }
+    },
+    "n1_2": {
+     "fotos": [
+      "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 14.jpg",
+      "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 46.jpg"
+     ]
+    },
+    "n8_1": {
+     "fotos": [
+      "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 43.jpg",
+      "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 50.jpg"
+     ]
+    },
+    "n8_2": {
+     "fotos": [
+      "File:Moynaq, Aral Sea (6226807306).jpg"
+     ]
+    },
+    "n5_2": {
+     "fotos": [
+      "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 02.jpg"
+     ]
+    }
+   },
+   "descoberta": {
+    "n4_1": [
+     "Karakum Canal",
+     "Amu Darya irrigation canal",
+     "Uzbekistan cotton field"
+    ],
+    "n7_1": [
+     "Aral Sea 2014 MODIS",
+     "Aral Sea August 2014"
+    ]
+   }
+  }
+ }
+}

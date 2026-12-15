@@ -1177,6 +1177,385 @@
     "en:Salar de Uyuni",
     "pt:Salar de Uyuni"
    ]
+  },
+  {
+   "id": "tacoma_narrows_1940",
+   "titulo": "A ponte que dançou até cair",
+   "pergunta": "Por que uma ponte de aço balançou como borracha e desabou com vento moderado?",
+   "promessa": "O vento induziu oscilações de torção; a ponte caiu em 7 de novembro de 1940; o filme real virou aula de engenharia.",
+   "gancho": "forte",
+   "esforco": "baixo",
+   "assunto_en": "Tacoma Narrows Bridge",
+   "publico": "pt-BR",
+   "papel": "comercial",
+   "premissa_absoluta_falsa": false,
+   "atlas": {
+    "lonlat": [
+     -122.55,
+     47.27
+    ],
+    "roi": [
+     -123.2,
+     46.9,
+     -122.0,
+     47.6
+    ],
+    "label": "Tacoma"
+   },
+   "fontes_factuais": [
+    "https://en.wikipedia.org/wiki/Tacoma_Narrows_Bridge_(1940)"
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "rotas": [
+      "video_real"
+     ],
+     "consulta_en": "Tacoma Narrows Bridge collapse"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "rotas": [
+      "video_real",
+      "nativo_dados"
+     ],
+     "consulta_en": "Tacoma Narrows torsional oscillation"
+    },
+    {
+     "id": "b3",
+     "papel": "consequencia",
+     "rotas": [
+      "video_real",
+      "foto_real"
+     ],
+     "consulta_en": "Tacoma Narrows Bridge 1940 collapse film"
+    },
+    {
+     "id": "b4",
+     "papel": "revelacao",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Tacoma Narrows Bridge new"
+    },
+    {
+     "id": "b5",
+     "papel": "conclusao",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Tacoma Narrows bridges"
+    }
+   ],
+   "artigos_wikipedia": [
+    "en:Tacoma Narrows Bridge (1940)",
+    "pt:Ponte de Tacoma Narrows"
+   ]
+  },
+  {
+   "id": "kawah_ijen",
+   "titulo": "O vulcão de fogo azul",
+   "pergunta": "Por que um vulcão na Indonésia solta chamas azuis à noite?",
+   "promessa": "Gás sulfuroso sai a alta temperatura e queima em contato com o ar, produzindo chamas azuis; mineiros extraem enxofre na cratera.",
+   "gancho": "forte",
+   "esforco": "baixo",
+   "assunto_en": "Kawah Ijen",
+   "publico": "pt-BR",
+   "papel": "comercial",
+   "premissa_absoluta_falsa": false,
+   "atlas": {
+    "lonlat": [
+     114.24,
+     -8.06
+    ],
+    "roi": [
+     113.5,
+     -8.6,
+     115.0,
+     -7.6
+    ],
+    "label": "Ijen"
+   },
+   "fontes_factuais": [
+    "https://en.wikipedia.org/wiki/Ijen"
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "rotas": [
+      "video_real",
+      "foto_real"
+     ],
+     "consulta_en": "Kawah Ijen blue fire"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "rotas": [
+      "foto_real",
+      "nativo_dados"
+     ],
+     "consulta_en": "Ijen sulfur gas"
+    },
+    {
+     "id": "b3",
+     "papel": "consequencia",
+     "rotas": [
+      "foto_real",
+      "video_real"
+     ],
+     "consulta_en": "Ijen sulfur miners"
+    },
+    {
+     "id": "b4",
+     "papel": "revelacao",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Ijen crater lake acid"
+    },
+    {
+     "id": "b5",
+     "papel": "conclusao",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Ijen volcano"
+    }
+   ],
+   "artigos_wikipedia": [
+    "en:Ijen",
+    "pt:Ijen"
+   ]
+  },
+  {
+   "id": "surtsey_1963",
+   "titulo": "A ilha que nasceu do mar em 1963",
+   "pergunta": "Como uma ilha nova surgiu do oceano na frente de pescadores?",
+   "promessa": "Uma erupção submarina ao sul da Islândia criou Surtsey em 1963; cientistas acompanham a chegada da vida desde então.",
+   "gancho": "forte",
+   "esforco": "baixo",
+   "assunto_en": "Surtsey",
+   "publico": "pt-BR",
+   "papel": "comercial",
+   "premissa_absoluta_falsa": false,
+   "atlas": {
+    "lonlat": [
+     -20.6,
+     63.3
+    ],
+    "roi": [
+     -21.5,
+     62.9,
+     -19.8,
+     63.6
+    ],
+    "label": "Surtsey"
+   },
+   "fontes_factuais": [
+    "https://en.wikipedia.org/wiki/Surtsey"
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "rotas": [
+      "foto_real",
+      "video_real"
+     ],
+     "consulta_en": "Surtsey eruption 1963"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Surtseyan eruption"
+    },
+    {
+     "id": "b3",
+     "papel": "consequencia",
+     "rotas": [
+      "foto_real",
+      "satelite_movimento"
+     ],
+     "consulta_en": "Surtsey island aerial"
+    },
+    {
+     "id": "b4",
+     "papel": "revelacao",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Surtsey vegetation"
+    },
+    {
+     "id": "b5",
+     "papel": "conclusao",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Surtsey Landsat"
+    }
+   ],
+   "artigos_wikipedia": [
+    "en:Surtsey",
+    "pt:Surtsey"
+   ]
+  },
+  {
+   "id": "lago_nyos_1986",
+   "titulo": "O lago que soltou uma nuvem invisível",
+   "pergunta": "Como um lago calmo em Camarões liberou um gás que matou 1.700 pessoas numa noite?",
+   "promessa": "Dióxido de carbono acumulado no fundo do lago Nyos escapou de uma vez em 1986; hoje tubos desgaseificam o lago.",
+   "gancho": "forte",
+   "esforco": "baixo",
+   "assunto_en": "Lake Nyos disaster",
+   "publico": "pt-BR",
+   "papel": "comercial",
+   "premissa_absoluta_falsa": false,
+   "atlas": {
+    "lonlat": [
+     10.3,
+     6.44
+    ],
+    "roi": [
+     9.8,
+     6.0,
+     10.8,
+     6.9
+    ],
+    "label": "Lago Nyos"
+   },
+   "fontes_factuais": [
+    "https://en.wikipedia.org/wiki/Lake_Nyos_disaster"
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Lake Nyos"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "rotas": [
+      "nativo_dados",
+      "foto_real"
+     ],
+     "consulta_en": "Lake Nyos carbon dioxide"
+    },
+    {
+     "id": "b3",
+     "papel": "consequencia",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Lake Nyos 1986"
+    },
+    {
+     "id": "b4",
+     "papel": "revelacao",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Lake Nyos degassing pipe"
+    },
+    {
+     "id": "b5",
+     "papel": "conclusao",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Lake Nyos fountain"
+    }
+   ],
+   "artigos_wikipedia": [
+    "en:Lake Nyos disaster",
+    "pt:Desastre do lago Nyos"
+   ]
+  },
+  {
+   "id": "bolhas_lago_abraham",
+   "titulo": "As bolhas congeladas que podem pegar fogo",
+   "pergunta": "Por que um lago no Canadá fica cheio de bolhas congeladas de gás inflamável?",
+   "promessa": "Bactérias no fundo produzem metano; no inverno as bolhas congelam em camadas sob o gelo do Lago Abraham.",
+   "gancho": "forte",
+   "esforco": "baixo",
+   "assunto_en": "Abraham Lake",
+   "publico": "pt-BR",
+   "papel": "comercial",
+   "premissa_absoluta_falsa": false,
+   "atlas": {
+    "lonlat": [
+     -116.4,
+     52.2
+    ],
+    "roi": [
+     -117.0,
+     51.9,
+     -115.9,
+     52.5
+    ],
+    "label": "Lago Abraham"
+   },
+   "fontes_factuais": [
+    "https://en.wikipedia.org/wiki/Abraham_Lake"
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "rotas": [
+      "foto_real",
+      "video_real"
+     ],
+     "consulta_en": "Abraham Lake frozen bubbles"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "rotas": [
+      "foto_real",
+      "nativo_dados"
+     ],
+     "consulta_en": "methane bubbles ice"
+    },
+    {
+     "id": "b3",
+     "papel": "consequencia",
+     "rotas": [
+      "video_real"
+     ],
+     "consulta_en": "methane ice bubble burning"
+    },
+    {
+     "id": "b4",
+     "papel": "revelacao",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Abraham Lake winter"
+    },
+    {
+     "id": "b5",
+     "papel": "conclusao",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Abraham Lake Alberta"
+    }
+   ],
+   "artigos_wikipedia": [
+    "en:Abraham Lake"
+   ]
   }
  ]
 }

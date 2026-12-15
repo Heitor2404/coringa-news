@@ -1,0 +1,653 @@
+{
+ "schema": "coringa.e409.brief_rascunho.v1",
+ "publicar": false,
+ "registrado_no_portao": false,
+ "nota": "Rascunho Claude 14/12 (§896): terceira pauta comercial, preparação apenas; sem aquisição/voz.",
+ "caso": {
+  "id": "santa_helena_1980",
+  "niche": "vulcanologia_geofisica",
+  "tema": "Por que o Monte Santa Helena explodiu para o lado?",
+  "documentary_identity": "TAIWAN_CURRENT_PRIVATE",
+  "editorial_fact_first": true,
+  "planning_status": "DRAFT_FRESH_VALIDATION_NO_MEDIA_NO_VOICE",
+  "fatos": [
+   {
+    "id": "f1",
+    "tipo": "fato_documental",
+    "descricao": "Em 18 de maio de 1980, uma montanha nos Estados Unidos explodiu para o lado.",
+    "fonte": "https://www.usgs.gov/news/volcano-watch-huge-eruption-mount-st-helens-recalled",
+    "curadoria_documental": {
+     "texto_revisado": "Em 18 de maio de 1980, uma montanha nos Estados Unidos explodiu para o lado.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14 §896) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://www.usgs.gov/news/volcano-watch-huge-eruption-mount-st-helens-recalled",
+       "ancoras": [
+        "May 18 marks the anniversary of the 1980 eruption of Mount St. Helens",
+        "creating a lateral blast of hot gas and ash"
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f2",
+    "tipo": "fato_documental",
+    "descricao": "Era o Monte Santa Helena, no estado de Washington.",
+    "fonte": "https://pubs.usgs.gov/gip/volcus/page20.html",
+    "curadoria_documental": {
+     "texto_revisado": "Era o Monte Santa Helena, no estado de Washington.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14 §896) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://pubs.usgs.gov/gip/volcus/page20.html",
+       "ancoras": [
+        "Mount St. Helens, Washington."
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f3",
+    "tipo": "fato_documental",
+    "descricao": "Durante dois meses, milhares de terremotos sacudiram o vulcão. E a face norte começou a inchar.",
+    "fonte": "https://pubs.usgs.gov/gip/volcus/page20.html",
+    "curadoria_documental": {
+     "texto_revisado": "Durante dois meses, milhares de terremotos sacudiram o vulcão. E a face norte começou a inchar.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14 §896) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://pubs.usgs.gov/gip/volcus/page20.html",
+       "ancoras": [
+        "more than 10,000 earthquakes"
+       ],
+       "frases": [
+        1
+       ]
+      },
+      {
+       "url": "https://pubs.usgs.gov/gip/volcus/page20.html",
+       "ancoras": [
+        "outward growth of the volcano's entire north flank"
+       ],
+       "frases": [
+        2
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f4",
+    "tipo": "fato_documental",
+    "descricao": "Às oito e meia da manhã, um terremoto fez essa face deslizar. Foi o maior deslizamento de terra já registrado.",
+    "fonte": "https://www.usgs.gov/media/images/mount-saint-helens-eruption",
+    "curadoria_documental": {
+     "texto_revisado": "Às oito e meia da manhã, um terremoto fez essa face deslizar. Foi o maior deslizamento de terra já registrado.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14 §896) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://en.wikipedia.org/wiki/1980_eruption_of_Mount_St._Helens",
+       "ancoras": [
+        "caused the entire weakened north face to slide away"
+       ],
+       "frases": [
+        1
+       ]
+      },
+      {
+       "url": "https://www.usgs.gov/media/images/mount-saint-helens-eruption",
+       "ancoras": [
+        "the largest in recorded history"
+       ],
+       "frases": [
+        2
+       ]
+      },
+      {
+       "url": "https://en.wikipedia.org/wiki/1980_eruption_of_Mount_St._Helens",
+       "ancoras": [
+        "An earthquake at 8:32:11 am PDT"
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f5",
+    "tipo": "fato_documental",
+    "descricao": "Sem aquela tampa, a pressão escapou de lado, numa explosão de gás quente e rochas.",
+    "fonte": "https://pubs.usgs.gov/gip/volcus/page20.html",
+    "curadoria_documental": {
+     "texto_revisado": "Sem aquela tampa, a pressão escapou de lado, numa explosão de gás quente e rochas.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14 §896) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://pubs.usgs.gov/gip/volcus/page20.html",
+       "ancoras": [
+        "lethal lateral blast of hot gas, steam, and rock debris"
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f6",
+    "tipo": "fato_documental",
+    "descricao": "A explosão avançou para o norte perto da velocidade do som.",
+    "fonte": "https://www.usgs.gov/news/volcano-watch-huge-eruption-mount-st-helens-recalled",
+    "curadoria_documental": {
+     "texto_revisado": "A explosão avançou para o norte perto da velocidade do som.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14 §896) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://www.usgs.gov/news/volcano-watch-huge-eruption-mount-st-helens-recalled",
+       "ancoras": [
+        "The blast swept northward at close to the speed of sound"
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f7",
+    "tipo": "fato_documental",
+    "descricao": "Florestas inteiras foram derrubadas, numa área de cerca de seiscentos quilômetros quadrados.",
+    "fonte": "https://pubs.usgs.gov/gip/msh/lateral.html",
+    "curadoria_documental": {
+     "texto_revisado": "Florestas inteiras foram derrubadas, numa área de cerca de seiscentos quilômetros quadrados.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14 §896) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://pubs.usgs.gov/gip/msh/lateral.html",
+       "ancoras": [
+        "devastated an area of about 230 square miles"
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f8",
+    "tipo": "fato_documental",
+    "descricao": "Minutos depois, uma coluna de cinzas subiu dezenove quilômetros no céu.",
+    "fonte": "https://pubs.usgs.gov/gip/volcus/page20.html",
+    "curadoria_documental": {
+     "texto_revisado": "Minutos depois, uma coluna de cinzas subiu dezenove quilômetros no céu.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14 §896) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://pubs.usgs.gov/gip/volcus/page20.html",
+       "ancoras": [
+        "a massive plume of ash thrust 19 kilometers into the sky"
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f9",
+    "tipo": "fato_documental",
+    "descricao": "O vento espalhou as cinzas por boa parte do oeste dos Estados Unidos. Foram mais de quinhentos milhões de toneladas.",
+    "fonte": "https://pubs.usgs.gov/gip/volcus/page20.html",
+    "curadoria_documental": {
+     "texto_revisado": "O vento espalhou as cinzas por boa parte do oeste dos Estados Unidos. Foram mais de quinhentos milhões de toneladas.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14 §896) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://pubs.usgs.gov/gip/volcus/page20.html",
+       "ancoras": [
+        "across 57,000 square kilometers of the Western United States"
+       ]
+      },
+      {
+       "url": "https://pubs.usgs.gov/gip/volcus/page20.html",
+       "ancoras": [
+        "540 million tons of ash"
+       ],
+       "frases": [
+        2
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f10",
+    "tipo": "fato_documental",
+    "descricao": "A erupção matou 57 pessoas.",
+    "fonte": "https://www.usgs.gov/news/volcano-watch-huge-eruption-mount-st-helens-recalled",
+    "curadoria_documental": {
+     "texto_revisado": "A erupção matou 57 pessoas.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14 §896) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://www.usgs.gov/news/volcano-watch-huge-eruption-mount-st-helens-recalled",
+       "ancoras": [
+        "killed 57 people"
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   },
+   {
+    "id": "f11",
+    "tipo": "fato_documental",
+    "descricao": "Até hoje, a montanha tem uma cratera aberta para o norte: a marca da explosão que saiu de lado.",
+    "fonte": "https://en.wikipedia.org/wiki/1980_eruption_of_Mount_St._Helens",
+    "curadoria_documental": {
+     "texto_revisado": "Até hoje, a montanha tem uma cratera aberta para o norte: a marca da explosão que saiu de lado.",
+     "metodo": "Curadoria editorial (Claude, 2026-12-14 §896) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual (metadados, US$ 0).",
+     "fontes": [
+      {
+       "url": "https://en.wikipedia.org/wiki/1980_eruption_of_Mount_St._Helens",
+       "ancoras": [
+        "Mount St. Helens was left with a crater on its north side"
+       ]
+      }
+     ],
+     "estado": "REVISADA"
+    }
+   }
+  ],
+  "necessidades": [
+   {
+    "id": "n1_1",
+    "fatos": [
+     "f1"
+    ],
+    "sujeito": "Erupção do Monte Santa Helena",
+    "mostrar": "Mostrar em movimento a erupção do Monte Santa Helena em 18 de maio de 1980, em registro real",
+    "necessidade": "registro",
+    "evidencia_visual": "movimento",
+    "papel_visual": "acao",
+    "preferencia_midia": "video_preferencial",
+    "consultas_en": [
+     "Mount St. Helens eruption 1980 footage",
+     "Mount St. Helens May 18 1980"
+    ]
+   },
+   {
+    "id": "n2_1",
+    "fatos": [
+     "f2"
+    ],
+    "sujeito": "Monte Santa Helena",
+    "mostrar": "Localizar o Monte Santa Helena no estado de Washington",
+    "necessidade": "territorio",
+    "evidencia_visual": "contexto",
+    "papel_visual": "localizacao",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Mount St. Helens map"
+    ],
+    "objetivo_geografico": "localizacao"
+   },
+   {
+    "id": "n2_2",
+    "fatos": [
+     "f2"
+    ],
+    "sujeito": "Monte Santa Helena antes da erupção",
+    "mostrar": "Mostrar o Monte Santa Helena antes de 1980 em foto real",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "estrutura",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Mount St. Helens before 1980",
+     "Mount St. Helens 1979"
+    ]
+   },
+   {
+    "id": "n3_1",
+    "fatos": [
+     "f3"
+    ],
+    "sujeito": "Face norte inchada",
+    "mostrar": "Mostrar a face norte do Monte Santa Helena inchada antes da erupção em foto real",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "mecanismo",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Mount St. Helens bulge 1980",
+     "Mount St. Helens north flank bulge"
+    ]
+   },
+   {
+    "id": "n4_1",
+    "fatos": [
+     "f4"
+    ],
+    "sujeito": "Deslizamento da face norte",
+    "mostrar": "Mostrar o deslizamento da face norte do Monte Santa Helena em sequência real de fotos ou filmagem",
+    "necessidade": "registro",
+    "evidencia_visual": "movimento",
+    "papel_visual": "mecanismo",
+    "preferencia_midia": "video_preferencial",
+    "consultas_en": [
+     "Mount St. Helens landslide sequence",
+     "Mount St. Helens debris avalanche"
+    ]
+   },
+   {
+    "id": "n5_1",
+    "fatos": [
+     "f5"
+    ],
+    "sujeito": "Explosão lateral",
+    "mostrar": "Mostrar a explosão lateral do Monte Santa Helena em registro real",
+    "necessidade": "registro",
+    "evidencia_visual": "movimento",
+    "papel_visual": "acao",
+    "preferencia_midia": "video_preferencial",
+    "consultas_en": [
+     "Mount St. Helens lateral blast",
+     "Mount St. Helens eruption cloud"
+    ]
+   },
+   {
+    "id": "n6_1",
+    "fatos": [
+     "f6"
+    ],
+    "sujeito": "Área atingida ao norte",
+    "mostrar": "Localizar a área ao norte do vulcão atingida pela explosão",
+    "necessidade": "territorio",
+    "evidencia_visual": "contexto",
+    "papel_visual": "localizacao",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Mount St. Helens blast zone map"
+    ],
+    "objetivo_geografico": "localizacao"
+   },
+   {
+    "id": "n7_1",
+    "fatos": [
+     "f7"
+    ],
+    "sujeito": "Floresta derrubada",
+    "mostrar": "Mostrar árvores derrubadas pela explosão do Monte Santa Helena em foto real",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "consequencia",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Mount St. Helens blowdown trees",
+     "Mount St. Helens downed forest"
+    ]
+   },
+   {
+    "id": "n8_1",
+    "fatos": [
+     "f8"
+    ],
+    "sujeito": "Coluna de cinzas",
+    "mostrar": "Mostrar a coluna de cinzas do Monte Santa Helena em 18 de maio de 1980 em registro real",
+    "necessidade": "registro",
+    "evidencia_visual": "movimento",
+    "papel_visual": "consequencia",
+    "preferencia_midia": "video_preferencial",
+    "consultas_en": [
+     "Mount St. Helens ash column May 18 1980",
+     "Mount St. Helens plume"
+    ]
+   },
+   {
+    "id": "n9_1",
+    "fatos": [
+     "f9"
+    ],
+    "sujeito": "Cinzas espalhadas",
+    "mostrar": "Mostrar cinzas do Monte Santa Helena espalhadas sobre o oeste dos Estados Unidos em imagem real de satélite ou foto",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "consequencia",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Mount St. Helens ash satellite 1980",
+     "Mount St. Helens ash fall"
+    ]
+   },
+   {
+    "id": "n10_1",
+    "fatos": [
+     "f10"
+    ],
+    "sujeito": "Busca e resgate",
+    "mostrar": "Mostrar a paisagem devastada pela erupção do Monte Santa Helena em foto real",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "consequencia",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Mount St. Helens devastation 1980"
+    ]
+   },
+   {
+    "id": "n11_1",
+    "fatos": [
+     "f11"
+    ],
+    "sujeito": "Cratera aberta ao norte",
+    "mostrar": "Mostrar a cratera do Monte Santa Helena aberta para o norte em foto real recente",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "estrutura",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Mount St. Helens crater north",
+     "Mount St. Helens crater aerial"
+    ]
+   },
+   {
+    "id": "n11_2",
+    "fatos": [
+     "f11"
+    ],
+    "sujeito": "Monte Santa Helena hoje",
+    "mostrar": "Mostrar o Monte Santa Helena hoje em imagem real de satélite ou aérea",
+    "necessidade": "registro",
+    "evidencia_visual": "estatica",
+    "papel_visual": "contexto",
+    "preferencia_midia": "adequada_ao_fato",
+    "consultas_en": [
+     "Mount St. Helens Landsat",
+     "Mount St. Helens aerial 2020"
+    ]
+   }
+  ],
+  "chapters": [
+   {
+    "title": "A montanha que explodiu",
+    "speech": "Em 18 de maio de 1980, uma montanha nos Estados Unidos explodiu para o lado.",
+    "needs": [
+     "n1_1"
+    ],
+    "source": "https://www.usgs.gov/news/volcano-watch-huge-eruption-mount-st-helens-recalled"
+   },
+   {
+    "title": "Monte Santa Helena",
+    "speech": "Era o Monte Santa Helena, no estado de Washington.",
+    "needs": [
+     "n2_1",
+     "n2_2"
+    ],
+    "source": "https://pubs.usgs.gov/gip/volcus/page20.html"
+   },
+   {
+    "title": "O aviso",
+    "speech": "Durante dois meses, milhares de terremotos sacudiram o vulcão. E a face norte começou a inchar.",
+    "needs": [
+     "n3_1"
+    ],
+    "source": "https://pubs.usgs.gov/gip/volcus/page20.html"
+   },
+   {
+    "title": "O deslizamento",
+    "speech": "Às oito e meia da manhã, um terremoto fez essa face deslizar. Foi o maior deslizamento de terra já registrado.",
+    "needs": [
+     "n4_1"
+    ],
+    "source": "https://www.usgs.gov/media/images/mount-saint-helens-eruption"
+   },
+   {
+    "title": "De lado",
+    "speech": "Sem aquela tampa, a pressão escapou de lado, numa explosão de gás quente e rochas.",
+    "needs": [
+     "n5_1"
+    ],
+    "source": "https://pubs.usgs.gov/gip/volcus/page20.html"
+   },
+   {
+    "title": "Velocidade do som",
+    "speech": "A explosão avançou para o norte perto da velocidade do som.",
+    "needs": [
+     "n6_1"
+    ],
+    "source": "https://www.usgs.gov/news/volcano-watch-huge-eruption-mount-st-helens-recalled"
+   },
+   {
+    "title": "Florestas no chão",
+    "speech": "Florestas inteiras foram derrubadas, numa área de cerca de seiscentos quilômetros quadrados.",
+    "needs": [
+     "n7_1"
+    ],
+    "source": "https://pubs.usgs.gov/gip/msh/lateral.html"
+   },
+   {
+    "title": "Cinzas",
+    "speech": "Minutos depois, uma coluna de cinzas subiu dezenove quilômetros no céu.",
+    "needs": [
+     "n8_1"
+    ],
+    "source": "https://pubs.usgs.gov/gip/volcus/page20.html"
+   },
+   {
+    "title": "Por todo o oeste",
+    "speech": "O vento espalhou as cinzas por boa parte do oeste dos Estados Unidos. Foram mais de quinhentos milhões de toneladas.",
+    "needs": [
+     "n9_1"
+    ],
+    "source": "https://pubs.usgs.gov/gip/volcus/page20.html"
+   },
+   {
+    "title": "Vítimas",
+    "speech": "A erupção matou 57 pessoas.",
+    "needs": [
+     "n10_1"
+    ],
+    "source": "https://www.usgs.gov/news/volcano-watch-huge-eruption-mount-st-helens-recalled"
+   },
+   {
+    "title": "A marca",
+    "speech": "Até hoje, a montanha tem uma cratera aberta para o norte: a marca da explosão que saiu de lado.",
+    "needs": [
+     "n11_1",
+     "n11_2"
+    ],
+    "source": "https://en.wikipedia.org/wiki/1980_eruption_of_Mount_St._Helens"
+   }
+  ],
+  "atlas_reviews": [
+   {
+    "case_id": "santa_helena_1980",
+    "need_id": "n2_1",
+    "id": "santa_helena_e409",
+    "fatos": [
+     "f2"
+    ],
+    "mostrar": "Localizar o Monte Santa Helena no estado de Washington",
+    "title": "Monte Santa Helena",
+    "fonte_localizacao": "https://volcano.si.edu/volcano.cfm?vn=321050",
+    "fonte_regiao": "https://pubs.usgs.gov/gip/volcus/page20.html",
+    "scope": "Viewport editorial do noroeste dos EUA; marcador na posição aproximada do vulcão, não limite oficial.",
+    "objective": "localizacao",
+    "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+    "publish": false,
+    "require_clean_editorial": true,
+    "delta": 1.2,
+    "fonte_continua": true,
+    "duration_s": 5.5,
+    "atlas": {
+     "roi": [
+      -124.5,
+      45.0,
+      -120.0,
+      47.5
+     ],
+     "lonlat": [
+      -122.18,
+      46.2
+     ],
+     "label": "Monte Santa Helena"
+    }
+   }
+  ],
+  "editorial_asset_first": {
+   "schema": "coringa.asset_first.v1",
+   "core_units": [
+    "f1:1",
+    "f4:1",
+    "f5:1",
+    "f7:1"
+   ],
+   "motion_units": [
+    "f1:1",
+    "f5:1"
+   ],
+   "subject_queries": [
+    "Mount St. Helens 1980",
+    "Mount St. Helens eruption",
+    "Mount St. Helens blast zone"
+   ],
+   "complement_units": {
+    "n2_1": "f2:1",
+    "n6_1": "f6:1"
+   },
+   "review_units": {
+    "n1_1": "f1:1",
+    "n2_2": "f2:1",
+    "n3_1": "f3:2",
+    "n4_1": "f4:1",
+    "n5_1": "f5:1",
+    "n7_1": "f7:1",
+    "n8_1": "f8:1",
+    "n9_1": "f9:1",
+    "n10_1": "f10:1",
+    "n11_1": "f11:1",
+    "n11_2": "f11:1"
+   },
+   "fatos_reserva": {
+    "f10": {
+     "relevancia": 1
+    }
+   },
+   "unit_dependencies": {
+    "f3:2": [
+     "f3:1"
+    ],
+    "f4:2": [
+     "f4:1"
+    ]
+   },
+   "faixa_duracao_preferida_s": [
+    60,
+    72
+   ]
+  }
+ }
+}

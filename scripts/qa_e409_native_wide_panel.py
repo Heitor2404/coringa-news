@@ -88,11 +88,22 @@ def main():
         dest=OUT/s['id'];dest.mkdir(exist_ok=True);clip=dest/'mapa.mp4'
         try:
             q=prepare(s,dest)
+            from scripts.qa_e409_wide_source_pixels import expected, score
+            from src.v4.formatos.raster_antimeridiano_e409 import subdividir
+            props=json.loads((dest/'props.json').read_text())
+            props['rasters'],tiles=subdividir(props['rasters'][0],PUBLIC)
+            B.jwrite(dest/'props.json',props)
             subprocess.run(['npx','--no-install','remotion','render','remotion/src/index.ts','Formato',
                 str(clip.resolve()),'--props='+str((dest/'props.json').resolve()),
                 '--frames=0-149','--codec=h264','--crf=22','--concurrency=1',
                 '--public-dir=remotion/public','--log=error'],cwd='motor4',check=True,timeout=420)
-            row={'id':s['id'],'status':'PRIVATE_PANEL_TECHNICAL_PROOF','geometry':q,**verify(clip,q,dest)}
+            proof=verify(clip,q,dest)
+            raw=subprocess.check_output(['ffmpeg','-v','error','-ss','0.2','-i',str(clip),'-frames:v','1','-f','image2pipe','-vcodec','png','pipe:1'],timeout=30)
+            actual=Image.open(BytesIO(raw)).convert('RGB').crop(tuple(q['safe_slot']))
+            pixels=score(actual,expected(s,q))
+            if not pixels['pass']:raise ValueError('E409-WIDE-SOURCE-PIXELS: '+str(pixels))
+            row={'id':s['id'],'status':'PRIVATE_PANEL_TECHNICAL_PROOF','geometry':q,
+                 'source_pixels':pixels,'raster_tiles':tiles,**proof}
         except (ValueError,RuntimeError,OSError,KeyError,IndexError,subprocess.SubprocessError) as exc:
             clip.unlink(missing_ok=True)
             row={'id':s['id'],'status':'BLOCKED','reason':str(exc)[:400]}

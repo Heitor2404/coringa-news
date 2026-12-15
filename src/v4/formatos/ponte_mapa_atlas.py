@@ -208,6 +208,17 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
     if "Natural Earth" not in " ".join((geo.get("meta") or {}).get("atribuicao") or []):
         raise ValueError("geometria sem atribuição Natural Earth")
     props=ATLAS.props(atlas,ATLAS.tokens_canal(ATLAS.canal("coringa")),geo,{})
+    # Wide image sources can silently render only the background in MapLibre.
+    # Apply exact source subdivisions in the existing documentary bridge.
+    # Keep the original fiscal, source attribution and receipt SHA.
+    tiles_receipt=[]
+    if documentary_layout:
+        from .raster_antimeridiano_e409 import subdividir
+        rasters=[]
+        for r in props['rasters']:
+            pieces,records=subdividir(r,dest_raster)
+            rasters.extend(pieces);tiles_receipt.extend(records)
+        props['rasters']=rasters
     if facility_detail is not None and not documentary_layout:raise ValueError('E409-FACILITY-LAYOUT-PRIVATE')
     if documentary_layout:props=layout_documental_privado(props,facility_detail=facility_detail)
     locator_receipt=validar_localizador_instalacao(props,start,dur,facility_detail['roi']) if facility_detail is not None else None
@@ -218,7 +229,7 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
        "inicio_s":start,"duracao_s":dur,
        "frame_inicio":int(round(start*30)),"frame_fim_inclusivo":int(round((start+dur)*30))-1,
        "quadro_alvo":[1080,1920],"fps":30,
-       "mapeamento":proof,"documentary_layout":bool(documentary_layout),
+       "mapeamento":proof,"raster_tiles":tiles_receipt,"documentary_layout":bool(documentary_layout),
        "editorial_title_baked":False if documentary_layout else None,
        "facility_clean_layout":props.get("facility_clean_layout") is True,
        "facility_locator_receipt":locator_receipt,

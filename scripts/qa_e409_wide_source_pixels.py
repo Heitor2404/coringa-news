@@ -28,25 +28,8 @@ def expected(spec,q):
         return im.convert('RGB').transform((r-l,b-t),Image.Transform.EXTENT,ext,resample=Image.Resampling.BILINEAR)
 
 def source_tiles(spec,props):
-    """Exact pixel subdivision of registered Mercator raster; no new data."""
-    m=A.raster_info(spec['raster']);src=A.RASTER_DIR/(m.get('arquivo') or spec['raster']+'.jpg')
-    if B.sha256(src)!=m['sha256']:raise ValueError('E409-RASTER-SHA')
-    west,south,east,north=m['bbox'];r=props['rasters'][0]
-    cuts=[west]+[float(x) for x in range(-360,721,60) if west<x<east]+[east]
-    tiles=[];records=[]
-    with Image.open(src) as im:
-        for a,b in zip(cuts,cuts[1:]):
-            i=round((a-west)/(east-west)*im.width);j=round((b-west)/(east-west)*im.width)
-            if j<=i:raise ValueError('E409-RASTER-TILE')
-            # Geographic edges derive from the actual integer crop, not rounded degrees.
-            aa=west+i/im.width*(east-west);bb=west+j/im.width*(east-west)
-            wrap=360*math.floor(((aa+bb)/2+180)/360)
-            name=spec['raster']+'_e409_'+str(i)
-            dest=PUBLIC/(name+'.png')
-            im.crop((i,0,j,im.height)).convert('RGB').save(dest)
-            tiles.append({**r,'nome':name,'src':'_formato/raster/'+dest.name,
-                          'cantos':[[aa-wrap,north],[bb-wrap,north],[bb-wrap,south],[aa-wrap,south]]})
-            records.append({'source_sha256':m['sha256'],'tile_sha256':B.sha256(dest),'columns':[i,j],'bbox':[aa,south,bb,north]})
+    from src.v4.formatos.raster_antimeridiano_e409 import subdividir
+    tiles,records=subdividir(props['rasters'][0],PUBLIC,force=True)
     props['rasters']=tiles
     return records
 

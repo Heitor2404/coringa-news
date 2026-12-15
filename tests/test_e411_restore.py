@@ -81,3 +81,25 @@ def test_unsafe_optional_json_rejected(tmp_path):
     archive,manifest,d=package(tmp_path)
     with zipfile.ZipFile(archive,"a") as z:z.writestr("a/../portfolio.json","{}")
     with pytest.raises(ValueError,match="UNEXPECTED-FILE"):unpack(archive,tmp_path/"restored",manifest)
+
+def test_checkpoint_preserves_nonselected_admitted_original(tmp_path):
+    from scripts.e411_source_checkpoint import verify
+    archive,manifest,d=package(tmp_path)
+    root=tmp_path/"original"
+    extra=root/"extra.jpg";extra.write_bytes(b"new alternative")
+    h=hashlib.sha256(extra.read_bytes()).hexdigest()
+    a=json.loads((root/"aquisicao.json").read_text())
+    a["originais"].append({"sha256":h,"janelas":[{"inicio_s":None,"cap":3.8}]})
+    (root/"aquisicao.json").write_text(json.dumps(a))
+    p={"publish":False,"coverage_credit":False,"case":"test","assets":[{"candidate":{"local_source":str(extra),"aquisicao":{"sha256":h,"bytes":extra.stat().st_size}}}]}
+    (root/"portfolio-revisavel-e412.json").write_text(json.dumps(p))
+    selected=tmp_path/"expanded";q=checkpoint(root,selected)
+    assert set(q["originals"])=={d,h} and q["alternative_sha256"]==[h]
+    assert verify(selected,root/"plano-compositor.json")["total_bytes"]==7+extra.stat().st_size
+    zpath=tmp_path/"expanded.zip"
+    with zipfile.ZipFile(zpath,"w") as z:
+        for f in root.glob("*.json"):z.write(f,f.name)
+        for f in selected.iterdir():z.write(f,"selected/"+f.name)
+    dest=tmp_path/"expanded-restored"
+    assert set(unpack(zpath,dest,selected/"manifest.json")["originals"])=={d,h}
+    assert (dest/"selected"/h).read_bytes()==extra.read_bytes()

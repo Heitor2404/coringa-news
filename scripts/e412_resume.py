@@ -8,14 +8,15 @@ from scripts.e411_source_checkpoint import sha,read,verify
 PRIOR="review-e412-integrated-49624151659-1"
 MAX=40_000_000
 
-def recover_report(out):
+def recover_report(out,tag=PRIOR):
+    if not re.fullmatch(r"review-e412-integrated-[1-9][0-9]*-[1-9][0-9]*",tag):raise ValueError("E412-RESUME-TAG")
     from scripts.qa_recuperar_cofre_e405 import LeituraExata,TransporteHistorico,C
     client=LeituraExata()
     meta=client.get("/repos/"+C.REPO)
     if meta.get("private") is not True or meta.get("id")!=1454059520:raise ValueError("E412-RESUME-VAULT")
-    rel=C.exact_release(PRIOR,C.invoke,time.sleep)
+    rel=C.exact_release(tag,C.invoke,time.sleep)
     if rel is None:raise ValueError("E412-RESUME-RELEASE")
-    t=TransporteHistorico(client,rel,PRIOR)
+    t=TransporteHistorico(client,rel,tag)
     name="e412-integrated.zip";a=t.assets[name]
     if not 0<a["size"]<=MAX:raise ValueError("E412-RESUME-ARCHIVE-SIZE")
     out=Path(out);out.mkdir(parents=True,exist_ok=True);p=out/name
@@ -25,6 +26,10 @@ def recover_report(out):
         n="review/revisao.json"
         if z.namelist().count(n)!=1 or not 0<z.getinfo(n).file_size<=MAX:raise ValueError("E412-RESUME-REPORT")
         report=json.loads(z.read(n))
+        cache_name="result/request-cache.json"
+        if cache_name in z.namelist():
+            if z.namelist().count(cache_name)!=1 or not 0<z.getinfo(cache_name).file_size<=MAX:raise ValueError("E412-RESUME-CACHE")
+            (out/"request-cache.json").write_bytes(z.read(cache_name))
     if report.get("publish") is not False:raise ValueError("E412-RESUME-PUBLISH")
     return report
 
@@ -96,11 +101,14 @@ def alternate_rows(root,case,tri,rows,*,per_core=2):
     needmap=P.necessidades_com_referentes({"triagem":tri},case)
     policy=case["editorial_asset_first"];mapping=policy["review_units"];core=set(policy["core_units"])
     orig={}
-    for group in refs["necessidades"].values():
-        for item in group["candidatos"]:
-            c=item["candidato"];d=c["aquisicao"]["sha256"]
-            if d in m["originals"] and admit(c,c["aquisicao"])[0] and P.licenca_documental(c,c["aquisicao"]):
-                orig.setdefault(key(c),copy.deepcopy(c))
+    candidates=[item["candidato"] for group in refs["necessidades"].values() for item in group["candidatos"]]
+    portfolio=root/"portfolio-revisavel-e412.json"
+    if "portfolio_sha256" in m:
+        candidates.extend(a["candidate"] for a in read(portfolio)["assets"])
+    for c in candidates:
+        d=c["aquisicao"]["sha256"]
+        if d in m["originals"] and admit(c,c["aquisicao"])[0] and P.licenca_documental(c,c["aquisicao"]):
+            orig.setdefault(key(c),copy.deepcopy(c))
     existing={(r["need"]["id"],key(r["candidate"])) for r in rows}
     out=[]
     for unit in policy["core_units"]:

@@ -1,0 +1,18 @@
+name: E412 - regressao de continuidade, portfolio e cache sem rede de origem
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e412-resilience-regression.yml']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - run: python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml pytest
+      - run: python -m pytest -q tests/test_e411_restore.py tests/test_e412_integration.py tests/test_autonomia_e411.py

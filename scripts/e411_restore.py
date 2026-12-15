@@ -18,7 +18,7 @@ SAFE_JSON=re.compile(r"[\w-][\w.-]*\.json\Z")
 # Only the known handoff documents need extraction; optional caches remain
 # authenticated inside the original archive, without inflating the worker.
 CORE_JSON={"plano-compositor.json","aquisicao.json","brief.json","revisao-dirigida-candidatos.json","resultado.json"}
-RETAIN_JSON=CORE_JSON|{"diagnostico.json","diario.json","redacao.json"}
+RETAIN_JSON=CORE_JSON|{"diagnostico.json","diario.json","redacao.json","portfolio-revisavel-e412.json"}
 SHA=re.compile(r"[a-f0-9]{64}\Z")
 
 def unpack(archive,dest,manifest_file):
@@ -34,6 +34,7 @@ def unpack(archive,dest,manifest_file):
     if sum(v["bytes"] for v in expected.values())!=manifest.get("total_bytes") or manifest["total_bytes"]>MAX_BYTES:
         raise ValueError("E411-RESTORE-BUDGET")
     required=CORE_JSON|{"selected/manifest.json"}
+    if "portfolio_sha256" in manifest:required=required|{"portfolio-revisavel-e412.json"}
     tmp=dest.with_name(dest.name+".partial")
     if tmp.exists():raise ValueError("E411-RESTORE-PARTIAL-EXISTS")
     tmp.mkdir(parents=True)
@@ -63,7 +64,7 @@ def unpack(archive,dest,manifest_file):
                         skipped.append({"name":name,"bytes":info.file_size})
                         continue
                     if info.file_size>MAX_JSON:
-                        if name in CORE_JSON:raise ValueError("E411-RESTORE-CORE-JSON-LIMIT "+name+" "+str(info.file_size))
+                        if name in required:raise ValueError("E411-RESTORE-CORE-JSON-LIMIT "+name+" "+str(info.file_size))
                         skipped.append({"name":name,"bytes":info.file_size})
                         continue
                 total+=info.file_size

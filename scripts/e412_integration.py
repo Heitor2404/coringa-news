@@ -154,6 +154,8 @@ def compile_render(review,out):
     report=read(review/"revisao.json");case=report["case"]
     _,c,chosen,gate,editorial=choose(report,case,P.preparar_cobertura)
     save(out/"strict-gate.json",gate);save(out/"editorial.json",editorial)
+    from scripts.e412_recovery_tasks import recovery_tasks
+    save(out/"recovery-tasks.json",recovery_tasks(case,editorial,read(review/"strict-capacity.json")))
     full=bool(gate.get("pronto_para_tts") and c.get("chapters") and all(i in chosen for ch in c["chapters"] for i in ch["needs"]))
     if not full:
         # The canonical bridge still supplies the only eligible choices.
@@ -211,9 +213,9 @@ def run(root):
     try:
         recovered=recover("review-e411-integrated-sources-49576173688-1",root/"checkpoint")
         from scripts.e412_resume import recover_report
-        previous=recover_report(root/'prior-review')
+        previous=recover_report(root/'prior-review',os.getenv('CORINGA_E412_PRIOR_TAG') or 'review-e412-integrated-49624151659-1')
         budget=authorize()
-        if not budget:raise ValueError("E412-BOOK-CAP-EXHAUSTED")
+        # Zero remaining operations still allows authenticated prior evidence.
         from src import gemini
         # The previous attempt stopped at overload of the first configured model.
         # Start with the next already configured model; do not add credentials.
@@ -223,7 +225,12 @@ def run(root):
         # known exhausted first-key models first. Free budget unchanged.
         routes.sort(key=lambda x:(x!=(1,'gemini-3.6-flash'),x[0]!=1,x[1]))
         reviewer=AccountedRoutes(routes,accounted_ask,remaining,out/"provider-events.json")
-        state["canonical_review"]=execute(recovered,review,ask=reviewer,max_calls=budget,previous=previous,recover_alternatives=True)
+        from scripts.e412_request_cache import ExactReviewCache
+        cache_file=root/'prior-review'/'request-cache.json'
+        cached=ExactReviewCache(out/'request-cache.json',reviewer,read(cache_file) if cache_file.is_file() else None)
+        state["canonical_review"]=execute(recovered,review,ask=cached,max_calls=max(1,budget+len(cached.rows)),previous=previous,recover_alternatives=True)
+        state["cache_hits"]=cached.hits
+        state["cache_misses"]=cached.misses
         state["remaining_authorized_operations"]=remaining()
         save(out/"summary.json",state)
         state.update(compile_render(review,out))

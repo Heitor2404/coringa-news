@@ -71,3 +71,25 @@ def test_partial_accepts_one_direct_alternative_but_not_static_hook():
     chosen["a"]["kind"]="video"
     c,sel=partial(case,chosen)
     assert set(sel)=={"a","c"}
+
+def test_exact_cache_replays_without_provider_and_never_matches_other_pixels(tmp_path):
+    from scripts.e412_request_cache import ExactReviewCache
+    from scripts.e411_source_checkpoint import read
+    calls=[]
+    def ask(p,images):
+        calls.append((p,images));return {"veredito":"insuficiente"}
+    a=ExactReviewCache(tmp_path/"cache.json",ask)
+    assert a("scope a",[b"image a"])=={"veredito":"insuficiente"}
+    b=ExactReviewCache(tmp_path/"new.json",ask,read(tmp_path/"cache.json"))
+    assert b("scope a",[b"image a"])=={"veredito":"insuficiente"}
+    assert b.hits==1 and len(calls)==1
+    b("scope b",[b"image a"]);b("scope a",[b"image b"])
+    assert len(calls)==3
+
+def test_recovery_handoff_distinguishes_core_from_optional_context():
+    from scripts.e412_recovery_tasks import recovery_tasks
+    c={"id":"x","editorial_asset_first":{"core_units":["f1:1"],"motion_units":["f1:1"],"review_units":{"n1":"f1:1"}},
+       "necessidades":[{"id":"n1","fatos":["f1"],"consultas_en":["exact action"]}]}
+    q=recovery_tasks(c,{"missing_core_units":["f1:1","f2:1"]},{"provider_stopped":True})
+    assert q["provider_stopped"] and not q["coverage_credit"] and len(q["tasks"])==1
+    assert q["tasks"][0]["motion_required"] and q["tasks"][0]["queries"]==["exact action"]

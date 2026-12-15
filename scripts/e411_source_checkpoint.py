@@ -32,9 +32,22 @@ def checkpoint(root, output):
             d=c["aquisicao"]["sha256"]
             if d in picked:
                 index.setdefault(d,[]).append(c)
+    portfolio=root/"portfolio-revisavel-e412.json"
+    alternatives=set()
+    if portfolio.is_file():
+        q=read(portfolio)
+        if q.get("publish") is not False or q.get("coverage_credit") is not False or q.get("case")!=plan["caso"]:
+            raise ValueError("E412-PORTFOLIO-SCOPE")
+        admitted={a["sha256"] for a in acq["originais"]}
+        for entry in q["assets"]:
+            candidate=entry["candidate"];d=candidate["aquisicao"]["sha256"]
+            if d not in admitted or not HEX.fullmatch(d):raise ValueError("E412-PORTFOLIO-ADMISSION")
+            index.setdefault(d,[]).append(candidate)
+            if d not in picked:alternatives.add(d)
+    expected=picked|alternatives
     output.mkdir(parents=True,exist_ok=True)
     records={}
-    for d in sorted(picked):
+    for d in sorted(expected):
         if not HEX.fullmatch(d):
             raise ValueError("E411-CHECKPOINT-SHA")
         for c in index.get(d,[]):
@@ -68,8 +81,10 @@ def checkpoint(root, output):
             if d in records:break
     result={"schema":"coringa.e411.selected_originals.v1","case":plan["caso"],
             "plan_sha256":sha(root/"plano-compositor.json"),"publish":False,
-            "coverage_credit":False,"originals":records,"missing":sorted(picked-records.keys()),
+            "coverage_credit":False,"originals":records,"missing":sorted(expected-records.keys()),
             "total_bytes":sum(v["bytes"] for v in records.values())}
+    if portfolio.is_file():
+        result.update(portfolio_sha256=sha(portfolio),alternative_sha256=sorted(alternatives))
     (output/"manifest.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf8")
     return result
 
@@ -81,6 +96,14 @@ def verify(output,planfile):
         or m["coverage_credit"] is not False or m["case"]!=p["caso"] or m["plan_sha256"]!=sha(planfile)):
         raise ValueError("E411-CHECKPOINT-MANIFEST")
     expected={x["sha256"] for c in p["cenas"] for x in c["planos"] if x["tipo"] in ("photo","video")}
+    if "portfolio_sha256" in m:
+        portfolio=Path(planfile).parent/"portfolio-revisavel-e412.json"
+        if not portfolio.is_file() or sha(portfolio)!=m["portfolio_sha256"]:raise ValueError("E412-PORTFOLIO-DIGEST")
+        q=read(portfolio)
+        if q.get("case")!=p["caso"] or q.get("publish") is not False or q.get("coverage_credit") is not False:raise ValueError("E412-PORTFOLIO-SCOPE")
+        extra={a["candidate"]["aquisicao"]["sha256"] for a in q["assets"]}-expected
+        if sorted(extra)!=m.get("alternative_sha256"):raise ValueError("E412-PORTFOLIO-INVENTORY")
+        expected|=extra
     if set(m["originals"])|set(m["missing"])!=expected or set(m["originals"])&set(m["missing"]):
         raise ValueError("E411-CHECKPOINT-INVENTORY")
     if (not isinstance(m["missing"],list) or len(m["missing"])!=len(set(m["missing"]))

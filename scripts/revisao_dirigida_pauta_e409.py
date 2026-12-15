@@ -307,9 +307,11 @@ def descobrir_titulos(desc, needs):
     out = {}
     for nid, qs in desc.items():
         tit = []
+        portfolio=[]
         for q in qs:
             try:
-                leads, _ = DU.descobrir(q, t, Path('/tmp/e409-desc') / f'{nid}-{abs(hash(q))}.json', provedores={'commons': DU.PROVEDORES['commons']})
+                leads, _ = DU.descobrir(q, t, Path('/tmp/e409-desc') / f'{nid}-{abs(hash(q))}.json')
+                portfolio.extend(leads)
             except Exception:
                 continue
             # E409: a lead is a candidate only if its TITLE carries a specific
@@ -321,9 +323,13 @@ def descobrir_titulos(desc, needs):
                 titulo = str(x['title']).lower()
                 if not termos or not all(w in titulo for w in termos[:1]) or not any(w in titulo for w in termos):
                     continue
-                if x['kind'] == 'image' and wh and DU.capacidade_vertical('image', *wh) == 'capaz' and titulo.endswith(('.jpg', '.jpeg', '.png')):
+                if x.get('provider')=='commons' and x['kind'] == 'image' and wh and DU.capacidade_vertical('image', *wh) == 'capaz' and titulo.endswith(('.jpg', '.jpeg', '.png')):
                     tit.append('File:' + x['title'])
         out[nid] = {'fotos': list(dict.fromkeys(tit))[:2]}
+        # Explicitly retain independent-domain leads for acquisition/rights
+        # routing instead of silently discarding all but Commons.
+        from src.v4 import descoberta_universal_e407 as U
+        write(Path(os.getenv('CORINGA_E410_DISCOVERY_OUTPUT','stage_documental/e410-directed')) / (nid+'-web-leads.json'), {'publish':False,'coverage_credit':False,'needs':nid,'leads':U.dedupe(portfolio)})
         print('E409 DESCOBERTA', nid, out[nid], flush=True)
     return out
 

@@ -196,7 +196,15 @@ def descobrir(subject, transporte, caminho, *, provedores=None):
             return rows
         vistos += port.discover(subject, search, provider=nome)
     leads = U.rank(U.dedupe(vistos), subject)
+    # The standard production route explores actual public pages across
+    # independent indexed domains, rather than merely listing catalogue hits.
+    expansion={'pages':0,'errors':[],'media_leads':0}
+    if provedores is None and leads and os.getenv('CORINGA_CI_OFFLINE')!='1':
+        from src.v4.paginas_publicas_e410 import expand
+        media,expansion=expand(leads,subject,caminho)
+        leads=U.rank(U.dedupe(leads+media),subject)
     resumo = U.summary(leads)
+    resumo['public_page_expansion']=expansion
     def classe(x):
         h = (x.get('license_hint') or '').lower()
         if not h:

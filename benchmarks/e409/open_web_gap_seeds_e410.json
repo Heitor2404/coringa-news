@@ -16,6 +16,22 @@
           [
             "https://www.usgs.gov/publications/atmospheric-waves-and-global-seismoacoustic-observations-january-2022-hunga-eruption",
             "USGS worldwide observations"
+          ],
+          [
+            "https://svs.gsfc.nasa.gov/31277/",
+            "NASA 4K satellite gravity-wave imagery and pressure plots"
+          ],
+          [
+            "https://cimss.ssec.wisc.edu/satellite-blog/archives/44252",
+            "University of Wisconsin NOAA GOES animations with MP4 links"
+          ],
+          [
+            "https://sphere.ssec.wisc.edu/hunga-tonga2022/",
+            "EarthNow global satellite pressure wave sequence"
+          ],
+          [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC9492537/",
+            "Peer-reviewed article and satellite supplementary videos"
           ]
         ]
       }

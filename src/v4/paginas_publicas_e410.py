@@ -61,3 +61,35 @@ class PublicPages:
                 continue
             raise ValueError('E410-PAGE-HTTP '+str(status))
         raise ValueError('E410-REDIRECT-LIMIT')
+
+def expand(leads,subject,cache_path,*,limit=5):
+    import json
+    from pathlib import Path
+    from urllib.parse import urlsplit
+    cache_path=Path(cache_path).with_suffix('.open-pages.json')
+    cache={}
+    if cache_path.is_file():
+        obj=json.loads(cache_path.read_text())
+        if obj.get('publish') is not False:raise ValueError('E410-PAGE-CACHE')
+        cache={k:v for k,v in obj.get('pages',{}).items() if isinstance(v,list) and all(U.valid(x) for x in v)}
+    crawler=PublicPages(max_http=18,max_bytes=8_000_000)
+    rows=[];errors=[];visited=set();domains=set()
+    # Domain diversity; don't drown the pipeline in hundreds of same-site
+    # image links. The complete result remains discovery-only.
+    for x in U.rank(leads,subject):
+        page=x['page'];host=urlsplit(page).hostname
+        if x.get('media_hint') or page in visited or host in domains:continue
+        if x['kind'] not in ('web','video','animation','image'):continue
+        visited.add(page);domains.add(host)
+        try:
+            if page not in cache:
+                cache[page]=crawler.inspect(page)
+                cache_path.parent.mkdir(parents=True,exist_ok=True)
+                tmp=cache_path.with_suffix('.tmp')
+                tmp.write_text(json.dumps({'publish':False,'pages':cache},ensure_ascii=False))
+                tmp.replace(cache_path)
+            rows.extend(cache[page])
+        except Exception as exc:errors.append({'page':page,'reason':str(exc)[:120]})
+        if len(visited)>=limit:break
+    rows=U.dedupe(rows)
+    return rows,{'pages':len(visited),'errors':errors,'media_leads':len(rows),'http':crawler.http,'bytes':crawler.bytes}

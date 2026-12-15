@@ -152,7 +152,7 @@ class Motor:
     # ── regras de pronto ──
     @staticmethod
     def _pronto(sel):
-        return sel['fala_s'] >= CP.ALVO_S[0] and not sel['centrais_sem_imagem'] and sel['abertura_filmada'] and sel['real_s'] >= .65 * sel['fala_s'] and sel['direto_s'] >= CP.MIN_FRACAO_DIRETA * sel['fala_s']
+        return sel['fala_s'] >= 60 and not sel['centrais_sem_imagem'] and sel['abertura_filmada'] and sel['real_s'] >= .65 * sel['fala_s'] and sel['direto_s'] >= CP.MIN_FRACAO_DIRETA * sel['fala_s']
 
     @staticmethod
     def _motivos(sel, diag):
@@ -160,8 +160,8 @@ class Motor:
         if not sel['abertura_filmada']:
             m.append({'causa': 'INCOMPATIBILIDADE_VISUAL', 'motivo': 'nenhuma abertura filmada compatível'})
         m += [{**d, 'motivo': 'frase central sem imagem'} for d in diag if d.get('central')]
-        if sel['fala_s'] < CP.ALVO_S[0]:
-            m.append({'causa': 'LIMITACAO_TEMPORAL', 'motivo': f"fala com imagem soma {sel['fala_s']} s de {CP.ALVO_S[0]} s"})
+        if sel['fala_s'] < 60:
+            m.append({'causa': 'LIMITACAO_TEMPORAL', 'motivo': f"fala com imagem soma {sel['fala_s']} s de 60 s"})
         if sel['direto_s'] < CP.MIN_FRACAO_DIRETA * sel['fala_s']:
             m.append({'causa': 'INCOMPATIBILIDADE_VISUAL', 'motivo': f"imagem específica em {sel['direto_s']} s de {sel['fala_s']} s; o resto só contextualiza"})
         return m or [{'causa': 'LIMITACAO_TEMPORAL', 'motivo': 'registro real abaixo de 65% da duração'}]
@@ -230,6 +230,8 @@ class Motor:
                'limites': 'Capacidade medida em bytes adquiridos e triagem local. Revisão visual canônica, direitos e aprovação humana continuam pendentes.'}
         if aq:
             out['aquisicao'] = aq.resumo()
+            # Preserve all admitted originals, including non-selected alternatives.
+            escrever(self.raiz / 'portfolio-revisavel-e412.json', {'publish': False, 'coverage_credit': False, 'case': caso_id, 'assets': [{'candidate': a['candidato'], 'janelas': [{k:v for k,v in j.items() if not k.startswith('_')} for j in a['janelas']], 'need': a['need']} for a in aq.ativos]})
             escrever(self.raiz / 'aquisicao.json', {'publicar': False, 'resumo': aq.resumo(), 'tentativas': aq.tentados, 'referencias_somente': aq.referencias[:400],
                                                     'originais': [{'pagina': a['chave'], 'fonte': a['candidato']['fonte'], 'titulo': a['candidato'].get('titulo'), 'licenca': a['candidato'].get('licenca'), 'sha256': a['candidato']['aquisicao']['sha256'],
                                                                    'janelas': [{k: v for k, v in j.items() if not k.startswith('_')} for j in a['janelas']]} for a in aq.ativos]})

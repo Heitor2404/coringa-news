@@ -1379,6 +1379,8 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
         from . import aderencia_motor_e405 as A
         props,identity=aplicar_identidade_documental(props,plano)
         props['documentary_contract_version']=A.VERSION
+        # Speech timing remains available for motion anchors; captions are not burned in.
+        props['documentary_hide_closed_captions']=True
         (destino/'identidade-documental.json').write_text(json.dumps(identity,ensure_ascii=False,indent=2),encoding='utf-8')
     (destino/'props.json').write_text(json.dumps(props,ensure_ascii=False,indent=2),encoding='utf-8')
     (destino/'midias.json').write_text(json.dumps(relatorio,ensure_ascii=False,indent=2),encoding='utf-8')

@@ -119,6 +119,7 @@ export type FilmProps = {
   scene_narration_asset?: string;
   documentary_captions?: {start:number;end:number;words:{w:string;hl?:boolean;display?:string;s?:number;e?:number}[]}[];
   animation_policy_mode?: 'EDITORIAL'|'LEGADO_REJEITADO_SOMENTE_QA';
+  documentary_hide_closed_captions?: boolean; // keep measured timing for focus, hide continuous on-screen captions
   documentary_caption_origin?: 'PALAVRAS_MEDIDAS'|'FRASES_MEDIDAS_LAB'|'TEMPOS_EDITORIAIS_QA_SEM_VOZ'|'TEMPOS_EDITORIAIS_QA_MAPAS_SEM_VOZ'|'TEMPOS_EDITORIAIS_QA_CARTOGRAFIA_E405';
   documentary_media_preview?: boolean; // silent private QA uses the same documentary composition
   documentary_text_probe?: boolean; // private browser measurement, not visual approval
@@ -1637,7 +1638,7 @@ export const ObservedFocus:React.FC<{shot:FilmShot;now:number}>=({shot,now})=>{
 };
 
 export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
-  private_review_only=false,safe_zone_debug=false,subtitle_mode=false,reference_style_preview=false,portrait_experiment=false,cad_narration_asset,scene_narration_asset,documentary_captions,documentary_caption_origin,animation_policy_mode,documentary_media_preview=false,documentary_text_probe=false,documentary_frame_probe=false,documentary_contract_version}) => {
+  private_review_only=false,safe_zone_debug=false,subtitle_mode=false,reference_style_preview=false,portrait_experiment=false,cad_narration_asset,scene_narration_asset,documentary_captions,documentary_caption_origin,animation_policy_mode,documentary_media_preview=false,documentary_text_probe=false,documentary_frame_probe=false,documentary_contract_version,documentary_hide_closed_captions=false}) => {
   const frame=useCurrentFrame(),fps=useVideoConfig().fps,t=frame/fps;
   // E211: check actual resolved renderer on every input, including cached or manually authored props.
   const legacyQA=animation_policy_mode===animationPolicy.legacy_mode;
@@ -1805,7 +1806,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       !['PALAVRAS_MEDIDAS','FRASES_MEDIDAS_LAB'].includes(documentary_caption_origin||'')))))
     throw new Error('E207-PRIVATE-CAPTIONS');
   const shot=shots.findIndex(s=>t>=s.start&&t<s.end);
-  const docCap=shot>=0&&shots[shot].type!=='scene_graph'?documentary_captions?.find(g=>t>=g.start&&t<g.end):undefined;
+  const docCap=!documentary_hide_closed_captions&&shot>=0&&shots[shot].type!=='scene_graph'?documentary_captions?.find(g=>t>=g.start&&t<g.end):undefined;
   return <E408FrameProbe.Provider value={documentary_frame_probe?frame:undefined}><AbsoluteFill style={{background:'#050A12'}}>
     {cad_narration_asset&&<Audio src={staticFile(cad_narration_asset)}/>}
     {scene_narration_asset&&<Audio src={staticFile(scene_narration_asset)}/>}

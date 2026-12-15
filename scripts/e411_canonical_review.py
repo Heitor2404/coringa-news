@@ -70,6 +70,10 @@ def execute(root,out,*,ask,max_calls):
     from src.v4.formatos.plano_adaptativo_e405 import choose
     case,tri,rows,blocked=jobs(root)
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
+    # Canonical bridge requires a relative stage_documental path and real container suffix.
+    # The original checkpoint deliberately stores files without suffixes.
+    from scripts.e412_integration import stage_review_sources
+    stage_review_sources(Path(root),out,rows)
     cands={};events=[];calls=0;stopped=False
     def review(prompt,images):
         nonlocal calls,stopped
@@ -117,6 +121,7 @@ def execute(root,out,*,ask,max_calls):
     # Same asset-first solver, not estimated duration from E411. An empty
     # candidate set must remain blocked; no voice is requested here.
     _,_,_,gate,editorial=choose(report,case,P.preparar_cobertura)
+    (out/'canonical-gate.json').write_text(json.dumps(gate,ensure_ascii=False,indent=2,default=str))
     result={"case":case["id"],"publish":False,"calls":calls,"capacity_s":gate.get("capacidade_s"),
             "feasible_s":editorial.get("feasible_capacity_s"),"missing_core":editorial.get("missing_core_units"),
             "reason":gate.get("motivo"),"voice_release":False,"human_approval":"PENDING"}

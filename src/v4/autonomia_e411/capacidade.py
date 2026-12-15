@@ -25,7 +25,7 @@ CAUSAS = ('FALTA_DE_MATERIAL', 'FALHA_DE_AQUISICAO', 'INCOMPATIBILIDADE_VISUAL',
 
 def avaliar(aq, ativo, j, f, gancho=False):
     """(nível, nota) do trecho para a frase: COMPATIVEL | CONTEXTO | None."""
-    if gancho and not (ativo['candidato']['tipo'] == 'video' and j['movimento']):
+    if (gancho or f.get('evidencia') == 'movimento') and not (ativo['candidato']['tipo'] == 'video' and j['movimento']):
         return None, 0
     qs = f['consultas_en'] + f['alternativas_en']
     meta = aq.afinidade(ativo['termos'], qs)

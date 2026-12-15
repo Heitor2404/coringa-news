@@ -1,0 +1,52 @@
+name: E412 - integracao artistica real revisao canonica e compositor unico
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e412-integracao.yml']
+permissions:
+  contents: read
+env:
+  CAIXA_TETO_USD: '0'
+  USAR_CLAUDE: '0'
+  CORINGA_SEM_COTA_DOCUMENTAL: '1'
+  REMOTION_CHROME: /usr/bin/google-chrome
+  CORINGA_CHROME: /usr/bin/google-chrome
+  REMOTION_DISABLE_TELEMETRY: '1'
+jobs:
+  integrated:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    concurrency:
+      group: cofre-unico
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - run: bash scripts/preparar_ffmpeg_ci.sh
+      - name: Regressao conjunta e compositor
+        run: |
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml pytest
+          npm ci --prefix motor4 --no-audit --no-fund
+          python -m pytest -q tests/test_e412_integration.py tests/test_autonomia_e411.py tests/test_e411_restore.py tests/test_e411_private_reel.py tests/test_cinema_e409.py tests/test_portao_visual_e408.py
+          cd motor4 && npx --no-install tsc -p remotion/tsconfig.json --noEmit
+      - name: Revisar originais preservados e compilar pelo fluxo canonico
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+        run: python -m scripts.e412_integration stage_documental/e412
+      - name: Preservar toda a revisao e resultado mesmo se bloqueado
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          root=stage_documental/e412
+          [[ -s "$root/result/summary.json" ]] || exit 0
+          (cd "$root" && zip -q -r ../e412-integrated.zip review result -x 'review/originais/*' 'result/frames/*')
+          bash scripts/arquivar_cofre_review.sh "review-e412-integrated-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" stage_documental/e412-integrated.zip "$root/result/summary.json"

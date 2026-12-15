@@ -126,7 +126,9 @@ def render(root,selected,out,public):
     if ([s["width"],s["height"]]!=[1080,1920] or Fraction(s["avg_frame_rate"])!=30 or
             int(s["nb_read_frames"])!=q["frames"] or any(v["codec_type"]=="audio" for v in x["streams"])):
         raise ValueError("E411-REEL-OUTPUT-CONTRACT")
-    # Full decoding above, no padded frames or fake narration.
+    # Reject corrupt output even if frame-count probing returned a number.
+    command(["ffmpeg","-v","error","-xerror","-i",str(clip),"-map","0:v:0","-f","null","-"])
+    # No padded frames or fake narration.
     q.update(status="SILENT_PRIVATE_REEL_TECHNICAL",duration_s=q["frames"]/30,
              sha256=sha(clip),semantic_review="PENDING",rights="PENDING",voice=False)
     return q

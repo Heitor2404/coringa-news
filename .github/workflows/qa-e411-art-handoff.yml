@@ -1,4 +1,4 @@
-name: E411 ART - interface real do comando unico e mapas nativos
+name: E411 ART - interface real corrigida (foto sem tempo de fonte)
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]

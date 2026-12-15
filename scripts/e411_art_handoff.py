@@ -69,7 +69,7 @@ def audit(plan, acquisition):
         for i, p in enumerate(c.get("planos", [])):
             a, b = p.get("de_q"), p.get("ate_q")
             if not integer(a) or not integer(b) or a != pc or b <= a or b > end:
-                raise ValueError("E411-ART-PLAN-TIMELINE")
+                raise ValueError(f"E411-ART-PLAN-TIMELINE {unit}/{i} {a!r}:{b!r} cursor={pc} end={end}")
             pc = b
             q = b - a
             row = {"unit": unit, "index": i, "frames": q, "type": p.get("tipo"), "action": None,
@@ -77,13 +77,21 @@ def audit(plan, acquisition):
             kind = row["type"]
             if kind in ("photo", "video"):
                 sha, t, cap = p.get("sha256"), p.get("inicio_na_fonte_s"), p.get("capacidade_s")
-                if (not isinstance(sha, str) or not HEX.fullmatch(sha) or
-                        type(t) not in (int, float) or not math.isfinite(t) or t < 0 or
-                        type(cap) not in (int, float) or not math.isfinite(cap) or q / 30 > cap + .001):
-                    raise ValueError("E411-ART-MEDIA-WINDOW")
+                # E411 acquisition janelas_de emits null for still images;
+                # a numeric source offset is mandatory only for moving footage.
+                # Never coerce null video offsets or grant extra capacity.
+                def source_time_ok(value):
+                    return (type(value) in (int, float) and math.isfinite(value) and value >= 0
+                            if kind == "video" else value is None)
+
+                if (not isinstance(sha, str) or not HEX.fullmatch(sha) or ("inicio_na_fonte_s" not in p or not source_time_ok(t))
+                        or type(cap) not in (int, float) or not math.isfinite(cap) or q / 30 > cap + .001):
+                    raise ValueError(f"E411-ART-MEDIA-WINDOW {unit}/{i} {kind} start={t!r} cap={cap!r} frames={q}")
                 matches = [w for w in inventory.get(sha, [])
-                           if type(w.get("inicio_s")) in (int, float) and type(w.get("cap")) in (int, float)
-                           and abs(w["inicio_s"] - t) < .001 and w["cap"] + .001 >= q / 30]
+                           if "inicio_s" in w and source_time_ok(w["inicio_s"])
+                           and (kind == "photo" or abs(w["inicio_s"] - t) < .001)
+                           and type(w.get("cap")) in (int, float) and math.isfinite(w["cap"])
+                           and w["cap"] + .001 >= q / 30]
                 if not matches:
                     row["action"] = "RECOVER_AUTHENTICATED_WINDOW"
                 elif c.get("central") and p.get("nivel_triagem") != "COMPATIVEL":

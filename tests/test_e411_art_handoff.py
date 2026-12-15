@@ -52,3 +52,37 @@ def test_public_plan_rejected():
     p["publicar"] = True
     with pytest.raises(ValueError, match="SCOPE"):
         audit(p, a)
+
+
+def photo_case():
+    p, a = case()
+    p["cenas"][0]["planos"][0].update(tipo="photo", inicio_na_fonte_s=None)
+    a["originais"][0]["janelas"][0]["inicio_s"] = None
+    return p, a
+
+def test_actual_e411_photo_null_offset():
+    p, a = photo_case()
+    assert audit(p, a)["rows"][0]["action"] == "REVIEW_CANONICAL_PIXELS_AND_RIGHTS"
+
+def test_photo_cannot_borrow_video_receipt():
+    p, a = photo_case()
+    a["originais"][0]["janelas"][0]["inicio_s"] = 0
+    assert audit(p, a)["rows"][0]["action"] == "RECOVER_AUTHENTICATED_WINDOW"
+
+def test_video_null_offset_stays_rejected():
+    p, a = case()
+    p["cenas"][0]["planos"][0]["inicio_na_fonte_s"] = None
+    with pytest.raises(ValueError, match="MEDIA-WINDOW.*video"):
+        audit(p, a)
+
+def test_photo_missing_offset_not_same_as_explicit_null():
+    p, a = photo_case()
+    del p["cenas"][0]["planos"][0]["inicio_na_fonte_s"]
+    with pytest.raises(ValueError, match="MEDIA-WINDOW"):
+        audit(p, a)
+
+def test_photo_cannot_overrun_capacity():
+    p, a = photo_case()
+    p["cenas"][0]["planos"][0]["capacidade_s"] = 2.9
+    with pytest.raises(ValueError, match="MEDIA-WINDOW"):
+        audit(p, a)

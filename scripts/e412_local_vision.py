@@ -19,12 +19,14 @@ def request_body(prompt,images):
         if not isinstance(im,bytes) or not 0<len(im)<=3_000_000 or not im.startswith(b"\xff\xd8"):raise ValueError("E412-LOCAL-JPEG")
         content.append({"type":"text","text":f"Imagem {k}:"})
         content.append({"type":"image_url","image_url":{"url":"data:image/jpeg;base64,"+base64.b64encode(im).decode("ascii")}})
-    content.append({"type":"text","text":prompt})
+    from scripts.e412_local_schema import response_schema
+    schema=response_schema(prompt,len(images))
+    content.append({"type":"text","text":prompt+'\nResponda exclusivamente no formato JSON imposto. Frases curtas, concretas, sem repetir texto. Sem campos opcionais de ancoragem, sem inventar caixas: use null ou elementos vazios se incerto.'})
     return {"model":"coringa-local-qwen3-vl","messages":[{"role":"user","content":content}],
-            "temperature":0,"seed":42,"max_tokens":1400,"stream":False,"response_format":{"type":"json_object"}}
+            "temperature":0.1,"seed":42,"repeat_penalty":1.08,"max_tokens":1600,"stream":False,"response_format":{"type":"json_object","schema":schema}}
 
 class LocalVision:
-    def __init__(self,folder,output,max_calls=12,timeout=150):
+    def __init__(self,folder,output,max_calls=12,timeout=190):
         self.folder=Path(folder).resolve();self.output=Path(output);self.output.mkdir(parents=True,exist_ok=True)
         self.max_calls=max_calls;self.timeout=timeout;self.calls=0;self.records=[];self.proc=None;self.log=None
         self.opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
@@ -63,9 +65,14 @@ class LocalVision:
             with self.opener.open(req,timeout=self.timeout) as response:
                 raw=json.loads(response.read(2_000_001))
             choice=raw["choices"][0]
-            if choice.get("finish_reason")=="length":raise ValueError("E412-LOCAL-TRUNCATED")
+            row.update(finish_reason=choice.get("finish_reason"),usage=raw.get("usage"),timings=raw.get("timings"))
+            if choice.get("finish_reason")=="length":
+                row["truncated_tail"]=str(choice["message"].get("content",""))[-700:]
+                raise ValueError("E412-LOCAL-TRUNCATED")
             value=json.loads(choice["message"]["content"])
             if not isinstance(value,dict):raise ValueError("E412-LOCAL-NOT-OBJECT")
+            from jsonschema import validate
+            validate(value,body["response_format"]["schema"])
             row.update(status="RESPONSE",response=value,usage=raw.get("usage"),timings=raw.get("timings"))
             return value
         except Exception as exc:
@@ -75,7 +82,7 @@ class LocalVision:
             tmp=self.output/"requests.tmp"
             tmp.write_text(json.dumps({"publish":False,"model":MODEL,"model_sha256":MODEL_SHA,"vision_sha256":VISION_SHA,"runtime":"b12015","requests":self.records},ensure_ascii=False,indent=2))
             os.replace(tmp,self.output/"requests.json")
-            print("E412 LOCAL REQUEST",json.dumps({k:v for k,v in row.items() if k not in ("response","timings")}),flush=True)
+            print("E412 LOCAL REQUEST",json.dumps({k:v for k,v in row.items() if k not in ("response","timings","truncated_tail")}),flush=True)
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None

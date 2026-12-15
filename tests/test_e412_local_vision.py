@@ -4,7 +4,7 @@ def test_only_embedded_jpeg_no_remote_media():
     im=b"\xff\xd8fixture"
     x=request_body("real obligation",[im])
     assert x["messages"][0]["content"][1]["image_url"]["url"]=="data:image/jpeg;base64,"+base64.b64encode(im).decode()
-    assert x["response_format"]=={"type":"json_object"}
+    assert x["response_format"]["type"]=="json_object" and x["response_format"]["schema"]["additionalProperties"] is False
     with pytest.raises(ValueError):request_body("p",[b"https://external.example/image"])
     with pytest.raises(ValueError):request_body("p",[im]*4)
 def test_semantic_label_does_not_promote_context():
@@ -12,3 +12,14 @@ def test_semantic_label_does_not_promote_context():
     assert label({"estado":"PERTINENTE_PRIVADO","grau_evidencia":"contexto"})=="CONTEXT"
     assert label({"estado":"INSUFICIENTE"})=="REJECT"
     assert label({})=="UNKNOWN"
+
+def test_video_schema_bounded_one_window_and_no_forced_positive():
+    from scripts.e412_local_schema import response_schema
+    s=response_schema("REGRAS POR JANELA: evidencia_direta correspondencia_acao sujeito_visivel",3)
+    rows=s["properties"]["janelas"]
+    assert rows["minItems"]==rows["maxItems"]==1
+    p=rows["items"]["properties"]["resposta"]["properties"]
+    assert "insuficiente" in p["veredito"]["enum"] and p["pontos"]["minItems"]==3
+    assert p["pontos"]["items"]["properties"]["elementos"]["maxItems"]==2
+    assert p["evidencia_direta"]["anyOf"][1]=={"type":"null"}
+    assert "ancoragem_visual" not in p

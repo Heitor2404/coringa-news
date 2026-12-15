@@ -82,6 +82,18 @@ def evaluate(root,modeldir):
         candidates,_,_=prior_candidates(old,case,tri,rows+alts)
         needs=P.necessidades_com_referentes({"triagem":tri},case)
         controls=select_controls(candidates,needs)
+        # Retest the three unresolved controls and the earlier direct control;
+        # retain the three valid observations in the earlier authenticated archive.
+        failed={"2c845381c4ca095383d96e6c1a6820830dd67dda012e03fbc439458b7026a4d1","b2b1bae6970be5e9f6a8694a6d9ce211a509dc7f4f94d66599dc791e98a3cf36","8e2b683bef95ab7c594053495a868c62d0878ab2dcc5e1860c155d16c3784ce1"}
+        controls=[r for r in controls if r[1]["aquisicao"]["sha256"] in failed]
+        # Add another actual direct positive, if present, rather than simply
+        # calibrating a reviewer that rejects everything.
+        for nid,items in candidates.items():
+            other=next((c for c in items if c["tipo"]=="foto" and label(c.get("decisao") or {})=="DIRECT" and c["aquisicao"]["sha256"] not in failed),None)
+            if other:
+                controls.append((nid,other,None,"DIRECT"));break
+        state["prior_shadow_tag"]="review-e412-local-vision-49638207472-1"
+        state["experiment"]="BOUNDED_JSON_V2_UNRESOLVED_AND_NEW_POSITIVE"
         if not controls:raise ValueError("E412-LOCAL-NO-CONTROLS")
         targets=restore_targeted(PRIOR,root/"targeted")
         ask.start()

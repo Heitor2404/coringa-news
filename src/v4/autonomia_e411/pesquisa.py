@@ -119,53 +119,62 @@ def obra_homonima(a, pedido):
     return bool(re.search(r'\((?:[^)]*\b)?(?:' + _OBRA_PT + '|' + _OBRA_EN + r')\b[^)]*\)$', a['titulo'], re.I) or _E_OBRA.search(re.sub(r'\([^)]*\)', '', a['texto'][:400])[:260]))
 
 
+_LUGAR = re.compile(r"\b(?:é|foi|is|was)\s+(?:um|uma|o|a|an?|the)\s+(?:[\w'’-]+\s+){0,3}?(?:munic[íi]pio|cidade|freguesia|comuna|bairro|vila|aldeia|sobrenome|municipality|town|village|commune|surname)\b", re.I)
+
+
 def resolver(assunto, wiki):
-    erro = None
-    for q in (nucleos(assunto)[1:] or [assunto]) + [assunto]:
+    """Pedido -> documento. Título exato de qualquer núcleo do pedido; depois a busca."""
+    erro, ns = None, nucleos(assunto)
+    ordem = ns[1:] + ns[:1]
+    for q in ordem:
+        a = _exato(q, wiki)
+        if a:
+            return {**_resolver(q, wiki, a), 'assunto': assunto, 'nucleo': q}
+    for q in ordem:
         try:
-            return {**_resolver(q, wiki), 'assunto': assunto, 'nucleo': q}
+            return {**_resolver(q, wiki, None, pergunta=len(ns) > 1), 'assunto': assunto, 'nucleo': q}
         except ValueError as e:
             erro = e
     raise erro
 
 
-def _resolver(assunto, wiki):
-    """Artigo principal em pt e en + até dois relacionados. Nunca troca de assunto:
-    o título escolhido precisa partilhar termo com o pedido."""
-    alvo = set(termos(assunto))
-    def compat(t):
-        return any(a[:5] == b[:5] for a in alvo for b in termos(t))
-    arts = {}
-    # Título exato/redirecionamento da própria enciclopédia primeiro: 'Aurora boreal' leva a
-    # 'Aurora polar'; a busca por semelhança levou a 'Catedral da Aurora Boreal' (run 49561009086).
+def _exato(q, wiki):
+    """Título exato/redirecionamento da própria enciclopédia: 'Aurora boreal' leva a 'Aurora polar';
+    a busca por semelhança levou a 'Catedral da Aurora Boreal' (run 49561009086)."""
     for lang in ('pt', 'en'):
         try:
-            a = wiki.artigo(lang, assunto[0].upper() + assunto[1:])
+            a = wiki.artigo(lang, q[0].upper() + q[1:])
         except Exception:
             a = None
         if a and not a['desambiguacao']:
-            arts[lang] = a
-            break
+            return a
+    return None
+
+
+def _resolver(assunto, wiki, exato=None, pergunta=False):
+    """Artigo principal em pt e en + até dois relacionados. Nunca troca de assunto: o
+    escolhido é o que mais cobre as palavras do pedido no título e na abertura."""
+    alvo = {w[:5] for w in termos(assunto)}
+    arts = {exato['lang']: exato} if exato else {}
     for lang in () if arts else ('pt', 'en'):
         try:
             ts = wiki.buscar(lang, assunto)
         except Exception:
             ts = []
-        # título que mais cobre o pedido primeiro; empate mantém a ordem da busca
-        ts = sorted(ts, key=lambda t: -sum(any(a[:5] == b[:5] for b in termos(t)) for a in alvo) / max(1, len(alvo)) + .05 * len(termos(t)))
-        # nome próprio diferente do pedido ('trem-bala japonês' -> Shinkansen): vale se a
-        # abertura do artigo usa as palavras do pedido (run 49569085479)
-        for t in [t for t in ts if compat(t)] + [t for t in ts if not compat(t)][:3]:
+        notas = []
+        for k, t in enumerate(ts):
             a = wiki.artigo(lang, t)
-            if a and obra_homonima(a, assunto):
+            if not a or a['desambiguacao'] or obra_homonima(a, assunto) or (pergunta and _LUGAR.search(a['texto'][:200])):
                 continue
-            if a and not compat(t):
-                ini = {w[:5] for w in termos(a['texto'][:1500])}
-                if sum(w[:5] in ini for w in alvo) < max(1, round(.6 * len(alvo))):
-                    continue
-            if a and not a['desambiguacao']:
-                arts[lang] = a
-                break
+            tit, ini = {w[:5] for w in termos(a['titulo'])}, {w[:5] for w in termos(a['texto'][:900])}
+            cob = len(alvo & (tit | ini)) / max(1, len(alvo))
+            no_tit = len(alvo & tit) / max(1, len(alvo))
+            if cob < .6 and no_tit < .5:
+                continue
+            # cobre o pedido inteiro > está no título > título enxuto > ordem da busca
+            notas.append((cob + .35 * no_tit - .08 * len(tit - alvo) - .03 * k, a))
+        if notas:
+            arts[lang] = max(notas, key=lambda x: x[0])[1]
     if 'pt' in arts and arts['pt']['outro_idioma'] and (arts.get('en') or {}).get('titulo') != arts['pt']['outro_idioma']:
         a = wiki.artigo('en', arts['pt']['outro_idioma'])
         if a:

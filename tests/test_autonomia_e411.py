@@ -392,3 +392,20 @@ def test_texto_literal_nunca_vira_plano_nem_gasta_download(tmp_path, midia, monk
     conta, m = motor(tmp_path, midia)
     r = m.produzir('quartz comet')
     assert r['estado'] == 'BLOQUEADO' and r['bloqueios'][0]['acao'] == 'REPETIR_QUANDO_A_COTA_GRATUITA_VOLTAR' and conta['baixados'] == []
+
+
+def test_documento_que_cobre_o_pedido_inteiro_vence():
+    """Run 49587246014: 'lua de Saturno Titã' foi para 'Anéis de Saturno'; 'por que o céu é azul' para o município Céu Azul."""
+    base = {'Anéis de Saturno': 'Os anéis de Saturno são um sistema de anéis e uma lua os pastoreia.', 'Titã (satélite)': 'Titã é a maior lua de Saturno e tem atmosfera densa.',
+            'Céu Azul': 'Céu Azul é um município brasileiro do Paraná.', 'Dispersão de Rayleigh': 'Dispersão de Rayleigh explica por que o céu parece azul durante o dia.'}
+
+    class W:
+        def buscar(self, lang, q, n=4):
+            if lang == 'en':
+                return []
+            return ['Anéis de Saturno', 'Titã (satélite)'] if 'Saturno' in q else ['Céu Azul', 'Dispersão de Rayleigh']
+
+        def artigo(self, lang, t):
+            return {'lang': lang, 'titulo': t, 'url': 'https://x/' + t, 'texto': base[t], 'outro_idioma': None, 'desambiguacao': False, 'lonlat': None} if t in base and lang == 'pt' else None
+    assert PQ.resolver('Lua de Saturno Titã', W())['principais'][0]['titulo'] == 'Titã (satélite)'
+    assert PQ.resolver('Por que o céu é azul?', W())['principais'][0]['titulo'] == 'Dispersão de Rayleigh'

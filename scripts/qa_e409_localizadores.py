@@ -39,6 +39,46 @@ def image_base(spec):
     if list(im.size)!=meta['px']:raise ValueError('E409-RASTER-SIZE')
     c=meta['cantos'];bounds=(c[0][0],c[3][1],c[1][0],c[0][1])
     return im,meta,bounds
+def layout_labels(points,pixels,font,draw):
+    """Find the complete collision-free layout before revealing any marker.
+    Candidate offsets include diagonals and leader lines; do not greedily
+    commit one label and leave later labels without room.
+    """
+    def overlaps(a,b,pad=6):
+        return not (a[2]+pad<b[0] or a[0]-pad>b[2] or a[3]+pad<b[1] or a[1]-pad>b[3])
+    def hit_marker(r,x,y):
+        return r[0]-24<=x<=r[2]+24 and r[1]-24<=y<=r[3]+24
+    choices=[]
+    credit=(W-160,BOTTOM-42,W-8,BOTTOM-5)
+    for point,(x,y) in zip(points,pixels):
+        bb=draw.textbbox((0,0),point['name'],font=font)
+        tw=bb[2]-bb[0]+24;th=44
+        cand=[]
+        for dy in (0,-40,40,-75,75,-115,115,-160,160):
+            for a in (x+30,x-tw-30,x-tw/2,max(12,min(W-12-tw,x-tw/2))):
+                c=y-th/2+dy
+                rr=(round(a),round(c),round(a+tw),round(c+th))
+                if rr[0]<12 or rr[2]>W-12 or rr[1]<TOP+12 or rr[3]>BOTTOM-12:continue
+                if overlaps(rr,credit) or any(hit_marker(rr,px,py) for px,py in pixels):continue
+                # Choose shortest leader; prefer horizontal displacement.
+                px=max(rr[0],min(rr[2],x));py=max(rr[1],min(rr[3],y))
+                distance=math.hypot(px-x,py-y)
+                cand.append((distance+abs(dy)*.15,rr))
+        choices.append([r for _,r in sorted(set(cand))])
+    order=sorted(range(len(points)),key=lambda i:len(choices[i]))
+    selected={}
+    def solve(k):
+        if k==len(order):return True
+        i=order[k]
+        for rr in choices[i]:
+            if any(overlaps(rr,o) for o in selected.values()):continue
+            selected[i]=rr
+            if solve(k+1):return True
+            del selected[i]
+        return False
+    if not solve(0):raise ValueError('E409-LOCATOR-LABEL')
+    return [selected[i] for i in range(len(points))]
+
 def frame(spec,base,box,pixels,t):
     im,meta,bounds=base;west,south,east,north=bounds
     l,top,r,bottom=box
@@ -53,25 +93,25 @@ def frame(spec,base,box,pixels,t):
     tile=im.transform((W,PANEL_H),Image.Transform.EXTENT,(x0,y0,x1,y1),resample=Image.Resampling.BICUBIC)
     canvas=Image.new('RGB',(W,H),'black');canvas.paste(tile,(0,TOP))
     d=ImageDraw.Draw(canvas);font=ImageFont.truetype('DejaVuSans-Bold.ttf',29);credit=ImageFont.truetype('DejaVuSans.ttf',17)
-    rects=[]
+    # Calculate all labels at the settled camera, even those not yet visible.
+    # This prevents a label jumping when a later marker appears.
+    positions=layout_labels(spec['points'],pixels,font,d) if t>=0 else []
+    visible=0
     for j,((x,y),point) in enumerate(zip(pixels,spec['points'])):
         if t<j*.5:continue
+        rr=positions[j];a,c,_,_=rr
+        px=max(rr[0],min(rr[2],x));py=max(rr[1],min(rr[3],y))
+        d.line((x,y,px,py),fill='#171A1C',width=5)
+        d.line((x,y,px,py),fill='#FFDD39',width=2)
         rad=10+10*max(0,1-(t-j*.5)/.65)
         d.ellipse((x-rad-2,y-rad-2,x+rad+2,y+rad+2),outline='#181818',width=5)
         d.ellipse((x-rad,y-rad,x+rad,y+rad),outline='#FFDD39',width=4)
         d.ellipse((x-4,y-4,x+4,y+4),fill='#FFDD39')
-        name=point['name'];bb=d.textbbox((0,0),name,font=font);tw=bb[2]-bb[0]+24;th=44
-        options=[(x+24,y-th/2),(x-tw-24,y-th/2),(x-tw/2,y+24),(x-tw/2,y-th-24)]
-        chosen=None
-        for a,c in options:
-            rr=(a,c,a+tw,c+th)
-            if a>=12 and a+tw<=W-12 and c>=TOP+12 and c+th<=BOTTOM-12 and all(rr[2]<o[0] or rr[0]>o[2] or rr[3]<o[1] or rr[1]>o[3] for o in rects) and all(not rr[0]-12<=px<=rr[2]+12 or not rr[1]-12<=py<=rr[3]+12 for px,py in pixels):
-                chosen=rr;break
-        if chosen is None:raise ValueError('E409-LOCATOR-LABEL')
-        rects.append(chosen);a,c,_,_=chosen
-        d.rounded_rectangle(chosen,radius=7,fill='#171A1C');d.text((a+12,c+4),name,font=font,fill='white')
+        d.rounded_rectangle(rr,radius=7,fill='#171A1C')
+        d.text((a+12,c+4),point['name'],font=font,fill='white')
+        visible+=1
     d.text((W-12,BOTTOM-24),'Natural Earth',font=credit,fill='white',anchor='ra',stroke_width=2,stroke_fill='#202020')
-    return canvas,{'native_scale':round(scale,3),'labels':len(rects),'viewport':box,'points':pixels}
+    return canvas,{'native_scale':round(scale,3),'labels':visible,'viewport':box,'points':pixels}
 def main():
     q=json.loads(Path('benchmarks/e409/localizadores_comerciais_20261214.json').read_text())
     if q.get('publish') is not False or q.get('coverage_credit') is not False:raise ValueError('E409-SCOPE')

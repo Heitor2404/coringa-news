@@ -67,9 +67,17 @@ def main():
     q=json.loads(Path('benchmarks/e409/localizadores_comerciais_20261214.json').read_text())
     if q.get('publish') is not False or q.get('coverage_credit') is not False:raise ValueError('E409-SCOPE')
     out=Path('stage_documental/e409-locator-motion');out.mkdir(parents=True,exist_ok=True)
-    rows=[]
+    rows=[];failures=[]
     for spec in q['cases']:
-        rec=render(spec,out);rows.append(rec)
-        print('E409 MAP MOTION '+json.dumps(rec,ensure_ascii=True),flush=True)
-    (out/'receipt.json').write_text(json.dumps({'publish':False,'coverage_credit':False,'proofs':rows},indent=2))
+        try:
+            rec=render(spec,out);rows.append(rec)
+            print('E409 MAP MOTION '+json.dumps(rec,ensure_ascii=True),flush=True)
+        except (ValueError,RuntimeError,OSError,subprocess.SubprocessError) as exc:
+            # Preserve completed evidence but never archive a partially
+            # rendered clip as a pass or declare the batch successful.
+            for p in (out/(spec['id']+'.mp4'),out/(spec['id']+'-final.png')):p.unlink(missing_ok=True)
+            failures.append({'id':spec['id'],'error':str(exc)[:160]})
+            print('E409 MAP BLOCKED '+json.dumps(failures[-1]),flush=True)
+        (out/'receipt.json').write_text(json.dumps({'publish':False,'coverage_credit':False,'proofs':rows,'failures':failures},indent=2))
+    if failures:raise SystemExit(1)
 if __name__=='__main__':main()

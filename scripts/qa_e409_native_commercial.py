@@ -12,7 +12,7 @@ REG=Path('benchmarks/e409/localizadores_comerciais_20261214.json')
 OUT=Path('stage_documental/e409-native-commercial')
 SPAN=5.0
 
-def plan(spec):
+def plan(spec, *, span=SPAN):
     meta=A.raster_info(spec['raster'])
     west,south,east,north=meta['bbox']
     pts=[{**x,'lon':L.unwrap(x['lon'],west,east)} for x in spec['points']]
@@ -27,9 +27,9 @@ def plan(spec):
         label=pts[0]['name']
         ch={'title':label,'atlas':{'label':label,'lonlat':[xs[0],ys[0]],'raster':spec['raster'],'roi':roi}}
         try:
-            p=G.mapplan(ch,SPAN)
+            p=G.mapplan(ch,span)
             p['rotulos']=[{'nome':x['name'],'lonlat':[x['lon'],x['lat']],
-                          't0':2.1+i*.45,'t1':SPAN,'estilo':'ponto'} for i,x in enumerate(pts)]
+                          't0':2.1+i*.45,'t1':span,'estilo':'ponto'} for i,x in enumerate(pts)]
             # Prefer native smooth zoom only where the whole raster and ROI
             # survive the original fiscal; otherwise the fixed native map
             # can still reveal new geographic information.
@@ -38,8 +38,8 @@ def plan(spec):
                 mode='NATIVE_ZOOM'
             except ValueError:
                 mode='NATIVE_FIXED_REVEAL'
-            proof=B.verificar_plano(p,0,SPAN)
-            for i in range(int(SPAN*30)):
+            proof=B.verificar_plano(p,0,span)
+            for i in range(int(span*30)):
                 c=A.camera_em(p['palco'],i/30)
                 if not A.cobre(meta,A.tela_lonlat(c)) or c['zoom']>meta['nitido_ate']+1e-6:raise ValueError('E409-NATIVE-FRAME-BASE')
                 for j,x in enumerate(pts):

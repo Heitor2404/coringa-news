@@ -316,6 +316,26 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
       {neo && follow?.ship && routeHead && <div style={{position:'absolute',left:e396e?((P as any).seguro?.esq??24):24,top:e396e?((P as any).seguro?.topo??30):30,fontFamily:P.tokens.fontes.dado,fontSize:18,fontWeight:700,color:'#fff',textShadow:'0 1px 4px #000'}}>{e396e?'TRAVESSIA ILUSTRATIVA':global?'PERCURSO ILUSTRATIVO · TRECHO':'TRAVESSIA ILUSTRATIVA'}</div>}
       {e396e && P.neo_connections_until && t<P.neo_connections_until && <div style={{position:'absolute',left:(P as any).seguro?.esq??24,top:(P as any).seguro?.topo??30,fontFamily:P.tokens.fontes.dado,fontSize:17,color:'#fff',textShadow:'0 1px 5px #000'}}>CONEXÕES GEOGRÁFICAS · NÃO ROTAS REAIS</div>}
       {terrain && !e396f && t>=terrain.start && <div style={{position:'absolute',left:(P as any).seguro?.esq??24,top:(P as any).seguro?.topo??30,fontFamily:P.tokens.fontes.dado,fontSize:16,color:'#fff',textShadow:'0 1px 5px #000'}}>RELEVO REAL · TERRAIN TILES / USGS</div>}
+      {P.facility_clean_layout && P.facility_locator && (() => {
+        const l=P.facility_locator, [x,y,r,b]=l.box;
+        // Exact same camera clock as the raster, not a static screen pin.
+        const scale=512*2**c.zoom;
+        const p={x:vw/2+(mercX(l.lonlat[0])-mercX(c.centro[0]))*scale,
+                 y:vh/2+(mercY(l.lonlat[1])-mercY(c.centro[1]))*scale};
+        const alpha=vis(t,l.t0,undefined,.45);
+        if(alpha<=0 || (l.t1!=null && t>l.t1))return null;
+        const cx=Math.max(x+30,Math.min(r-30,p.x)), endY=b+8;
+        const bendY=endY+28;
+        // Stroke only, no opaque marker/card on the installation.
+        const points=`${p.x},${p.y} ${p.x},${bendY+20} ${cx},${bendY} ${cx},${endY}`;
+        const font=Math.min(38,Math.floor((r-x-12)/(l.nome.length*.64)));
+        return <svg width={vw} height={vh} data-facility-locator="peripheral" style={{position:'absolute',inset:0,opacity:alpha,pointerEvents:'none'}}>
+          <polyline points={points} fill="none" stroke="#101820" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />
+          <polyline points={points} fill="none" stroke="#F4D16D" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round" />
+          <circle cx={p.x} cy={p.y} r="5.5" fill="none" stroke="#F4D16D" strokeWidth="2.4"/>
+          <text x={(x+r)/2} y={y+(b-y+font*.7)/2} textAnchor="middle" fontFamily={P.tokens.fontes.titulo} fontSize={font} fontWeight="800" fill="#FFFFFF" stroke="#101820" strokeWidth="5" paintOrder="stroke" strokeLinejoin="round">{l.nome}</text>
+        </svg>;
+      })()}
       {rots.map((r, i) => {
         const v = vis(t, r.t0, r.t1), p = proj(r.lonlat), q = pos[i];
         if (r.estilo === 'ponto') return (<React.Fragment key={i}>

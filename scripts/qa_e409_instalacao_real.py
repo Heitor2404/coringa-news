@@ -85,11 +85,16 @@ def prove():
         props=read(clip.parent/'props_atlas_formato.json')
         if q.get('facility_clean_layout') is not True or props.get('facility_clean_layout') is not True or props.get('rotulos') or props.get('camadas'):
             raise ValueError('E409-LOCAL-MAP-CALLOUT-NOT-REMOVED')
+        locator=q.get('facility_locator_receipt') or {}
+        if locator.get('style')!='PERIPHERAL_FINE_LEADER' or locator.get('frames_checked')!=round(m['duration_s']*30) or locator.get('min_gap_to_roi_px',0)<20:
+            raise ValueError('E409-LOCAL-MAP-LOCATOR-PROOF')
         summary['facility_clean_layout']=True
+        summary['facility_locator']=locator
         shutil.copyfile(clip,OUT/'mapa.mp4')
         shutil.copyfile(proof,OUT/'comprovante_atlas.json')
         shutil.copyfile(clip.parent/'planejamento.json',OUT/'planejamento.json')
         write(OUT/'delivery.json',delivery)
+        shutil.copyfile(clip.parent/'props_atlas_formato.json',OUT/'props_atlas_formato.json')
         subprocess.run(['ffmpeg','-v','error','-y','-i',str(clip),'-vf','fps=1,scale=270:480,tile=5x1','-frames:v','1',str(OUT/'contact.jpg')],check=True,capture_output=True)
         summary.update(status='RENDERED_DIAGNOSTIC_ONLY',duration_s=m['duration_s'],camera_zoom=detail['camera_final_zoom'],
                        video_sha256=E.sha(clip),need_id=n['id'])

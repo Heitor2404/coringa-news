@@ -134,6 +134,13 @@ def layout_documental_privado(props, *, facility_detail=None):
                 or q['rotulos'][0].get('estilo')!='ponto'
                 or q.get('rotas') or q.get('destaques')):
             raise ValueError('E409-FACILITY-CLEAN-LAYOUT-SCOPE')
+        marker=q['rotulos'][0]
+        # Keep the reviewed name and coordinates, but draw the name in a
+        # separate peripheral lane with a fine leader instead of a pin/card.
+        name=marker.get('nome')
+        if not isinstance(name,str) or not 1<=len(name.strip())<=46:
+            raise ValueError('E409-FACILITY-LOCATOR-NAME')
+        q['facility_locator']={**marker,'nome':name.strip(),'box':[x,400,right,466]}
         q['rotulos']=[]
         q['facility_clean_layout']=True
         # The existing attribution manifest distinguishes mandatory credit
@@ -143,6 +150,40 @@ def layout_documental_privado(props, *, facility_detail=None):
         if not c['datasets']:
             raise ValueError('E409-FACILITY-ATTRIBUTION-MISSING')
     return q
+
+
+def validar_localizador_instalacao(props, start, dur, roi):
+    """Check every rendered frame: peripheral text never covers the entire
+    reviewed geographic viewport. The fine leader may touch its real point.
+    No estimate of runway geometry or visibility is made here.
+    """
+    locator=props['facility_locator']
+    x,y,r,b=locator['box']
+    from .qa_area_segura import carregar
+    safe=carregar()['universal']
+    if not (safe[0]<=x<r<=safe[2] and safe[1]<=y<b<=safe[3]):
+        raise ValueError('E409-FACILITY-LOCATOR-LANE')
+    lon,lat=locator['lonlat']
+    if not roi[0]<=lon<=roi[2] or not roi[1]<=lat<=roi[3]:
+        raise ValueError('E409-FACILITY-LOCATOR-POINT')
+    distances=[]
+    for frame in range(round(start*30),round((start+dur)*30)):
+        c=ATLAS.camera_em(props['palco'],frame/30)
+        if not c:raise ValueError('E409-FACILITY-LOCATOR-CAMERA')
+        territory=ATLAS.roi_tela(c,roi)
+        gap=territory['y']-b
+        if gap<20:raise ValueError('E409-FACILITY-LOCATOR-OVERLAP')
+        mx,my=ATLAS.merc(lon,lat)
+        scale=512*2**c['zoom']
+        px=c['ancora'][0]+(mx-c['fx'])*scale
+        py=c['ancora'][1]+(my-c['fy'])*scale
+        if not 0<=px<=1080 or not b+20<py<1920:
+            raise ValueError('E409-FACILITY-LOCATOR-OFFSCREEN')
+        distances.append(gap)
+    if not distances:raise ValueError('E409-FACILITY-LOCATOR-FRAMES')
+    return {'name':locator['nome'],'lonlat':locator['lonlat'],'label_box':locator['box'],
+            'min_gap_to_roi_px':round(min(distances),2),'frames_checked':len(distances),
+            'style':'PERIPHERAL_FINE_LEADER','human_approval':'PENDING'}
 
 
 def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, documentary_layout=False, facility_detail=None) -> dict:
@@ -169,6 +210,7 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
     props=ATLAS.props(atlas,ATLAS.tokens_canal(ATLAS.canal("coringa")),geo,{})
     if facility_detail is not None and not documentary_layout:raise ValueError('E409-FACILITY-LAYOUT-PRIVATE')
     if documentary_layout:props=layout_documental_privado(props,facility_detail=facility_detail)
+    locator_receipt=validar_localizador_instalacao(props,start,dur,facility_detail['roi']) if facility_detail is not None else None
     jwrite(pasta/"props_atlas_formato.json",props)
     k={"schema":1,"renderer":"ATLAS/Formato/PalcoMapa/MapLibre",
        "palco_original":"Formato","atlas_sha256":hashlib.sha256(json.dumps(atlas,sort_keys=True).encode()).hexdigest(),
@@ -179,6 +221,7 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
        "mapeamento":proof,"documentary_layout":bool(documentary_layout),
        "editorial_title_baked":False if documentary_layout else None,
        "facility_clean_layout":props.get("facility_clean_layout") is True,
+       "facility_locator_receipt":locator_receipt,
        "credit_layout":"E396G_BOTTOM_RIGHT_PRIVATE" if documentary_layout else None,
        "status":"PREPARADO_NAO_RENDERIZADO",
        "aprovacao_humana":"PENDENTE","publicado":False}

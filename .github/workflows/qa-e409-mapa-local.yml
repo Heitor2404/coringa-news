@@ -51,6 +51,6 @@ jobs:
           [[ -s "$root/map-summary.json" ]] || exit 1
           files=("$root/map-summary.json")
           if jq -e '.status == "RENDERED_DIAGNOSTIC_ONLY" and .publish == false' "$root/map-summary.json" >/dev/null; then
-            files+=("$root/mapa.mp4" "$root/comprovante_atlas.json" "$root/planejamento.json" "$root/contact.jpg")
+            files+=("$root/mapa.mp4" "$root/comprovante_atlas.json" "$root/planejamento.json" "$root/contact.jpg" "$root/delivery.json" "$root/props_atlas_formato.json")
           fi
           bash scripts/arquivar_cofre_review.sh "review-e409-local-map-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"

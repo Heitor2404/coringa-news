@@ -87,6 +87,7 @@ def test_local_facility_clean_map_preserves_mandatory_attribution_and_source_pla
     assert original['rotulos']==props['rotulos']
     clean=layout_documental_privado(props,facility_detail=facility)
     assert clean['facility_clean_layout'] and not clean['rotulos']
+    assert clean['facility_locator']['nome']=='Instalação' and clean['facility_locator']['lonlat']==[90,29]
     assert clean['creditos']['datasets']=={'s2_2016':'EOX attribution'}
     assert props['rotulos'] and 'ne_vetor' in props['creditos']['datasets']
     with pytest.raises(ValueError,match='SCOPE'):
@@ -112,3 +113,17 @@ def test_clean_map_rebinding_rejects_wrong_need_or_camera():
         bind_clean_map(old,d,p,s,q,{**p,'camera':{'zoom_fim':13}},sha)
     with pytest.raises(ValueError,match='BINDING'):
         bind_clean_map(old,d,p,s,{**q,'facility_clean_layout':False},p,sha)
+
+
+def test_facility_locator_checks_entire_camera_motion_and_rejects_overlap():
+    from src.v4.formatos.ponte_mapa_atlas import validar_localizador_instalacao
+    from src.v4.formatos import plano as A
+    roi=[90.88,29.27,90.94,29.32]
+    camera=A.camera_roi(roi,[100,620,880,600],14)
+    p={'palco':[{'t':0,'camera':camera,'deriva':0}],
+       'facility_locator':{'nome':'Aeroporto','lonlat':[90.91,29.298],'box':[150,400,770,466]}}
+    q=validar_localizador_instalacao(p,0,5,roi)
+    assert q['frames_checked']==150 and q['min_gap_to_roi_px']>=20
+    p['facility_locator']['box']=[150,780,770,846]
+    with pytest.raises(ValueError,match='OVERLAP'):
+        validar_localizador_instalacao(p,0,5,roi)

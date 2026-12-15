@@ -46,6 +46,7 @@ export type FormatoProps = {
   neo_benchmark?: boolean; // private native viewport; not a production preset
   documentary_layout?: boolean;      // private native map bridge, no crop
   facility_clean_layout?: boolean;   // verified local facility: no baked central callout
+  facility_locator?: Rotulo & {box:[number,number,number,number]};
   medir?: boolean;                   // registra no console a geometria REAL do quadro (validação sobre quadros renderizados)
   palco: PalcoKey[];
   destaques?: Destaque[];

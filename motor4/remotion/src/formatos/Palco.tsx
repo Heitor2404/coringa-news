@@ -16,6 +16,7 @@ import { W, H, clamp, easeIO, lerp } from '../ident';
 import type { FormatoProps, PalcoKey } from './tipos';
 import { progresso, progressoMarcos } from './TempoVisualE200';
 import { cruise, smoothAngle } from './GlobalMapMotionE396D';
+import { solveMapLabels } from './MapLabelLayoutE409';
 
 export const palcoEm = (pk: PalcoKey[], t: number) => {
   let i = 0;
@@ -269,13 +270,19 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
     return r.estilo === 'ponto' ? { x: p.x + 30, y: p.y - 28, w, h: 56 } : { x: p.x - w / 2, y: p.y - 24, w, h: 48 }; });
   // rótulos do mapa dentro da área segura das plataformas (topo, margem, coluna de ícones, faixa da legenda)
   const S = (P as any).seguro;
-  const pos = arrumar(caixas).map(q => {
+  const legacyPos = arrumar(caixas).map(q => {
     if (!S) return q;
     const xd = (y0: number, y1: number) => Math.min(S.dir_max, ...S.direita.filter((d: any) => y1 > d.de_y && y0 < d.ate_y).map((d: any) => d.x));
     const y = Math.min(Math.max(q.y, S.topo), S.base - q.h);
     const x = Math.min(Math.max(q.x, S.esq), xd(y, y + q.h) - q.w);
     return { ...q, x, y };
   });
+  // Native documentary map: multi-point labels must not collide AFTER
+  // applying safe areas. The isolated E409 locator proof exposed this defect.
+  const multiDoc=P.documentary_layout===true && S && rots.length>1 && rots.every(r=>r.estilo==='ponto');
+  const resolved=multiDoc?solveMapLabels(caixas.map((q,i)=>({...q,w:Math.max(q.w,rots[i].nome.length*30*.86+50)})),rots.map(r=>proj(r.lonlat)),S):null;
+  if(multiDoc&&!resolved)throw Error('E409-ATLAS-MULTI-LABEL-NO-SAFE-LAYOUT');
+  const pos=resolved??legacyPos;
   // território do beat em tela (para a medição nos quadros renderizados: nada de camada por cima)
   const roi = ka.roi && map ? (() => { const a = proj([ka.roi![0], ka.roi![3]]), b = proj([ka.roi![2], ka.roi![1]]); return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }; })() : null;
   const esc = escalaGrafica(c.centro[1], c.zoom);
@@ -339,6 +346,7 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
       {rots.map((r, i) => {
         const v = vis(t, r.t0, r.t1), p = proj(r.lonlat), q = pos[i];
         if (r.estilo === 'ponto') return (<React.Fragment key={i}>
+          {multiDoc && <svg width={vw} height={vh} style={{position:'absolute',inset:0,opacity:v,pointerEvents:'none'}}><line x1={p.x} y1={p.y} x2={Math.max(q.x,Math.min(q.x+q.w,p.x))} y2={Math.max(q.y,Math.min(q.y+q.h,p.y))} stroke='#F4D16D' strokeWidth={2.8}/></svg>}
           <div style={{ position: 'absolute', left: p.x - 12, top: p.y - 12, width: 24, height: 24, borderRadius: 12, background: P.tokens.cores.destaque,
             border: '4px solid #0B0F17', boxShadow: '0 0 0 3px #fff, 0 4px 14px rgba(0,0,0,.6)', opacity: v, transform: `scale(${.5 + .5 * v})` }} />
           <div data-rotulo="ponto" style={{ position: 'absolute', left: q.x, top: q.y, opacity: v, padding: '7px 16px', background: '#0B0F17',

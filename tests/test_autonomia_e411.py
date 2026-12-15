@@ -47,7 +47,7 @@ def modelo(prompt, leve):
     if prompt.startswith('Confira'):
         linhas = json.loads(prompt[prompt.index('\n[') + 1:])
         return {'vereditos': [{'i': x['i'], 'veredito': 'SUSTENTA'} for x in linhas]}
-    if 'FRASES SEM IMAGEM' in prompt:
+    if 'FRASES SEM IMAGEM' in prompt or 'ARQUIVOS NÃO USADOS' in prompt:
         return {'frases': []}
     return {'titulo': 'O cometa', 'pergunta': 'O que caiu no vale?', 'promessa': 'x', 'frases': [
         {'texto': pt, 'papel': p, 'central': k in (0, 4, 7), 'reserva': k in (13, 15), 'passagens': [f'p{k + 1}'], 'sujeito': 'Cometa', 'mostrar_en': f'a {PALAVRA[k]} in the valley',
@@ -317,3 +317,40 @@ def test_servico_ocupado_repete_e_nao_vira_zero(tmp_path):
     a.espera_s = 0
     a.buscar(['topic film'], ('foto',))
     assert n['x'] == 3 and a.cont['consultas_falhas'] == 0
+
+
+@pytest.mark.parametrize('a,n', [('Como funciona o marca-passo', 'marca-passo'), ('Por que os vaga-lumes brilham?', 'vaga-lumes'), ('A história da penicilina', 'penicilina'), ('Holocausto', 'Holocausto')])
+def test_angulo_do_pedido_nao_atrapalha_a_busca(a, n):
+    """Run 49561009086: pedido em forma de explicação não achava documento."""
+    assert n in PQ.nucleos(a) and PQ.nucleos(a)[0] == a
+
+
+def test_titulo_exato_vence_semelhante():
+    """Run 49561009086: 'Aurora boreal' virou um vídeo sobre a Catedral da Aurora Boreal."""
+    class W:
+        def buscar(self, lang, q, n=4):
+            return ['Catedral da Aurora Boreal', 'Aurora polar']
+
+        def artigo(self, lang, t):
+            r = {'Aurora boreal': 'Aurora polar', 'Aurora': 'Aurora'}.get(t, t)  # redirecionamento
+            return {'lang': lang, 'titulo': r, 'url': 'https://x/' + r, 'texto': 'Aurora luz solar atmosfera. ' * 30, 'outro_idioma': 'Aurora' if lang == 'pt' else None, 'desambiguacao': False, 'lonlat': None}
+    r = PQ.resolver('Aurora boreal', W())
+    assert r['principais'][0]['titulo'] == 'Aurora polar' and r['assunto_en'] == 'Aurora'
+
+
+def test_nome_traduzido_depende_da_conferencia():
+    pas = {'p1': {'texto': 'Fireflies blink every June in Tennessee, United States.'}}
+    f = {'texto': 'Os vaga-lumes piscam todo mês de junho nos Estados Unidos.', 'passagens': ['p1'], 'consultas_en': ['firefly tennessee'], 'mostrar_en': 'fireflies in a forest'}
+    sim = ED.Redator(lambda p, leve: {'vereditos': [{'i': 0, 'veredito': 'SUSTENTA'}]})._validar([f], pas, {'tenn'})[0]
+    assert len(sim) == 1 and 'nomes_a_conferir' not in sim[0]
+    assert ED.Redator(lambda p, leve: {'vereditos': []})._validar([f], pas, {'tenn'})[0] == []
+
+
+def test_ampliacao_entra_antes_do_fecho_e_nao_repete():
+    ps = [{'id': 'p1', 'texto': 'The museum keeps green glass near the crater.', 'titulo': 'c', 'url': 'u'}]
+    base = {'passagens': ['p1'], 'mostrar_en': 'museum glass case', 'consultas_en': ['museum glass'], 'papel': 'contexto'}
+    novas = [{**base, 'texto': 'O museu guarda vidro verde perto da cratera.'}, {**base, 'texto': 'Frase que já existe no roteiro atual.'}]
+    r = ED.Redator(lambda p, leve: {'frases': novas} if 'NÃO USADOS' in p else {'vereditos': [{'i': 0, 'veredito': 'SUSTENTA'}]})
+    rot = {'frases': [{'texto': 'Frase que já existe no roteiro atual.'}, {'texto': 'Fecho do filme.'}]}
+    assert r.ampliar({'assunto': 'x'}, ps, rot, ['FOTO: museum glass', 'FOTO: b']) == 1
+    assert [f['texto'] for f in rot['frases']][1:] == ['O museu guarda vidro verde perto da cratera.', 'Fecho do filme.']

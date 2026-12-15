@@ -29,6 +29,7 @@ PLANO_S = 3.8
 MIN_PLANO_S = 1.4
 OCUPACAO_MIN = .45
 TETO_ARQUIVO = 130_000_000
+TETO_ABERTURA = 400_000_000
 MAX_JANELAS = 4
 # mídia que deforma o tema: só entra se a própria consulta pedir
 VETADOS = {'denial', 'denier', 'hoax', 'karikatur', 'caricature', 'cartoon', 'cosplay', 'parody', 'meme', 'toy', 'lego', 'gameplay', 'trailer', 'podcast'}
@@ -37,8 +38,10 @@ _CC = re.compile(r'^https?://creativecommons\.org/(?:licenses/(by|by-sa)/([234]\
 
 class TransporteLimitado(Transporte):
     """Teto por arquivo: um original enorme cede a vez à variante declarada menor."""
+    teto_arquivo = TETO_ARQUIVO
+
     def get_file(self, url, hosts, lim, dest, **kw):
-        return super().get_file(url, hosts, min(lim, TETO_ARQUIVO), dest, **kw)
+        return super().get_file(url, hosts, min(lim, self.teto_arquivo), dest, **kw)
 
 
 def licenca_aberta(u):
@@ -351,6 +354,9 @@ class Aquisidor:
     def _baixar(self, k, need):
         c = self.pool[k]['c']
         t = self.novo_t()
+        if need.get('abertura') and t is not None:
+            # sem abertura não há filme: aceita original maior antes de desistir
+            t.teto_arquivo, t.max_bytes = TETO_ABERTURA, max(t.max_bytes, TETO_ABERTURA)
         try:
             meta, f = self._web(c, t) if c['fonte'] == 'web_licenciada' else self.sample(c, self.midia, t, need)
             an = self.analise(f)

@@ -1,14 +1,20 @@
 {
  "nota": "Cada item é SÓ o comando do usuário. Nenhum brief, fonte, consulta ou mídia preparada por assunto.",
  "publicar": false,
- "rodada": 3,
- "motivo": "5 assuntos reservados, nunca usados no ajuste do motor, para medir generalização; vaga-lumes repete por ter ficado bloqueado na rodada 2",
+ "rodada": 4,
+ "motivo": "3 assuntos reservados novos + os 4 da rodada 3 que falharam ou trocaram de assunto (aurora boreal virou catedral)",
+ "reservados": [
+  "Revolução Francesa",
+  "deserto do Atacama",
+  "trem-bala japonês"
+ ],
  "comandos": [
-  "Quero um vídeo sobre o tubarão-branco",
-  "Quero um vídeo sobre as Cataratas do Iguaçu",
-  "Quero um vídeo sobre a Peste Negra",
+  "Quero um vídeo sobre a Revolução Francesa",
+  "Quero um vídeo sobre o deserto do Atacama",
+  "Quero um vídeo sobre o trem-bala japonês",
   "Quero um vídeo sobre a aurora boreal",
   "Quero um vídeo explicando como funciona o marca-passo",
+  "Quero um vídeo sobre a Peste Negra",
   "Quero um vídeo sobre vaga-lumes"
  ]
 }

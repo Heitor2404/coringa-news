@@ -36,6 +36,24 @@ def interpretar(comando):
     return t[0].upper() + t[1:]
 
 
+_ANGULO = re.compile(r'^(?:(?:como|por ?que|porque|quando|onde|quem|o que|qual|quais|de que forma)\b\s*(?:é que\s+)?(?:(?:é|foi|foram|s[ãa]o|funciona(?:m|va|vam)?|surgi(?:u|ram)|nasceu|aconteceu|acontece|ocorre(?:u)?)\b\s*)?|'
+                     r'a (?:hist[óo]ria|origem|verdade|import[âa]ncia|queda|ci[êe]ncia|vida) d[eoa]s?\s+|os? (?:mist[ée]rio|segredo|fim|funcionamento)s? d[eoa]s?\s+)', re.I)
+
+
+def nucleos(assunto):
+    """Do pedido ao que se procura no acervo documental, do mais fiel ao mais amplo.
+    'Como funciona o marca-passo' -> [pedido, 'marca-passo']. O ângulo pedido continua
+    indo inteiro para o redator."""
+    out = [assunto]
+    t = re.sub(r'^(?:o|a|os|as|um|uma)\s+', '', _ANGULO.sub('', assunto.strip(' ?!')).strip(), flags=re.I)
+    if termos(t) and t.lower() != assunto.lower():
+        out.append(t)
+    ws = t.split()
+    if len(ws) >= 2 and _ANGULO.match(assunto) and termos(' '.join(ws[:-1])):
+        out.append(' '.join(ws[:-1]))      # 'os vaga-lumes brilham' -> 'vaga-lumes'
+    return list(dict.fromkeys(out))
+
+
 def slug(s):
     return re.sub(r'[^a-z0-9]+', '_', dobrar(s)).strip('_')[:48]
 
@@ -89,13 +107,33 @@ def mesmo_assunto(texto, vocab, minimo=.2):
 
 
 def resolver(assunto, wiki):
+    erro = None
+    for q in (nucleos(assunto)[1:] or [assunto]) + [assunto]:
+        try:
+            return {**_resolver(q, wiki), 'assunto': assunto, 'nucleo': q}
+        except ValueError as e:
+            erro = e
+    raise erro
+
+
+def _resolver(assunto, wiki):
     """Artigo principal em pt e en + até dois relacionados. Nunca troca de assunto:
     o título escolhido precisa partilhar termo com o pedido."""
     alvo = set(termos(assunto))
     def compat(t):
         return any(a[:5] == b[:5] for a in alvo for b in termos(t))
     arts = {}
+    # Título exato/redirecionamento da própria enciclopédia primeiro: 'Aurora boreal' leva a
+    # 'Aurora polar'; a busca por semelhança levou a 'Catedral da Aurora Boreal' (run 49561009086).
     for lang in ('pt', 'en'):
+        try:
+            a = wiki.artigo(lang, assunto[0].upper() + assunto[1:])
+        except Exception:
+            a = None
+        if a and not a['desambiguacao']:
+            arts[lang] = a
+            break
+    for lang in () if arts else ('pt', 'en'):
         try:
             ts = wiki.buscar(lang, assunto)
         except Exception:

@@ -91,3 +91,24 @@ def test_local_facility_clean_map_preserves_mandatory_attribution_and_source_pla
     assert props['rotulos'] and 'ne_vetor' in props['creditos']['datasets']
     with pytest.raises(ValueError,match='SCOPE'):
         layout_documental_privado({**props,'rotas':[{}]},facility_detail=facility)
+
+
+def test_clean_map_rebinding_rejects_wrong_need_or_camera():
+    from scripts.qa_e409_laboratorio_integrado import bind_clean_map,M
+    from copy import deepcopy
+    sha='a'*64
+    old={'need_id':'n10_1'}
+    d={'necessidade_id':'n10_1','fatos':['f10'],'mostrar':'localizar'}
+    f={'min_final_zoom':12}
+    r={'publish':False,'case_id':M.CASE,'need_id':'n10_1','fatos':['f10'],'mostrar':'localizar','facility_detail':f}
+    p={'publish':False,'review':r,'camera':{'zoom_fim':12.763},'rasters':[{'dataset':'s2_2016','fonte':{'zoom_tiles':13}}]}
+    q={'video_sha256':sha,'facility_clean_layout':True,'editorial_title_baked':False,'facility_detail':{**f,'camera_final_zoom':12.763}}
+    s={'source_run':M.RUN,'publish':False,'authorizes_production':False,'status':'RENDERED_DIAGNOSTIC_ONLY',
+       'facility_clean_layout':True,'need_id':'n10_1','video_sha256':sha,'camera_zoom':12.763}
+    assert bind_clean_map(old,d,p,s,q,p,sha)=={**d,'expected_sha256':sha}
+    with pytest.raises(ValueError,match='BINDING'):
+        bind_clean_map(old,d,p,{**s,'need_id':'different'},q,p,sha)
+    with pytest.raises(ValueError,match='OBLIGATION'):
+        bind_clean_map(old,d,p,s,q,{**p,'camera':{'zoom_fim':13}},sha)
+    with pytest.raises(ValueError,match='BINDING'):
+        bind_clean_map(old,d,p,s,{**q,'facility_clean_layout':False},p,sha)

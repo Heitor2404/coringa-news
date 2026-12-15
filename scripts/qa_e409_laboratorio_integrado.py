@@ -38,6 +38,64 @@ def restore_map_archive(archive):
             or E.sha(M.OUT/'mapa.mp4')!=s.get('video_sha256')):
         raise ValueError('E409-REPLAY-MAP-SCOPE')
 
+CLEAN_MAP_TAG='review-e409-local-map-49423894256-1'
+CLEAN_MAP_RELEASE=482469807
+CLEAN_MAP_SHA='f500902ef0ee014fbd7c2eb8408760237ad87c45cd23666b092d9c95c6bae8d5'
+CLEAN_FILES=('map-summary.json','mapa.mp4','comprovante_atlas.json','planejamento.json','contact.jpg')
+
+def bind_clean_map(old_summary, old_delivery, old_plan, summary, proof, plan, sha):
+    """Re-bind the revised native clip ONLY to the same authenticated need.
+    The standalone map release omitted delivery.json; no invented facts or
+    obligation metadata are permitted. No human approval inferred.
+    """
+    from src.v4.formatos.escala_cartografica_e409 import validar_camera
+    review=plan.get('review') or {}
+    prior=old_plan.get('review') or {}
+    if (summary.get('source_run')!=M.RUN or summary.get('publish') is not False
+            or summary.get('authorizes_production') is not False
+            or summary.get('status')!='RENDERED_DIAGNOSTIC_ONLY'
+            or summary.get('facility_clean_layout') is not True
+            or summary.get('need_id')!=old_summary.get('need_id')
+            or summary.get('need_id')!=old_delivery.get('necessidade_id')
+            or summary.get('video_sha256')!=sha or proof.get('video_sha256')!=sha
+            or proof.get('facility_clean_layout') is not True
+            or proof.get('editorial_title_baked') is not False
+            or summary.get('camera_zoom',0)<12 or plan.get('publish') is not False):
+        raise ValueError('E409-CLEAN-MAP-BINDING')
+    if (review!=prior or not review or review.get('publish') is not False
+            or review.get('case_id')!=M.CASE
+            or review.get('need_id')!=old_delivery.get('necessidade_id')
+            or review.get('fatos')!=old_delivery.get('fatos')
+            or review.get('mostrar')!=old_delivery.get('mostrar')
+            or plan.get('camera')!=old_plan.get('camera')
+            or summary.get('camera_zoom')!=plan['camera'].get('zoom_fim')):
+        raise ValueError('E409-CLEAN-MAP-OBLIGATION')
+    validar_camera(review,plan['camera'],plan['rasters'])
+    if (proof.get('facility_detail')!={**review['facility_detail'],'camera_final_zoom':summary['camera_zoom']}
+            or proof.get('coordinate_receipt')!=review.get('coordinate_receipt')):
+        raise ValueError('E409-CLEAN-MAP-RECEIPT')
+    return {**old_delivery,'expected_sha256':sha}
+
+def restore_clean_map(client, release):
+    if (release.get('id')!=CLEAN_MAP_RELEASE or release.get('draft') is not True
+            or release.get('tag_name')!=CLEAN_MAP_TAG):
+        raise ValueError('E409-CLEAN-MAP-RELEASE')
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        for name in CLEAN_FILES:
+            assets=[a for a in release.get('assets',[]) if a.get('name')==name]
+            if len(assets)!=1 or type(assets[0].get('size')) is not int or not 0<assets[0]['size']<=30_000_000:
+                raise ValueError('E409-CLEAN-MAP-ASSET')
+            client.asset(assets[0],root/name)
+        sha=E.sha(root/'mapa.mp4')
+        if sha!=CLEAN_MAP_SHA:raise ValueError('E409-CLEAN-MAP-SHA')
+        d=bind_clean_map(V.read(M.OUT/'map-summary.json'),V.read(M.OUT/'delivery.json'),
+                         V.read(M.OUT/'planejamento.json'),V.read(root/'map-summary.json'),
+                         V.read(root/'comprovante_atlas.json'),V.read(root/'planejamento.json'),sha)
+        for name in CLEAN_FILES:shutil.copyfile(root/name,M.OUT/name)
+        V.write(M.OUT/'delivery.json',d)
+
 def restore_inputs():
     """Credential-bound restoration only. The planner runs in a later step."""
     import tempfile,time
@@ -68,7 +126,10 @@ def restore_inputs():
         p=Path(tmp)/'proof.zip'
         LeituraExata().asset(assets[0],p)
         restore_map_archive(p)
-    print('E409 restored 15 previously reviewed candidates and local map proof; no new acquisition',flush=True)
+    clean=C.exact_release(CLEAN_MAP_TAG,C.invoke,time.sleep)
+    if not clean:raise ValueError('E409-CLEAN-MAP-NOT-FOUND')
+    restore_clean_map(LeituraExata(),clean)
+    print('E409 restored 15 previously reviewed candidates and exact clean local map; no new acquisition',flush=True)
 
 def apply_restored_reviews(stage):
     receipt=V.read(INPUT/'receipt.json')
@@ -141,6 +202,11 @@ def main():
         g=V.read(stage/'integral.json') if (stage/'integral.json').is_file() else {}
         V.capture(stage,'replan')
         summary['candidate_rejections']=compact_rejections(g)
+        from scripts.diagnostico_detalhado_e408 import compactar
+        audit=V.read(stage/'plano-adaptativo-e405.json') if (stage/'plano-adaptativo-e405.json').is_file() else {}
+        gaps=V.read(stage/'lacunas-recuperacao-e405.json') if (stage/'lacunas-recuperacao-e405.json').is_file() else {}
+        summary['unit_diagnostic']=compactar(audit,gaps,g,{}, {})
+        print('E409 strict unit diagnostic:',json.dumps(summary['unit_diagnostic'],ensure_ascii=True),flush=True)
         summary['replan']={'exit':r.returncode,'reason':g.get('motivo'),'capacity_s':g.get('capacidade_s'),'conditional':g.get('condicional'),'measurement':g.get('medicao'),'props_generated':(stage/'props.json').is_file()}
         if r.returncode==0 and (stage/'props.json').is_file() and g.get('ensaio_pos_voz') is True and g.get('condicional') is False and g.get('medicao')=='PALAVRAS_MEDIDAS':
             summary['new_cut']=V.stills(stage,'replan',env)

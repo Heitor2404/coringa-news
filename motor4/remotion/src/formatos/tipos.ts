@@ -44,6 +44,7 @@ export type FormatoProps = {
   neo_global_style?: boolean;
   neo_route_overview?: boolean;
   neo_benchmark?: boolean; // private native viewport; not a production preset
+  e409_wide_panel?: {box:[number,number,number,number]}; // private proof only; never a canonical clip receipt
   documentary_layout?: boolean;      // private native map bridge, no crop
   facility_clean_layout?: boolean;   // verified local facility: no baked central callout
   facility_locator?: Rotulo & {box:[number,number,number,number]};

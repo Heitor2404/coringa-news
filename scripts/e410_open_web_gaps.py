@@ -35,6 +35,7 @@ def main(case):
              'publish':False,'coverage_credit':False,'acquisition_authorized':False}
         results.append(row)
         (out/'results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
+        print('E410 PROVIDERS '+json.dumps({'need':task['need'],'providers':stats.get('provedores'),'errors':stats.get('erros'),'configured':stats.get('web_universal')},ensure_ascii=False),flush=True)
         print('E410 SEARCH '+json.dumps({k:row[k] for k in ('need','automatic','seeded','extracted','page_errors')},ensure_ascii=False),flush=True)
     print('E410 TOTAL '+json.dumps({'case':case,'automatic_leads':sum(r['automatic']['leads'] for r in results),'extracted':sum(r['extracted']['leads'] for r in results),'publish':False,'coverage_credit':False}),flush=True)
     if not any(r['automatic']['leads'] for r in results):raise SystemExit(1)

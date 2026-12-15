@@ -13,3 +13,18 @@ def test_no_private_network(monkeypatch):
     with pytest.raises(ValueError,match='PRIVATE-DNS'):public_address('evil.example')
 def test_searx_failure_distinct():
     with pytest.raises(ValueError):W.searx_rows({'results':[],'unresponsive_engines':[['engine','blocked']]},'web')
+
+def test_default_router_explores_other_domains(tmp_path,monkeypatch):
+    from src.v4 import descoberta_universal_rotas_e407 as DU
+    from src.v4 import paginas_publicas_e410 as PP
+    monkeypatch.delenv('CORINGA_CI_OFFLINE',raising=False)
+    monkeypatch.setattr(DU,'PROVEDORES',{})
+    monkeypatch.setattr(W,'providers',lambda:{'searxng':lambda t,k,q:[U.lead('https://outside.example/page','web','Topic',provider='searxng')]})
+    calls=[]
+    def expansion(leads,subject,path):
+        calls.append(subject)
+        return [U.lead('https://outside.example/page','video','Topic',media='https://cdn.example/video.mp4')],{'pages':1,'errors':[],'media_leads':1}
+    monkeypatch.setattr(PP,'expand',expansion)
+    rows,summary=DU.descobrir('Topic',None,tmp_path/'cache.json')
+    assert calls==['Topic'] and len(rows)==2 and summary['public_page_expansion']['media_leads']==1
+    assert all(not x['coverage_credit'] and not x['download_authorized'] for x in rows)

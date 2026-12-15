@@ -1,4 +1,4 @@
-name: E410 - busca web aberta real (Tonga e Aral)
+name: E410 - homologacao busca aberta integrada (Tonga e Aral)
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -35,7 +35,7 @@ jobs:
           search:
             formats: [html, json]
           EOF
-          if docker run -d --name e410-searxng -p 127.0.0.1:8080:8080 -v /tmp/e410-searxng:/etc/searxng:rw searxng/searxng:latest; then
+          if docker run -d --name e410-searxng -p 127.0.0.1:8080:8080 -v /tmp/e410-searxng:/etc/searxng:rw searxng/searxng@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0; then
             for i in $(seq 1 15); do
               if curl -fsS --max-time 2 http://127.0.0.1:8080/healthz >/dev/null; then
                 echo CORINGA_SEARXNG_URL=http://127.0.0.1:8080 >> "$GITHUB_ENV"

@@ -38,7 +38,7 @@ OBJETO = ('aviao', 'avioes', 'aeronave', 'asa', 'janela', 'cabine', 'aeroporto',
           'casa', 'cidade', 'vila', 'ponte', 'estrada', 'animal', 'rosto', 'placa', 'letreiro', 'instrumento', 'painel',
           'satelite', 'satelites', 'mapa', 'grafico', 'comparar', 'comparacao', 'antes', 'depois', 'contraste', 'detalhe')
 # 'satélite' é ponto de vista (imagem de satélite), não objeto do quadro.
-_VISTA_SATELITE = re.compile(r'\b(?:imagens?|vistas?) (?:aereas? ou )?(?:(?:real|reais) )?de satelite\b|\bimagens? aereas?\b')
+_VISTA_SATELITE = re.compile(r'\b(?:imagem|imagens|vista|vistas) (?:aereas? ou )?(?:(?:real|reais) )?de satelite\b|\b(?:imagem|imagens) aereas?\b')
 
 
 def _norm(t):

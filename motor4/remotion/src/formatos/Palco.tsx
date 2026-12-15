@@ -118,7 +118,15 @@ function arcoContinuo(a: number[], b: number[], n = 120) {
 export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
-  const neo = P.neo_benchmark === true, global = neo && P.neo_global_style===true, e396e=global && P.neo_e396e===true, e396f=e396e && P.neo_e396f===true, e396g=e396f && P.neo_e396g===true, vw=neo?width:W, vh=neo?height:H;
+  const panel = P.e409_wide_panel;
+  if(panel && (!P.documentary_layout || P.neo_benchmark || P.facility_clean_layout ||
+      P.palco.length!==1 || P.palco[0].tipo!=='mapa' || P.rotas?.length || P.destaques?.length ||
+      P.camadas.length || !P.rotulos?.length || P.rotulos.some(r=>r.estilo!=='ponto')))
+    throw Error('E409-WIDE-PANEL-SCOPE');
+  const [panelX,panelY,panelR,panelB]=panel?.box??[0,0,W,H];
+  if(panel && (!panel.box.every(Number.isFinite)||panelX<0||panelY<0||panelR>W||panelB>H||panelR<=panelX||panelB<=panelY))
+    throw Error('E409-WIDE-PANEL-BOX');
+  const neo = P.neo_benchmark === true, global = neo && P.neo_global_style===true, e396e=global && P.neo_e396e===true, e396f=e396e && P.neo_e396f===true, e396g=e396f && P.neo_e396g===true, vw=panel?panelR-panelX:neo?width:W, vh=panel?panelB-panelY:neo?height:H;
   const t = frame / fps;
   const T = P.tokens.palco.mapa;
   const ref = useRef<HTMLDivElement>(null);
@@ -254,7 +262,22 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
       const active=routeHead && to-from>.00001?turf.featureCollection([turf.lineSliceAlong(rota,km*from,km*to,{units:'kilometers'})]):turf.featureCollection([]);
       (map.getSource('rota_ativa') as ML.GeoJSONSource).setData(active as any);
     }
-    map.once('idle', () => {if(terrain&&t>=terrain.end){const z=map.queryTerrainElevation(c.centro);if(z==null||!Number.isFinite(z))throw Error('E396E-DEM-NOT-LOADED');}setPronto(frame);});
+    map.once('idle', () => {
+      if(panel){
+        const actual=map.getCenter(), z=map.getZoom(), world=512*2**c.zoom;
+        if(Math.abs(z-c.zoom)>1e-5 || Math.abs(mercY(actual.lat)-mercY(c.centro[1]))*world>.75 ||
+          Math.abs(((actual.lng-c.centro[0]+540)%360)-180)*world/360>.75)
+          throw Error('E409-WIDE-PANEL-CAMERA-DRIFT');
+        for(const r of P.rotulos??[]){
+          const longitude=r.lonlat[0]+360*Math.round((c.centro[0]-r.lonlat[0])/360);
+          const p=map.project([longitude,r.lonlat[1]]);
+          const ex=vw/2+(mercX(longitude)-mercX(c.centro[0]))*world;
+          const ey=vh/2+(mercY(r.lonlat[1])-mercY(c.centro[1]))*world;
+          if(Math.hypot(p.x-ex,p.y-ey)>.9 || p.x<47 || p.x>vw-47 || p.y<47 || p.y>vh-47)
+            throw Error('E409-WIDE-PANEL-PROJECTION');
+        }
+      }
+      if(terrain&&t>=terrain.end){const z=map.queryTerrainElevation(c.centro);if(z==null||!Number.isFinite(z))throw Error('E396E-DEM-NOT-LOADED');}setPronto(frame);});
     map.triggerRepaint();
   }, [map, frame]);
 
@@ -264,12 +287,15 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
   const veuA = VEUS[ka.veu || 'nenhum'], veuB = kb ? VEUS[kb.veu || 'nenhum'] : null;
   const desfoque = ((ka.veu === 'documento' ? kv : 0) + (kb?.veu === 'documento' ? 1 - kv : 0)) * 5;
 
-  const proj = (ll: [number, number]) => global && !terrain ? {x:vw/2+(mercX(ll[0])-mercX(c.centro[0]))*512*2**c.zoom,y:vh/2+(mercY(ll[1])-mercY(c.centro[1]))*512*2**c.zoom} : (map ? map.project(ll) : { x: -999, y: -999 });
-  const rots = (P.rotulos || []).filter(r => {if(vis(t,r.t0,r.t1)<=0)return false;if(!neo)return true;const p=proj(r.lonlat);return p.x>65&&p.x<vw-65&&p.y>65&&p.y<vh-100;});
+  const proj = (ll: [number, number]) => panel ? (()=> {
+    const lon=ll[0]+360*Math.round((c.centro[0]-ll[0])/360), ws=512*2**c.zoom;
+    return {x:panelX+vw/2+(mercX(lon)-mercX(c.centro[0]))*ws,y:panelY+vh/2+(mercY(ll[1])-mercY(c.centro[1]))*ws};
+  })() : global && !terrain ? {x:vw/2+(mercX(ll[0])-mercX(c.centro[0]))*512*2**c.zoom,y:vh/2+(mercY(ll[1])-mercY(c.centro[1]))*512*2**c.zoom} : (map ? map.project(ll) : { x: -999, y: -999 });
+  const rots = (P.rotulos || []).filter(r => {if(!panel&&vis(t,r.t0,r.t1)<=0)return false;if(!neo)return true;const p=proj(r.lonlat);return p.x>65&&p.x<vw-65&&p.y>65&&p.y<vh-100;});
   const caixas = rots.map(r => { const p = proj(r.lonlat); const fs = e396e ? 22 : neo ? 20 : r.estilo === 'oceano' ? 30 : 32; const w = r.nome.length * fs * .68 + 44;
     return r.estilo === 'ponto' ? { x: p.x + 30, y: p.y - 28, w, h: 56 } : { x: p.x - w / 2, y: p.y - 24, w, h: 48 }; });
   // rótulos do mapa dentro da área segura das plataformas (topo, margem, coluna de ícones, faixa da legenda)
-  const S = (P as any).seguro;
+  const S = panel?{esq:panelX,topo:panelY,base:panelB,dir_max:panelR,direita:[]}:(P as any).seguro;
   const legacyPos = arrumar(caixas).map(q => {
     if (!S) return q;
     const xd = (y0: number, y1: number) => Math.min(S.dir_max, ...S.direita.filter((d: any) => y1 > d.de_y && y0 < d.ate_y).map((d: any) => d.x));
@@ -305,7 +331,7 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
   for (const d of [...vis_ds].filter(d => !e396f && CR[d] && !obrig.has(d))) { const tent = [CR[d], ...atrib.filter(x => x !== CR[d])]; if (!atrib.includes(CR[d]) && cabe(tent)) atrib = tent; }
   return (
     <div style={{ position: 'absolute', inset: 0, opacity: opac }}>
-      <div ref={ref} style={{ position: 'absolute', width: vw, height: vh, filter: desfoque > .05 ? `blur(${desfoque}px)` : undefined }} />
+      <div ref={ref} style={{ position: 'absolute', left: panelX, top: panelY, width: vw, height: vh, filter: desfoque > .05 ? `blur(${desfoque}px)` : undefined }} />
       {veuB && <div style={{ position: 'absolute', inset: 0, background: veuB, opacity: 1 - kv }} />}
       <div style={{ position: 'absolute', inset: 0, background: veuA, opacity: kb ? kv : 1 }} />
       {roi && <div data-roi="1" style={{ position: 'absolute', left: roi.x, top: roi.y, width: roi.w, height: roi.h, pointerEvents: 'none' }} />}
@@ -346,7 +372,7 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
       {rots.map((r, i) => {
         const v = vis(t, r.t0, r.t1), p = proj(r.lonlat), q = pos[i];
         if (r.estilo === 'ponto') return (<React.Fragment key={i}>
-          {multiDoc && <svg width={vw} height={vh} style={{position:'absolute',inset:0,opacity:v,pointerEvents:'none'}}><line x1={p.x} y1={p.y} x2={Math.max(q.x,Math.min(q.x+q.w,p.x))} y2={Math.max(q.y,Math.min(q.y+q.h,p.y))} stroke='#F4D16D' strokeWidth={2.8}/></svg>}
+          {multiDoc && <svg width={panel?W:vw} height={panel?H:vh} style={{position:'absolute',inset:0,opacity:v,pointerEvents:'none'}}><line x1={p.x} y1={p.y} x2={Math.max(q.x,Math.min(q.x+q.w,p.x))} y2={Math.max(q.y,Math.min(q.y+q.h,p.y))} stroke='#F4D16D' strokeWidth={2.8}/></svg>}
           <div style={{ position: 'absolute', left: p.x - 12, top: p.y - 12, width: 24, height: 24, borderRadius: 12, background: P.tokens.cores.destaque,
             border: '4px solid #0B0F17', boxShadow: '0 0 0 3px #fff, 0 4px 14px rgba(0,0,0,.6)', opacity: v, transform: `scale(${.5 + .5 * v})` }} />
           <div data-rotulo="ponto" style={{ position: 'absolute', left: q.x, top: q.y, opacity: v, padding: '7px 16px', background: '#0B0F17',

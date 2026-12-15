@@ -1,0 +1,37 @@
+name: E409 - reaproveitar mapas comprovados no planejador E254
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e409-atlas-reuse.yml']
+permissions:
+  contents: read
+jobs:
+  reuse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CAIXA_TETO_USD: '0'
+      CAIXA_MAX_CHAMADAS: '0'
+      USAR_CLAUDE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: python -m pip install -q pillow requests pyyaml
+      - name: Restaurar exclusivamente provas existentes do cofre
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api repos/Heitor2404/coringa-cofre --jq '.private and (.id == 1454059520)')" == true ]]
+          mkdir -p /tmp/e409
+          gh release download review-e409-native-commercial-49539863230-1 --repo Heitor2404/coringa-cofre --pattern e409-native-commercial.zip --dir /tmp/e409
+          unzip -q /tmp/e409/e409-native-commercial.zip
+      - name: Vincular apenas a cena geograficamente comprovada
+        run: python -m scripts.e409_atlas_reuse
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e409-atlas-reuse-private
+          path: stage_atlas/e409-commercial-reuse/
+          retention-days: 7

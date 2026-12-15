@@ -1,0 +1,125 @@
+{
+  "schema": "coringa.e409.commercial_direct_routes.v1",
+  "publish": false,
+  "coverage_credit": false,
+  "authorized_production": false,
+  "checked_at": "2026-12-14",
+  "cases": {
+    "hunga_tonga_2022": {
+      "direct": [
+        {
+          "source": "https://sos.noaa.gov/catalog/datasets/hunga-tonga-hunga-ha-apai-2022-volcano-eruption/",
+          "url": "https://sos.noaa.gov/videos-original/tonga_400.mov",
+          "needs": [
+            "n5_2",
+            "n7_1",
+            "n8_1",
+            "n8_2",
+            "n11_2"
+          ],
+          "type": "mixed_observed_and_model",
+          "constraint": "Separate model from observed satellite footage. Embedded international agency rights and credits need review."
+        },
+        {
+          "source": "https://cimss.ssec.wisc.edu/satellite-blog/archives/44252",
+          "url": "https://cimss.ssec.wisc.edu/satellite-blog/images/2022/01/220115_himawari8_trueColorRGB_anim.mp4",
+          "needs": [
+            "n1_1",
+            "n1_2",
+            "n3_1",
+            "n6_2"
+          ],
+          "type": "observed_satellite",
+          "constraint": "JMA source; individual rights review; same sequence not multiple independent shots."
+        },
+        {
+          "source": "https://cimss.ssec.wisc.edu/satellite-blog/archives/44252",
+          "url": "https://cimss.ssec.wisc.edu/satellite-blog/images/2022/01/TONGA_B13_loop_GOES-17_2022015_040032_2022015_085032_slower.mp4",
+          "needs": [
+            "n7_1",
+            "n7_2"
+          ],
+          "type": "observed_infrared",
+          "constraint": "NOAA credit; distinguish wave types, retain data interpretation."
+        },
+        {
+          "source": "https://nctr.pmel.noaa.gov/tonga20220115/",
+          "url": "https://nctr.pmel.noaa.gov/tonga20220115/ha_in_force_Lamb_pacific_4m_nocaribbean2_ha.mp4",
+          "needs": [
+            "n7_3"
+          ],
+          "type": "scientific_model",
+          "constraint": "Model only, explicitly label simulation. No direct motion or observed wave credit."
+        },
+        {
+          "source": "https://nctr.pmel.noaa.gov/tonga20220115/",
+          "url": "https://nctr.pmel.noaa.gov/tonga20220115/ha_in_blast_Tonga_Lamb_pacific4m_ha.mp4",
+          "needs": [
+            "n10_1"
+          ],
+          "type": "scientific_model",
+          "constraint": "Model only, not actual coastal impact footage."
+        }
+      ],
+      "commons": [
+        {
+          "file": "File:NZDF over Nomuka Tonga January 2022.jpg",
+          "needs": [
+            "n9_1",
+            "n9_2"
+          ]
+        },
+        {
+          "file": "File:NZDF over Tonga 18 January 2022.jpg",
+          "needs": [
+            "n9_1",
+            "n9_2"
+          ]
+        },
+        {
+          "file": "File:NZDF Bank of South Pacific Damage January 2022.jpg",
+          "needs": [
+            "n9_2"
+          ]
+        }
+      ],
+      "unresolved": [
+        "n10_2 actual coastal footage",
+        "license per source",
+        "n8_1 observed global data segment within NOAA composite"
+      ]
+    },
+    "mar_de_aral": {
+      "direct": [],
+      "commons": [
+        {
+          "file": "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 02.jpg",
+          "needs": [
+            "n1_2",
+            "n8_1"
+          ]
+        },
+        {
+          "file": "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 46.jpg",
+          "needs": [
+            "n1_2",
+            "n8_1"
+          ]
+        },
+        {
+          "file": "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 50.jpg",
+          "needs": [
+            "n1_2",
+            "n8_1"
+          ]
+        }
+      ],
+      "unresolved": [
+        "n1_1 moving ship graveyard remains mandatory",
+        "n4_2 cotton footage",
+        "n9_2 dam",
+        "actual fisherman or fish"
+      ]
+    }
+  }
+}

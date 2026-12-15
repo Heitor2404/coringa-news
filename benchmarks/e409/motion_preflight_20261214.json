@@ -1,0 +1,167 @@
+{
+  "schema": "coringa.e409.motion_preflight.v1",
+  "publish": false,
+  "coverage_credit": false,
+  "cases": {
+    "tibete_avioes": [
+      {
+        "needs": [
+          "n1_2",
+          "n11_2"
+        ],
+        "queries": [
+          "Himalayas aircraft",
+          "Everest flight",
+          "Himalaya aerial"
+        ],
+        "referents": [
+          "himalaya",
+          "everest",
+          "tibet",
+          "nepal"
+        ]
+      },
+      {
+        "needs": [
+          "n8_1"
+        ],
+        "queries": [
+          "Himalaya cloud timelapse",
+          "Everest clouds"
+        ],
+        "referents": [
+          "himalaya",
+          "everest",
+          "tibet"
+        ]
+      },
+      {
+        "needs": [
+          "n8_2"
+        ],
+        "queries": [
+          "Tibetan Plateau aircraft turbulence",
+          "Lhasa flight clouds"
+        ],
+        "referents": [
+          "tibet",
+          "lhasa",
+          "himalaya"
+        ]
+      },
+      {
+        "needs": [
+          "n9_2",
+          "n11_1"
+        ],
+        "queries": [
+          "Lhasa flight",
+          "Tibet Airlines flight",
+          "Himalayas airplane"
+        ],
+        "referents": [
+          "tibet",
+          "lhasa",
+          "himalaya",
+          "everest"
+        ]
+      }
+    ],
+    "hunga_tonga_2022": [
+      {
+        "needs": [
+          "n4_1"
+        ],
+        "queries": [
+          "Tonga volcanic lightning",
+          "Tonga GLM"
+        ],
+        "referents": [
+          "tonga",
+          "hunga"
+        ]
+      },
+      {
+        "needs": [
+          "n7_1",
+          "n7_2",
+          "n8_1",
+          "n8_2",
+          "n11_2"
+        ],
+        "queries": [
+          "Tonga pressure wave",
+          "Tonga shockwave",
+          "Tonga atmospheric waves"
+        ],
+        "referents": [
+          "tonga",
+          "hunga"
+        ]
+      },
+      {
+        "needs": [
+          "n1_1",
+          "n1_2",
+          "n3_1",
+          "n5_2",
+          "n6_1",
+          "n6_2",
+          "n11_1"
+        ],
+        "queries": [
+          "Hunga Tonga eruption NESDIS",
+          "Tonga Himawari eruption"
+        ],
+        "referents": [
+          "tonga",
+          "hunga"
+        ]
+      }
+    ],
+    "mar_de_aral": [
+      {
+        "needs": [
+          "n1_1"
+        ],
+        "queries": [
+          "Moynaq ships",
+          "Muynak ship cemetery",
+          "Aral Sea ship graveyard"
+        ],
+        "referents": [
+          "aral",
+          "moynaq",
+          "muynak",
+          "aralsk"
+        ]
+      },
+      {
+        "needs": [
+          "n4_2"
+        ],
+        "queries": [
+          "Uzbekistan cotton harvest",
+          "Turkmenistan cotton"
+        ],
+        "referents": [
+          "uzbekistan",
+          "turkmenistan"
+        ]
+      },
+      {
+        "needs": [
+          "n5_1",
+          "n6_1"
+        ],
+        "queries": [
+          "Shrinking Aral Sea",
+          "Aral Sea MODIS"
+        ],
+        "referents": [
+          "aral"
+        ]
+      }
+    ]
+  }
+}

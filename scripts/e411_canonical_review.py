@@ -57,10 +57,10 @@ def jobs(root):
     ordered=sorted(prepared.values(),key=lambda r:(not any(u["central"] for u in r["uses"]),r["uses"][0]["frames"][0]))
     return case,tri,ordered,blocked
 
-def execute(root,out,*,ask,max_calls,previous=None,recover_alternatives=False):
+def execute(root,out,*,ask,max_calls,previous=None,recover_alternatives=False,replay_only=False):
     """An explicitly injected, budget-accounted reviewer only. Never open books,
     call a provider directly, or treat absent/exhausted review as approval."""
-    if not callable(ask) or type(max_calls) is not int or max_calls<1:raise ValueError("E411-CANONICAL-AUTHORIZED-REVIEWER")
+    if not callable(ask) or type(max_calls) is not int or max_calls<0 or (max_calls==0 and not replay_only):raise ValueError("E411-CANONICAL-AUTHORIZED-REVIEWER")
     from PIL import Image
     from scripts.revisao_dirigida_pauta_e409 import revisar_video,relatorio
     from scripts.qa_documentario_geografia_e219 import frame
@@ -80,7 +80,7 @@ def execute(root,out,*,ask,max_calls,previous=None,recover_alternatives=False):
     reused=len([e for e in events if e["state"]=="REUSED_EXACT_REVIEW"])
     rows=resume_order(rows,alternatives,covered)
     print("E412 RESUME",json.dumps({"reused":reused,"alternative_requests":len(alternatives),"pending_requests":len(rows)}),flush=True)
-    calls=0;stopped=False;stop_reason=None
+    calls=0;stopped=bool(replay_only);stop_reason="NO_NEW_REVIEW_AUTHORIZED" if replay_only else None
     def review(prompt,images):
         nonlocal calls,stopped,stop_reason
         if stopped or calls>=max_calls:raise ValueError("E411-CANONICAL-CALL-LIMIT")

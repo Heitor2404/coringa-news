@@ -93,3 +93,13 @@ def test_recovery_handoff_distinguishes_core_from_optional_context():
     q=recovery_tasks(c,{"missing_core_units":["f1:1","f2:1"]},{"provider_stopped":True})
     assert q["provider_stopped"] and not q["coverage_credit"] and len(q["tasks"])==1
     assert q["tasks"][0]["motion_required"] and q["tasks"][0]["queries"]==["exact action"]
+
+def test_targeted_recovery_uses_exact_core_and_preserves_motion():
+    from scripts.e412_targeted_recovery import tasks
+    c={"titulo":"test","editorial_asset_first":{"core_units":["f1:1","f2:1"],"motion_units":["f1:1"],"review_units":{"a":"f1:1","b":"f1:1","c":"f2:1"}},
+       "necessidades":[{"id":"a","fatos":["f1"],"mostrar":"action","mostrar_en":"animal feeding","consultas_en":["animal eating"]},{"id":"b","fatos":["f1"],"consultas_en":["feeding footage"]},{"id":"c","fatos":["f2"],"consultas_en":["other"]}],
+       "fatos":[{"id":"f1","descricao":"fact","curadoria_documental":{"fontes":[{"url":"https://example.org","ancoras":["fact"]}]}},{"id":"f2"}]}
+    q=list(tasks(c,{"f1:1"}))
+    assert len(q)==1 and q[0]["motion"] and q[0]["need"]["evidencia_visual"]=="movimento"
+    assert q[0]["queries"]==["animal feeding","animal eating","feeding footage"]
+    assert q[0]["facts"][0]["id"]=="f1"

@@ -213,7 +213,7 @@ def run(root):
     try:
         recovered=recover("review-e411-integrated-sources-49576173688-1",root/"checkpoint")
         from scripts.e412_resume import recover_report
-        previous=recover_report(root/'prior-review',os.getenv('CORINGA_E412_PRIOR_TAG') or 'review-e412-integrated-49624151659-1')
+        previous=recover_report(root/'prior-review',os.getenv('CORINGA_E412_PRIOR_TAG') or 'review-e412-integrated-49630672366-1')
         budget=authorize()
         # Zero remaining operations still allows authenticated prior evidence.
         from src import gemini
@@ -228,14 +228,30 @@ def run(root):
         from scripts.e412_request_cache import ExactReviewCache
         cache_file=root/'prior-review'/'request-cache.json'
         cached=ExactReviewCache(out/'request-cache.json',reviewer,read(cache_file) if cache_file.is_file() else None)
-        state["canonical_review"]=execute(recovered,review,ask=cached,max_calls=max(1,budget+len(cached.rows)),previous=previous,recover_alternatives=True)
+        replay_only=budget==0 and not cached.rows
+        state["canonical_review"]=execute(recovered,review,ask=cached,max_calls=budget+len(cached.rows),previous=previous,recover_alternatives=True,replay_only=replay_only)
         state["cache_hits"]=cached.hits
         state["cache_misses"]=cached.misses
         state["remaining_authorized_operations"]=remaining()
         save(out/"summary.json",state)
         state.update(compile_render(review,out))
-        if state["status"]=="BLOCKED_NO_CANONICAL_REVIEWED_CHAPTER" and state["canonical_review"].get("provider_stopped"):
-            state.update(status="BLOCKED_VISUAL_REVIEW_UNAVAILABLE",reason=state["canonical_review"].get("stop_reason"))
+        if state["status"]=="BLOCKED_NO_CANONICAL_REVIEWED_CHAPTER":
+            missing=state["canonical_review"].get("missing_core") or []
+            if missing and state["remaining_authorized_operations"]==0:
+                state.update(status="BLOCKED_CORE_EVIDENCE_AND_REVIEW_BUDGET",reason="CORE_UNVERIFIED_AND_BOOK_EXHAUSTED")
+            elif state["canonical_review"].get("provider_stopped"):
+                state.update(status="BLOCKED_VISUAL_REVIEW_UNAVAILABLE",reason=state["canonical_review"].get("stop_reason"))
+        save(out/"summary.json",state)
+        # A depleted vision book does not prevent scoped, free media recovery.
+        # No paid/text/vision requests are made by this route; the newly
+        # acquired assets remain pending and do not increase strict capacity.
+        if os.getenv("CORINGA_E412_TARGETED_RECOVERY")=="1" and (state["canonical_review"].get("missing_core") or []):
+            from scripts.e412_targeted_recovery import acquire_gaps
+            try:
+                state["targeted_recovery"]=acquire_gaps(recovered,review,out,root/"targeted")
+            except Exception as exc:
+                state["targeted_recovery"]={"status":"FAILED","reason":type(exc).__name__+":"+str(exc)[:250],"coverage_credit":False}
+                print("E412 TARGETED FAILURE",json.dumps(state["targeted_recovery"]),flush=True)
     except Exception as exc:
         state.update(status="BLOCKED",reason=type(exc).__name__+":"+str(exc)[:1000])
         save(out/"summary.json",state);print("E412 RESULT",json.dumps(state,ensure_ascii=False),flush=True)

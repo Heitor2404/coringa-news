@@ -15,18 +15,26 @@
     "id": "f1",
     "tipo": "fato_documental",
     "descricao": "No meio de um deserto, há navios enferrujados presos na areia. Ali já foi o fundo de um mar.",
-    "fonte": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea",
+    "fonte": "https://en.wikipedia.org/wiki/Moynaq",
     "curadoria_documental": {
      "texto_revisado": "No meio de um deserto, há navios enferrujados presos na areia. Ali já foi o fundo de um mar.",
      "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
      "fontes": [
       {
-       "url": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea",
+       "url": "https://en.wikipedia.org/wiki/Moynaq",
        "ancoras": [
-        "Rusted ships stranded on the desiccated seabed"
+        "rusting skeletons of the former fishing fleet"
        ],
        "frases": [
-        1,
+        1
+       ]
+      },
+      {
+       "url": "https://en.wikipedia.org/wiki/Moynaq",
+       "ancoras": [
+        "Formerly a sea port on the Aral Sea"
+       ],
+       "frases": [
         2
        ]
       }
@@ -177,15 +185,27 @@
     "id": "f8",
     "tipo": "fato_documental",
     "descricao": "A pesca acabou. E os navios ficaram para trás.",
-    "fonte": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea",
+    "fonte": "https://pulitzercenter.org/node/16348",
     "curadoria_documental": {
      "texto_revisado": "A pesca acabou. E os navios ficaram para trás.",
      "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
      "fontes": [
       {
-       "url": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea",
+       "url": "https://pulitzercenter.org/node/16348",
        "ancoras": [
-        "a sad reminder of the once thriving fishing industry"
+        "the abundant freshwater fish species began to die out"
+       ],
+       "frases": [
+        1
+       ]
+      },
+      {
+       "url": "https://en.wikipedia.org/wiki/Moynaq",
+       "ancoras": [
+        "rusting skeletons of the former fishing fleet"
+       ],
+       "frases": [
+        2
        ]
       }
      ],
@@ -196,15 +216,15 @@
     "id": "f9",
     "tipo": "fato_documental",
     "descricao": "Mas, em 2005, o Cazaquistão concluiu uma barragem entre as duas partes: a barragem de Kokaral.",
-    "fonte": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea",
+    "fonte": "https://svs.gsfc.nasa.gov/30165",
     "curadoria_documental": {
      "texto_revisado": "Mas, em 2005, o Cazaquistão concluiu uma barragem entre as duas partes: a barragem de Kokaral.",
      "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
      "fontes": [
       {
-       "url": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea",
+       "url": "https://en.wikipedia.org/wiki/Dike_Kokaral",
        "ancoras": [
-        "the eight-mile Kok-Aral Dam, completed in August 2005, which separates the two parts of the Sea"
+        "Work was completed in August 2005"
        ]
       },
       {
@@ -614,7 +634,7 @@
      "n1_1",
      "n1_2"
     ],
-    "source": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea"
+    "source": "https://en.wikipedia.org/wiki/Moynaq"
    },
    {
     "title": "Mar de Aral",
@@ -675,7 +695,7 @@
      "n8_1",
      "n8_2"
     ],
-    "source": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea"
+    "source": "https://pulitzercenter.org/node/16348"
    },
    {
     "title": "Kokaral",
@@ -684,7 +704,7 @@
      "n9_1",
      "n9_2"
     ],
-    "source": "https://worldbank.org/en/results/2005/09/01/saving-a-corner-of-the-aral-sea"
+    "source": "https://svs.gsfc.nasa.gov/30165"
    },
    {
     "title": "A água volta",

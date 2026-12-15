@@ -1,4 +1,4 @@
-name: E410 - prova nativa da composicao automatica em foto e video
+name: E410 - prova nativa da composicao automatica (altura fotografica corrigida)
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]

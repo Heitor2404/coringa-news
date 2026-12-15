@@ -195,7 +195,7 @@ def propor_recorte_foto(cena, midia, dimensoes):
     # never one that cuts an object/relation; upscale <= 1.25.
     if r.get('superficie_divisivel') is True:
         from .superficie_divisivel_e409 import recorte_contido
-        q=recorte_contido(r,(w,h))
+        q=recorte_contido(r,(w,h),alturas=(1080,) if r.get('apresentacao_e410') is True else (1920,1350,1080))
         if q:return {**q,'revisao_id':r['revisao_id'],**({'surface_roi':r['bbox'],'surface_sha256':r['sha256']} if r.get('apresentacao_e410') is True else {})}
     return None
 

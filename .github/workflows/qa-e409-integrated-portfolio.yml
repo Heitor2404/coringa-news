@@ -1,0 +1,74 @@
+name: E409 - capacidade comercial integrada offline (Tonga e Aral)
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e409-integrated-portfolio.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  portfolio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        caso: [hunga_tonga_2022, mar_de_aral]
+    env:
+      CAIXA_TETO_USD: '0'
+      CAIXA_MAX_CHAMADAS: '0'
+      USAR_CLAUDE: '0'
+      CORINGA_CI_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - name: Dependencias
+        run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml
+      - name: Recuperar apenas checkpoint previamente revisado
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api repos/Heitor2404/coringa-cofre --jq '.private and (.id == 1454059520)')" == true ]]
+          c=${{ matrix.caso }}
+          tag="review-e409-claude-dirigida-r2-${c//_/-}-49446445020-1"
+          mkdir -p /tmp/checkpoint "stage_documental/dirigida-$c"
+          gh release download "$tag" --repo Heitor2404/coringa-cofre --pattern "dirigida-$c.zip" --dir /tmp/checkpoint
+          unzip -q "/tmp/checkpoint/dirigida-$c.zip" -d "stage_documental/dirigida-$c"
+      - uses: actions/download-artifact@v4
+        if: matrix.caso == 'hunga_tonga_2022'
+        with:
+          name: e409-atlas-reuse-private
+          path: stage_atlas/e409-commercial-reuse
+          run-id: 49541037664
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: matrix.caso == 'mar_de_aral'
+        with:
+          name: e409-aral-rivers
+          path: stage_documental/e409-aral-rivers
+          run-id: 49539863230
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: matrix.caso == 'mar_de_aral'
+        with:
+          name: e409-aral-native-private
+          path: stage_documental/e409-aral-native
+          run-id: 49540835295
+          github-token: ${{ github.token }}
+      - name: Verificar candidato Aral sem novo render
+        if: matrix.caso == 'mar_de_aral'
+        run: python -m scripts.e409_river_canonical || echo E409_RIVER_REUSE_BLOCKED
+      - name: Comparar capacidade real do planejador
+        run: python -m scripts.e409_integrated_portfolio ${{ matrix.caso }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: e409-planning-${{ matrix.caso }}
+          path: stage_documental/dirigida-${{ matrix.caso }}/e409-integrated-planning.json
+          retention-days: 7

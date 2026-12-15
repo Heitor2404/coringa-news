@@ -182,7 +182,11 @@
      "consulta_en": "Lhasa airport"
     }
    ],
-   "nota_e409": "Retroanálise E409: o beat central de mecanismo só tinha rota de animação explicativa; a seleção agregada (118 leads) não mostrava isso."
+   "nota_e409": "Retroanálise E409: o beat central de mecanismo só tinha rota de animação explicativa; a seleção agregada (118 leads) não mostrava isso.",
+   "artigos_wikipedia": [
+    "en:Tibetan Plateau",
+    "pt:Planalto Tibetano"
+   ]
   },
   {
    "id": "antartida_subglacial",
@@ -424,7 +428,11 @@
     "GOES",
     "record"
    ],
-   "nota_e409": "Pré-qualificação Claude 2026-12-14: domínio público (NOAA/USGS/NASA) com MOVIMENTO real; mecanismo visível nos próprios quadros. Demanda não amostrada (desconhecida)."
+   "nota_e409": "Pré-qualificação Claude 2026-12-14: domínio público (NOAA/USGS/NASA) com MOVIMENTO real; mecanismo visível nos próprios quadros. Demanda não amostrada (desconhecida).",
+   "artigos_wikipedia": [
+    "en:2022 Hunga Tonga–Hunga Haʻapai eruption and tsunami",
+    "pt:Erupção do Hunga Tonga-Hunga Haʻapai em 2022"
+   ]
   },
   {
    "id": "mar_de_aral",
@@ -567,7 +575,11 @@
     "fisheries",
     "Kokaral"
    ],
-   "nota_e409": "Pré-qualificação Claude 2026-12-14: série temporal NASA em domínio público dá movimento real; mecanismo mostrado por mapa (rios). Demanda não amostrada."
+   "nota_e409": "Pré-qualificação Claude 2026-12-14: série temporal NASA em domínio público dá movimento real; mecanismo mostrado por mapa (rios). Demanda não amostrada.",
+   "artigos_wikipedia": [
+    "en:Aral Sea",
+    "pt:Mar de Aral"
+   ]
   },
   {
    "id": "darvaza_portao_inferno",
@@ -695,7 +707,476 @@
     "wells",
     "Kourounis"
    ],
-   "nota_e409": "Pré-qualificação Claude 2026-12-14: assunto altamente visual (fogo real); risco no beat de 'apagando' (foto datada 2025 com licença livre ainda não localizada). Origem deve ser narrada como incerta."
+   "nota_e409": "Pré-qualificação Claude 2026-12-14: assunto altamente visual (fogo real); risco no beat de 'apagando' (foto datada 2025 com licença livre ainda não localizada). Origem deve ser narrada como incerta.",
+   "artigos_wikipedia": [
+    "en:Darvaza gas crater",
+    "pt:Cratera de gás de Darvaza"
+   ]
+  },
+  {
+   "id": "santa_helena_1980",
+   "titulo": "A montanha que explodiu de lado",
+   "pergunta": "Por que o Monte Santa Helena explodiu para o lado, e não para cima?",
+   "promessa": "Um terremoto fez a face norte deslizar; a pressão saiu lateralmente; a explosão derrubou florestas inteiras; satélites mostram a recuperação.",
+   "gancho": "forte",
+   "esforco": "baixo",
+   "assunto_en": "1980 eruption of Mount St. Helens",
+   "publico": "pt-BR",
+   "papel": "comercial",
+   "premissa_absoluta_falsa": false,
+   "atlas": {
+    "lonlat": [
+     -122.18,
+     46.2
+    ],
+    "roi": [
+     -123.5,
+     45.5,
+     -121.0,
+     47.0
+    ],
+    "label": "Monte Santa Helena"
+   },
+   "fontes_factuais": [
+    "https://en.wikipedia.org/wiki/1980_eruption_of_Mount_St._Helens",
+    "https://www.usgs.gov/volcanoes/mount-st-helens/1980-cataclysmic-eruption"
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "rotas": [
+      "video_real",
+      "foto_real"
+     ],
+     "consulta_en": "Mount St. Helens eruption 1980"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "rotas": [
+      "foto_real",
+      "nativo_dados"
+     ],
+     "consulta_en": "Mount St. Helens landslide 1980"
+    },
+    {
+     "id": "b3",
+     "papel": "consequencia",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Mount St. Helens blowdown trees"
+    },
+    {
+     "id": "b4",
+     "papel": "revelacao",
+     "rotas": [
+      "satelite_movimento",
+      "atlas"
+     ],
+     "consulta_en": "Mount St. Helens Landsat"
+    },
+    {
+     "id": "b5",
+     "papel": "conclusao",
+     "rotas": [
+      "foto_real",
+      "satelite_movimento"
+     ],
+     "consulta_en": "Mount St. Helens recovery"
+    }
+   ],
+   "artigos_wikipedia": [
+    "en:1980 eruption of Mount St. Helens",
+    "en:Mount St. Helens",
+    "pt:Monte Santa Helena"
+   ]
+  },
+  {
+   "id": "grindavik_2023",
+   "titulo": "A cidade que um vulcão partiu ao meio",
+   "pergunta": "Como uma cidade inteira da Islândia foi evacuada por um vulcão que nasceu ao lado dela?",
+   "promessa": "Terremotos abriram fendas em Grindavík; a lava surgiu em fissuras próximas; muralhas desviaram parte do fluxo.",
+   "gancho": "forte",
+   "esforco": "medio",
+   "assunto_en": "Grindavik eruption",
+   "publico": "pt-BR",
+   "papel": "comercial",
+   "premissa_absoluta_falsa": false,
+   "atlas": {
+    "lonlat": [
+     -22.43,
+     63.84
+    ],
+    "roi": [
+     -23.0,
+     63.6,
+     -21.8,
+     64.1
+    ],
+    "label": "Grindavík"
+   },
+   "fontes_factuais": [
+    "https://en.wikipedia.org/wiki/Grindav%C3%ADk",
+    "https://en.wikipedia.org/wiki/2023%E2%80%932025_Sundhn%C3%BAkur_eruptions"
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "rotas": [
+      "video_real"
+     ],
+     "consulta_en": "Grindavik eruption lava"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "rotas": [
+      "foto_real",
+      "video_real"
+     ],
+     "consulta_en": "Grindavik cracks road"
+    },
+    {
+     "id": "b3",
+     "papel": "consequencia",
+     "rotas": [
+      "video_real",
+      "foto_real"
+     ],
+     "consulta_en": "Sundhnukur eruption fissure"
+    },
+    {
+     "id": "b4",
+     "papel": "revelacao",
+     "rotas": [
+      "foto_real",
+      "atlas"
+     ],
+     "consulta_en": "Grindavik lava barrier"
+    },
+    {
+     "id": "b5",
+     "papel": "conclusao",
+     "rotas": [
+      "video_real"
+     ],
+     "consulta_en": "Reykjanes eruption 2024"
+    }
+   ],
+   "artigos_wikipedia": [
+    "en:Grindavík",
+    "en:2023–2025 Sundhnúkur eruptions"
+   ]
+  },
+  {
+   "id": "larsen_b_2002",
+   "titulo": "O gelo do tamanho de um país que se desfez em semanas",
+   "pergunta": "Como uma plataforma de gelo maior que o Distrito Federal desmoronou em pouco mais de um mês?",
+   "promessa": "Lagos de degelo abriram fendas na plataforma Larsen B; em 2002 ela se desintegrou; satélites registraram dia a dia.",
+   "gancho": "forte",
+   "esforco": "baixo",
+   "assunto_en": "Larsen Ice Shelf",
+   "publico": "pt-BR",
+   "papel": "comercial",
+   "premissa_absoluta_falsa": false,
+   "atlas": {
+    "lonlat": [
+     -61.0,
+     -65.5
+    ],
+    "roi": [
+     -66.0,
+     -68.0,
+     -57.0,
+     -63.0
+    ],
+    "label": "Larsen B"
+   },
+   "fontes_factuais": [
+    "https://en.wikipedia.org/wiki/Larsen_Ice_Shelf",
+    "https://science.nasa.gov/earth/earth-observatory/world-of-change/larsen-b/"
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "rotas": [
+      "satelite_movimento"
+     ],
+     "consulta_en": "Larsen B collapse MODIS"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "rotas": [
+      "foto_real",
+      "satelite_movimento"
+     ],
+     "consulta_en": "Larsen B melt ponds"
+    },
+    {
+     "id": "b3",
+     "papel": "consequencia",
+     "rotas": [
+      "satelite_movimento"
+     ],
+     "consulta_en": "Larsen B ice shelf breakup 2002"
+    },
+    {
+     "id": "b4",
+     "papel": "revelacao",
+     "rotas": [
+      "atlas",
+      "foto_real"
+     ],
+     "consulta_en": "Larsen C iceberg A68"
+    },
+    {
+     "id": "b5",
+     "papel": "conclusao",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Antarctic Peninsula glacier"
+    }
+   ],
+   "artigos_wikipedia": [
+    "en:Larsen Ice Shelf",
+    "pt:Plataforma de gelo Larsen"
+   ]
+  },
+  {
+   "id": "batagaika",
+   "titulo": "A cratera que não para de crescer na Sibéria",
+   "pergunta": "Por que um buraco na Sibéria cresce dezenas de metros por ano?",
+   "promessa": "O degelo do permafrost expôs o solo congelado; a encosta desaba ano após ano; satélites mostram o avanço desde os anos 1990.",
+   "gancho": "forte",
+   "esforco": "baixo",
+   "assunto_en": "Batagaika crater",
+   "publico": "pt-BR",
+   "papel": "comercial",
+   "premissa_absoluta_falsa": false,
+   "atlas": {
+    "lonlat": [
+     134.77,
+     67.58
+    ],
+    "roi": [
+     130.0,
+     65.5,
+     139.0,
+     69.5
+    ],
+    "label": "Batagaika"
+   },
+   "fontes_factuais": [
+    "https://en.wikipedia.org/wiki/Batagaika_crater",
+    "https://science.nasa.gov/earth/earth-observatory/a-growing-crater-in-siberia/"
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "rotas": [
+      "foto_real",
+      "video_real"
+     ],
+     "consulta_en": "Batagaika crater aerial"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "permafrost thaw slump"
+    },
+    {
+     "id": "b3",
+     "papel": "consequencia",
+     "rotas": [
+      "satelite_movimento"
+     ],
+     "consulta_en": "Batagaika crater Landsat"
+    },
+    {
+     "id": "b4",
+     "papel": "revelacao",
+     "rotas": [
+      "atlas",
+      "foto_real"
+     ],
+     "consulta_en": "Batagaika megaslump"
+    },
+    {
+     "id": "b5",
+     "papel": "conclusao",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Siberia permafrost thaw"
+    }
+   ],
+   "artigos_wikipedia": [
+    "en:Batagaika crater",
+    "pt:Cratera de Batagaika"
+   ]
+  },
+  {
+   "id": "olho_do_saara",
+   "titulo": "O olho gigante no meio do Saara",
+   "pergunta": "O que é o círculo de 40 km que astronautas veem no meio do deserto?",
+   "promessa": "A Estrutura de Richat parece uma cratera, mas é um domo de rocha erodido em camadas; do espaço, os anéis aparecem.",
+   "gancho": "forte",
+   "esforco": "baixo",
+   "assunto_en": "Richat Structure",
+   "publico": "pt-BR",
+   "papel": "comercial",
+   "premissa_absoluta_falsa": false,
+   "atlas": {
+    "lonlat": [
+     -11.4,
+     21.12
+    ],
+    "roi": [
+     -13.0,
+     20.0,
+     -10.0,
+     22.5
+    ],
+    "label": "Estrutura de Richat"
+   },
+   "fontes_factuais": [
+    "https://en.wikipedia.org/wiki/Richat_Structure"
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "rotas": [
+      "foto_real",
+      "video_real"
+     ],
+     "consulta_en": "Richat Structure ISS"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "rotas": [
+      "nativo_dados",
+      "foto_real"
+     ],
+     "consulta_en": "Richat Structure geology"
+    },
+    {
+     "id": "b3",
+     "papel": "revelacao",
+     "rotas": [
+      "satelite_movimento",
+      "foto_real"
+     ],
+     "consulta_en": "Richat Structure Landsat"
+    },
+    {
+     "id": "b4",
+     "papel": "consequencia",
+     "rotas": [
+      "atlas"
+     ]
+    },
+    {
+     "id": "b5",
+     "papel": "conclusao",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Eye of the Sahara"
+    }
+   ],
+   "artigos_wikipedia": [
+    "en:Richat Structure",
+    "pt:Estrutura de Richat"
+   ]
+  },
+  {
+   "id": "salar_uyuni",
+   "titulo": "O maior espelho do mundo",
+   "pergunta": "Por que um deserto de sal na Bolívia vira um espelho perfeito?",
+   "promessa": "O Salar de Uyuni é extremamente plano; uma lâmina de água de chuva reflete o céu; satélites usam o salar para calibrar instrumentos.",
+   "gancho": "forte",
+   "esforco": "baixo",
+   "assunto_en": "Salar de Uyuni",
+   "publico": "pt-BR",
+   "papel": "comercial",
+   "premissa_absoluta_falsa": false,
+   "atlas": {
+    "lonlat": [
+     -67.49,
+     -20.13
+    ],
+    "roi": [
+     -68.5,
+     -21.0,
+     -66.5,
+     -19.3
+    ],
+    "label": "Salar de Uyuni"
+   },
+   "fontes_factuais": [
+    "https://en.wikipedia.org/wiki/Salar_de_Uyuni"
+   ],
+   "beats": [
+    {
+     "id": "b1",
+     "papel": "gancho",
+     "rotas": [
+      "video_real",
+      "foto_real"
+     ],
+     "consulta_en": "Salar de Uyuni mirror"
+    },
+    {
+     "id": "b2",
+     "papel": "mecanismo",
+     "rotas": [
+      "foto_real"
+     ],
+     "consulta_en": "Salar de Uyuni salt crust"
+    },
+    {
+     "id": "b3",
+     "papel": "consequencia",
+     "rotas": [
+      "video_real",
+      "foto_real"
+     ],
+     "consulta_en": "Uyuni rainy season reflection"
+    },
+    {
+     "id": "b4",
+     "papel": "revelacao",
+     "rotas": [
+      "satelite_movimento",
+      "foto_real"
+     ],
+     "consulta_en": "Salar de Uyuni from space"
+    },
+    {
+     "id": "b5",
+     "papel": "conclusao",
+     "rotas": [
+      "video_real"
+     ],
+     "consulta_en": "Uyuni salt flat"
+    }
+   ],
+   "artigos_wikipedia": [
+    "en:Salar de Uyuni",
+    "pt:Salar de Uyuni"
+   ]
   }
  ]
 }

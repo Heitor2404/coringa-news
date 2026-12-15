@@ -91,3 +91,20 @@ def test_beat_so_com_letterbox_conta_como_sem_lead():
     # unknown vertical capacity never becomes zero
     nivel2, det2, _ = SP.beats(prop, {'b1': 30, 'b2': 12}, {})
     assert det2['beats_reais_sem_lead'] == [] and nivel2 == 'forte'
+
+
+def test_interesse_wikipedia_resumo_e_desconhecido_nunca_zero():
+    from src.v4 import interesse_wikipedia_e409 as IW
+    r = IW.resumir({'en:A': [100_000, 120_000, 500_000], 'pt:A': [10_000, 10_000, 10_000]})
+    assert r['interesse'] == 'forte' and r['pico_relativo'] > 3
+    assert IW.resumir({'en:X': []})['interesse'] == 'desconhecida'
+    assert IW.coletar(['en:X'], lambda u: (_ for _ in ()).throw(OSError()))['interesse'] == 'desconhecida'
+
+
+def test_pretriagem_janela_vertical_desconta_faixas_embutidas():
+    from src.v4.pretriagem_local_e409 import janela_vertical
+    assert janela_vertical(1080, 1920, [0, 0, 1, 1])['viewport'] == '9:16'
+    # 1920x1080 with useful content only in the central 50% width (embedded bars)
+    q = janela_vertical(1920, 1080, [.25, 0, .75, 1])
+    assert q['viewport'] in ('4:5', '1:1') and q['ampliacao'] <= 1.25
+    assert janela_vertical(1280, 720, [0, 0, 1, 1])['viewport'] == 'integral'

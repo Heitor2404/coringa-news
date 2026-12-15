@@ -1,0 +1,65 @@
+{
+ "schema": "coringa.e409.referencias_lote2.v1",
+ "publicar": false,
+ "cobertura": false,
+ "origem": "descoberta Claude run 49435407553 (metadados)",
+ "cases": {
+  "hunga_tonga_2022": {
+   "refs": [
+    {
+     "file": "File:The Volcanic Eruption That Sent Shock Waves Across the World (NESDIS 2026-12-02).gif",
+     "needs": [
+      "n8_1",
+      "n11_2"
+     ],
+     "reason": "onda de pressão global, domínio público 800x800"
+    },
+    {
+     "file": "File:Tonga Eruption GOES-17 1-15-2022 annotated.gif",
+     "needs": [
+      "n7_1",
+      "n1_1"
+     ],
+     "reason": "GOES-17 2000x2000 domínio público, anotado"
+    },
+    {
+     "file": "File:Explosive eruption of the Hunga Tonga volcano on 15 January 2022.gif",
+     "needs": [
+      "n1_1",
+      "n3_1",
+      "n6_2"
+     ],
+     "reason": "1600x1400, sequência 15/01"
+    }
+   ]
+  },
+  "mar_de_aral": {
+   "refs": [
+    {
+     "file": "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 14.jpg",
+     "needs": [
+      "n1_2",
+      "n8_1"
+     ],
+     "reason": "retrato nativo 4672x7008"
+    },
+    {
+     "file": "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 43.jpg",
+     "needs": [
+      "n1_2",
+      "n8_1"
+     ],
+     "reason": "retrato nativo 4672x7008"
+    },
+    {
+     "file": "File:Moynaq, Aral Sea (6226807306).jpg",
+     "needs": [
+      "n8_2",
+      "n1_2"
+     ],
+     "reason": "4272x2848 CC BY 2.0"
+    }
+   ]
+  }
+ }
+}

@@ -507,6 +507,14 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     chapters=[];covered=[];cap=0;words=0;skipped=[];deps=dependencias(case,u);ana=anaforicas(case,u)
     from src.v4.formatos import duracoes_medidas_e407 as DM
     def medido(ks):return DM.segundos([u[x]['text'] for x in ks])
+    _ordem=list(u)
+    def bloco_medido(k):
+        """(k, next) when only their JOINT duration was measured."""
+        i=_ordem.index(k)
+        if i+1>=len(_ordem):return None
+        j=_ordem[i+1]
+        if u[j]['fact']!=u[k]['fact'] or medido([k]) is not None or medido([j]) is not None:return None
+        return (k,j) if medido([k,j]) is not None else None
     def option(k,opening=False):
         ids=valid.get(k,[])
         return combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},len(u[k]['text'].split()),opening=opening,acao=acao_de(k),medido_s=medido([k]),prova_ids=proofs.get(k)) if ids else None
@@ -559,7 +567,30 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
             skipped+=[{'unit':k,'reason':'RESERVA_INTERROMPERIA_TRANSICAO','transicao_para':transicao} for k,v in u.items() if v['fact']==f['id'] and k not in covered]
             continue
         for k,v in u.items():
-            if v['fact']!=f['id'] or k in covered:continue
+            if v['fact']!=f['id'] or k in covered or k in used:continue
+            # E409 (Claude): two adjacent sentences of the same fact recorded as
+            # ONE measured claim (no individual timing; run 49432566613 proved no
+            # safe split) are planned as that single claim: the picture must fill
+            # the measured block, each sentence keeps its own evidence. Never a
+            # split, an estimate or a new voice.
+            par=bloco_medido(k)
+            if par and not apoio and not deps[k] and all(valid.get(x) for x in par):
+                j=par[1];ids=list(dict.fromkeys(valid[k]+valid[j]))
+                prova=None if proofs.get(k) is None and proofs.get(j) is None else (proofs.get(k) or frozenset())|(proofs.get(j) or frozenset())
+                opening=not chapters and not selected
+                acao=acao_de(k) or acao_de(j)
+                opt=combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},wcount(par),opening=opening,acao=acao,medido_s=medido(par),prova_ids=prova)
+                if opt is not None and set(opt[3])&set(valid[k]) and set(opt[3])&set(valid[j]):
+                    s=list(opt[3])
+                    if opening:
+                        first=next((i for i in s if chosen[i]['kind']=='video' and tri[i]['evidencia_visual']=='movimento'),None)
+                        if first is not None:s=[first]+[i for i in s if i!=first]
+                    if not opening or s and chosen[s[0]]['kind']=='video':
+                        texts=[u[x]['text'] for x in par]
+                        selected+=s;spoken+=texts;used+=list(par);frames+=opt[0];cf.append(opt[0])
+                        claims.append({'unit':k,'text':' '.join(texts),'needs':s,'units':list(par),'medicao_conjunta_e409':True})
+                        audit.setdefault('blocos_medidos_conjuntos',[]).append(list(par))
+                        continue
             # P02: semantic dependencies instead of mandatory prefixes. A sentence
             # with an anaphora/connective needs its antecedent; an independent
             # sentence is usable even if an earlier one has no evidence.

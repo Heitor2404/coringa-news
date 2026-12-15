@@ -151,7 +151,8 @@ def ordenar(rows):
     esf = {'baixo': 2, 'medio': 1, 'alto': 0, 'desconhecido': 0}
     # E409: per-beat visual readiness outranks aggregate lead counts; a proposal
     # without the beat plan keeps its previous order ('desconhecida').
-    return sorted(rows, key=lambda r: (r['apto_preflight'], r['papel'] == 'comercial', NIVEL[r['demanda']], NIVEL[r['gancho']],
+    interesse = {'forte': 3, 'parcial': 2, 'baixo': 1, 'desconhecida': 0}
+    return sorted(rows, key=lambda r: (r['apto_preflight'], r['papel'] == 'comercial', NIVEL[r['demanda']], interesse[r.get('interesse', 'desconhecida')], NIVEL[r['gancho']],
                                        NIVEL[r.get('beats', 'desconhecida')], NIVEL[r['visual']], NIVEL[r['fontes']], esf[r['esforco']]), reverse=True)
 
 
@@ -191,6 +192,15 @@ def selecionar(propostas, transporte, cache_dir, *, descobrir=None):
                 lpb[b.get('id')] = None  # unknown, never zero
         r = avaliar(p, resumo, lpb, lpv)
         r['candidatos_verticais_por_beat'] = cand
+        # E409 (Claude): verifiable public-interest signal (Wikipedia pageviews,
+        # no key, no cost). Separate from Shorts demand; tie-breaker only.
+        if p.get('artigos_wikipedia'):
+            from src.v4 import interesse_wikipedia_e409 as IW
+            try:
+                r['interesse_detalhe'] = IW.coletar(p['artigos_wikipedia'], lambda u: json.loads(transporte.get(u, {'wikimedia.org'}, 2_000_000)))
+            except Exception as exc:
+                r['interesse_detalhe'] = {'interesse': 'desconhecida', 'erro': type(exc).__name__}
+            r['interesse'] = r['interesse_detalhe']['interesse']
         r['descoberta'] = {k: resumo.get(k) for k in ('leads', 'kinds', 'licencas', 'provedores', 'consultas', 'consultas_cache', 'erro') if k in resumo}
         rows.append(r)
     fila = ordenar(rows)

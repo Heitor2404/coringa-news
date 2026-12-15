@@ -1,0 +1,48 @@
+{
+  "schema": "coringa.e409.aral_geo_sources.v1",
+  "publish": false,
+  "coverage_credit": false,
+  "acquisition": false,
+  "review": "SOURCE_PAGES_VERIFIED_ONLY",
+  "case": "mar_de_aral",
+  "needs": [
+    {
+      "id": "n3_1",
+      "source": "https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-rivers-lake-centerlines/",
+      "dataset": "Natural Earth 1:10m rivers and lake centerlines v5.0.0",
+      "license": "public domain",
+      "license_page": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "candidate_download": "https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_rivers_lake_centerlines.zip",
+      "dataset_confirmed_in_repository": false,
+      "requires": "Exact named Amu Darya / Syr Darya geometries from verified dataset, no synthetic connectors or present-day discharge claim. Show two paths only after confirming actual geometry and historical context.",
+      "fact_source": "https://science.nasa.gov/earth/earth-observatory/world-of-change/aral-sea/"
+    },
+    {
+      "id": "n9_1",
+      "source": "https://eros.usgs.gov/earthshots/kok-aral-dam",
+      "date": "2024-08-23/25",
+      "alternative": "https://science.nasa.gov/earth/earth-observatory/north-aral-sea-recovery-7645/",
+      "candidate_point": {
+        "lon": 60.79306,
+        "lat": 46.09667,
+        "scope": "Approximate location only; verify against USGS image and a second independent geometry before use",
+        "source": "https://en.wikipedia.org/wiki/Dike_Kokaral",
+        "second_source": "https://mapcarta.com/W82650638"
+      },
+      "requires": "Use dated satellite imagery and locate dam between both basins, never mark historical Natural Earth water as contemporary. Official tourism coordinates conflict; reject until visual location is verified."
+    },
+    {
+      "id": "n5_1",
+      "source": "https://svs.gsfc.nasa.gov/30165",
+      "candidate_file": "aral_sea_animation_woc_2304p.mp4",
+      "dimensions": [
+        4096,
+        2304
+      ],
+      "size_declared": "23.3 MB",
+      "credit": "NASA/Goddard Space Flight Center",
+      "scope": "Observed MODIS 2000–2013 annual series; historical 1960 outline separate; not continuous live video. Compare with previously reviewed acquisition by SHA before any new download.",
+      "requires": "Claude checks prior receipt, review status and remaining authorized quota; no new call or download in this commit."
+    }
+  ]
+}

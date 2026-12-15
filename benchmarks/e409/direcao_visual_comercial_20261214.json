@@ -1,0 +1,315 @@
+{
+  "schema": "coringa.e409.direcao_visual_comercial.v1",
+  "publish": false,
+  "coverage_credit": false,
+  "art_approval": false,
+  "global": {
+    "identity": "Taiwan",
+    "aspect": "9:16",
+    "min_evidence_area": 0.45,
+    "caption": "Português; frase estável e palavra corrente amarela; separar da ROI",
+    "motion": "Ação comprovável; nenhum preenchimento artificial; destaques dentro da imagem",
+    "timing": "Palavras medidas quando disponíveis; sem segundos presumidos",
+    "reuse": "Janelas distintas e contribuição distinta; não contar variantes como independentes"
+  },
+  "cases": {
+    "hunga_tonga_2022": [
+      {
+        "need": "n1_1",
+        "route": "ABERTURA_FILMADA",
+        "direction": "Nuvem se expande; foco acompanha centro da erupção sem cortar a borda",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n1_2",
+        "route": "OBSERVACAO",
+        "direction": "Manter oceano e coluna na mesma janela, data da sequência conferida",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n2_1",
+        "route": "MAPA",
+        "direction": "Globo para Pacífico Sul; aproximação do ponto de Tonga com localizador",
+        "kind": "territorio",
+        "approved": false
+      },
+      {
+        "need": "n2_2",
+        "route": "FOTO",
+        "direction": "Enquadrar ilha e oceano, aproximação só na região verificada",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n3_1",
+        "route": "OBSERVACAO",
+        "direction": "Acompanhar crescimento da pluma; conservar escala e fonte",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n3_2",
+        "route": "FOTO",
+        "direction": "Foco na pluma real, sem simular altura ou adicionar números",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n4_1",
+        "route": "OBSERVACAO",
+        "direction": "Realçar a região dos raios efetivamente registrados; não desenhar raios fictícios",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n5_1",
+        "route": "MAPA",
+        "direction": "Pacífico centrado no antimeridiano; marcar Tonga e Alasca sem linha de trajetória física",
+        "kind": "territorio",
+        "approved": false
+      },
+      {
+        "need": "n5_2",
+        "route": "OBSERVACAO",
+        "direction": "Outra janela ou sequência da explosão, ação distinta do gancho",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n6_1",
+        "route": "OBSERVACAO",
+        "direction": "Abrir escala oceânica da própria data, sem textura genérica",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n6_2",
+        "route": "OBSERVACAO",
+        "direction": "Localizar frente visível nos quadros reais; evitar repetir abertura",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n7_1",
+        "route": "OBSERVACAO",
+        "direction": "Destaque fino em meia-lua seguindo a frente observada; validar posição em vários quadros",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n7_2",
+        "route": "DADOS_OBSERVADOS",
+        "direction": "Destacar expansão a partir do vulcão nos dados reais; não confundir ondas de gravidade e pressão",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n7_3",
+        "route": "MODELO_ROTULADO",
+        "direction": "Frente radial em expansão sobre base geográfica, rótulo SIMULAÇÃO; não comprova registro",
+        "kind": "lacuna_explicativa",
+        "approved": false
+      },
+      {
+        "need": "n8_1",
+        "route": "DADOS_OBSERVADOS",
+        "direction": "Globo com frente observada; manter base temporal e escala da fonte; sem onda inventada",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n8_2",
+        "route": "DADOS_OBSERVADOS",
+        "direction": "Mostrar passagem da onda na medição; destacar pico real sem valor inventado",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n9_1",
+        "route": "FOTO",
+        "direction": "Foco em casas danificadas reconhecíveis, não pan genérico",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n9_2",
+        "route": "FOTO",
+        "direction": "Manter costa e efeito imediato visíveis, não converter foto em ação real",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n10_1",
+        "route": "MAPA",
+        "direction": "Pacífico inteiro com Tonga, Japão e Américas; localizadores, não velocidade ou rota do tsunami",
+        "kind": "territorio",
+        "approved": false
+      },
+      {
+        "need": "n10_2",
+        "route": "FOTO",
+        "direction": "Registro localizado de impacto costeiro, não substituído por mapa",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n11_1",
+        "route": "OBSERVACAO",
+        "direction": "Retomar somente se janela traz contribuição distinta; não repetir clipe de abertura",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n11_2",
+        "route": "DADOS_OBSERVADOS",
+        "direction": "Encerrar com expansão global realmente documentada, não reaproveitar mesma janela",
+        "kind": "registro",
+        "approved": false
+      }
+    ],
+    "mar_de_aral": [
+      {
+        "need": "n1_1",
+        "route": "ABERTURA_FILMADA",
+        "direction": "Movimento real do navio no enquadramento: deslocamento de câmera no leito seco, preservar casco e areia",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n1_2",
+        "route": "FOTO",
+        "direction": "Zoom na relação casco e leito seco; foto não substitui gancho",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n2_1",
+        "route": "MAPA",
+        "direction": "Ásia Central para Aral, países rotulados em português; lago como foco",
+        "kind": "territorio",
+        "approved": false
+      },
+      {
+        "need": "n2_2",
+        "route": "FOTO",
+        "direction": "Contorno antigo em imagem histórica real, rotular ano confirmado",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n3_1",
+        "route": "MAPA",
+        "direction": "Traçar rios sobre geometria hidrográfica verificada, setas no sentido do escoamento documentado",
+        "kind": "territorio",
+        "approved": false
+      },
+      {
+        "need": "n3_2",
+        "route": "FOTO",
+        "direction": "Mostrar rio e margem no mesmo enquadramento",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n4_1",
+        "route": "FOTO",
+        "direction": "Canal ou algodão realmente ligado à bacia; foco no desvio/irrigação visível",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n4_2",
+        "route": "OBSERVACAO",
+        "direction": "Filmagem real de algodão na região; não usar plantações genéricas",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n5_1",
+        "route": "DADOS_OBSERVADOS",
+        "direction": "Série temporal com câmera fixa e datas da fonte, contorno só se derivado dos dados",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n5_2",
+        "route": "FOTO",
+        "direction": "Leito salgado e seco; zoom em detalhe que prova a frase",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n6_1",
+        "route": "DADOS_OBSERVADOS",
+        "direction": "Série MODIS 2000–2013, janela distinta da anterior e sem repetição",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n7_1",
+        "route": "FOTO",
+        "direction": "Imagem 2014 com lobo leste seco; destaque confinado ao contorno verificado",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n8_1",
+        "route": "FOTO",
+        "direction": "Navio de pesca abandonado; contribuição diferente de n1_1/n1_2",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n8_2",
+        "route": "FOTO",
+        "direction": "Relação antigo porto e água distante; preservar escala",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n9_1",
+        "route": "MAPA",
+        "direction": "Detalhe Kokaral após visão norte/sul, ponto e traçado apenas se geometria verificada",
+        "kind": "territorio",
+        "approved": false
+      },
+      {
+        "need": "n9_2",
+        "route": "FOTO",
+        "direction": "Barragem real em detalhe, foco sobre estrutura",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n10_1",
+        "route": "FOTO",
+        "direction": "Comparação temporal do Aral Norte com água após 2005, sem interpolar contornos",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n10_2",
+        "route": "FOTO",
+        "direction": "Rio Sir Dária chegando ao norte, sem seta inventada",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n11_1",
+        "route": "FOTO",
+        "direction": "Peixe/pescador do Aral Norte identificado, sem substituição genérica",
+        "kind": "registro",
+        "approved": false
+      },
+      {
+        "need": "n11_2",
+        "route": "FOTO",
+        "direction": "Imagem atual de norte e sul na mesma escala, data conferida",
+        "kind": "registro",
+        "approved": false
+      }
+    ]
+  }
+}

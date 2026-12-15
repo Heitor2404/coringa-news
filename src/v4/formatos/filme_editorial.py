@@ -304,6 +304,31 @@ def resolver_roi_video_canonico(cena,midia,dimensoes):
     raise last
 
 
+def resolver_video_documental_e409(cena, midia, dimensoes, *, necessidade=None, adaptativo=False):
+    """Shared private planning/render decision. Validation of source, clock
+    and annotations is never bypassed by the contained-surface fallback."""
+    from .superficie_divisivel_e409 import classificar, recorte_video_contido
+    contrato=cena.get('video_framing') or {}
+    modo=contrato.get('modo')
+    superficie=adaptativo and classificar(necessidade)
+    if modo=='relacao_observada':
+        q=resolver_relacao_video(cena,midia,dimensoes,adaptativo=adaptativo)
+    elif modo=='roi_observada' and adaptativo:
+        try:
+            q=resolver_roi_video_canonico(cena,midia,dimensoes)
+        except ValueError as exc:
+            if not superficie or not str(exc).startswith('F-ROI-NAO-CABE:'):
+                raise
+            crop=recorte_video_contido(contrato,dimensoes)
+            if crop:return crop
+            raise
+    else:
+        raise ValueError('E409-VIDEO-ENQUADRAMENTO')
+    if superficie and q.get('layout')!='recorte_relacional_seguro':
+        return recorte_video_contido(contrato,dimensoes) or q
+    return q
+
+
 def resolver_relacao_video(cena:dict, midia:dict, dimensoes:tuple[int,int], *, adaptativo:bool=False)->dict:
     """Determina apresentação de um clipe REAL com 1+ referentes observados.
 
@@ -1244,13 +1269,10 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
                 if dimensoes_reais!=dimensoes_declaradas:
                     raise ValueError(c['id']+': dimensões reais diferem do enquadramento auditado')
                 if c['video_framing'].get('modo')=='relacao_observada':
-                    strategy=resolver_relacao_video(
+                    strategy=resolver_video_documental_e409(
                         c,plano['media'][c['asset']],dimensoes_reais,
+                        necessidade=need if privado and c.get('superficie_divisivel') is True else None,
                         adaptativo=privado and plano.get('publicar') is False and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1')
-                    if strategy.get('layout')!='recorte_relacional_seguro' and c.get('superficie_divisivel') is True:
-                        # E409 (Claude): reviewed surface, window contained in the observed region (<=1.25x)
-                        from .superficie_divisivel_e409 import recorte_video_contido
-                        strategy=recorte_video_contido(c['video_framing'],dimensoes_reais) or strategy
                     x['video_context_layout']=strategy['layout']
                     x['framing_positions']=strategy['framing_positions']
                     if strategy.get('documentary_viewport'):
@@ -1260,7 +1282,8 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
                         c,plano['media'][c['asset']],dimensoes_reais)
                     x['framing_positions']=[]
                 elif privado and plano.get('publicar') is False and plano.get('documentary_identity')=='TAIWAN_CURRENT_PRIVATE' and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1':
-                    strategy=resolver_roi_video_canonico(c,plano['media'][c['asset']],dimensoes_reais)
+                    strategy=resolver_video_documental_e409(c,plano['media'][c['asset']],dimensoes_reais,
+                        necessidade=need if c.get('superficie_divisivel') is True else None,adaptativo=True)
                     x['video_context_layout']=strategy['layout']
                     x['framing_positions']=strategy['framing_positions']
                     if strategy.get('documentary_viewport'):x['documentary_viewport']=strategy['documentary_viewport']

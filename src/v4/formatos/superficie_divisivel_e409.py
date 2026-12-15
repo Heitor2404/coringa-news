@@ -36,9 +36,9 @@ SUPERFICIE = ('paisagem', 'terreno', 'relevo', 'planalto', 'montanha', 'montanha
 OBJETO = ('aviao', 'avioes', 'aeronave', 'asa', 'janela', 'cabine', 'aeroporto', 'pista', 'terminal', 'piloto', 'tripulacao',
           'pessoa', 'pessoas', 'navio', 'navios', 'barco', 'barcos', 'carro', 'veiculo', 'predio', 'edificio', 'torre',
           'casa', 'cidade', 'vila', 'ponte', 'estrada', 'animal', 'rosto', 'placa', 'letreiro', 'instrumento', 'painel',
-          'mapa', 'grafico', 'comparar', 'comparacao', 'antes', 'depois', 'contraste', 'detalhe')
+          'satelite', 'satelites', 'mapa', 'grafico', 'comparar', 'comparacao', 'antes', 'depois', 'contraste', 'detalhe')
 # 'satélite' é ponto de vista (imagem de satélite), não objeto do quadro.
-_VISTA_SATELITE = re.compile(r'imagem (aerea ou )?de satelite|vista de satelite|imagem aerea')
+_VISTA_SATELITE = re.compile(r'\b(?:imagens?|vistas?) (?:aereas? ou )?(?:reais? )?de satelite\b|\bimagens? aereas?\b')
 
 
 def _norm(t):
@@ -88,20 +88,41 @@ def recorte_contido(roi, dimensoes):
 def recorte_video_contido(contrato, dimensoes):
     """E409: same rule for a reviewed VIDEO window. The surface region is the
     reviewed region present at EVERY observed point (intersection of each
-    point's union of elements/essential area); the cover window must fit inside
+    point's single named surface/essential area); the cover window must fit inside
     it with upscale <= MAX_AMPLIACAO. Returns the compositor's framing strategy
     (one position per observed point) or None."""
     if not isinstance(contrato, dict) or contrato.get('modo') not in ('relacao_observada', 'roi_observada'):
         return None
-    caixas = []
-    for pt in contrato.get('pontos') or []:
-        bs = [e.get('bbox') for e in pt.get('elementos') or []] if contrato['modo'] == 'relacao_observada' else [pt.get('area_essencial')]
-        bs = [b for b in bs if isinstance(b, list) and len(b) == 4]
-        if not bs:
-            return None
-        caixas.append([min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)])
-    if not caixas:
+    # An enclosing box of separate objects is NOT a reviewed surface.
+    # Require one named region throughout the clip, or an explicit ROI.
+    pontos = contrato.get('pontos')
+    if not isinstance(pontos,list) or len(pontos)<2:
         return None
+    caixas = []
+    nomes = set()
+    last = -1
+    for pt in pontos:
+        if not isinstance(pt,dict):
+            return None
+        at = pt.get('at')
+        if type(at) not in (int,float) or not math.isfinite(at) or at<0 or at<=last:
+            return None
+        last=at
+        if contrato['modo']=='relacao_observada':
+            elems=pt.get('elementos')
+            if not isinstance(elems,list) or len(elems)!=1 or not isinstance(elems[0],dict):
+                return None
+            nome=_norm(elems[0].get('nome') if isinstance(elems[0].get('nome'),str) else '')
+            if not nome.strip():return None
+            nomes.add(nome.strip())
+            b=elems[0].get('bbox')
+        else:
+            b=pt.get('area_essencial')
+        if not isinstance(b,list) or len(b)!=4 or any(type(v) not in (int,float) or not math.isfinite(v) for v in b):
+            return None
+        if not (0<=b[0]<b[2]<=1 and 0<=b[1]<b[3]<=1):return None
+        caixas.append(b)
+    if len(nomes)>1:return None
     inter = [max(b[0] for b in caixas), max(b[1] for b in caixas), min(b[2] for b in caixas), min(b[3] for b in caixas)]
     q = recorte_contido({'bbox': inter}, dimensoes)
     if not q:

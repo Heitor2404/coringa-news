@@ -126,3 +126,34 @@ def test_superficie_video_janela_contida_em_todos_os_pontos():
 def test_satelite_e_ponto_de_vista_nao_objeto():
     assert S.classificar(_need('Mostrar em movimento imagens reais de satélite do Mar de Aral recuando ao longo dos anos'))
     assert not S.classificar(_need('Mostrar navios enferrujados encalhados na areia do antigo leito do Mar de Aral'))
+
+
+
+def test_superficie_video_veta_regioes_separadas_e_referente_instavel():
+    def point(at, name, bbox):
+        return {'at':at,'elementos':[{'nome':name,'bbox':bbox}]}
+    a=point(0,'lago',[0,0,1,1])
+    b=point(1,'lago',[0,0,1,1])
+    assert S.recorte_video_contido({'modo':'relacao_observada','pontos':[a,b]},(3840,2160))
+    assert S.recorte_video_contido({'modo':'relacao_observada','pontos':[a,point(1,'campo',[0,0,1,1])]},(3840,2160)) is None
+    two={'at':1,'elementos':[{'nome':'lago','bbox':[0,0,.1,1]},{'nome':'lago 2','bbox':[.9,0,1,1]}]}
+    assert S.recorte_video_contido({'modo':'relacao_observada','pontos':[a,two]},(3840,2160)) is None
+    assert S.recorte_video_contido({'modo':'relacao_observada','pontos':[a]},(3840,2160)) is None
+    assert not S.classificar(_need('Mostrar satélite sobre o oceano'))
+
+
+def test_superficie_video_planejador_e_compositor_mesma_regra_e_sha():
+    import pytest
+    from src.v4.formatos.filme_editorial import resolver_video_documental_e409
+    sha='a'*64
+    contract={'modo':'relacao_observada','sha256_origem':sha,
+              'inspecao':'Inspecao real dos dois pontos da mesma superficie da imagem.',
+              'pontos':[{'at':at,'fonte_s':at,'elementos':[{'nome':'lago','bbox':[.2,0,.77,1]}]} for at in (0.,1.9)]}
+    c={'start':0,'end':2.,'source_in_seconds':0.,'video_zoom':1,'video_framing':contract}
+    need=_need('Mostrar imagem real de satélite do lago')
+    q=resolver_video_documental_e409(c,{'expected_sha256':sha},(3840,2160),necessidade=need,adaptativo=True)
+    assert q['layout']=='recorte_relacional_seguro' and q.get('modo')=='superficie_contida_e409'
+    with pytest.raises(ValueError,match='SHA'):
+        resolver_video_documental_e409(c,{'expected_sha256':'b'*64},(3840,2160),necessidade=need,adaptativo=True)
+    other=resolver_video_documental_e409(c,{'expected_sha256':sha},(3840,2160),necessidade=_need('Mostrar avião sobre lago'),adaptativo=True)
+    assert other.get('modo')!='superficie_contida_e409'

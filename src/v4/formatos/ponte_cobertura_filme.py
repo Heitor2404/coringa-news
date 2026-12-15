@@ -586,17 +586,8 @@ def ocupacao_cinematografica(entry):
             if not framing or framing.get('modo')=='fonte_integral':return area
             trial={'type':'video','start':0,'end':entry['cap'],'source_in_seconds':entry['window']['source_in_seconds'],'video_zoom':1,'video_framing':framing}
             meta={'expected_sha256':a['sha256']}
-            if framing.get('modo')=='roi_observada':
-                q=F.resolver_roi_video_canonico(trial,meta,(w,h))
-            elif framing.get('modo')=='relacao_observada':
-                q=F.resolver_relacao_video(trial,meta,(w,h),adaptativo=True)
-            else:return area
-            if q.get('layout')!='recorte_relacional_seguro':
-                # E409 (Claude): reviewed SURFACE in video (satellite series,
-                # terrain) may use a cover window contained in the region seen at
-                # every observed point; objects/relations keep the old rule.
-                from .superficie_divisivel_e409 import classificar as _sup,recorte_video_contido as _rv
-                if _sup(entry.get('need')):q=_rv(framing,(w,h)) or q
+            if framing.get('modo') not in ('roi_observada','relacao_observada'):return area
+            q=F.resolver_video_documental_e409(trial,meta,(w,h),necessidade=entry.get('need'),adaptativo=True)
             if q.get('layout')=='recorte_relacional_seguro' and q.get('framing_positions'):
                 area=max(area,{'4:5':1350/1920,'1:1':1080/1920}.get(q.get('documentary_viewport'),1.))
         elif entry['kind']=='photo':

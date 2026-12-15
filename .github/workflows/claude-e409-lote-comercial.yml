@@ -1,0 +1,49 @@
+name: E409 Claude - lote comercial Tonga/Aral (aquisicao privada sem IA, lacunas, pautas em volume)
+on:
+  push:
+    branches: [claude-e409-pautas-volume-20261214]
+    paths: ['docs/arquitetura/execucoes/E409_CLAUDE_LOTE_COMERCIAL_*.json']
+permissions:
+  contents: read
+jobs:
+  descoberta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency: {group: claude-e409-descoberta, cancel-in-progress: true}
+    env:
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: python -m pip install -q requests beautifulsoup4 pillow numpy pytest
+      - run: python -m pytest -q tests/test_cobertura_e409_claude.py tests/test_selecao_pautas_e407.py tests/test_selecao_beats_e409.py
+      - name: Lacunas abertas de Tonga e Aral (somente metadados)
+        run: python -m scripts.claude_e409_lote_comercial descobrir /tmp/e409-lacunas
+      - name: Selecao de pautas em volume (beats, vertical, interesse Wikipedia)
+        run: python -m scripts.selecao_pautas_e407 benchmarks/e407/fila_pautas.json /tmp/e407-selecao/selecao.json
+  acervo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency: {group: cofre-unico, cancel-in-progress: false}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Dependencias
+        run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q requests pillow numpy
+      - name: Aquisicao privada das 18 referencias verificadas + pre-triagem local (sem IA)
+        run: python -m scripts.claude_e409_lote_comercial adquirir /tmp/e409-acervo
+      - name: Arquivar exclusivamente no cofre privado
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ -s /tmp/e409-acervo/acervo-comercial-e409.zip ]] || { echo 'sem acervo'; exit 0; }
+          bash scripts/arquivar_cofre_review.sh "review-e409-claude-acervo-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" /tmp/e409-acervo/acervo-comercial-e409.zip /tmp/e409-acervo/recibos.json

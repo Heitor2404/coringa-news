@@ -23,7 +23,8 @@ def main():
     print('E407 SELECAO ' + json.dumps(out, ensure_ascii=False), flush=True)
     for r in out['fila']:
         print(f"E407 PAUTA {r['id']} apto={r['apto_preflight']} demanda={r['demanda']} gancho={r['gancho']} "
-              f"visual={r['visual']} fontes={r['fontes']} portas={r['portas_reprovadas']}", flush=True)
+              f"visual={r['visual']} fontes={r['fontes']} portas={r['portas_reprovadas']} "
+              f"interesse={r.get('interesse')} {json.dumps({k: (r.get('interesse_detalhe') or {}).get(k) for k in ('media_mensal', 'pico_relativo')})}", flush=True)
         # E409 (Claude): per-beat leads and how many can fill the 9:16 frame
         for b in (r.get('beats_detalhe') or {}).get('detalhe') or []:
             print(f"   beat {b['id']} {b['papel']} rotas={b['rotas']} leads={b.get('leads_triagem')} verticais={b.get('leads_verticais')}", flush=True)

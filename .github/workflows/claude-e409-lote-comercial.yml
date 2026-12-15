@@ -38,6 +38,7 @@ jobs:
           bash scripts/preparar_ffmpeg_ci.sh
           python -m pip install -q requests pillow numpy
       - name: Aquisicao privada das 18 referencias verificadas + pre-triagem local (sem IA)
+        env: {CORINGA_E409_SO_LOTE2: "1"}
         run: python -m scripts.claude_e409_lote_comercial adquirir /tmp/e409-acervo
       - name: Arquivar exclusivamente no cofre privado
         if: ${{ !cancelled() }}

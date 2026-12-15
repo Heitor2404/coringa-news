@@ -2,7 +2,7 @@
  "schema": "coringa.e409.brief_rascunho.v1",
  "publicar": false,
  "registrado_no_portao": false,
- "nota": "Rascunho Claude 14/12 (§869). Validação offline (unidades, dependências, roteiro elástico, triagem). Âncoras copiadas do texto indexado; confirmação no preflight factual (metadados, US$ 0) antes de qualquer aquisição. Registro no portão comercial pendente de decisão humana.",
+ "nota": "Rascunho Claude 14/12 (§869). Validação offline (unidades, dependências, roteiro elástico, triagem). Âncoras copiadas do texto indexado; confirmação no preflight factual (metadados, US$ 0) antes de qualquer aquisição. Registro no portão comercial pendente de decisão humana. | v2 (Claude §891): sem registro livre em movimento dos navios (3 buscas, zero), o gancho passa à série real de satélite; navios na 2ª frase (fotos 7008 px). Âncoras idênticas às já confirmadas.",
  "caso": {
   "id": "mar_de_aral",
   "niche": "geografia_ambiental",
@@ -14,16 +14,16 @@
    {
     "id": "f1",
     "tipo": "fato_documental",
-    "descricao": "No meio de um deserto, há navios enferrujados presos na areia. Ali já foi o fundo de um mar.",
-    "fonte": "https://en.wikipedia.org/wiki/Moynaq",
+    "descricao": "Este já foi o quarto maior lago do mundo. Hoje, no lugar da água, há navios enferrujados presos na areia.",
+    "fonte": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003",
     "curadoria_documental": {
-     "texto_revisado": "No meio de um deserto, há navios enferrujados presos na areia. Ali já foi o fundo de um mar.",
+     "texto_revisado": "Este já foi o quarto maior lago do mundo. Hoje, no lugar da água, há navios enferrujados presos na areia.",
      "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
      "fontes": [
       {
-       "url": "https://en.wikipedia.org/wiki/Moynaq",
+       "url": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003",
        "ancoras": [
-        "rusting skeletons of the former fishing fleet"
+        "Once the fourth largest lake in the world"
        ],
        "frases": [
         1
@@ -32,7 +32,7 @@
       {
        "url": "https://en.wikipedia.org/wiki/Moynaq",
        "ancoras": [
-        "Formerly a sea port on the Aral Sea"
+        "rusting skeletons of the former fishing fleet"
        ],
        "frases": [
         2
@@ -45,28 +45,16 @@
    {
     "id": "f2",
     "tipo": "fato_documental",
-    "descricao": "Era o Mar de Aral, entre o Cazaquistão e o Uzbequistão. Ele já foi o quarto maior lago do mundo.",
-    "fonte": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003",
+    "descricao": "Era o Mar de Aral, entre o Cazaquistão e o Uzbequistão.",
+    "fonte": "https://www.encyclopedia.com/places/commonwealth-independent-states-and-baltic-nations/cis-and-baltic-physical-geography/aral-sea",
     "curadoria_documental": {
-     "texto_revisado": "Era o Mar de Aral, entre o Cazaquistão e o Uzbequistão. Ele já foi o quarto maior lago do mundo.",
+     "texto_revisado": "Era o Mar de Aral, entre o Cazaquistão e o Uzbequistão.",
      "metodo": "Curadoria editorial (Claude, 2026-12-14) de páginas encontradas por busca; âncoras copiadas do texto indexado, a confirmar no preflight factual em execução (metadados, US$ 0).",
      "fontes": [
       {
        "url": "https://www.encyclopedia.com/places/commonwealth-independent-states-and-baltic-nations/cis-and-baltic-physical-geography/aral-sea",
        "ancoras": [
         "remote deserts of the republics of Uzbekistan and Kazakhstan"
-       ],
-       "frases": [
-        1
-       ]
-      },
-      {
-       "url": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003",
-       "ancoras": [
-        "Once the fourth largest lake in the world"
-       ],
-       "frases": [
-        2
        ]
       }
      ],
@@ -306,16 +294,16 @@
     "fatos": [
      "f1"
     ],
-    "sujeito": "Cemitério de navios do Mar de Aral",
-    "mostrar": "Mostrar em movimento navios enferrujados encalhados na areia do antigo leito do Mar de Aral, em Moynaq ou Aralsk",
+    "sujeito": "Mar de Aral recuando visto de satélite",
+    "mostrar": "Mostrar em movimento imagens reais de satélite do Mar de Aral recuando ao longo dos anos, como abertura",
     "necessidade": "registro",
     "evidencia_visual": "movimento",
     "papel_visual": "acao",
     "preferencia_midia": "video_preferencial",
     "consultas_en": [
-     "Aral Sea ship graveyard Moynaq",
-     "Muynak ships desert",
-     "Aral Sea abandoned ship video"
+     "Aral Sea timelapse satellite",
+     "Disappearing Aral Sea",
+     "Aral Sea Google Earth Timelapse"
     ]
    },
    {
@@ -324,7 +312,7 @@
      "f1"
     ],
     "sujeito": "Navio abandonado no leito seco do Aral",
-    "mostrar": "Mostrar navio abandonado no leito seco do Mar de Aral em foto real",
+    "mostrar": "Mostrar navios enferrujados encalhados na areia do antigo leito do Mar de Aral em foto real",
     "necessidade": "registro",
     "evidencia_visual": "estatica",
     "papel_visual": "contexto",
@@ -628,22 +616,22 @@
   ],
   "chapters": [
    {
-    "title": "O mar no deserto",
-    "speech": "No meio de um deserto, há navios enferrujados presos na areia. Ali já foi o fundo de um mar.",
+    "title": "O lago que sumiu",
+    "speech": "Este já foi o quarto maior lago do mundo. Hoje, no lugar da água, há navios enferrujados presos na areia.",
     "needs": [
      "n1_1",
      "n1_2"
     ],
-    "source": "https://en.wikipedia.org/wiki/Moynaq"
+    "source": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003"
    },
    {
     "title": "Mar de Aral",
-    "speech": "Era o Mar de Aral, entre o Cazaquistão e o Uzbequistão. Ele já foi o quarto maior lago do mundo.",
+    "speech": "Era o Mar de Aral, entre o Cazaquistão e o Uzbequistão.",
     "needs": [
      "n2_1",
      "n2_2"
     ],
-    "source": "https://www.esa.int/ESA_Multimedia/Images/2003/08/Aral_Sea_-_MERIS_9_July_2003"
+    "source": "https://www.encyclopedia.com/places/commonwealth-independent-states-and-baltic-nations/cis-and-baltic-physical-geography/aral-sea"
    },
    {
     "title": "Os rios",
@@ -853,7 +841,7 @@
    "review_units": {
     "n1_1": "f1:1",
     "n1_2": "f1:2",
-    "n2_2": "f2:2",
+    "n2_2": "f2:1",
     "n3_2": "f3:1",
     "n4_1": "f4:1",
     "n4_2": "f4:1",
@@ -875,14 +863,14 @@
     }
    },
    "unit_dependencies": {
-    "f1:2": [
-     "f1:1"
-    ],
     "f5:2": [
      "f5:1"
     ],
     "f10:2": [
      "f10:1"
+    ],
+    "f1:2": [
+     "f1:1"
     ]
    },
    "faixa_duracao_preferida_s": [

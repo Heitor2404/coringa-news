@@ -39,7 +39,9 @@ def referencias():
             out.append({'caso': caso, 'tipo': 'direto', 'url': d['url'], 'pagina': d['source'], 'needs': d['needs'], 'natureza': d['type'], 'restricao': d['constraint']})
         for d in c.get('commons') or []:
             out.append({'caso': caso, 'tipo': 'commons', 'arquivo': d['file'], 'needs': d['needs']})
-    for caso, c in exatas['cases'].items():
+    lote2 = Path('benchmarks/e409/referencias_claude_lote2.json')
+    fontes = [exatas] + ([json.loads(lote2.read_text())] if lote2.is_file() else [])
+    for caso, c in [(k, v) for f in fontes for k, v in f['cases'].items()]:
         for d in c.get('refs') or []:
             out.append({'caso': caso, 'tipo': 'commons', 'arquivo': d['file'], 'needs': d['needs'], 'motivo': d.get('reason')})
     res = []
@@ -83,13 +85,22 @@ def baixar(s, url, destino, teto):
 
 
 def adquirir(saida: Path):
+    so_novos = os.getenv('CORINGA_E409_SO_LOTE2') == '1'
     from src.v4.pretriagem_local_e409 import analisar
     saida.mkdir(parents=True, exist_ok=True)
     midia = saida / 'midia'
     midia.mkdir(exist_ok=True)
     s = requests.Session()
     total, recibos = 0, []
+    ja = set()
+    if so_novos:
+        for f in ('benchmarks/e409/rotas_comerciais_diretas_20261214.json', 'benchmarks/e409/referencias_comerciais_exatas_20261214.json'):
+            d = json.loads(Path(f).read_text())
+            for c in d['cases'].values():
+                ja |= {x.get('url') or x.get('file') for x in (c.get('direct') or []) + (c.get('commons') or []) + (c.get('refs') or [])}
     for k, ref in enumerate(referencias()):
+        if (ref.get('url') or ref.get('arquivo')) in ja:
+            continue
         rec = {**ref, 'publicar': False, 'cobertura': False, 'direitos': 'PENDENTE_AUDITORIA_INDIVIDUAL'}
         try:
             if ref['tipo'] == 'commons':

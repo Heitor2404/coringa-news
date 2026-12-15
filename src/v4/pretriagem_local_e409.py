@@ -26,6 +26,7 @@ AMOSTRA_FPS = 2
 LARG = 192
 LIMIAR_PRETO = 14
 LIMIAR_CORTE = 28.0
+LIMIAR_HIST = 0.35
 LIMIAR_ESTATICO = 0.8
 MAX_AMPLIACAO = 1.25
 IMAGENS = {'.jpg', '.jpeg', '.png', '.tif', '.tiff', '.webp'}
@@ -96,7 +97,12 @@ def analisar(p, folha: Path | None = None) -> dict:
     if not imagem and len(fr) > 1:
         f = fr.astype(np.int16)
         d = np.abs(np.diff(f, axis=0)).mean(axis=(1, 2))
-        cortes = [round((i + 1) / AMOSTRA_FPS, 2) for i, x in enumerate(d) if x > LIMIAR_CORTE]
+        # A cut changes the picture's tone distribution, not only its pixels:
+        # satellite loops / timelapses jump a lot between frames with the same
+        # histogram (run 49435407553: CIMSS Himawari loop read as 9 cuts).
+        hist = np.stack([np.bincount(x.ravel() // 16, minlength=16) / x.size for x in fr])
+        dh = np.abs(np.diff(hist, axis=0)).sum(axis=1)
+        cortes = [round((i + 1) / AMOSTRA_FPS, 2) for i, x in enumerate(d) if x > LIMIAR_CORTE and dh[i] > LIMIAR_HIST]
         out.update(movimento_medio=round(float(d.mean()), 3), fracao_estatica=round(float((d < LIMIAR_ESTATICO).mean()), 3),
                    cortes_s=cortes[:60], n_cortes=len(cortes))
         # continuous windows without a cut, >= 2 s, with real motion

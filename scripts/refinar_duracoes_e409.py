@@ -14,6 +14,16 @@ def refine(units, durations, words, *, normalize, diagnostic=None):
         raise ValueError('E409-MEASURED-WORDS')
     def matches(s):
         return [i for i in range(len(toks)-len(s)+1) if toks[i:i+len(s)]==s] if len(s)>=3 else []
+    def prefix_with_one_edit(prefix):
+        # Keep the first audible word anchored. Only one ASR error inside
+        # the next five tokens is permitted; never invent a word timestamp.
+        if len(prefix)<5:return []
+        def edit1(a,b):
+            if len(a)==len(b):return sum(x!=y for x,y in zip(a,b))<=1
+            if len(a)>len(b):a,b=b,a
+            return len(b)==len(a)+1 and any(b[:i]+b[i+1:]==a for i in range(len(b)))
+        return sorted({i for i in range(len(toks)) for n in (len(prefix)-1,len(prefix),len(prefix)+1)
+                       if i+n<=len(toks) and toks[i]==prefix[0] and edit1(prefix[1:],toks[i+1:i+n])})
     pairs=[]
     for (ka,a),(kb,b) in zip(list(units.items()),list(units.items())[1:]):
         if a['fact']!=b['fact']:continue
@@ -31,11 +41,14 @@ def refine(units, durations, words, *, normalize, diagnostic=None):
         a=[normalize(x) for x in ta.split() if normalize(x)]
         b=[normalize(x) for x in tb.split() if normalize(x)]
         aa,bb,zz=matches(a[:4]),matches(b[:4]),matches(b[-3:])
+        method='ORIGINAL_MEASURED_WORD_START'
+        if not aa:
+            aa=prefix_with_one_edit(a[:6]);method='ORIGINAL_MEASURED_WORD_START_ONE_ASR_EDIT'
         triples=[(i,j,k) for i in aa for j in bb for k in zz if i<j<=k
                  and j-i>=3 and k+3-j>=3 and k+3<=len(sequence)
                  and abs((sequence[k+2][2]-sequence[i][1])-length)<=1.2]
         if diagnostic is not None:
-            next(row for row in diagnostic if row['units']==[ka,kb]).update(anchor_counts=[len(aa),len(bb),len(zz)],valid_triples=len(triples))
+            next(row for row in diagnostic if row['units']==[ka,kb]).update(anchor_counts=[len(aa),len(bb),len(zz)],valid_triples=len(triples),method=method)
         if len(triples)!=1:continue
         i,j,k=triples[0]
         # Require the start of sentence B to be an actual measured word,
@@ -45,7 +58,7 @@ def refine(units, durations, words, *, normalize, diagnostic=None):
         if min(first,second)<.5:continue
         result[ha]=first;result[hb]=second
         changes.append({'units':[ka,kb],'combined_s':length,'split_s':[first,second],
-                        'boundary_word_index':j,'method':'ORIGINAL_MEASURED_WORD_START'})
+                        'boundary_word_index':j,'method':method})
     return result,changes
 
 def apply(stage):

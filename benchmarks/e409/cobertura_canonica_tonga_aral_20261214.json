@@ -1,0 +1,93 @@
+{
+ "schema": "coringa.e409.cobertura_canonica.v1",
+ "publicar": false,
+ "voz": false,
+ "custo_usd": 0,
+ "livros": {
+  "hunga_tonga_2022": {
+   "visao": "e405-validacao-hunga-tonga-2022",
+   "chamadas_usadas": 15,
+   "limite": 16
+  },
+  "mar_de_aral": {
+   "visao": "e405-validacao-mar-de-aral",
+   "chamadas_usadas": 14,
+   "limite": 16
+  }
+ },
+ "runs": {
+  "rodada1": 49444623517,
+  "rodada2": 49446445020
+ },
+ "cofre": [
+  "review-e409-claude-dirigida-hunga-tonga-2022-49444623517-1",
+  "review-e409-claude-dirigida-mar-de-aral-49444623517-1",
+  "review-e409-claude-dirigida-r2-hunga-tonga-2022-49446445020-1",
+  "review-e409-claude-dirigida-r2-mar-de-aral-49446445020-1"
+ ],
+ "casos": {
+  "hunga_tonga_2022": {
+   "aprovadas_canonicas": [
+    "n1_1 (gancho, 2 janelas)",
+    "n1_2",
+    "n6_1 (2 janelas)",
+    "n7_2",
+    "n7_1 (onda de choque meia-lua)",
+    "n6_2",
+    "n11_1"
+   ],
+   "recusadas": {
+    "n9_1/n9_2 fotos NZDF": "SEM_PERTINENCIA",
+    "n8_1/n11_2 globo NESDIS": "NATUREZA_INCOMPATIVEL_OU_INCERTA",
+    "n3_1/n5_2 NESDIS 66/104s": "PONTO_DE_VISTA_SEM_PROCEDENCIA",
+    "n5_2 022-01-15.webm": "falha de formato D-LOTE-VINCULO (1 chamada)"
+   },
+   "capacidade_estrita_s": 19.0,
+   "evolucao": [
+    15.2,
+    19.0
+   ],
+   "nucleo_ausente": [
+    "f5:2 (mapa Tonga-Alasca ATLAS = prova da frase)",
+    "f8:1 (onda global: sem registro aceito)"
+   ],
+   "pendencias": [
+    "ATLAS canônico n2_1, n5_1, n10_1 (ChatGPT; protótipos existem)",
+    "f8:1 registro de dados observados nítido",
+    "tsunami/danos reais (f9, f10)"
+   ]
+  },
+  "mar_de_aral": {
+   "aprovadas_canonicas": [
+    "n1_1 (Google Earth 4K, 2 janelas)",
+    "n5_1 CIRA (contexto)",
+    "n5_1 MODIS (contexto)",
+    "n1_2 x2",
+    "n8_1 x2",
+    "n8_2",
+    "n5_2 (contexto)",
+    "n7_1 x2 (2014)"
+   ],
+   "recusadas": {
+    "n4_1 (3 fotos)": "SEM_PERTINENCIA"
+   },
+   "capacidade_estrita_s": 30.9,
+   "evolucao": [
+    23.3,
+    30.9
+   ],
+   "nucleo_ausente": [
+    "f4:1 (algodão/irrigação: sem registro)",
+    "f5:1 (séries aprovadas só como contexto; consequência exige prova direta)",
+    "f9:1 (mapa Kokaral ATLAS)"
+   ],
+   "pendencias": [
+    "ATLAS canônico n2_1, n3_1, n9_1 (ChatGPT)",
+    "registro direto do canal/algodão da bacia",
+    "prova direta de evaporação/recuo para f5:1"
+   ]
+  }
+ },
+ "narracao_liberada": false,
+ "motivo": "cobertura estrita < 60 s e núcleo incompleto nas duas pautas"
+}

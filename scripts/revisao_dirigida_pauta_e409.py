@@ -19,6 +19,7 @@ python -m scripts.revisao_dirigida_pauta_e409 planejar <plano> <caso> <saida>
 """
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -295,6 +296,9 @@ def revisar_video(c, n, meta, f, inicios, ask, ev, frame, DE, AD, R, CTX):
         ev['motivo'] = c['decisao'].get('motivo')
 
 
+GENERICOS = {'aerial', 'image', 'photo', 'view', 'from', 'with', 'river', 'field', 'harvest', 'satellite', 'landsat', 'modis'}
+
+
 def descobrir_titulos(desc, needs):
     """Exact Commons titles for proven gaps from catalogue metadata, best vertical first."""
     from src.v4.aquisicao_documental import Transporte
@@ -308,9 +312,16 @@ def descobrir_titulos(desc, needs):
                 leads, _ = DU.descobrir(q, t, Path('/tmp/e409-desc') / f'{nid}-{abs(hash(q))}.json', provedores={'commons': DU.PROVEDORES['commons']})
             except Exception:
                 continue
+            # E409: a lead is a candidate only if its TITLE carries a specific
+            # term of the query (run 49446445020 spent 2 calls on Moynaq photos
+            # returned for 'cotton Karakalpakstan' by description match).
+            termos = [w for w in re.findall(r'[a-z0-9]+', q.lower()) if len(w) > 3 and w not in GENERICOS]
             for x in leads:
                 wh = DU.DIMENSOES.get(x['id'])
-                if x['kind'] == 'image' and wh and DU.capacidade_vertical('image', *wh) == 'capaz' and str(x['title']).lower().endswith(('.jpg', '.jpeg', '.png')):
+                titulo = str(x['title']).lower()
+                if not termos or not all(w in titulo for w in termos[:1]) or not any(w in titulo for w in termos):
+                    continue
+                if x['kind'] == 'image' and wh and DU.capacidade_vertical('image', *wh) == 'capaz' and titulo.endswith(('.jpg', '.jpeg', '.png')):
                     tit.append('File:' + x['title'])
         out[nid] = {'fotos': list(dict.fromkeys(tit))[:2]}
         print('E409 DESCOBERTA', nid, out[nid], flush=True)

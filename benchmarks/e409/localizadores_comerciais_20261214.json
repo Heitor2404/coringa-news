@@ -1,0 +1,63 @@
+{
+  "schema": "coringa.e409.locator_proofs.v1",
+  "publish": false,
+  "coverage_credit": false,
+  "cases": [
+    {
+      "id": "tonga_local",
+      "case": "hunga_tonga_2022",
+      "need": "n2_1",
+      "raster": "ne2_pacifico",
+      "points": [
+        {
+          "name": "Hunga Tonga",
+          "lon": -175.3841,
+          "lat": -20.5532,
+          "source": "https://volcano.si.edu/volcano.cfm?vn=243040",
+          "scope": "volcano_location"
+        }
+      ],
+      "min_width_deg": 58
+    },
+    {
+      "id": "tonga_alasca",
+      "case": "hunga_tonga_2022",
+      "need": "n5_1",
+      "raster": "ne2_pacifico",
+      "points": [
+        {
+          "name": "Hunga Tonga",
+          "lon": -175.3841,
+          "lat": -20.5532,
+          "source": "https://volcano.si.edu/volcano.cfm?vn=243040",
+          "scope": "volcano_location"
+        },
+        {
+          "name": "Alasca",
+          "lon": -152,
+          "lat": 63.8333333333,
+          "source": "https://www.usgs.gov/educational-resources/geographic-centers",
+          "scope": "approximate_geographic_center_not_observation_site"
+        }
+      ],
+      "min_width_deg": 85
+    },
+    {
+      "id": "aral_regiao",
+      "case": "mar_de_aral",
+      "need": "n2_1",
+      "raster": "ne2_mundo",
+      "points": [
+        {
+          "name": "Mar de Aral",
+          "lon": 60,
+          "lat": 45,
+          "source": "https://eol.jsc.nasa.gov/Collections/EarthFromSpace/photoinfo.pl?PHOTO=STS085-711-78",
+          "scope": "historical_photo_center_not_current_shoreline"
+        }
+      ],
+      "min_width_deg": 38
+    }
+  ],
+  "note": "Localizadores de contexto exclusivamente; sem trajetórias, velocidade, área atual do lago ou ondas simuladas. Base histórica Natural Earth."
+}

@@ -1,0 +1,72 @@
+{
+  "schema": "coringa.e410.regional-locators.v1",
+  "publish": false,
+  "coverage_credit": false,
+  "scope": "Geographic localization only, historical Natural Earth base, not present-day water extent, structure imagery or flow simulation.",
+  "cases": [
+    {
+      "id": "aral_paises",
+      "case": "mar_de_aral",
+      "need": "n2_1",
+      "raster": "ne2_mundo",
+      "points": [
+        {
+          "name": "Mar de Aral",
+          "lon": 60,
+          "lat": 45,
+          "source": "https://eol.jsc.nasa.gov/Collections/EarthFromSpace/photoinfo.pl?PHOTO=STS085-711-78",
+          "scope": "historical_photo_center"
+        },
+        {
+          "name": "Cazaquistão",
+          "lon": 62,
+          "lat": 48.4,
+          "source": "https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/",
+          "scope": "interior_label_not_capital",
+          "country": "Kazakhstan"
+        },
+        {
+          "name": "Uzbequistão",
+          "lon": 60,
+          "lat": 42,
+          "source": "https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/",
+          "scope": "interior_label_not_capital",
+          "country": "Uzbekistan"
+        }
+      ]
+    },
+    {
+      "id": "aral_kokaral",
+      "case": "mar_de_aral",
+      "need": "n9_1",
+      "raster": "ne2_mundo",
+      "points": [
+        {
+          "name": "Aral do Norte",
+          "lon": 60.5,
+          "lat": 46.65,
+          "source": "https://eros.usgs.gov/earthshots/kok-aral-dam",
+          "scope": "approximate_region_label_not_shoreline"
+        },
+        {
+          "name": "Barragem de Kokaral",
+          "lon": 60.8,
+          "lat": 46.1,
+          "source": "https://mapcarta.com/W82650638",
+          "corroboration": [
+            "https://eros.usgs.gov/earthshots/kok-aral-dam",
+            "https://www.mdpi.com/2072-4292/9/9/900"
+          ],
+          "scope": "approximate_location_not_dam_outline"
+        },
+        {
+          "name": "Aral do Sul (região)",
+          "lon": 59.5,
+          "lat": 44.5,
+          "source": "https://eros.usgs.gov/earthshots/kok-aral-dam",
+          "scope": "approximate_region_label_not_current_water_extent"
+        }
+      ]
+    }
+  ]
+}

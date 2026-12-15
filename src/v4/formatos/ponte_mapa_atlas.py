@@ -186,7 +186,7 @@ def validar_localizador_instalacao(props, start, dur, roi):
             'style':'PERIPHERAL_FINE_LEADER','human_approval':'PENDING'}
 
 
-def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, documentary_layout=False, facility_detail=None) -> dict:
+def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, documentary_layout=False, facility_detail=None, river_context=None) -> dict:
     atlas=ATLAS.resolver_tempos(atlas,[]) if not atlas.get("palco") else atlas
     proof=verificar_plano(atlas,start,dur)
     pasta=Path(pasta);pasta.mkdir(parents=True,exist_ok=True)
@@ -222,6 +222,10 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
     if facility_detail is not None and not documentary_layout:raise ValueError('E409-FACILITY-LAYOUT-PRIVATE')
     if documentary_layout:props=layout_documental_privado(props,facility_detail=facility_detail)
     locator_receipt=validar_localizador_instalacao(props,start,dur,facility_detail['roi']) if facility_detail is not None else None
+    river_receipt=None
+    if river_context is not None:
+        from . import rio_documental_e409 as RD
+        river_receipt=RD.aplicar(props,_dentro(Path(river_context),ROOT),geo_path,span=dur)
     jwrite(pasta/"props_atlas_formato.json",props)
     k={"schema":1,"renderer":"ATLAS/Formato/PalcoMapa/MapLibre",
        "palco_original":"Formato","atlas_sha256":hashlib.sha256(json.dumps(atlas,sort_keys=True).encode()).hexdigest(),
@@ -229,7 +233,7 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
        "inicio_s":start,"duracao_s":dur,
        "frame_inicio":int(round(start*30)),"frame_fim_inclusivo":int(round((start+dur)*30))-1,
        "quadro_alvo":[1080,1920],"fps":30,
-       "mapeamento":proof,"raster_tiles":tiles_receipt,"documentary_layout":bool(documentary_layout),
+       "mapeamento":proof,"river_context":river_receipt,"raster_tiles":tiles_receipt,"documentary_layout":bool(documentary_layout),
        "editorial_title_baked":False if documentary_layout else None,
        "facility_clean_layout":props.get("facility_clean_layout") is True,
        "facility_locator_receipt":locator_receipt,
@@ -287,6 +291,18 @@ def confirmar(preparo:dict, mp4:Path, pasta:Path) -> dict:
         if gray.stddev[0]<2:
             raise ValueError("F-MAPA-QUADRO-UNIFORME: ausência de informação visual na amostra")
         checks.append({"t":round(t,2),"luminancia":round(gray.mean[0],2),"contraste":round(gray.stddev[0],2)})
+    if preparo.get("river_context"):
+        # A river delivery requires the independently authenticated final
+        # props and actual source/line pixel examination, not just MP4 metadata.
+        pp=Path(pasta)/"props_atlas_formato.json"
+        if not pp.is_file() or sha256(pp)!=preparo.get("props_sha256"):
+            raise ValueError("E409-RIVER-PROPS-SHA")
+        q=preparo.get("river_pixel_proof") or {}
+        if q.get("video_sha256")!=sha256(mp4) or q.get("props_sha256")!=preparo.get("props_sha256") or q.get("source_pixels",{}).get("pass") is not True:
+            raise ValueError("E409-RIVER-PIXEL-PROOF")
+        lines=q.get("line_pixels") or []
+        if [x.get("name") for x in lines]!=preparo["river_context"]["names"] or any(x.get("tested",0)<10 or x.get("ratio",0)<.65 for x in lines):
+            raise ValueError("E409-RIVER-LINE-PROOF")
     rel={**preparo,"status":"PRONTO_PARA_REVISAO_HUMANA",
          "video_sha256":sha256(mp4),"video_bytes":mp4.stat().st_size,
          "quadros_reais":checks,"quadros_decodificados":counts[-1],"exame_semantico":"PENDENTE",

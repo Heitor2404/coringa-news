@@ -41,6 +41,34 @@ def select(rows,max_frames=450):
         chosen.append(r);credits=cs;n+=d
     return chosen,credits
 
+def encode_excerpt(source,dest,ranges):
+    """Select exact nonoverlapping input frame ranges and rebuild integer 30Hz PTS.
+    Keep CFR explicit: MP4 muxers otherwise infer a last-sample duration from
+    the source time base, and a valid frame count can still have wrong avg FPS.
+    """
+    if not ranges or any(type(a) is not int or type(b) is not int or a<0 or b<=a for a,b in ranges) or any(b>c for (_,b),(c,_) in zip(ranges,ranges[1:])):
+        raise ValueError("E411-EXCERPT-RANGES")
+    st,probe=video_stream(source)
+    if Fraction(st["avg_frame_rate"])!=30 or any(s["codec_type"]=="audio" for s in probe["streams"]):raise ValueError("E411-EXCERPT-INPUT")
+    n=sum(b-a for a,b in ranges)
+    expr="+".join(f"between(n\\,{a}\\,{b-1})" for a,b in ranges)
+    dest=Path(dest);tmp=dest.with_name(dest.stem+".partial.mp4")
+    try:
+        subprocess.run(["ffmpeg","-v","error","-xerror","-i",str(source),"-map","0:v:0",
+                        "-vf","select="+expr+",settb=1/30,setpts=N","-an","-c:v","libx264",
+                        "-preset","fast","-crf","22","-maxrate","4M","-bufsize","8M","-threads","1",
+                        "-r","30","-fps_mode","cfr","-enc_time_base","1:30","-video_track_timescale","90000",
+                        "-map_metadata","-1","-movflags","+faststart",str(tmp)],check=True,timeout=300)
+        v,info=video_stream(tmp,count=True)
+        actual={"width":v["width"],"height":v["height"],"fps":v["avg_frame_rate"],"frames":int(v["nb_read_frames"]),"duration_s":float(v["duration"]),"audio":any(s["codec_type"]=="audio" for s in info["streams"])}
+        print("E411 EXCERPT PROBE",json.dumps({"expected_frames":n,"actual":actual}),flush=True)
+        if (actual["width"],actual["height"])!=(st["width"],st["height"]) or Fraction(actual["fps"])!=30 or actual["frames"]!=n or actual["audio"] or abs(actual["duration_s"]-n/30)>.001:
+            raise ValueError("E411-EXCERPT-OUTPUT "+json.dumps(actual))
+        tmp.replace(dest)
+        return n
+    finally:
+        tmp.unlink(missing_ok=True)
+
 def prepare(root,source_tag,reel_tag):
     root=Path(root);root.mkdir(parents=True,exist_ok=True)
     original=recover_sources(source_tag,root/"original")
@@ -79,11 +107,10 @@ def prepare(root,source_tag,reel_tag):
     if not chosen:
         print("E411 NO_EXCERPT_WITH_DOCUMENTED_PD",flush=True);return
     # Exact source-frame selection. No blocked pixels, no fabricated padding.
-    expr="+".join(f"between(n\\,{r['frames'][0]}\\,{r['frames'][1]-1})" for r in chosen)
     v=out/"excerpt-private.mp4"
-    subprocess.run(["ffmpeg","-v","error","-xerror","-i",str(reel/"reel-private.mp4"),"-map","0:v:0","-vf","select="+expr+",setpts=N/(30*TB)","-an","-c:v","libx264","-preset","fast","-crf","22","-maxrate","4M","-bufsize","8M","-threads","1","-map_metadata","-1","-movflags","+faststart",str(v)],check=True,timeout=300)
-    st,probe=video_stream(v,count=True);n=sum(r["frames"][1]-r["frames"][0] for r in chosen)
-    if (st["width"],st["height"],Fraction(st["avg_frame_rate"]),int(st["nb_read_frames"]))!=(1080,1920,Fraction(30),n) or any(s["codec_type"]=="audio" for s in probe["streams"]):raise ValueError("E411-EXCERPT-OUTPUT")
+    n=encode_excerpt(reel/"reel-private.mp4",v,[tuple(r["frames"]) for r in chosen])
+    st,_=video_stream(v)
+    if (st["width"],st["height"])!=(1080,1920):raise ValueError("E411-EXCERPT-VERTICAL")
     q["excerpt"]={"sha256":sha(v),"frames":n,"duration_s":n/30,"shots":[r["shot"] for r in chosen],"credits":credits,"scope":"PD_ONLY_PRIVATE_DIAGNOSTIC"}
     save()
     print("E411 EXCERPT READY",json.dumps({k:x for k,x in q["excerpt"].items() if k!="credits"}),flush=True)

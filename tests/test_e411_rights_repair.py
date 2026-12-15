@@ -26,3 +26,25 @@ def test_exact_page_and_window():
     p={"sha256":"a"*64,"pagina":c["pagina"],"inicio_na_fonte_s":None}
     assert exact_candidate(refs,{"unidade":"f2:1"},p)==c
     assert exact_candidate(refs,{"unidade":"f2:1"},{**p,"pagina":"https://example.org/b"}) is None
+
+def test_real_discontinuous_cfr_excerpt(tmp_path):
+    import subprocess
+    from scripts.e411_rights_repair import encode_excerpt
+    from scripts.e411_private_reel import video_stream
+    from fractions import Fraction
+    # Nonadjacent windows with an awkward frame count expose the MP4
+    # final-frame duration and timestamp quantization regression.
+    source=tmp_path/"source.mp4";dest=tmp_path/"excerpt.mp4"
+    subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i","testsrc2=s=160x284:r=30","-t","3",
+                    "-c:v","libx264","-threads","1",str(source)],check=True)
+    assert encode_excerpt(source,dest,[(0,15),(40,63)])==38
+    v,q=video_stream(dest,count=True)
+    assert int(v["nb_read_frames"])==38 and Fraction(v["avg_frame_rate"])==30
+    assert abs(float(v["duration"])-38/30)<.001
+    assert not any(s["codec_type"]=="audio" for s in q["streams"])
+
+def test_excerpt_rejects_overlapping_ranges(tmp_path):
+    import pytest
+    from scripts.e411_rights_repair import encode_excerpt
+    with pytest.raises(ValueError,match="RANGES"):
+        encode_excerpt(tmp_path/"unused.mp4",tmp_path/"out.mp4",[(0,20),(15,30)])

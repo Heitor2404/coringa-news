@@ -34,12 +34,14 @@ jobs:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: python -m scripts.e411_rights_repair review-e411-integrated-sources-49576173688-1 review-e411-resume-corals-49586492556-1 stage_documental/e411-repair
       - name: Preservar prova antes de qualquer envio
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
           root=stage_documental/e411-repair/output
+          [[ -s "$root/repair.json" ]] || exit 0
           files=("$root/repair.json")
-          [[ ! -s "$root/excerpt-private.mp4" ]] || files+=("$root/excerpt-private.mp4")
+          if jq -e '.excerpt != null' "$root/repair.json" >/dev/null && [[ -s "$root/excerpt-private.mp4" ]]; then files+=("$root/excerpt-private.mp4"); fi
           bash scripts/arquivar_cofre_review.sh "review-e411-rights-repair-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
       - name: Entregar somente trecho privado elegivel com recibo
         env:

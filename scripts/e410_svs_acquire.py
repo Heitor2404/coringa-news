@@ -20,6 +20,10 @@ def main():
        'direitos':'REVISAR_PAGINA_INDIVIDUAL','natureza_preliminar':'REGISTRO','consulta_origem':'Aral Sea shrinking MODIS satellite animation'}
     store=Store.connect('e405-validacao-mar-de-aral',os.environ['GH_TOKEN'])
     def work(t):
+        # The existing book is uncapped accounting. Reserve ownership with
+        # None, then apply a finite transport cap locally, as E409 does.
+        # No book change or new authorization; all actual bytes are settled.
+        t.max_bytes=min(t.max_bytes,35_000_000)
         a,img,p=Q.sample(c,root/'originais',t,progressivo=True,max_variantes=1,necessidade=n)
         c.update(aquisicao=a,local_source=str(p))
         if not P.licenca_documental(c,a):raise ValueError('E410-SVS-CANONICAL-RECEIPT')
@@ -32,6 +36,8 @@ def main():
         (root/'candidate.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
         print('E410 SVS ACQUIRED '+json.dumps({'need':n['id'],'bytes':a['bytes'],'width':a['width'],'height':a['height'],'duration_s':a['duration_s'],'sha256':a['sha256'],'coverage_credit':False}),flush=True)
         return t.resumo()
-    result=run_reserved(store,'e410-svs-aral-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'],35_000_000,work,transport_factory=lambda max_bytes:Transporte(max_bytes=max_bytes,max_http=6,max_wait=5,max_elapsed=180))
+    state,_=store.read()
+    if state.get('politica')!='CONTABILIZACAO_SEM_COTA':raise ValueError('E410-UNEXPECTED-BOOK-POLICY')
+    result=run_reserved(store,'e410-svs-aral-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'],None,work,transport_factory=lambda max_bytes:Transporte(max_bytes=max_bytes,max_http=6,max_wait=5,max_elapsed=180))
     (root/'consumo.json').write_text(json.dumps(result,indent=2))
 if __name__=='__main__':main()

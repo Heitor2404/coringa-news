@@ -37,7 +37,7 @@ def interpretar(comando):
 
 
 _ANGULO = re.compile(r'^(?:(?:como|por ?que|porque|quando|onde|quem|o que|qual|quais|de que forma)\b\s*(?:é que\s+)?(?:(?:é|foi|foram|s[ãa]o|funciona(?:m|va|vam)?|surgi(?:u|ram)|nasceu|aconteceu|acontece|ocorre(?:u)?)\b\s*)?|'
-                     r'a (?:hist[óo]ria|origem|verdade|import[âa]ncia|queda|ci[êe]ncia|vida) d[eoa]s?\s+|os? (?:mist[ée]rio|segredo|fim|funcionamento)s? d[eoa]s?\s+)', re.I)
+                     r'(?:a )?(?:hist[óo]ria|origem|verdade|import[âa]ncia|queda|ci[êe]ncia|vida) d[eoa]s?\s+|(?:os? )?(?:mist[ée]rio|segredo|fim|funcionamento)s? d[eoa]s?\s+)', re.I)
 
 
 def nucleos(assunto):
@@ -143,7 +143,7 @@ def _exato(q, wiki):
     a busca por semelhança levou a 'Catedral da Aurora Boreal' (run 49561009086)."""
     for lang in ('pt', 'en'):
         a = None
-        for _ in (0, 1):     # falha de rede não pode trocar o assunto em silêncio (run 49588010101, Coca-Cola)
+        for _ in (0, 1):     # falha de rede não pode trocar o assunto em silêncio
             try:
                 a = wiki.artigo(lang, q[0].upper() + q[1:])
                 break

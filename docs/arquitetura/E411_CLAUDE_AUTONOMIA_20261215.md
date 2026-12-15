@@ -41,7 +41,7 @@ Verde no Actions = o motor terminou; o estado está na linha `E411 RESULTADO`.
 ## Limites
 - Verde/EXECUTAVEL não é cobertura canônica: faltam revisão visual (livro de visão por pauta), direitos e revisão editorial.
 - Entidade trocada com nome parecido (Alexandria/Virgínia, Sonora por Atacama) passa pela triagem local.
-- Resolução do assunto: 35/38 corretos ou próximos; imprecisos: Titã (cai em luas de Saturno), mar salgado (Mar Morto), Coca-Cola (falha de rede; nova tentativa adicionada).
+- Resolução do assunto: 35/38 corretos ou próximos; imprecisos: Titã (cai em luas de Saturno), mar salgado (Mar Morto), Coca-Cola (o artigo inicial era removido antes de reconhecer "história da"; corrigido, ver última conferência).
 - A cota diária do Gemini principal (chave 1) acabou na rodada 5. Cada assunto usa 2 a 14 chamadas de texto.
 - O fluxo não preserva os originais; o checkpoint da frente artística (§917–918) cobre isso.
 

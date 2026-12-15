@@ -410,3 +410,9 @@ def test_documento_que_cobre_o_pedido_inteiro_vence():
             return {'lang': lang, 'titulo': t, 'url': 'https://x/' + t, 'texto': base[t], 'outro_idioma': None, 'desambiguacao': False, 'lonlat': None} if t in base and lang == 'pt' else None
     assert PQ.resolver('Lua de Saturno Titã', W())['principais'][0]['titulo'] == 'Titã (satélite)'
     assert PQ.resolver('Por que o céu é azul?', W())['principais'][0]['titulo'] == 'Dispersão de Rayleigh'
+
+
+def test_angulo_reconhecido_depois_de_interpretar():
+    """Run 49589107282: interpretar() tira o 'A' e 'História da Coca-Cola' caía em 'Coca-Cola Brasil'."""
+    assert PQ.nucleos(PQ.interpretar('A história da Coca-Cola'))[1] == 'Coca-Cola'
+    assert PQ.nucleos(PQ.interpretar('Quero um vídeo sobre o mistério da Ilha de Páscoa'))[1] == 'Ilha de Páscoa'

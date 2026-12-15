@@ -1,0 +1,63 @@
+name: E410 ART - corrigir rotulos densos e reaproveitar mapa aprovado
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e410-aral-regional.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  regional:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      REMOTION_CHROME: /usr/bin/google-chrome
+      CORINGA_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+      CAIXA_TETO_USD: '0'
+      CAIXA_MAX_CHAMADAS: '0'
+      USAR_CLAUDE: '0'
+      CORINGA_CI_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml pytest
+          npm ci --prefix motor4 --no-audit --no-fund
+          python -m pytest -q tests/test_ponte_mapa_atlas_filme.py tests/test_localizadores_e409.py tests/test_surface_e410.py
+      - name: Recuperar revisoes existentes sem nova aquisicao
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api repos/Heitor2404/coringa-cofre --jq '.private and (.id == 1454059520)')" == true ]]
+          mkdir -p /tmp/checkpoint stage_documental/dirigida-mar_de_aral
+          gh release download review-e409-claude-dirigida-r2-mar-de-aral-49446445020-1 --repo Heitor2404/coringa-cofre --pattern dirigida-mar_de_aral.zip --dir /tmp/checkpoint
+          unzip -q /tmp/checkpoint/dirigida-mar_de_aral.zip -d stage_documental/dirigida-mar_de_aral
+      - uses: actions/download-artifact@v4
+        with:
+          name: e409-aral-river-canonical-private
+          path: stage_atlas/e409-aral-rivers
+          run-id: 49541842936
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: e410-aral-regional-private
+          path: stage_atlas/e410-aral-regional
+          run-id: 49551458885
+          github-token: ${{ github.token }}
+      - name: Regressao do posicionamento denso sem ocultar pinos
+        run: node --experimental-strip-types scripts/test_e410_dense_labels.mjs
+      - name: Renderizar apenas Kokaral, reutilizar mapa aprovado e medir capacidade
+        run: python -m scripts.e410_aral_regional
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: e410-aral-regional-private
+          path: stage_atlas/e410-aral-regional/
+          retention-days: 7

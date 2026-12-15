@@ -587,7 +587,7 @@ def ocupacao_cinematografica(entry):
             trial={'type':'video','start':0,'end':entry['cap'],'source_in_seconds':entry['window']['source_in_seconds'],'video_zoom':1,'video_framing':framing}
             meta={'expected_sha256':a['sha256']}
             if framing.get('modo') not in ('roi_observada','relacao_observada'):return area
-            q=F.resolver_video_documental_e409(trial,meta,(w,h),necessidade=entry.get('need'),adaptativo=True)
+            q=F.resolver_video_documental_e409(trial,meta,(w,h),necessidade=entry.get('need'),adaptativo=True,apresentacao_e410=True)
             if q.get('layout')=='recorte_relacional_seguro' and q.get('framing_positions'):
                 area=max(area,{'4:5':1350/1920,'1:1':1080/1920}.get(q.get('documentary_viewport'),1.))
         elif entry['kind']=='photo':
@@ -596,7 +596,7 @@ def ocupacao_cinematografica(entry):
             if d.get('revisao_id') and roi.get('escala_origem') in ('xy_0_1','xy_0_1000'):
                 from .superficie_divisivel_e409 import classificar as _sup
                 q=F.propor_recorte_foto({'type':'photo','photo_roi_candidate':{**roi,'sha256':a['sha256'],'revisao_id':d['revisao_id'],
-                                                                              **({'superficie_divisivel':True} if _sup(entry.get('need')) else {})}},
+                                                                              **({'superficie_divisivel':True,'apresentacao_e410':True} if _sup(entry.get('need')) else {})}},
                     {'expected_sha256':a['sha256']},(w,h))
                 if q:area=max(area,q['height']/1920)
     except (ValueError,TypeError,KeyError,AttributeError):pass
@@ -935,7 +935,7 @@ def plano(case,chosen,tempos,subdivisoes=None):
                     if decision.get('revisao_id') and roi.get('escala_origem') in ('xy_0_1','xy_0_1000'):
                         shot['photo_roi_candidate']={**roi,'sha256':a['sha256'],'revisao_id':decision['revisao_id']}
                         from .superficie_divisivel_e409 import classificar as _sup
-                        if _sup(n):shot['photo_roi_candidate']['superficie_divisivel']=True  # E409 (Claude)
+                        if _sup(n):shot['photo_roi_candidate'].update(superficie_divisivel=True,apresentacao_e410=True)
             else:
                 shot.update(source_in_seconds=x['window']['source_in_seconds'],video_zoom=1,video_context_layout='cena_integral')
                 from . import observacao_temporal_e315 as O

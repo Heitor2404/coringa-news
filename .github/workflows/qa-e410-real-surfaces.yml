@@ -1,0 +1,53 @@
+name: E410 ART - composicao canonica com fontes reais revisadas
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e410-real-surfaces.yml']
+permissions:
+  contents: read
+jobs:
+  real:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        caso: [hunga_tonga_2022, mar_de_aral]
+    env:
+      REMOTION_CHROME: /usr/bin/google-chrome
+      CORINGA_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+      CAIXA_TETO_USD: '0'
+      CAIXA_MAX_CHAMADAS: '0'
+      USAR_CLAUDE: '0'
+      CORINGA_CI_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml
+          npm ci --prefix motor4 --no-audit --no-fund
+      - name: Recuperar somente originais e revisoes existentes
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api repos/Heitor2404/coringa-cofre --jq '.private and (.id == 1454059520)')" == true ]]
+          c=${{ matrix.caso }}
+          tag="review-e409-claude-dirigida-r2-${c//_/-}-49446445020-1"
+          mkdir -p /tmp/checkpoint "stage_documental/dirigida-$c"
+          gh release download "$tag" --repo Heitor2404/coringa-cofre --pattern "dirigida-$c.zip" --dir /tmp/checkpoint
+          unzip -q "/tmp/checkpoint/dirigida-$c.zip" -d "stage_documental/dirigida-$c"
+      - name: Selecionar cenas canonicamente e comparar pixels do MP4
+        run: python -m scripts.qa_e410_real_surfaces ${{ matrix.caso }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: e410-real-surfaces-${{ matrix.caso }}
+          path: stage_documental/e410-real-surfaces/${{ matrix.caso }}/
+          retention-days: 7

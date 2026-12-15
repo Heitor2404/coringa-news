@@ -1641,6 +1641,10 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       if(s.type==='photo'&&s.graphic_original&&!s.documentary_chart_trial)throw Error('E405-GRAPHIC-BYPASS '+s.id);
     }
   }
+  for(const s of shots.filter(s=>s.documentary_surface_e410)){
+    if(!preview||!private_review_only||!documentary_media_preview||legacyQA||documentary_contract_version!=='coringa.aderencia.e405.v1'||!['photo','video'].includes(s.type)||!s.source_dimensions||!s.asset||
+      s.documentary_art_direction!=='E407_UNIFIED_PRIVATE'||!surfaceGeometry(s.documentary_surface_e410!,s.source_dimensions,s.asset))throw Error('E410-SURFACE-PRIVATE '+s.id);
+  }
   for(const s of shots.filter(s=>s.documentary_explanatory_focus||s.documentary_additional_foci!==undefined)){
     const entry=(animationPolicy.external_candidates as Record<string,{reference_sha256?:string;external_source_rect_1080?:number[]}>)[s.animation_proof?.renderer||''];
     const box=(b:number[])=>Array.isArray(b)&&b.length===4&&b.every(x=>Number.isFinite(x)&&x>=0&&x<=1)&&b[0]<b[2]&&b[1]<b[3];

@@ -1,0 +1,86 @@
+{
+  "schema": "coringa.e409.exact_commercial_leads.v1",
+  "publish": false,
+  "coverage_credit": false,
+  "source_run": 49431173697,
+  "priority": [
+    "hunga_tonga_2022",
+    "mar_de_aral"
+  ],
+  "cases": {
+    "hunga_tonga_2022": {
+      "refs": [
+        {
+          "file": "File:Tonga Volcano Eruption 2022-01-15 0410Z to 0550Z.gif",
+          "needs": [
+            "n1_1",
+            "n6_2"
+          ],
+          "reason": "15 January, actual satellite series; verify chronology, source, framing"
+        },
+        {
+          "file": "File:022-01-15 eruption of Hunga Tonga.webm",
+          "needs": [
+            "n1_1",
+            "n3_1"
+          ],
+          "reason": "square video, verify actual event and separate action"
+        },
+        {
+          "file": "File:Gravity waves from Hunga Tonga Eruption (SVS31277 - btemp diff himawari b08 1080p15).webm",
+          "needs": [
+            "n7_2",
+            "n8_2"
+          ],
+          "reason": "derived satellite data, verify whether it shows required wave type"
+        },
+        {
+          "file": "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm",
+          "needs": [
+            "n4_1",
+            "n5_2",
+            "n7_1"
+          ],
+          "reason": "4K compilation, inspect distinct sequences and embedded third-party credits"
+        }
+      ],
+      "unresolved": [
+        "global pressure-wave evidence",
+        "actual tsunami footage and damage",
+        "before/after island coverage",
+        "independent footage for repeated beats"
+      ]
+    },
+    "mar_de_aral": {
+      "refs": [
+        {
+          "file": "File:The Disappearing Aral Sea (CIRA 2024-07-31 - nolabels portrait).webm",
+          "needs": [
+            "n5_1"
+          ],
+          "reason": "native 1080x1920, verify years and source"
+        },
+        {
+          "file": "File:Shrinking Aral Sea 2000-2018.webm",
+          "needs": [
+            "n5_1",
+            "n6_1"
+          ],
+          "reason": "time series, verify MODIS and scale; do not duplicate sequence"
+        },
+        {
+          "file": "File:Aral Sea Kazakhstan Uzbekistan Google Earth Timelapse 1984-2018.webm",
+          "needs": [
+            "n5_1"
+          ],
+          "reason": "4K; rights and attribution need individual check"
+        }
+      ],
+      "unresolved": [
+        "moving ship graveyard hook",
+        "cotton video rights and dimensions",
+        "distinct historical and recovery evidence"
+      ]
+    }
+  }
+}

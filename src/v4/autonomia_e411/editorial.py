@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 
 from .pesquisa import dobrar, termos
 
@@ -122,7 +123,7 @@ class Redator:
     """`pedir(prompt, leve)` -> objeto JSON (provedor gratuito injetado). Conta chamadas."""
 
     def __init__(self, pedir, max_chamadas=10):
-        self.pedir, self.max, self.n, self.log = pedir, max_chamadas, 0, []
+        self.pedir, self.max, self.n, self.log, self.espera_s = pedir, max_chamadas, 0, [], 90
 
     def _ask(self, prompt, leve=False):
         if self.n >= self.max:
@@ -178,6 +179,8 @@ class Redator:
                 r = self._ask(p)
             except Exception as e:
                 self.log.append({'acao': 'REDACAO_FALHOU', 'rodada': rodada, 'motivo': str(e)[:160]})
+                if rodada == 1 and re.search(r'503|UNAVAILABLE|indispon', str(e)):
+                    time.sleep(self.espera_s)
                 continue
             ok, ruins = self._validar(r.get('frases'), pas, corpus)
             cand = {'titulo': str(r.get('titulo') or res['assunto'])[:70], 'pergunta': str(r.get('pergunta') or '')[:160], 'promessa': str(r.get('promessa') or '')[:240],

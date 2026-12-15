@@ -374,3 +374,21 @@ def test_nome_proprio_diferente_do_pedido():
             return ['Sushi']
     with pytest.raises(ValueError):
         PQ.resolver('Trem-bala japonês', S())
+
+
+def test_obra_com_o_nome_do_assunto_nao_e_o_assunto():
+    """Run 49577902503: 'trem-bala japonês' virou o filme 'Bullet Train'."""
+    f = {'titulo': 'Bullet Train (filme)', 'texto': 'Bullet Train é um filme de comédia de ação estadunidense de 2022.'}
+    assert PQ.obra_homonima(f, 'Trem-bala japonês') and not PQ.obra_homonima(f, 'o filme Trem-Bala')
+    assert PQ.obra_homonima({'titulo': 'Firefly', 'texto': 'Firefly is an American space Western drama television series.'}, 'Vaga-lumes')
+    for t in ('Shinkansen é uma rede ferroviária de alta velocidade do Japão.', 'A Peste Negra foi uma pandemia que devastou a Europa. Um filme de 1992 trata do tema.', 'Cleópatra foi a última governante do Egito.'):
+        assert not PQ.obra_homonima({'titulo': 'X', 'texto': t}, 'x'), t
+
+
+def test_texto_literal_nunca_vira_plano_nem_gasta_download(tmp_path, midia, monkeypatch):
+    """Run 49577902503: sem cota, frases literais com imagens de foguete saíram como executáveis."""
+    ps = {'titulo': 'x', 'pergunta': '', 'promessa': '', 'origem': 'EXTRATIVO_SEM_MODELO', 'frases': modelo('', False)['frases']}
+    monkeypatch.setattr(ED.Redator, 'escrever', lambda self, *a, **k: ps)
+    conta, m = motor(tmp_path, midia)
+    r = m.produzir('quartz comet')
+    assert r['estado'] == 'BLOQUEADO' and r['bloqueios'][0]['acao'] == 'REPETIR_QUANDO_A_COTA_GRATUITA_VOLTAR' and conta['baixados'] == []

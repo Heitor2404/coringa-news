@@ -106,6 +106,19 @@ def mesmo_assunto(texto, vocab, minimo=.2):
     return not vocab or len(vocab & set(termos(texto))) / len(vocab) >= minimo
 
 
+_OBRA_PT = r'filme|longa-metragem|s[ée]rie|telenovela|[áa]lbum|can[çc][ãa]o|single|romance|livro|jogo|banda|epis[óo]dio|personagem|mang[áa]|anime|m[úu]sica'
+_OBRA_EN = r'film|television series|tv series|sitcom|album|song|single|novel|book|video game|band|episode|character|manga|anime|musical'
+_E_OBRA = re.compile(r"\b(?:é|foi|s[ãa]o|is|was|are)\s+(?:um|uma|o|a|the|an?)\s+(?:[\w'’-]+\s+){0,7}?(?:" + _OBRA_PT + '|' + _OBRA_EN + r')\b', re.I)
+
+
+def obra_homonima(a, pedido):
+    """Filme, álbum ou jogo com o nome do assunto não é o assunto, a menos que o pedido diga
+    (run 49577902503: 'trem-bala japonês' virou o filme 'Bullet Train')."""
+    if re.search(r'\b(?:' + _OBRA_PT + '|' + _OBRA_EN + r')s?\b', pedido, re.I):
+        return False
+    return bool(re.search(r'\((?:[^)]*\b)?(?:' + _OBRA_PT + '|' + _OBRA_EN + r')\b[^)]*\)$', a['titulo'], re.I) or _E_OBRA.search(re.sub(r'\([^)]*\)', '', a['texto'][:400])[:260]))
+
+
 def resolver(assunto, wiki):
     erro = None
     for q in (nucleos(assunto)[1:] or [assunto]) + [assunto]:
@@ -144,6 +157,8 @@ def _resolver(assunto, wiki):
         # abertura do artigo usa as palavras do pedido (run 49569085479)
         for t in [t for t in ts if compat(t)] + [t for t in ts if not compat(t)][:3]:
             a = wiki.artigo(lang, t)
+            if a and obra_homonima(a, assunto):
+                continue
             if a and not compat(t):
                 ini = {w[:5] for w in termos(a['texto'][:1500])}
                 if sum(w[:5] in ini for w in alvo) < max(1, round(.6 * len(alvo))):
@@ -169,7 +184,7 @@ def _resolver(assunto, wiki):
         for t in wiki.buscar(principal['lang'], 'morelike:' + principal['titulo'], 6):
             if len(rel) < 2 and t != principal['titulo'] and not re.match(r'(list|lista|index|outline|timeline) ', t, re.I):
                 a = wiki.artigo(principal['lang'], t)
-                if a and not a['desambiguacao'] and mesmo_assunto(a['texto'], vocabulario([principal])):
+                if a and not a['desambiguacao'] and not obra_homonima(a, assunto) and mesmo_assunto(a['texto'], vocabulario([principal])):
                     rel.append(a)
     except Exception:
         pass

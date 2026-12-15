@@ -98,6 +98,9 @@ class Motor:
         roteiro = red.escrever(res, ps, inv[:min(nv, 40)] + inv[nv:nv + 35])
         self.log('ROTEIRO', origem=roteiro['origem'], titulo=roteiro['titulo'], frases=len(roteiro['frases']), palavras=ED.palavras(roteiro['frases']),
                  centrais=sum(f['central'] for f in roteiro['frases']), chamadas_texto=red.n, recusas=[r for x in red.log for r in x.get('recusadas', [])][:6], avisos=[x for x in red.log if x['acao'] != 'VALIDACAO'])
+        if roteiro['origem'] == 'EXTRATIVO_SEM_MODELO':
+            # para aqui: buscar e baixar mídia para um texto que não será usado só gasta rede
+            return self._fim(caso_id, assunto, 'BLOQUEADO', [{'causa': 'INSUFICIENCIA_NARRATIVA', 'acao': 'REPETIR_QUANDO_A_COTA_GRATUITA_VOLTAR', 'motivo': 'redação indisponível'}], res=res, roteiro=roteiro, aq=aq, red=red, rd=rd)
         if len(roteiro['frases']) < 4:
             return self._fim(caso_id, assunto, 'BLOQUEADO', [{'causa': 'INSUFICIENCIA_NARRATIVA', 'motivo': 'documentos sem frases verificáveis suficientes'}], res=res, roteiro=roteiro, aq=aq, red=red, rd=rd)
         lugares = self._lugares(roteiro, wiki)
@@ -154,8 +157,10 @@ class Motor:
         sel = CP.selecionar(aq, fs, deps, al)
         diag = CP.diagnosticar(aq, fs, al, sel, None)
         plano = CP.plano_compositor(caso_id, res, roteiro, aq, al, sel, lugares)
-        estado = 'PLANO_EXECUTAVEL' if self._pronto(sel) else 'BLOQUEADO'
-        blo = [] if estado == 'PLANO_EXECUTAVEL' else self._motivos(sel, diag)
+        # sem redação verificada não há plano, mesmo com segundos sobrando (run 49577902503, vaga-lumes)
+        literal = roteiro['origem'] == 'EXTRATIVO_SEM_MODELO'
+        estado = 'PLANO_EXECUTAVEL' if self._pronto(sel) and not literal else 'BLOQUEADO'
+        blo = [] if estado == 'PLANO_EXECUTAVEL' else ([{'causa': 'INSUFICIENCIA_NARRATIVA', 'motivo': 'redação indisponível (cota gratuita); só havia frases literais do artigo'}] if literal else []) + ([] if literal and self._pronto(sel) else self._motivos(sel, diag))
         return self._fim(caso_id, assunto, estado, blo, res=res, roteiro=roteiro, aq=aq, red=red, rd=rd, plano=plano, sel=sel, diag=diag, hist=hist, ps=ps, lugares=lugares, al=al, visao=vinfo)
 
     # ── regras de pronto ──

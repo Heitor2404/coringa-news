@@ -382,6 +382,17 @@ class Aquisidor:
                 continue
             self.cont['downloads'] += 1
             self.bytes += meta['bytes']
+            # The downstream compositor cannot repair a missing receipt after
+            # the worker has discarded alternatives. Same canonical gate here,
+            # before the asset contributes even provisional allocation capacity.
+            from .admissao import admit
+            _, rights_block = admit(c, meta)
+            if rights_block:
+                self.cont['direitos_bloqueados'] = self.cont.get('direitos_bloqueados', 0) + 1
+                self.tentados[k] = {'estado': 'INCOMPATIVEL', 'motivo': rights_block, 'fonte': c['fonte'], 'need': need['id']}
+                self.referencias.append({'pagina': c.get('pagina'), 'titulo': c.get('titulo'), 'fonte': c['fonte'],
+                                         'estado': 'REFERENCIA_SOMENTE', 'motivo': rights_block, 'need': need['id']})
+                continue
             v = an.get('vertical') or {}
             if (v.get('ocupacao') or 0) < OCUPACAO_MIN:
                 self.tentados[k] = {'estado': 'INCOMPATIVEL', 'motivo': f"OCUPACAO_VERTICAL {v.get('ocupacao')}", 'fonte': c['fonte'], 'need': need['id']}

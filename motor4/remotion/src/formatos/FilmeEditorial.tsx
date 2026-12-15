@@ -299,7 +299,7 @@ const originalDocumentaryPixelRect=(shot:FilmShot):readonly number[]=>{
 };
 const intersects=(a:readonly number[],b:readonly number[])=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 type DocSlots={brand:readonly number[];section:readonly number[];subtitle:readonly number[];source:readonly number[]};
-type DocLayout={surfacePan?:{from:number[];to:number[]};photoMotion?:{origin:[number,number];gain:number;at:number;span:number};ordinaryOverlayReview?:boolean;subtitleFont?:number;taiwanTrialBlocked?:'SPECIALIZED_LANE'|'PROTECTED_REGION';slots:DocSlots;mode:'STANDARD'|'UPPER_TEXT'|'LOWER_TEXT'|'MIDDLE_TEXT'|'PORTRAIT_REVIEW'|'INTEGRAL_PROTECTED'|'CENTERED_INTEGRAL'|'CENTERED_CROP_REVIEW'|'CENTERED_CROP_OBSERVED'|'PAIR_REVIEW'|'DETAIL_ZOOM_REVIEW';media:readonly number[];protected:readonly number[][];roiStatus:'OBSERVED'|'FULL_SOURCE_PROTECTED'|'UNKNOWN_REVIEW';separateStage?:readonly number[];centeredStage?:readonly number[];centeredFit?:'contain'|'cover'};
+type DocLayout={surfacePosition?:number[];surfacePan?:{from:number[];to:number[]};photoMotion?:{origin:[number,number];gain:number;at:number;span:number};ordinaryOverlayReview?:boolean;subtitleFont?:number;taiwanTrialBlocked?:'SPECIALIZED_LANE'|'PROTECTED_REGION';slots:DocSlots;mode:'STANDARD'|'UPPER_TEXT'|'LOWER_TEXT'|'MIDDLE_TEXT'|'PORTRAIT_REVIEW'|'INTEGRAL_PROTECTED'|'CENTERED_INTEGRAL'|'CENTERED_CROP_REVIEW'|'CENTERED_CROP_OBSERVED'|'PAIR_REVIEW'|'DETAIL_ZOOM_REVIEW';media:readonly number[];protected:readonly number[][];roiStatus:'OBSERVED'|'FULL_SOURCE_PROTECTED'|'UNKNOWN_REVIEW';separateStage?:readonly number[];centeredStage?:readonly number[];centeredFit?:'contain'|'cover'};
 const stackedDocSlots=(y:number):DocSlots=>({
   brand:[120,y,500,y+38],section:[120,y+43,760,y+93],
   subtitle:[120,y+101,760,y+191],source:[120,y+199,760,y+321],
@@ -698,7 +698,7 @@ const documentaryLayout=(shot:FilmShot)=>{
     const g=surfaceGeometry(shot.documentary_surface_e410,shot.source_dimensions,shot.asset);
     if(!g)throw Error('E410-SURFACE-GEOMETRY '+shot.id);
     return {mode:'CENTERED_CROP_OBSERVED',slots:g.slots,media:g.stage,protected:[g.stage],roiStatus:'OBSERVED',
-      centeredStage:g.stage,centeredFit:'cover',safeTrialStatus:'E388_TAIWAN_OVERLAY_PENDING',subtitleFont:60,
+      centeredStage:g.stage,centeredFit:'cover',surfacePosition:g.from,safeTrialStatus:'E388_TAIWAN_OVERLAY_PENDING',subtitleFont:60,
       ...(shot.type==='photo'&&shot.end-shot.start>=2.4?{surfacePan:{from:g.from,to:g.to}}:{})} as DocLayout&{safeTrialStatus:string};
   }
   const base=unifiedLayout(shot,taiwanDocumentaryLayout(shot),!cleanCredit(shot));
@@ -1031,7 +1031,7 @@ const Body: React.FC<{shot: FilmShot;p:number;t:number;portrait?:boolean;mediaFi
   const docLayout=mediaFirst&&realMedia(shot)?documentaryLayout(shot):undefined;
   if(docLayout?.centeredStage){
     const pan=docLayout.surfacePan,pt=clamp((t-.25)/Math.max(.8,shot.end-shot.start-.65)),pe=pt*pt*(3-2*pt);
-    const position=pan?pan.from.map((v,i)=>v+(pan.to[i]-v)*pe):shot.documentary_surface_e410&&docLayout.centeredStage[1]===120?shot.documentary_surface_e410.position:shot.type==='photo'&&docLayout.centeredFit==='cover'&&shot.photo_crop_preview?shot.photo_crop_preview.position:enquadramentoNoTempo(shot.framing_positions,t,shot.focus||[.5,.5]);
+    const position=pan?pan.from.map((v,i)=>v+(pan.to[i]-v)*pe):docLayout.surfacePosition?docLayout.surfacePosition:shot.type==='photo'&&docLayout.centeredFit==='cover'&&shot.photo_crop_preview?shot.photo_crop_preview.position:enquadramentoNoTempo(shot.framing_positions,t,shot.focus||[.5,.5]);
     const fit=docLayout.centeredFit||'contain';
     const m=docLayout.photoMotion,scale=photoMotionScale(docLayout,t);
     const style={position:'absolute' as const,inset:0,width:'100%',height:'100%',objectFit:fit,

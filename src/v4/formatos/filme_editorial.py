@@ -1304,6 +1304,8 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
                         necessidade=need if c.get('superficie_divisivel') is True else None,adaptativo=True,apresentacao_e410=True)
                     x['video_context_layout']=strategy['layout']
                     x['framing_positions']=strategy['framing_positions']
+                    if strategy.get('modo')=='superficie_contida_e409' and strategy.get('documentary_viewport')=='1:1':
+                        x['documentary_surface_e410']={'roi':strategy['roi_contida'],'sha256':medias[c['asset']]['sha256'],'position':strategy['framing_positions'][0]['position'],'height':1080}
                     if strategy.get('documentary_viewport'):x['documentary_viewport']=strategy['documentary_viewport']
                 else:
                     x['framing_positions']=planejar_enquadramento_video(

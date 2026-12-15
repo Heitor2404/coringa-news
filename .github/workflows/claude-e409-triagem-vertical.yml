@@ -14,16 +14,22 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 2}
+      - id: modo
+        run: |
+          f=$(git diff --name-only HEAD~1 HEAD | grep 'E409_CLAUDE_TRIAGEM_' | head -1)
+          if [ -n "$f" ] && jq -e '.so_ancoras == true' "$f" >/dev/null 2>&1; then echo "so_ancoras=1" >> "$GITHUB_OUTPUT"; else echo "so_ancoras=0" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-python@v5
         with: {python-version: '3.13'}
       - run: python -m pip install -q requests beautifulsoup4 pillow pytest
       - run: python -m pytest -q tests/test_cobertura_e409_claude.py tests/test_selecao_pautas_e407.py tests/test_selecao_beats_e409.py
       - name: Triagem vertical das lacunas comprovadas
+        if: steps.modo.outputs.so_ancoras != '1'
         run: python -m scripts.triagem_vertical_e409 benchmarks/e409/triagem_vertical.json /tmp/e409-vertical/triagem.json
       - name: Preflight de ancoras dos briefs (Aral, Hunga Tonga)
         run: |
           python -m scripts.preflight_ancoras_brief_e409 benchmarks/e409/mar_de_aral_brief.json /tmp/e409-ancoras || true
           python -m scripts.preflight_ancoras_brief_e409 benchmarks/e409/hunga_tonga_2022_brief.json /tmp/e409-ancoras || true
       - name: Selecao de pautas com capacidade vertical por beat
+        if: steps.modo.outputs.so_ancoras != '1'
         run: python -m scripts.selecao_pautas_e407 benchmarks/e407/fila_pautas.json /tmp/e407-selecao/selecao.json

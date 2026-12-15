@@ -161,6 +161,18 @@ def page_media(page,html):
         key=str(m.get('property') or m.get('name') or '').lower()
         if key in ('og:image','og:image:url','twitter:image'):add('image',preview=m.get('content'))
         elif key in ('og:video','og:video:url','og:video:secure_url','twitter:player'):add('video',media=m.get('content'))
+    # Public inline images and lazy-loaded media, not just social preview.
+    for v in s.find_all('img'):
+        for attr in ('src','data-src','data-original'):
+            if v.get(attr):add('image',media=v[attr])
+        for attr in ('srcset','data-srcset'):
+            for part in str(v.get(attr) or '').split(','):
+                bits=part.strip().split()
+                if bits:add('image',media=bits[0])
+    for v in s.find_all('iframe',src=True):
+        # Keep embeds as a reference (not a file or permission).
+        item=lead(page,'video',title,desc,preview=url(v['src'],page),provider='public_page',license_hint=rights)
+        if item:rows.append(item)
     for v in s.find_all(['video','audio']):
         if v.name!='video':continue
         if v.get('src'):add('video',media=v['src'],preview=v.get('poster'))
@@ -172,6 +184,8 @@ def page_media(page,html):
         ext=Path(urlsplit(href).path.lower()).suffix
         if ext in ('.mp4','.webm','.mov','.m4v'):add('video',media=href)
         elif ext in ('.gif','.apng'):add('animation',media=href)
+        elif ext in ('.jpg','.jpeg','.png','.webp','.tif','.tiff'):add('image',media=href)
+        elif ext in ('.m3u8','.mpd'):add('video',media=href)
         elif ext=='.svg':add('vector',media=href)
         elif ext in ('.glb','.gltf','.obj','.fbx'):add('model3d',media=href)
     for script in s.find_all('script',type='application/ld+json'):

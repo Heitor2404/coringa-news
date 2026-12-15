@@ -173,11 +173,18 @@ TIPO_DA_CONSULTA = {'web': None, 'video': 'video', 'image': 'image', 'animation'
 
 def descobrir(subject, transporte, caminho, *, provedores=None):
     """Topic portfolio (cached, deduplicated) + licence-class summary."""
-    prov = dict(provedores or PROVEDORES)
+    from src.v4 import descoberta_web_aberta_e410 as W
+    prov = dict({**W.providers(), **PROVEDORES} if provedores is None else provedores)
     port = U.Portfolio(caminho)
     vistos = []
     for nome, fn in prov.items():
         def search(kind, q, fn=fn):
+            if nome == 'searxng':
+                return fn(transporte,kind,q)
+            if nome in ('crossref','nasa_svs','gdelt'):
+                # one bare-subject request per provider, not five identical searches
+                if kind!='web' or q.endswith('3D model vector illustration'):return []
+                return fn(transporte,'web',subject)
             k2 = TIPO_DA_CONSULTA.get(kind, kind)
             rows = []
             # The contract phrases queries for web engines ("... footage b-roll");
@@ -202,7 +209,9 @@ def descobrir(subject, transporte, caminho, *, provedores=None):
     from collections import Counter
     resumo.update(provedores={n: sum(1 for x in leads if x['provider'] == n) for n in prov}, licencas=dict(Counter(classe(x) for x in leads)),
                   consultas=port.calls, consultas_cache=port.hits, erros=port.errors,
-                  web_universal={'brave': 'CONFIGURADO' if os.getenv('BRAVE_API_KEY') else 'NAO_CONFIGURADO_SEM_CUSTO_AUTORIZADO',
+                  web_universal={'searxng': 'CONFIGURADO' if os.getenv('CORINGA_SEARXNG_URL') else 'NAO_CONFIGURADO',
+                                 'crossref': 'ATIVO', 'nasa_svs': 'ATIVO', 'gdelt': 'ATIVO',
+                                 'brave': 'CONFIGURADO' if os.getenv('BRAVE_API_KEY') else 'NAO_CONFIGURADO_SEM_CUSTO_AUTORIZADO',
                                  'youtube': 'CONFIGURADO' if os.getenv('YOUTUBE_API_KEY') else 'NAO_CONFIGURADO_SEM_CUSTO_AUTORIZADO'},
                   assunto=subject, vertical=resumo_vertical(leads))
     return leads, resumo

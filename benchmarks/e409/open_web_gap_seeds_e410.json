@@ -1,0 +1,64 @@
+{
+  "schema": "coringa.e410.open-web-gap-seeds.v1",
+  "publish": false,
+  "coverage_credit": false,
+  "notes": "References identified via actual ChatGPT web search; separate from autonomous search results. No acquisition authorization.",
+  "cases": {
+    "hunga_tonga_2022": [
+      {
+        "need": "n8_1",
+        "query": "Hunga Tonga 2022 global atmospheric pressure wave satellite animation",
+        "seeds": [
+          [
+            "https://sos.noaa.gov/catalog/datasets/hunga-tonga-hunga-ha-apai-2022-volcano-eruption/",
+            "NOAA observed satellite pressure wave and model sequence"
+          ],
+          [
+            "https://www.usgs.gov/publications/atmospheric-waves-and-global-seismoacoustic-observations-january-2022-hunga-eruption",
+            "USGS worldwide observations"
+          ]
+        ]
+      }
+    ],
+    "mar_de_aral": [
+      {
+        "need": "n4_1",
+        "query": "South Karakalpakstan Uzbekistan irrigation canal cotton fields video",
+        "seeds": [
+          [
+            "https://www.worldbank.org/en/news/video/2023/06/30/world-bank-project-improves-irrigation-system-in-south-karakalpakstan",
+            "World Bank regional irrigation video"
+          ],
+          [
+            "https://www.worldpressphoto.org/collection/photo-contest/2023/Anush-Babajanyan-LTPA/29",
+            "Uzbekistan cotton field photograph"
+          ]
+        ]
+      },
+      {
+        "need": "n5_1",
+        "query": "Aral Sea shrinking MODIS satellite animation NASA",
+        "seeds": [
+          [
+            "https://svs.gsfc.nasa.gov/30165/",
+            "NASA MODIS annual animation"
+          ],
+          [
+            "https://svs.gsfc.nasa.gov/10862/",
+            "NASA historical satellite series"
+          ]
+        ]
+      },
+      {
+        "need": "n9_1",
+        "query": "Kok Aral dam north south Aral Sea satellite",
+        "seeds": [
+          [
+            "https://eros.usgs.gov/earthshots/kok-aral-dam",
+            "USGS Kok Aral Dam satellite context"
+          ]
+        ]
+      }
+    ]
+  }
+}

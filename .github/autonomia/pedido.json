@@ -1,19 +1,20 @@
 {
  "nota": "Cada item é SÓ o comando do usuário. Nenhum brief, fonte, consulta ou mídia preparada por assunto.",
  "publicar": false,
- "rodada": 4,
- "motivo": "3 assuntos reservados novos + os 4 da rodada 3 que falharam ou trocaram de assunto (aurora boreal virou catedral)",
+ "rodada": 5,
+ "motivo": "3 assuntos reservados novos + os 5 ainda bloqueados na rodada 4",
  "reservados": [
-  "Revolução Francesa",
-  "deserto do Atacama",
-  "trem-bala japonês"
+  "formigas-cortadeiras",
+  "Biblioteca de Alexandria",
+  "girafas"
  ],
  "comandos": [
+  "Quero um vídeo sobre as formigas-cortadeiras",
+  "Quero um vídeo sobre a Biblioteca de Alexandria",
+  "Quero um vídeo sobre as girafas",
   "Quero um vídeo sobre a Revolução Francesa",
   "Quero um vídeo sobre o deserto do Atacama",
   "Quero um vídeo sobre o trem-bala japonês",
-  "Quero um vídeo sobre a aurora boreal",
-  "Quero um vídeo explicando como funciona o marca-passo",
   "Quero um vídeo sobre a Peste Negra",
   "Quero um vídeo sobre vaga-lumes"
  ]

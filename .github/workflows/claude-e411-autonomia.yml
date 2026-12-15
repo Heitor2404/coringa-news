@@ -45,6 +45,10 @@ jobs:
           bash scripts/preparar_ffmpeg_ci.sh
           python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml
           python -m pip install -q onnxruntime tokenizers huggingface_hub
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: e411-clip-vit-b32-v1
       - name: Metabusca propria sem chave (opcional)
         run: |
           mkdir -p /tmp/searxng

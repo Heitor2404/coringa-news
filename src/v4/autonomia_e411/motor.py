@@ -43,7 +43,7 @@ def descoberta_universal(assunto_en, pasta):
 
 
 class Motor:
-    def __init__(self, raiz, *, wiki=None, descobrir=descoberta_universal, pedir=texto_gratuito, visao=None, paginas=None, aquisidor=None, relogio=time.monotonic, prazo_s=1800, max_rodadas=6):
+    def __init__(self, raiz, *, wiki=None, descobrir=descoberta_universal, pedir=texto_gratuito, visao=None, paginas=None, aquisidor=None, relogio=time.monotonic, prazo_s=1800, max_rodadas=9):
         self.raiz = Path(raiz)
         self.raiz.mkdir(parents=True, exist_ok=True)
         self.wiki, self.descobrir, self.pedir, self.visao, self.paginas, self.novo_aq = wiki, descobrir, pedir, visao, paginas, aquisidor
@@ -94,7 +94,7 @@ class Motor:
         inv = [f"{'VIDEO' if p['c']['tipo'] == 'video' else 'FOTO'}: {str(p['c'].get('titulo') or p['c'].get('source_title'))[:90]}"
                for _, p in sorted(aq.pool.items(), key=lambda kv: (kv[1]['c']['tipo'] != 'video', kv[0])) if aq.afinidade(p['termos'], [res['assunto_en']]) >= .5]
         nv = sum(x.startswith('VIDEO') for x in inv)
-        red = ED.Redator(self.pedir)
+        red = ED.Redator(self.pedir, max_chamadas=16)
         roteiro = red.escrever(res, ps, inv[:min(nv, 40)] + inv[nv:nv + 35])
         self.log('ROTEIRO', origem=roteiro['origem'], titulo=roteiro['titulo'], frases=len(roteiro['frases']), palavras=ED.palavras(roteiro['frases']),
                  centrais=sum(f['central'] for f in roteiro['frases']), chamadas_texto=red.n, recusas=[r for x in red.log for r in x.get('recusadas', [])][:6], avisos=[x for x in red.log if x['acao'] != 'VALIDACAO'])
@@ -122,15 +122,18 @@ class Motor:
             chave = lambda e: (-e['centrais_sem_imagem'], e['abertura_filmada'], e['direto_s'], e['real_s'], e['fala_s'])
             sem_ganho = 0 if len(hist) < 2 or chave(hist[-1]) > chave(hist[-2]) else sem_ganho + 1
             sem_abertura = rodada >= 2 and reformulou < 1 and not sel['abertura_filmada'] and any(a['candidato']['tipo'] == 'video' and any(j['movimento'] for j in a['janelas']) for a in aq.ativos)
-            if not fez or sem_ganho >= 2 or sem_abertura:
+            # texto e acervo convergem juntos: a partir da 3ª rodada o roteiro também se ajusta ao
+            # que já foi adquirido, em vez de só procurar mais (runs 49561009086 e 49569085479)
+            ajustar = rodada >= 3 and len(aq.ativos) >= 8
+            if not fez or sem_ganho >= 2 or sem_abertura or ajustar:
                 faltam = [0] if sem_abertura and fez else [d['frase'] for d in diag if d['frase'] is not None and (d['central'] or not d['reserva'])]
                 if not sel['abertura_filmada'] and 0 not in faltam:
                     faltam.insert(0, 0)
-                if reformulou < 3 and (faltam or sel['fala_s'] < CP.ALVO_S[0]) and aq.ativos and self._tempo() > 120:
+                if reformulou < 4 and (faltam or sel['fala_s'] < CP.ALVO_S[0]) and aq.ativos and self._tempo() > 120:
                     reformulou += 1
                     sem_ganho = 0
                     livres = [f"{'VIDEO' if a['candidato']['tipo'] == 'video' else 'FOTO'}: {str(a['candidato'].get('titulo') or a['candidato'].get('source_title'))[:110]}" for a in sorted(aq.ativos, key=lambda a: a['candidato']['tipo'] != 'video')]
-                    novas = red.substituir(res, ps, roteiro, faltam, livres) if faltam else {}
+                    novas = red.substituir(res, ps, roteiro, faltam, livres, curtas={d['frase'] for d in diag if d['causa'] == 'LIMITACAO_TEMPORAL'}) if faltam else {}
                     for i, f in novas.items():
                         fs[i] = f
                     ED.garantir_centrais(roteiro) if 0 in novas else None
@@ -248,6 +251,8 @@ class Motor:
             out['plano'] = {'duracao_s': plano['duracao_s'], 'cenas': len(plano['cenas']), 'planos': sum(len(c['planos']) for c in plano['cenas']), 'real_s': sel['real_s'], 'direto_s': sel['direto_s'], 'nativo_planejado_s': sel['nativo_planejado_s'],
                             'bruto_s': sel['bruto_s'], 'originais_usados': len({p['sha256'] for c in plano['cenas'] for p in c['planos'] if 'sha256' in p}), 'titulo': plano['titulo']}
             plano['estado'] = estado
+            if not str(visao).startswith(('Xenova', 'INJETADA')):
+                plano['pendencias'].insert(0, 'TRIAGEM_DE_PIXELS_AUSENTE')
             escrever(self.raiz / 'plano-compositor.json', plano)
             escrever(self.raiz / 'diagnostico.json', {'publicar': False, 'frases': diag, 'bloqueios': bloqueios, 'historico': hist})
             caso = ED.compilar(caso_id, res, ps, roteiro, lugares, sequencia=sel['sequencia']) if sel['sequencia'] else None

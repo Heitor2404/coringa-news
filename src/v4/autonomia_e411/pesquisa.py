@@ -140,10 +140,14 @@ def _resolver(assunto, wiki):
             ts = []
         # título que mais cobre o pedido primeiro; empate mantém a ordem da busca
         ts = sorted(ts, key=lambda t: -sum(any(a[:5] == b[:5] for b in termos(t)) for a in alvo) / max(1, len(alvo)) + .05 * len(termos(t)))
-        for t in ts:
-            if not compat(t):
-                continue
+        # nome próprio diferente do pedido ('trem-bala japonês' -> Shinkansen): vale se a
+        # abertura do artigo usa as palavras do pedido (run 49569085479)
+        for t in [t for t in ts if compat(t)] + [t for t in ts if not compat(t)][:3]:
             a = wiki.artigo(lang, t)
+            if a and not compat(t):
+                ini = {w[:5] for w in termos(a['texto'][:1500])}
+                if sum(w[:5] in ini for w in alvo) < max(1, round(.6 * len(alvo))):
+                    continue
             if a and not a['desambiguacao']:
                 arts[lang] = a
                 break

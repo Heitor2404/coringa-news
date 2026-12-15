@@ -8,6 +8,7 @@ Ausência do modelo = `None` (desconhecido), nunca aprovação.
 from __future__ import annotations
 
 import os
+import time
 from pathlib import Path
 
 import numpy as np
@@ -22,12 +23,22 @@ DISTRATORES = {
 NAO_REGISTRO = {'texto', 'mapa', 'logo', 'grafico', 'diagrama', 'tela_vazia'}
 
 
+def _baixar(fn, f, pasta):
+    for k in range(4):
+        try:
+            return fn(REPO, f, cache_dir=pasta)
+        except Exception:
+            if k == 3:
+                raise
+            time.sleep(8 * (k + 1))
+
+
 class ClipLocal:
     def __init__(self, pasta=None):
         import onnxruntime as ort
         from huggingface_hub import hf_hub_download
         from tokenizers import Tokenizer
-        a = [hf_hub_download(REPO, f, cache_dir=pasta) for f in ARQS]
+        a = [_baixar(hf_hub_download, f, pasta) for f in ARQS]
         so = ort.SessionOptions()
         so.intra_op_num_threads = max(1, (os.cpu_count() or 2))
         self.t = ort.InferenceSession(a[0], so, providers=['CPUExecutionProvider'])

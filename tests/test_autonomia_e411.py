@@ -354,3 +354,23 @@ def test_ampliacao_entra_antes_do_fecho_e_nao_repete():
     rot = {'frases': [{'texto': 'Frase que já existe no roteiro atual.'}, {'texto': 'Fecho do filme.'}]}
     assert r.ampliar({'assunto': 'x'}, ps, rot, ['FOTO: museum glass', 'FOTO: b']) == 1
     assert [f['texto'] for f in rot['frases']][1:] == ['O museu guarda vidro verde perto da cratera.', 'Fecho do filme.']
+
+
+def test_nome_proprio_diferente_do_pedido():
+    """Run 49569085479: 'trem-bala japonês' não chegava a Shinkansen."""
+    class W:
+        def buscar(self, lang, q, n=4):
+            return ['Shinkansen', 'Sushi'] if lang == 'pt' else []
+
+        def artigo(self, lang, t):
+            if t not in ('Shinkansen', 'Sushi'):
+                return None
+            txt = 'Shinkansen é a rede de trem de alta velocidade, o trem-bala japonês. ' if t == 'Shinkansen' else 'Sushi é um prato de arroz. '
+            return {'lang': 'pt', 'titulo': t, 'url': 'https://x/' + t, 'texto': txt * 20, 'outro_idioma': None, 'desambiguacao': False, 'lonlat': None}
+    assert PQ.resolver('Trem-bala japonês', W())['principais'][0]['titulo'] == 'Shinkansen'
+
+    class S(W):
+        def buscar(self, lang, q, n=4):
+            return ['Sushi']
+    with pytest.raises(ValueError):
+        PQ.resolver('Trem-bala japonês', S())

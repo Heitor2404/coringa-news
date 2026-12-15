@@ -108,3 +108,21 @@ def test_pretriagem_janela_vertical_desconta_faixas_embutidas():
     q = janela_vertical(1920, 1080, [.25, 0, .75, 1])
     assert q['viewport'] in ('4:5', '1:1') and q['ampliacao'] <= 1.25
     assert janela_vertical(1280, 720, [0, 0, 1, 1])['viewport'] == 'integral'
+
+
+def test_superficie_video_janela_contida_em_todos_os_pontos():
+    rel = {'modo': 'relacao_observada', 'pontos': [
+        {'at': 0.0, 'fonte_s': 0.5, 'elementos': [{'nome': 'Mar de Aral', 'bbox': [0.2, 0.0, 0.77, 1.0]}]},
+        {'at': 1.9, 'fonte_s': 2.4, 'elementos': [{'nome': 'Mar de Aral', 'bbox': [0.2, 0.0, 0.77, 1.0]}]}]}
+    q = S.recorte_video_contido(rel, (3840, 2160))
+    assert q['layout'] == 'recorte_relacional_seguro' and 'documentary_viewport' not in q and q['ampliacao'] <= S.MAX_AMPLIACAO
+    assert [p['at'] for p in q['framing_positions']] == [0.0, 1.9]
+    # 1080p source: no sharp 9:16/4:5 window inside a 57%-wide region -> 1:1 or None, never upscale > 1.25
+    q2 = S.recorte_video_contido(rel, (1920, 1080))
+    assert q2 is None or q2['ampliacao'] <= S.MAX_AMPLIACAO
+    assert S.recorte_video_contido({'modo': 'fonte_integral'}, (3840, 2160)) is None
+
+
+def test_satelite_e_ponto_de_vista_nao_objeto():
+    assert S.classificar(_need('Mostrar em movimento imagens reais de satélite do Mar de Aral recuando ao longo dos anos'))
+    assert not S.classificar(_need('Mostrar navios enferrujados encalhados na areia do antigo leito do Mar de Aral'))

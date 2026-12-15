@@ -1,0 +1,63 @@
+name: E409 Claude - revisao dirigida rodada 2 (checkpoint reutilizado, janelas sem corte, US$ 0)
+on:
+  push:
+    branches: [claude-e409-revisao-canonica-20261214]
+    paths: ['docs/arquitetura/execucoes/E409_CLAUDE_REVISAO_R2_*.json']
+permissions:
+  contents: read
+env:
+  CAIXA_TETO_USD: '0'
+  USAR_CLAUDE: '0'
+jobs:
+  revisao:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        caso: [hunga_tonga_2022, mar_de_aral]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Dependencias
+        run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml
+      - name: Restaurar checkpoint da rodada 1 (somente leitura, cofre privado)
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          set -euo pipefail
+          c=${{ matrix.caso }}; tag="review-e409-claude-dirigida-${c//_/-}-49444623517-1"
+          mkdir -p "stage_documental/anterior-$c"
+          gh release download "$tag" --repo Heitor2404/coringa-cofre --pattern "dirigida-$c.zip" --dir /tmp/ant
+          unzip -q "/tmp/ant/dirigida-$c.zip" -d "stage_documental/anterior-$c"
+      - name: Revisao dirigida rodada 2
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          CORINGA_SEM_COTA_DOCUMENTAL: '1'
+          CORINGA_E409_CHECKPOINT_ANTERIOR: stage_documental/anterior-${{ matrix.caso }}
+        run: python -m scripts.revisao_dirigida_pauta_e409 executar benchmarks/e409/revisao_dirigida_comercial_r2_20261214.json ${{ matrix.caso }} stage_documental/dirigida-${{ matrix.caso }}
+      - name: Capacidade estrita (sem voz)
+        if: ${{ !cancelled() }}
+        run: python -m scripts.revisao_dirigida_pauta_e409 planejar benchmarks/e409/revisao_dirigida_comercial_r2_20261214.json ${{ matrix.caso }} stage_documental/dirigida-${{ matrix.caso }} || true
+      - name: Arquivar no cofre privado
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          set -euo pipefail
+          root=stage_documental/dirigida-${{ matrix.caso }}
+          [[ -d "$root" ]] || exit 0
+          (cd "$root" && zip -q -r ../dirigida-${{ matrix.caso }}.zip .)
+          files=(stage_documental/dirigida-${{ matrix.caso }}.zip)
+          [[ -s "$root/planejamento.json" ]] && files+=("$root/planejamento.json")
+          tag="review-e409-claude-dirigida-r2-${{ matrix.caso }}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          bash scripts/arquivar_cofre_review.sh "${tag//_/-}" "${files[@]}"

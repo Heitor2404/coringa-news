@@ -4,12 +4,92 @@
  "nota": "Metadados apenas (Commons/NASA/Openverse/Archive): nenhuma mídia baixada, nenhuma IA, nenhum crédito de cobertura. Lacunas comprovadas no laboratório local (§869).",
  "pedidos": {
   "tibete_avioes": [
-   {"unidade": "f11:1", "necessidades": ["n11_1", "n11_2"], "consultas_en": ["Tibet Airlines aircraft mountains", "airplane window Himalaya mountains", "aircraft flying over Tibetan Plateau"]},
-   {"unidade": "f1:2", "necessidades": ["n1_2"], "consultas_en": ["Himalayas from airplane", "Himalaya aerial video", "ISS Himalayas"]},
-   {"unidade": "f2:2", "necessidades": ["dyn-f2-2"], "consultas_en": ["Tibetan Plateau landscape", "Changtang plateau", "Tibetan Plateau from space"]},
-   {"unidade": "f8:2", "necessidades": ["n8_2"], "consultas_en": ["clouds over Tibetan Plateau", "airplane wing clouds Himalaya"]},
-   {"unidade": "f9:1", "necessidades": ["n9_1"], "consultas_en": ["airliner contrail Himalaya", "airliner cruising above clouds mountains"]},
-   {"unidade": "f9:2", "necessidades": ["n9_2", "dyn-f9-2"], "consultas_en": ["airplane over Himalaya", "Lhasa Gonggar airport aircraft"]}
+   {
+    "unidade": "f1:2",
+    "necessidades": [
+     "n1_2"
+    ],
+    "consultas_en": [
+     "ISS Himalaya time lapse",
+     "Himalayas from International Space Station video",
+     "Mount Everest timelapse clouds"
+    ]
+   },
+   {
+    "unidade": "f11:1",
+    "necessidades": [
+     "n11_1",
+     "n11_2"
+    ],
+    "consultas_en": [
+     "flight over Himalayas video",
+     "Lhasa landing video",
+     "Tibet airplane window video"
+    ]
+   },
+   {
+    "unidade": "f9:2",
+    "necessidades": [
+     "n9_2"
+    ],
+    "consultas_en": [
+     "Lhasa Gonggar airport video",
+     "Tibet Airlines takeoff"
+    ]
+   }
+  ],
+  "santa_helena_1980": [
+   {
+    "unidade": "f1:1",
+    "necessidades": [
+     "n1_1"
+    ],
+    "consultas_en": [
+     "Mount St. Helens eruption 1980 video",
+     "Mount St. Helens May 18 1980 eruption film"
+    ]
+   },
+   {
+    "unidade": "f4:1",
+    "necessidades": [
+     "n4_1"
+    ],
+    "consultas_en": [
+     "Mount St. Helens landslide 1980 sequence",
+     "Mount St. Helens debris avalanche"
+    ]
+   },
+   {
+    "unidade": "f5:1",
+    "necessidades": [
+     "n5_1"
+    ],
+    "consultas_en": [
+     "Mount St. Helens lateral blast",
+     "Mount St. Helens eruption cloud 1980"
+    ]
+   },
+   {
+    "unidade": "f7:1",
+    "necessidades": [
+     "n7_1"
+    ],
+    "consultas_en": [
+     "Mount St. Helens blowdown",
+     "Mount St. Helens downed trees"
+    ]
+   },
+   {
+    "unidade": "f11:1",
+    "necessidades": [
+     "n11_1",
+     "n11_2"
+    ],
+    "consultas_en": [
+     "Mount St. Helens crater aerial",
+     "Mount St. Helens from space"
+    ]
+   }
   ]
  }
 }

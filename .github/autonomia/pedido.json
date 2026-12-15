@@ -1,13 +1,14 @@
 {
  "nota": "Cada item é SÓ o comando do usuário. Nenhum brief, fonte, consulta ou mídia preparada por assunto.",
  "publicar": false,
+ "rodada": 3,
+ "motivo": "5 assuntos reservados, nunca usados no ajuste do motor, para medir generalização; vaga-lumes repete por ter ficado bloqueado na rodada 2",
  "comandos": [
-  "Quero um vídeo sobre o Holocausto",
-  "Quero um vídeo sobre o telescópio James Webb",
-  "Quero um vídeo sobre o branqueamento de corais",
-  "Quero um vídeo sobre Machu Picchu",
+  "Quero um vídeo sobre o tubarão-branco",
+  "Quero um vídeo sobre as Cataratas do Iguaçu",
+  "Quero um vídeo sobre a Peste Negra",
+  "Quero um vídeo sobre a aurora boreal",
+  "Quero um vídeo explicando como funciona o marca-passo",
   "Quero um vídeo sobre vaga-lumes"
- ],
- "rodada": 2,
- "motivo": "mesmos 5 comandos da rodada 1, para medir antes/depois das correcoes genericas"
+ ]
 }

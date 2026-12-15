@@ -265,7 +265,7 @@ def test_recibo_archive_aceita_dominio_publico_e_recusa_nc():
         lic = None
 
         def get(self, *a):
-            return json.dumps({'dir': '/1/items/x', 'server': 'ia800.us.archive.org', 'metadata': {'identifier': 'x', 'licenseurl': self.lic, 'creator': 'NARA'},
+            return json.dumps({'dir': '/1/items/x', 'server': 'dn720004.ca.archive.org', 'metadata': {'identifier': 'x', 'licenseurl': self.lic, 'creator': 'NARA'},
                                'files': [{'name': 'x.mp4', 'md5': 'a' * 32, 'size': '10'}]}).encode()
     t = T()
     t.lic = 'http://creativecommons.org/licenses/publicdomain/'
@@ -283,3 +283,37 @@ def test_central_cortada_por_antecedente_volta_ao_diagnostico():
         pool, tentados = {}, {}
     d = CP.diagnosticar(A(), fs, {'escolha': {0: [], 2: []}, 'nativos': {}, 'opcoes': {}}, {'sequencia': [0], 'deps': {2: [1]}}, None)
     assert any(x.get('acao') == 'COBRIR_ANTECEDENTE' and x['frase'] == 1 for x in d)
+
+
+def test_homonimo_nao_vira_fonte():
+    """Run 49550875519: 'Firefly' trouxe Adobe Firefly e Firefly Learning como documentos."""
+    bicho = {'texto': 'Firefly beetles produce light to attract mates. Female beetles flash at night and larvae hunt snails in forests. ' * 3}
+    v = PQ.vocabulario([bicho])
+    assert PQ.mesmo_assunto('Researchers count firefly beetles whose flash and light attract mates at night in forests.', v)
+    assert not PQ.mesmo_assunto('Adobe Firefly is a generative model for Photoshop and Illustrator, announced at the MAX conference.', v)
+
+
+def test_recibo_archive_chega_ao_compositor_com_a_mesma_licenca():
+    from src.v4.formatos import filme_editorial as F
+    url = 'https://dn720004.ca.archive.org/1/items/x/x.mp4'
+    a = {'license': 'Public domain', 'page': 'https://archive.org/details/x', 'credit': 'NARA', 'expected_sha256': 'b' * 64, 'rights_status': 'REVIEW_PENDING',
+         'documentary_receipt': {'provedor': 'archive_video', 'sha256_origem': 'b' * 64, 'url_adquirida': url, 'bytes': 10, 'publicar': False, 'direitos_aprovados': False,
+                                 'recibo': {'identifier': 'x', 'metadata_sha256': 'c' * 64, 'licenca_url': 'https://creativecommons.org/licenses/publicdomain', 'direitos': 'PENDENTE_AUDITORIA_INDIVIDUAL',
+                                            'variantes': [{'url': url, 'size': 10, 'md5': 'a' * 32}]}}}
+    assert F.recibo_documental_valido(a)
+    a['documentary_receipt']['recibo']['licenca_url'] = 'https://creativecommons.org/licenses/by-nc/4.0'
+    assert not F.recibo_documental_valido(a)
+
+
+def test_servico_ocupado_repete_e_nao_vira_zero(tmp_path):
+    n = {'x': 0}
+
+    def ocupado(q):
+        n['x'] += 1
+        if n['x'] < 3:
+            raise ValueError('MEDIAWIKI_API:cirrussearch-too-busy-error')
+        return []
+    a = AQ.Aquisidor(tmp_path, 'topic', rotas=lambda t: [('commons', ocupado)])
+    a.espera_s = 0
+    a.buscar(['topic film'], ('foto',))
+    assert n['x'] == 3 and a.cont['consultas_falhas'] == 0

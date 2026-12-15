@@ -76,7 +76,7 @@ class Motor:
         if paginas is None:
             from src.v4.paginas_publicas_e410 import PublicPages
             paginas = PublicPages(max_http=40, max_bytes=16_000_000)
-        ext, erros = PQ.documentos_web(leads, res['assunto_en'], paginas) if leads else ([], [])
+        ext, erros = PQ.documentos_web(leads, res['assunto_en'], paginas, vocab=PQ.vocabulario([a for a in res['principais'] if a['lang'] == 'en'] or res['principais'])) if leads else ([], [])
         ps = PQ.passagens(res, ext)
         self.log('PASSAGENS', total=len(ps), documentos=len({p['url'] for p in ps}), independentes=[d['url'] for d in ext], falhas=len(erros))
         if self.visao is None:
@@ -121,8 +121,9 @@ class Motor:
             fez = self._recuperar(aq, fs, al, sel, diag, rodada)
             chave = lambda e: (-e['centrais_sem_imagem'], e['abertura_filmada'], e['direto_s'], e['real_s'], e['fala_s'])
             sem_ganho = 0 if len(hist) < 2 or chave(hist[-1]) > chave(hist[-2]) else sem_ganho + 1
-            if not fez or sem_ganho >= 2:
-                faltam = [d['frase'] for d in diag if d['frase'] is not None and (d['central'] or not d['reserva'])]
+            sem_abertura = rodada >= 2 and not sel['abertura_filmada'] and any(a['candidato']['tipo'] == 'video' and any(j['movimento'] for j in a['janelas']) for a in aq.ativos)
+            if not fez or sem_ganho >= 2 or sem_abertura:
+                faltam = [0] if sem_abertura and fez else [d['frase'] for d in diag if d['frase'] is not None and (d['central'] or not d['reserva'])]
                 if not sel['abertura_filmada'] and 0 not in faltam:
                     faltam.insert(0, 0)
                 if reformulou < 2 and faltam and aq.ativos and self._tempo() > 120:

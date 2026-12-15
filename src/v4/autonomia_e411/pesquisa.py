@@ -73,6 +73,21 @@ class Wikipedia:
         return {'titulo': p['title'], 'lonlat': [c['lon'], c['lat']], 'fonte': p.get('fullurl')} if 'lon' in c else None
 
 
+def vocabulario(artigos, n=70):
+    """Palavras que caracterizam o assunto: mais frequentes no artigo principal."""
+    c = {}
+    for a in artigos:
+        for w in termos(a['texto'][:60_000]):
+            if len(w) >= 5 and not w.isdigit():
+                c[w] = c.get(w, 0) + 1
+    return {w for w, _ in sorted(c.items(), key=lambda x: (-x[1], x[0]))[:n]}
+
+
+def mesmo_assunto(texto, vocab, minimo=.2):
+    """Homônimo (série de TV, software, empresa) compartilha o nome, não o vocabulário."""
+    return not vocab or len(vocab & set(termos(texto))) / len(vocab) >= minimo
+
+
 def resolver(assunto, wiki):
     """Artigo principal em pt e en + até dois relacionados. Nunca troca de assunto:
     o título escolhido precisa partilhar termo com o pedido."""
@@ -112,7 +127,7 @@ def resolver(assunto, wiki):
         for t in wiki.buscar(principal['lang'], 'morelike:' + principal['titulo'], 6):
             if len(rel) < 2 and t != principal['titulo'] and not re.match(r'(list|lista|index|outline|timeline) ', t, re.I):
                 a = wiki.artigo(principal['lang'], t)
-                if a and not a['desambiguacao']:
+                if a and not a['desambiguacao'] and mesmo_assunto(a['texto'], vocabulario([principal])):
                     rel.append(a)
     except Exception:
         pass
@@ -134,13 +149,13 @@ def frases(texto):
     return out
 
 
-def documentos_web(leads, assunto_en, paginas, limite=4):
+def documentos_web(leads, assunto_en, paginas, limite=4, vocab=()):
     """Texto de páginas independentes já descobertas (robots respeitado)."""
     from bs4 import BeautifulSoup
     alvo, out, hosts, erros = set(termos(assunto_en)), [], set(), []
     for x in leads:
         h = urlsplit(x['page']).hostname or ''
-        if len(out) >= limite or len(hosts) >= limite * 3:
+        if len(out) >= limite or len(hosts) >= limite * 4:
             break
         if x['kind'] != 'web' or h in hosts or any(r in h for r in REDES) or not alvo & set(termos(x['title'] + ' ' + x['description'])):
             continue
@@ -158,7 +173,7 @@ def documentos_web(leads, assunto_en, paginas, limite=4):
             for t in s(['script', 'style', 'nav', 'footer', 'header', 'aside', 'form']):
                 t.decompose()
             txt = '\n'.join(' '.join(p.get_text(' ', strip=True).split()) for p in s.find_all('p'))
-            if len(alvo & set(termos(txt))) >= max(1, len(alvo) // 2) and len(frases(txt)) >= 4:
+            if len(alvo & set(termos(txt))) >= max(1, len(alvo) // 2) and len(frases(txt)) >= 4 and mesmo_assunto(txt, set(vocab)):
                 out.append({'lang': (s.html.get('lang') or '?')[:2] if s.html else '?', 'titulo': x['title'] or h, 'url': x['page'], 'texto': txt, 'lonlat': None})
         except Exception as e:
             erros.append({'host': h, 'motivo': str(e)[:80]})

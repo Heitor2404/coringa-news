@@ -85,8 +85,8 @@ def archive_receipt(c,t):
     if not isinstance(directory,str) or not re.fullmatch(r'/[0-9]+/items/'+re.escape(ident),directory):raise ValueError('ARCHIVE_DIRETORIO_PENDENTE')
     workable=d.get('workable_servers')
     declared=[d.get('d1'),d.get('d2'),d.get('server')]+(workable if isinstance(workable,list) else [])
-    hosts={h for h in declared if isinstance(h,str) and re.fullmatch(r'ia[0-9]+(?:\.us)?\.archive\.org',h)}
-    if not hosts:raise ValueError('ARCHIVE_HOST_PENDENTE')
+    hosts={h for h in declared if isinstance(h,str) and re.fullmatch(r'(?:ia|dn)[0-9]+(?:\.(?:us|ca))?\.archive\.org',h)}
+    if not hosts:raise ValueError('ARCHIVE_HOST_PENDENTE '+','.join(sorted({str(h)[:40] for h in declared if h}))[:100])
     choices=[]
     for f in d.get('files') or []:
         name=f.get('name');md5=f.get('md5');size=f.get('size')

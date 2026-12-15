@@ -94,7 +94,8 @@ def _canonico(raw, fonte, tipo):
 
 def sample_canonico(c, out, t, need):
     from scripts import qa_pesquisa_documental_e246 as Q
-    meta, _, f = Q.sample(c, out, t, progressivo=True, necessidade=need)
+    # 864 px é o menor lado que ainda preenche 1:1 vertical com ampliação <= 1,25x
+    meta, _, f = Q.sample(c, out, t, progressivo=True, necessidade=need, min_video_px=864 if c['tipo'] == 'video' else 360)
     return meta, f
 
 
@@ -170,18 +171,19 @@ class Aquisidor:
     # ── descoberta ──
     def _uma(self, tarefa):
         nome, fn, tipo, q = tarefa
-        # no máximo duas consultas simultâneas por fonte; uma repetição após recusa transitória
+        # uma consulta por vez em cada serviço (commons e commons_video são o mesmo);
+        # recusa transitória espera e repete, com pausa crescente
         with self.lock:
-            vaga = self.vagas.setdefault(nome, threading.Semaphore(2))
+            vaga = self.vagas.setdefault(nome.split('_')[0], threading.Semaphore(1))
         with vaga:
-            for tentativa in (0, 1):
+            for tentativa in (0, 1, 2):
                 try:
                     return nome, tipo, q, fn(q) or [], None
                 except Exception as e:
                     erro = type(e).__name__ + ':' + str(e)[:90]
-                    if tentativa or not re.search(r'429|50[234]|[Tt]imeout|Connection|HTTPError', erro):
+                    if tentativa == 2 or not re.search(r'429|50[234]|too-busy|[Tt]imeout|Connection|HTTPError', erro):
                         break
-                    time.sleep(self.espera_s)
+                    time.sleep(self.espera_s * (tentativa + 1))
         return nome, tipo, q, [], erro
 
     def buscar(self, consultas, tipos):

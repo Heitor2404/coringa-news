@@ -8,7 +8,7 @@ from scripts import replay_lote_dirigido_e409 as R,refinar_duracoes_e409 as T
 def extra(stage):
     recovered=R.replay(stage)
     changes=T.apply(stage)
-    if not changes:raise ValueError('E409-NO-UNAMBIGUOUS-MEASURED-SPLIT')
+    if not changes:raise ValueError('E409-PREFLIGHT-AND-RESTORED-MEASUREMENT-DIVERGED')
     return {**recovered,'measured_split':changes}
 
 if __name__=='__main__':

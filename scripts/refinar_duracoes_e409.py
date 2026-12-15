@@ -6,7 +6,7 @@ import json,math,os
 from pathlib import Path
 from src.v4.formatos import duracoes_medidas_e407 as DM
 
-def refine(units, durations, words, *, normalize):
+def refine(units, durations, words, *, normalize, diagnostic=None):
     result=dict(durations); changes=[]
     sequence=[(normalize(x['w']),x['start'],x['end']) for x in words if normalize(x['w'])]
     toks=[x[0] for x in sequence]
@@ -18,6 +18,8 @@ def refine(units, durations, words, *, normalize):
     for (ka,a),(kb,b) in zip(list(units.items()),list(units.items())[1:]):
         if a['fact']!=b['fact']:continue
         ta,tb=a['text'],b['text'];ha,hb,hj=DM.chave(ta),DM.chave(tb),DM.chave(ta+' '+tb)
+        if diagnostic is not None:
+            diagnostic.append({'units':[ka,kb],'individual_s':[durations.get(ha),durations.get(hb)],'combined_s':durations.get(hj)})
         if ha in durations or hb in durations or hj not in durations:continue
         pairs.append((ka,kb,ta,tb,ha,hb,hj))
     from collections import Counter
@@ -32,6 +34,8 @@ def refine(units, durations, words, *, normalize):
         triples=[(i,j,k) for i in aa for j in bb for k in zz if i<j<=k
                  and j-i>=3 and k+3-j>=3 and k+3<=len(sequence)
                  and abs((sequence[k+2][2]-sequence[i][1])-length)<=1.2]
+        if diagnostic is not None:
+            next(row for row in diagnostic if row['units']==[ka,kb]).update(anchor_counts=[len(aa),len(bb),len(zz)],valid_triples=len(triples))
         if len(triples)!=1:continue
         i,j,k=triples[0]
         # Require the start of sentence B to be an actual measured word,

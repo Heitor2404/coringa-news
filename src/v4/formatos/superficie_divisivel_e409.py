@@ -36,9 +36,8 @@ SUPERFICIE = ('paisagem', 'terreno', 'relevo', 'planalto', 'montanha', 'montanha
 OBJETO = ('aviao', 'avioes', 'aeronave', 'asa', 'janela', 'cabine', 'aeroporto', 'pista', 'terminal', 'piloto', 'tripulacao',
           'pessoa', 'pessoas', 'navio', 'navios', 'barco', 'barcos', 'carro', 'veiculo', 'predio', 'edificio', 'torre',
           'casa', 'cidade', 'vila', 'ponte', 'estrada', 'animal', 'rosto', 'placa', 'letreiro', 'instrumento', 'painel',
-          'satelite', 'mapa', 'grafico', 'comparar', 'comparacao', 'antes', 'depois', 'contraste', 'detalhe')
-# 'satelite' veta só como OBJETO quando o texto fala do aparelho; como vista
-# ("imagem de satélite") a ROI revisada já é a superfície — tratado abaixo.
+          'mapa', 'grafico', 'comparar', 'comparacao', 'antes', 'depois', 'contraste', 'detalhe')
+# 'satélite' é ponto de vista (imagem de satélite), não objeto do quadro.
 _VISTA_SATELITE = re.compile(r'imagem (aerea ou )?de satelite|vista de satelite|imagem aerea')
 
 
@@ -84,3 +83,32 @@ def recorte_contido(roi, dimensoes):
                 'status': 'PRIVATE_CANDIDATE_REVIEW_PENDING', 'essential_screen': [0, 0, 1080, height],
                 'modo': 'superficie_contida_e409', 'ampliacao': round(scale, 4)}
     return None
+
+
+def recorte_video_contido(contrato, dimensoes):
+    """E409: same rule for a reviewed VIDEO window. The surface region is the
+    reviewed region present at EVERY observed point (intersection of each
+    point's union of elements/essential area); the cover window must fit inside
+    it with upscale <= MAX_AMPLIACAO. Returns the compositor's framing strategy
+    (one position per observed point) or None."""
+    if not isinstance(contrato, dict) or contrato.get('modo') not in ('relacao_observada', 'roi_observada'):
+        return None
+    caixas = []
+    for pt in contrato.get('pontos') or []:
+        bs = [e.get('bbox') for e in pt.get('elementos') or []] if contrato['modo'] == 'relacao_observada' else [pt.get('area_essencial')]
+        bs = [b for b in bs if isinstance(b, list) and len(b) == 4]
+        if not bs:
+            return None
+        caixas.append([min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)])
+    if not caixas:
+        return None
+    inter = [max(b[0] for b in caixas), max(b[1] for b in caixas), min(b[2] for b in caixas), min(b[3] for b in caixas)]
+    q = recorte_contido({'bbox': inter}, dimensoes)
+    if not q:
+        return None
+    pos = [{'at': round(float(pt['at']), 4), 'position': [round(q['position'][0], 6), round(q['position'][1], 6)]} for pt in contrato['pontos']]
+    out = {'layout': 'recorte_relacional_seguro', 'framing_positions': pos, 'modo': 'superficie_contida_e409', 'ampliacao': q['ampliacao']}
+    vp = {1350: '4:5', 1080: '1:1'}.get(q['height'])
+    if vp:
+        out['documentary_viewport'] = vp
+    return out

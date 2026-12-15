@@ -591,6 +591,12 @@ def ocupacao_cinematografica(entry):
             elif framing.get('modo')=='relacao_observada':
                 q=F.resolver_relacao_video(trial,meta,(w,h),adaptativo=True)
             else:return area
+            if q.get('layout')!='recorte_relacional_seguro':
+                # E409 (Claude): reviewed SURFACE in video (satellite series,
+                # terrain) may use a cover window contained in the region seen at
+                # every observed point; objects/relations keep the old rule.
+                from .superficie_divisivel_e409 import classificar as _sup,recorte_video_contido as _rv
+                if _sup(entry.get('need')):q=_rv(framing,(w,h)) or q
             if q.get('layout')=='recorte_relacional_seguro' and q.get('framing_positions'):
                 area=max(area,{'4:5':1350/1920,'1:1':1080/1920}.get(q.get('documentary_viewport'),1.))
         elif entry['kind']=='photo':
@@ -946,6 +952,8 @@ def plano(case,chosen,tempos,subdivisoes=None):
                 if observed:shot['observacao_temporal_candidata']=observed
             if x.get('framing') and (x['framing'].get('modo')=='fonte_integral' or all(p['at']<span for p in x['framing']['pontos'])):
                 shot['video_framing']=x['framing']
+                from .superficie_divisivel_e409 import classificar as _sup
+                if x['kind']=='video' and _sup(n):shot['superficie_divisivel']=True  # E409 (Claude)
             if x.get('progressao'):
                 pv=x['progressao']
                 if pv.get('origem')=='JANELAS_REVISADAS_CONTIGUAS_E406':

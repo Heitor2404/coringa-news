@@ -1247,6 +1247,10 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
                     strategy=resolver_relacao_video(
                         c,plano['media'][c['asset']],dimensoes_reais,
                         adaptativo=privado and plano.get('publicar') is False and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1')
+                    if strategy.get('layout')!='recorte_relacional_seguro' and c.get('superficie_divisivel') is True:
+                        # E409 (Claude): reviewed surface, window contained in the observed region (<=1.25x)
+                        from .superficie_divisivel_e409 import recorte_video_contido
+                        strategy=recorte_video_contido(c['video_framing'],dimensoes_reais) or strategy
                     x['video_context_layout']=strategy['layout']
                     x['framing_positions']=strategy['framing_positions']
                     if strategy.get('documentary_viewport'):

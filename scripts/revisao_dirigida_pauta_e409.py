@@ -122,6 +122,29 @@ def executar(path, caso, saida):
         raise ValueError('E409-DIRIGIDA-RECURSO')
     estado = {'calls': 0, 'stopped': False}
     eventos, cands = [], {}
+    # E409: reuse a previous checkpoint of the SAME case (exact bytes by SHA,
+    # earlier reviews kept). No re-download, no repeated vision call.
+    previo = {}
+    ant = os.getenv('CORINGA_E409_CHECKPOINT_ANTERIOR')
+    if ant and (Path(ant) / 'revisao-dirigida.json').is_file():
+        import hashlib, shutil
+        d0 = read(Path(ant) / 'revisao-dirigida.json')
+        if d0.get('caso') != caso or d0.get('publicar') is not False:
+            raise ValueError('E409-CHECKPOINT-ESCOPO')
+        (out / 'originais').mkdir(parents=True, exist_ok=True)
+        for nid, cs in d0['candidatos'].items():
+            for c in cs:
+                a = c.get('aquisicao') or {}
+                src = Path(ant) / 'originais' / Path(c.get('local_source', '')).name
+                if not src.is_file() or hashlib.sha256(src.read_bytes()).hexdigest() != a.get('sha256'):
+                    continue
+                dst = out / 'originais' / src.name
+                if not dst.exists():
+                    shutil.copyfile(src, dst)
+                c['local_source'] = str(dst)
+                previo[c.get('pagina')] = {'aquisicao': a, 'local_source': str(dst)}
+                cands.setdefault(nid, []).append(c)
+        print('E409 CHECKPOINT REUTILIZADO', caso, sum(len(v) for v in cands.values()), 'candidatos', len(previo), 'originais', flush=True)
 
     def ask(prompt, images):
         if estado['stopped'] or estado['calls'] >= lim:
@@ -164,7 +187,11 @@ def executar(path, caso, saida):
                     ev = {'need': nid, 'titulo': titulo, 'status': 'PENDENTE'}
                     eventos.append(ev)
                     try:
-                        meta, im, f = Q.sample(c, out / 'originais', t, progressivo=True, necessidade=n)
+                        if c.get('pagina') in previo:
+                            meta, f = previo[c['pagina']]['aquisicao'], Path(previo[c['pagina']]['local_source'])
+                            ev['reuso_checkpoint'] = True
+                        else:
+                            meta, im, f = Q.sample(c, out / 'originais', t, progressivo=True, necessidade=n)
                         c.update(aquisicao=meta, local_source=str(f))
                         if PF.licenca_documental(c, meta) is None:
                             raise ValueError('E409-DIRIGIDA-LICENCA')

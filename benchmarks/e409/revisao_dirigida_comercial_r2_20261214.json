@@ -1,0 +1,108 @@
+{
+ "schema": "coringa.e409.revisao_dirigida.v1",
+ "publicar": false,
+ "cobertura_por_metadado": false,
+ "autorizacao": "2026-12-14 23:04 BRT — Heitor: Autorizo a abertura dos livros de visão e aquisição de Hunga Tonga e Mar de Aral, com 16 chamadas de visão e 1,5 GB de aquisição por pauta, mantendo o custo de APIs em US$ 0.",
+ "limites": {
+  "chamadas_visao": 16,
+  "operacoes_visao": 32,
+  "max_operacoes_por_chamada": 2,
+  "bytes_aquisicao": 1500000000,
+  "teto_usd": 0
+ },
+ "casos": {
+  "hunga_tonga_2022": {
+   "brief": "benchmarks/e409/hunga_tonga_2022_brief.json",
+   "livro": "e405-validacao-hunga-tonga-2022",
+   "bytes_anteriores_sem_livro": [
+    49435407553,
+    49437152297
+   ],
+   "necessidades": {
+    "n7_1": {
+     "videos": {
+      "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm": [
+       47.0
+      ]
+     }
+    },
+    "n8_1": {
+     "videos": {
+      "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm": [
+       54.0,
+       58.0
+      ]
+     }
+    },
+    "n3_1": {
+     "videos": {
+      "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm": [
+       66.0
+      ]
+     }
+    },
+    "n5_2": {
+     "videos": {
+      "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm": [
+       99.5,
+       104.0
+      ]
+     }
+    },
+    "n6_2": {
+     "videos": {
+      "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm": [
+       32.0,
+       90.0
+      ]
+     }
+    },
+    "n11_1": {
+     "videos": {
+      "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm": [
+       103.0
+      ]
+     }
+    },
+    "n11_2": {
+     "videos": {
+      "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm": [
+       55.5
+      ]
+     }
+    }
+   }
+  },
+  "mar_de_aral": {
+   "brief": "benchmarks/e409/mar_de_aral_brief.json",
+   "livro": "e405-validacao-mar-de-aral",
+   "bytes_anteriores_sem_livro": [
+    49435407553,
+    49437152297
+   ],
+   "necessidades": {
+    "n5_1": {
+     "videos": {
+      "File:Shrinking Aral Sea 2000-2018.webm": [
+       1.0,
+       9.0
+      ]
+     }
+    }
+   },
+   "descoberta": {
+    "n4_1": [
+     "cotton Karakalpakstan",
+     "cotton harvest Uzbekistan",
+     "Amu Darya irrigation canal"
+    ],
+    "n2_2": [
+     "Aral Sea 1989 Landsat",
+     "Aral Sea 1985"
+    ]
+   }
+  }
+ },
+ "rodada": 2,
+ "nota": "Rodada 2: janelas escolhidas sobre a varredura canônica (sem cortes) do checkpoint da rodada 1; bytes reutilizados por SHA; aprovações anteriores mantidas."
+}

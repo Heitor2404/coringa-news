@@ -56,7 +56,7 @@
           "scope": "historical_photo_center_not_current_shoreline"
         }
       ],
-      "min_width_deg": 38
+      "min_width_deg": 60
     }
   ],
   "note": "Localizadores de contexto exclusivamente; sem trajetórias, velocidade, área atual do lago ou ondas simuladas. Base histórica Natural Earth."

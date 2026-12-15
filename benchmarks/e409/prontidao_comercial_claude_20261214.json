@@ -1,0 +1,808 @@
+{
+ "schema": "coringa.e409.prontidao_comercial.v1",
+ "publicar": false,
+ "cobertura_aprovada": false,
+ "revisao_canonica": false,
+ "nota": "Inspeção visual do Claude sobre bytes adquiridos (cofre) + pré-triagem local; NÃO é revisão canônica (revisao_id), licença final nem cobertura. Segundos = estimativa de fala (2,6 palavras/s), não medida.",
+ "casos": {
+  "hunga_tonga_2022": {
+   "unidades": {
+    "f1:1": {
+     "texto": "Em 15 de janeiro de 2022, um satélite filmou uma nuvem em forma de guarda-chuva.",
+     "nucleo": true,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n1_1"
+     ],
+     "segundos_estimados": 5.8,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "01-hunga.mp4 (CIMSS Himawari true color 1600x1400)",
+       "janela_s": [
+        0,
+        3
+       ],
+       "inspecao_claude": "nuvem-guarda-chuva nascendo e se abrindo; contínuo; 4:5 nítido"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "11-hunga.gif (JMA/SPoRT 2319²)",
+       "janela_s": [
+        0,
+        2.1
+       ],
+       "inspecao_claude": "mesma ação em alta resolução, 9:16 possível"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "14-hunga.webm NESDIS",
+       "janela_s": [
+        0,
+        12.5
+       ],
+       "inspecao_claude": "abertura da guarda-chuva, janela distinta"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49437152297-1",
+       "arquivo": "19-hunga.gif GOES-17 anotado 2000² (domínio público)",
+       "janela_s": [
+        0,
+        4.5
+       ],
+       "inspecao_claude": "0400Z→0510Z do nada à guarda-chuva, escala 300 km; 9:16 nítido — melhor gancho"
+      }
+     ],
+     "nota": "gancho filmado real; núcleo"
+    },
+    "f1:2": {
+     "texto": "Ela nascia de um vulcão escondido debaixo do mar.",
+     "nucleo": false,
+     "estado": "PARCIAL",
+     "necessidades": [
+      "n1_2"
+     ],
+     "segundos_estimados": 3.5,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "14-hunga.webm NESDIS",
+       "janela_s": [
+        25,
+        39
+       ],
+       "inspecao_claude": "visível de alta resolução com pluma; conferir data 15/01 no quadro"
+      }
+     ],
+     "nota": ""
+    },
+    "f2:1": {
+     "texto": "O vulcão se chama Hunga Tonga e fica no Pacífico Sul.",
+     "nucleo": false,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n2_1",
+      "n2_2"
+     ],
+     "segundos_estimados": 4.2,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "ATLAS",
+       "janela_s": null,
+       "inspecao_claude": "mapa Pacífico Sul (ChatGPT)"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "14-hunga.webm NESDIS",
+       "janela_s": [
+        76,
+        80
+       ],
+       "inspecao_claude": "ilha vista do alto rotulada Jan 2015"
+      }
+     ],
+     "nota": "ilha é de 2015: usar só como \"o vulcão\""
+    },
+    "f3:1": {
+     "texto": "A erupção lançou vapor, cinzas e dióxido de enxofre a alturas recordes.",
+     "nucleo": false,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n3_1"
+     ],
+     "segundos_estimados": 4.6,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "01-hunga.mp4",
+       "janela_s": [
+        3,
+        10
+       ],
+       "inspecao_claude": "pluma se expandindo; sem repetir janela do gancho"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49437152297-1",
+       "arquivo": "19-hunga.gif",
+       "janela_s": [
+        2.5,
+        4.5
+       ],
+       "inspecao_claude": "crescimento da pluma; janela distinta se gancho usar CIMSS"
+      }
+     ],
+     "nota": ""
+    },
+    "f3:2": {
+     "texto": "A coluna atravessou a estratosfera e chegou à mesosfera.",
+     "nucleo": false,
+     "estado": "PARCIAL",
+     "necessidades": [
+      "n3_2"
+     ],
+     "segundos_estimados": 3.5,
+     "candidatos": [],
+     "nota": "precisa foto/registro da coluna atravessando a estratosfera; apoio possível em f3:1"
+    },
+    "f4:1": {
+     "texto": "As imagens do satélite também registraram raios.",
+     "nucleo": false,
+     "estado": "LACUNA",
+     "necessidades": [
+      "n4_1"
+     ],
+     "segundos_estimados": 2.7,
+     "candidatos": [],
+     "nota": "raios: nenhum registro aberto confirmado (GLM)"
+    },
+    "f5:1": {
+     "texto": "Mas a explosão não foi só vista.",
+     "nucleo": false,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n5_1"
+     ],
+     "segundos_estimados": 2.7,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "ATLAS",
+       "janela_s": null,
+       "inspecao_claude": "Tonga–Alasca (ChatGPT)"
+      }
+     ],
+     "nota": ""
+    },
+    "f5:2": {
+     "texto": "O estrondo foi ouvido até no Alasca.",
+     "nucleo": true,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n5_2"
+     ],
+     "segundos_estimados": 2.7,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "12-hunga.webm Himawari disco 1370²",
+       "janela_s": [
+        0,
+        3.2
+       ],
+       "inspecao_claude": "disco inteiro com a explosão; 4:5 nítido"
+      }
+     ],
+     "nota": "núcleo"
+    },
+    "f6:1": {
+     "texto": "Como um som atravessa um oceano inteiro?",
+     "nucleo": false,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n6_1"
+     ],
+     "segundos_estimados": 2.7,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "12-hunga.webm",
+       "janela_s": [
+        0,
+        3.2
+       ],
+       "inspecao_claude": "Pacífico visto de satélite no dia"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "14-hunga.webm NESDIS",
+       "janela_s": [
+        12.5,
+        22
+       ],
+       "inspecao_claude": "disco/pacífico, janela distinta"
+      }
+     ],
+     "nota": ""
+    },
+    "f6:2": {
+     "texto": "A pista está nas imagens de satélite.",
+     "nucleo": false,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n6_2"
+     ],
+     "segundos_estimados": 2.7,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "14-hunga.webm NESDIS",
+       "janela_s": [
+        29.5,
+        39
+       ],
+       "inspecao_claude": "sequência real alta resolução"
+      }
+     ],
+     "nota": ""
+    },
+    "f7:1": {
+     "texto": "Nas imagens, surgem ondas de choque em forma de meia-lua.",
+     "nucleo": true,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n7_1"
+     ],
+     "segundos_estimados": 3.8,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "02-hunga.mp4 (GOES-17 IR CIMSS 1600x1200)",
+       "janela_s": [
+        0,
+        5.5
+       ],
+       "inspecao_claude": "onda de choque em MEIA-LUA visível se afastando; contínuo; 4:5 nítido"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "14-hunga.webm NESDIS",
+       "janela_s": [
+        46,
+        48
+       ],
+       "inspecao_claude": "mesma ação em outra visualização"
+      }
+     ],
+     "nota": "núcleo — evidência direta e rara"
+    },
+    "f7:2": {
+     "texto": "Elas se espalham pela atmosfera, a partir do vulcão.",
+     "nucleo": false,
+     "estado": "PARCIAL",
+     "necessidades": [
+      "n7_2",
+      "n7_3"
+     ],
+     "segundos_estimados": 3.5,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "13-hunga.webm SVS31277 1080²",
+       "janela_s": [
+        0,
+        5
+       ],
+       "inspecao_claude": "ondas de gravidade sutis; 1:1 apenas"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "03-hunga.mp4 PMEL",
+       "janela_s": [
+        0,
+        4
+       ],
+       "inspecao_claude": "MODELO rotulado, baixa resolução (2,07x)"
+      }
+     ],
+     "nota": "modelo só com rótulo SIMULAÇÃO"
+    },
+    "f8:1": {
+     "texto": "Foi uma onda de pressão rara, que deu a volta ao mundo.",
+     "nucleo": true,
+     "estado": "PARCIAL",
+     "necessidades": [
+      "n8_1"
+     ],
+     "segundos_estimados": 4.6,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "00-hunga.mov NOAA SOS",
+       "janela_s": [
+        96,
+        118
+       ],
+       "inspecao_claude": "frente global em anéis; 400px = 2,88x, abaixo do padrão"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49437152297-1",
+       "arquivo": "18-hunga.gif NESDIS 800² global",
+       "janela_s": [
+        0,
+        8.3
+       ],
+       "inspecao_claude": "frente global quase invisível nesta escala; faixas azuis embutidas — insuficiente"
+      }
+     ],
+     "nota": "núcleo; lote 2 traz NESDIS 800² da onda global"
+    },
+    "f8:2": {
+     "texto": "E continuou circulando a Terra por vários dias.",
+     "nucleo": false,
+     "estado": "LACUNA",
+     "necessidades": [
+      "n8_2"
+     ],
+     "segundos_estimados": 3.1,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "00-hunga.mov NOAA SOS",
+       "janela_s": [
+        140,
+        160
+       ],
+       "inspecao_claude": "gráfico barométrico Honolulu, 400px"
+      }
+     ],
+     "nota": "precisa versão nítida"
+    },
+    "f9:1": {
+     "texto": "No mar, a erupção também provocou um tsunami.",
+     "nucleo": false,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n9_1",
+      "n9_2"
+     ],
+     "segundos_estimados": 3.1,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "06-hunga.jpg NZDF 3871x2581",
+       "janela_s": null,
+       "inspecao_claude": "ilha coberta de cinzas, casas e costa"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "05-hunga.jpg NZDF 5568x3712",
+       "janela_s": null,
+       "inspecao_claude": "Nomuka coberta de cinzas"
+      }
+     ],
+     "nota": "efeito; não prova tsunami em movimento"
+    },
+    "f9:2": {
+     "texto": "As ondas destruíram casas nas ilhas próximas.",
+     "nucleo": false,
+     "estado": "PARCIAL",
+     "necessidades": [
+      "n9_2"
+     ],
+     "segundos_estimados": 2.7,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "07-hunga.jpg NZDF",
+       "janela_s": null,
+       "inspecao_claude": "dano pouco visível — fraca"
+      }
+     ],
+     "nota": ""
+    },
+    "f10:1": {
+     "texto": "Depois, o tsunami cruzou o oceano até as costas do Japão e das Américas.",
+     "nucleo": false,
+     "estado": "PARCIAL",
+     "necessidades": [
+      "n10_1",
+      "n10_2"
+     ],
+     "segundos_estimados": 5.4,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "ATLAS",
+       "janela_s": null,
+       "inspecao_claude": "Pacífico até Japão/Américas"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "04-hunga.mp4 PMEL",
+       "janela_s": [
+        0,
+        15
+       ],
+       "inspecao_claude": "MODELO rotulado"
+      }
+     ],
+     "nota": "n10_2 registro costeiro real ausente"
+    },
+    "f11:1": {
+     "texto": "Tudo começou com uma nuvem vista do espaço.",
+     "nucleo": false,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n11_1"
+     ],
+     "segundos_estimados": 3.1,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "11-hunga.gif",
+       "janela_s": [
+        0,
+        2.1
+       ],
+       "inspecao_claude": "retomada da nuvem, janela distinta do gancho"
+      }
+     ],
+     "nota": ""
+    },
+    "f11:2": {
+     "texto": "Mas o que ela escondia deu a volta ao planeta.",
+     "nucleo": false,
+     "estado": "PARCIAL",
+     "necessidades": [
+      "n11_2"
+     ],
+     "segundos_estimados": 3.8,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "13-hunga.webm",
+       "janela_s": [
+        0,
+        5
+       ],
+       "inspecao_claude": "expansão global sutil"
+      }
+     ],
+     "nota": "lote 2"
+    }
+   },
+   "segundos_estimados": {
+    "PROVAVEL": 35.4,
+    "PARCIAL": 27.0,
+    "LACUNA": 5.8
+   },
+   "nucleo_sem_candidato": []
+  },
+  "mar_de_aral": {
+   "unidades": {
+    "f1:1": {
+     "texto": "Este já foi o quarto maior lago do mundo.",
+     "nucleo": true,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n1_1"
+     ],
+     "segundos_estimados": 3.5,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "17-mar_d.webm Google Earth Timelapse 3840x2160 (CC BY 3.0, direitos a conferir)",
+       "janela_s": [
+        0,
+        14.5
+       ],
+       "inspecao_claude": "lago recuando 1984→; 9:16 nítido (0,89x)"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "15-mar_d.webm CIRA 1080x1920 nativo",
+       "janela_s": [
+        0,
+        9
+       ],
+       "inspecao_claude": "2014→2024 recuo, vertical nativo"
+      }
+     ],
+     "nota": "gancho v2 em movimento real"
+    },
+    "f1:2": {
+     "texto": "Hoje, no lugar da água, há navios enferrujados presos na areia.",
+     "nucleo": false,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n1_2"
+     ],
+     "segundos_estimados": 4.2,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49437152297-1",
+       "arquivo": "21-mar_d.jpg 4672x7008 retrato nativo",
+       "janela_s": null,
+       "inspecao_claude": "navio enferrujado na areia, céu azul — vertical sem recorte"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49437152297-1",
+       "arquivo": "22-mar_d.jpg 4672x7008 retrato nativo",
+       "janela_s": null,
+       "inspecao_claude": "navio azul + casco ao fundo"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "09-mar_d.jpg 7008x4672",
+       "janela_s": null,
+       "inspecao_claude": "navio enferrujado na areia, céu limpo"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "10-mar_d.jpg",
+       "janela_s": null,
+       "inspecao_claude": "fileira de navios na areia"
+      }
+     ],
+     "nota": ""
+    },
+    "f2:1": {
+     "texto": "Era o Mar de Aral, entre o Cazaquistão e o Uzbequistão.",
+     "nucleo": false,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n2_1",
+      "n2_2"
+     ],
+     "segundos_estimados": 4.2,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "ATLAS",
+       "janela_s": null,
+       "inspecao_claude": "Ásia Central (ChatGPT)"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "17-mar_d.webm",
+       "janela_s": [
+        14.5,
+        16
+       ],
+       "inspecao_claude": "contorno 1984"
+      }
+     ],
+     "nota": ""
+    },
+    "f3:1": {
+     "texto": "Dois grandes rios o alimentavam: o Amu Dária e o Sir Dária.",
+     "nucleo": false,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n3_1"
+     ],
+     "segundos_estimados": 4.6,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "ATLAS",
+       "janela_s": null,
+       "inspecao_claude": "rios (ChatGPT)"
+      }
+     ],
+     "nota": ""
+    },
+    "f4:1": {
+     "texto": "Nos anos 1960, a União Soviética desviou esses rios para irrigar plantações de algodão.",
+     "nucleo": true,
+     "estado": "LACUNA",
+     "necessidades": [
+      "n4_1",
+      "n4_2"
+     ],
+     "segundos_estimados": 5.4,
+     "candidatos": [],
+     "nota": "NÚCLEO: algodão/canal ligado à bacia sem registro; estoque Pixabay genérico não prova"
+    },
+    "f5:1": {
+     "texto": "Com pouca água chegando, o mar começou a evaporar e a encolher.",
+     "nucleo": true,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n5_1"
+     ],
+     "segundos_estimados": 4.6,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "15-mar_d.webm CIRA vertical",
+       "janela_s": [
+        0,
+        9
+       ],
+       "inspecao_claude": "série datada"
+      }
+     ],
+     "nota": "núcleo"
+    },
+    "f5:2": {
+     "texto": "Até se dividir em dois: o Aral do Norte e o Aral do Sul.",
+     "nucleo": false,
+     "estado": "PARCIAL",
+     "necessidades": [
+      "n5_2"
+     ],
+     "segundos_estimados": 5.4,
+     "candidatos": [],
+     "nota": "leito seco: fotos Moynaq (superfície divisível) possíveis"
+    },
+    "f6:1": {
+     "texto": "Os satélites acompanharam esse recuo, ano após ano.",
+     "nucleo": false,
+     "estado": "PARCIAL",
+     "necessidades": [
+      "n6_1"
+     ],
+     "segundos_estimados": 3.1,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "16-mar_d.webm MODIS 720²",
+       "janela_s": [
+        0,
+        19
+       ],
+       "inspecao_claude": "série 2000–2018, 1,5x (abaixo do padrão)"
+      }
+     ],
+     "nota": ""
+    },
+    "f7:1": {
+     "texto": "Em 2014, a parte leste do Aral do Sul desapareceu por completo.",
+     "nucleo": true,
+     "estado": "PARCIAL",
+     "necessidades": [
+      "n7_1"
+     ],
+     "segundos_estimados": 4.6,
+     "candidatos": [],
+     "nota": "NÚCLEO: precisa imagem 2014 com lobo leste seco (NASA EO, domínio público) — buscar"
+    },
+    "f8:1": {
+     "texto": "A pesca acabou.",
+     "nucleo": false,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n8_2",
+      "n8_1"
+     ],
+     "segundos_estimados": 1.2,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "08-mar_d.jpg",
+       "janela_s": null,
+       "inspecao_claude": "interior do casco: detalhe"
+      }
+     ],
+     "nota": ""
+    },
+    "f8:2": {
+     "texto": "E os navios ficaram para trás.",
+     "nucleo": false,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n8_1"
+     ],
+     "segundos_estimados": 2.3,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "10-mar_d.jpg",
+       "janela_s": null,
+       "inspecao_claude": "navios para trás"
+      },
+      {
+       "acervo": "review-e409-claude-acervo-49437152297-1",
+       "arquivo": "23-mar_d.jpg 4272x2848",
+       "janela_s": null,
+       "inspecao_claude": "dois navios no deserto"
+      }
+     ],
+     "nota": ""
+    },
+    "f9:1": {
+     "texto": "Mas, em 2005, o Cazaquistão concluiu uma barragem entre as duas partes: a barragem de Kokaral.",
+     "nucleo": true,
+     "estado": "PROVAVEL",
+     "necessidades": [
+      "n9_1"
+     ],
+     "segundos_estimados": 6.2,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "ATLAS",
+       "janela_s": null,
+       "inspecao_claude": "Kokaral (ChatGPT)"
+      }
+     ],
+     "nota": "núcleo"
+    },
+    "f10:1": {
+     "texto": "A água do Sir Dária passou a ficar no Aral do Norte.",
+     "nucleo": false,
+     "estado": "PARCIAL",
+     "necessidades": [
+      "n10_2"
+     ],
+     "segundos_estimados": 4.6,
+     "candidatos": [],
+     "nota": "Sir Dária sem registro"
+    },
+    "f10:2": {
+     "texto": "O nível subiu, e a salinidade caiu.",
+     "nucleo": false,
+     "estado": "PARCIAL",
+     "necessidades": [
+      "n10_1"
+     ],
+     "segundos_estimados": 2.7,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "15-mar_d.webm",
+       "janela_s": [
+        5,
+        9
+       ],
+       "inspecao_claude": "Aral Norte com água"
+      }
+     ],
+     "nota": ""
+    },
+    "f11:1": {
+     "texto": "Hoje, o Aral do Sul continua quase seco.",
+     "nucleo": false,
+     "estado": "PARCIAL",
+     "necessidades": [
+      "n11_2"
+     ],
+     "segundos_estimados": 3.1,
+     "candidatos": [
+      {
+       "acervo": "review-e409-claude-acervo-49435407553-1",
+       "arquivo": "15-mar_d.webm",
+       "janela_s": [
+        6,
+        8
+       ],
+       "inspecao_claude": "2024"
+      }
+     ],
+     "nota": ""
+    },
+    "f11:2": {
+     "texto": "Mas, no Aral do Norte, os peixes voltaram.",
+     "nucleo": false,
+     "estado": "LACUNA",
+     "necessidades": [
+      "n11_1"
+     ],
+     "segundos_estimados": 3.1,
+     "candidatos": [],
+     "nota": "pescadores/peixes do Aral Norte"
+    }
+   },
+   "segundos_estimados": {
+    "PROVAVEL": 30.8,
+    "PARCIAL": 23.5,
+    "LACUNA": 8.5
+   },
+   "nucleo_sem_candidato": [
+    "f4:1"
+   ]
+  }
+ }
+}

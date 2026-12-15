@@ -7,6 +7,7 @@ explicit technical-preview mode. No voice, rights clearance or coverage credit.
 """
 import json
 import math
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -28,11 +29,39 @@ def video_stream(path, count=False):
     if len(streams)!=1:raise ValueError("E411-REEL-VIDEO-STREAM")
     return streams[0],x
 
-def ready(plan,acq,manifest):
+def target_shortfall_only(plan,result):
+    """The 65s planning target is NOT the user's hard 60s minimum.
+    Permit only a diagnostic reel of a fully materialized 60–65s plan whose
+    sole original blocker is the target shortfall. Never promote its state.
+    """
+    if not isinstance(result,dict) or result.get("publicar") is not False or result.get("credito_cobertura_canonica") is not False:
+        return False
+    if result.get("caso")!=plan.get("caso") or result.get("estado")!="BLOQUEADO" or plan.get("estado")!="BLOQUEADO":
+        return False
+    if not 1800<=plan["quadros"]<1950 or result.get("brief_canonico",{}).get("valido") is not True:
+        return False
+    r=result.get("plano") or {}
+    if (r.get("duracao_s")!=plan["duracao_s"] or r.get("cenas")!=len(plan["cenas"]) or
+        r.get("planos")!=sum(len(c["planos"]) for c in plan["cenas"])):
+        return False
+    blockers=result.get("bloqueios")
+    if not isinstance(blockers,list) or len(blockers)!=1 or blockers[0].get("causa")!="LIMITACAO_TEMPORAL":
+        return False
+    m=re.fullmatch(r"fala com imagem soma ([0-9]+(?:\.[0-9]+)?) s de 65(?:\.0)? s",str(blockers[0].get("motivo")))
+    if not m:return False
+    speech=float(m[1])
+    if not 60<=speech<65:return False
+    real,direct=r.get("real_s"),r.get("direto_s")
+    if any(type(x) not in (int,float) or not math.isfinite(x) for x in (real,direct)):
+        return False
+    return (real>=.65*speech and direct>=.5*speech and
+            bool(plan["cenas"][0]["planos"]) and plan["cenas"][0]["planos"][0]["tipo"]=="video")
+
+def ready(plan,acq,manifest,*,result=None):
     a=audit(plan,acq)
     if manifest["missing"]:
         return "MISSING_ORIGINAL_BYTES"
-    if plan.get("estado")!="PLANO_EXECUTAVEL":
+    if plan.get("estado")!="PLANO_EXECUTAVEL" and not target_shortfall_only(plan,result):
         return "EDITORIAL_PLAN_BLOCKED"
     if a["frames"]<1800:
         return "BELOW_60_SECONDS"
@@ -75,10 +104,11 @@ def stage_media(raw,record,kind,public,cache):
     cache[key]=value
     return value
 
-def prepare(root,selected,out,public):
+def prepare(root,selected,out,public,*,allow_target_shortfall=False):
     plan,acq=read(root/"plano-compositor.json"),read(root/"aquisicao.json")
     manifest=verify(selected,root/"plano-compositor.json")
-    reason=ready(plan,acq,manifest)
+    source_result=read(root/"resultado.json") if allow_target_shortfall else None
+    reason=ready(plan,acq,manifest,result=source_result)
     if reason:return {"status":"BLOCKED","reason":reason,"publish":False,"coverage_credit":False}
     public.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
     cache={};shots=[];bindings=[]
@@ -112,11 +142,12 @@ def prepare(root,selected,out,public):
     (out/"bindings.json").write_text(json.dumps({"schema":CONTRACT,"plan_sha256":manifest["plan_sha256"],
         "publish":False,"coverage_credit":False,"bindings":bindings},ensure_ascii=False,indent=2),encoding="utf8")
     return {"status":"READY_FOR_SILENT_DIAGNOSTIC","frames":plan["quadros"],"shots":len(shots),
-            "originals":len(manifest["originals"]),"publish":False,"coverage_credit":False}
+            "originals":len(manifest["originals"]),"publish":False,"coverage_credit":False,
+            "original_plan_state":plan["estado"],"target_shortfall_diagnostic":plan["estado"]=="BLOQUEADO"}
 
-def render(root,selected,out,public):
+def render(root,selected,out,public,*,allow_target_shortfall=False):
     out.mkdir(parents=True,exist_ok=True)
-    q=prepare(root,selected,out,public)
+    q=prepare(root,selected,out,public,allow_target_shortfall=allow_target_shortfall)
     if q["status"]!="READY_FOR_SILENT_DIAGNOSTIC":return q
     clip=out/"reel-private.mp4"
     command(["npx","--no-install","remotion","render","remotion/src/index.ts","FilmeEditorial",str(clip.resolve()),
@@ -137,8 +168,9 @@ def main():
     import argparse
     ap=argparse.ArgumentParser()
     ap.add_argument("root",type=Path);ap.add_argument("selected",type=Path);ap.add_argument("out",type=Path)
+    ap.add_argument("--allow-target-shortfall",action="store_true",help="diagnostic-only; keep original editorial block")
     args=ap.parse_args();args.out.mkdir(parents=True,exist_ok=True)
-    try:q=render(args.root,args.selected,args.out,Path("motor4/remotion/public/film_editorial"))
+    try:q=render(args.root,args.selected,args.out,Path("motor4/remotion/public/film_editorial"),allow_target_shortfall=args.allow_target_shortfall)
     except (ValueError,RuntimeError,KeyError,TypeError,OSError,subprocess.SubprocessError) as e:
         q={"status":"BLOCKED","reason":str(e)[:400],"publish":False,"coverage_credit":False}
     (args.out/"result.json").write_text(json.dumps(q,ensure_ascii=False,indent=2))

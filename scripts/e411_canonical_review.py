@@ -5,6 +5,7 @@ accounted reviewer, or prepares a no-call dossier. Exact-source binding is
 required before preparing/reviewing any candidate. No approval via local scores.
 """
 import copy
+import subprocess
 import json
 from pathlib import Path
 from scripts.e411_source_checkpoint import verify,read,sha
@@ -51,7 +52,8 @@ def jobs(root):
         row=prepared[key]
         start=job["source_offset_s"]
         if start is not None and start not in row["starts"]:row["starts"].append(start)
-        row["uses"].append({"unit":job["unit"],"frames":job["frames"],"central":job["central"]})
+        row["uses"].append({"unit":job["unit"],"frames":job["frames"],"central":job["central"],
+                            "source_offset_s":start,"speech":job["speech"]})
     ordered=sorted(prepared.values(),key=lambda r:(not any(u["central"] for u in r["uses"]),r["uses"][0]["frames"][0]))
     return case,tri,ordered,blocked
 
@@ -129,6 +131,35 @@ def dossier(root,out):
                     "starts":r["starts"],"uses":r["uses"]} for r in rows],"blocked":blocked}
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
     (out/"review-ready.json").write_text(json.dumps(q,ensure_ascii=False,indent=2))
+    from PIL import Image,ImageOps,ImageDraw
+    from scripts.qa_documentario_geografia_e219 import frame
+    import hashlib
+    samples=out/"samples";samples.mkdir(exist_ok=True)
+    index=[];errors=[]
+    for i,r in enumerate(rows):
+        c=r["candidate"];f=Path(c["local_source"]);meta=c["aquisicao"]
+        for j,u in enumerate(r["uses"]):
+            try:
+                if r["kind"]=="photo":
+                    with Image.open(f) as raw:
+                        im=ImageOps.exif_transpose(raw).convert("RGB");im.thumbnail((1280,1280))
+                    ims=[im];times=[None]
+                else:
+                    start=u["source_offset_s"];span=(u["frames"][1]-u["frames"][0])/30
+                    if start is None or start+span>meta["duration_s"]+.001:raise ValueError("E411-SAMPLE-WINDOW")
+                    times=[start+span*k for k in (.12,.5,.86)]
+                    ims=[frame(f,t,width=min(960,max(240,meta["width"]))) for t in times]
+                info=[]
+                for k,(im,t) in enumerate(zip(ims,times)):
+                    file=samples/f"{i:03d}-{j:02d}-{k}.png";im.save(file)
+                    info.append({"file":file.name,"source_time_s":t,"sha256":sha(file),
+                                 "decoded_pixels_sha256":hashlib.sha256(im.tobytes()).hexdigest(),"dimensions":list(im.size)})
+                index.append({"need":r["need"]["id"],"source_sha256":meta["sha256"],"unit":u["unit"],
+                              "speech":u["speech"],"frames":u["frames"],"samples":info,"review":"PENDING"})
+            except (ValueError,RuntimeError,OSError,KeyError,TypeError,subprocess.SubprocessError) as e:
+                errors.append({"need":r["need"]["id"],"unit":u["unit"],"error":str(e)[:180]})
+    (out/"sample-index.json").write_text(json.dumps({"publish":False,"coverage_credit":False,"rows":index,"errors":errors},ensure_ascii=False,indent=2))
+    print("E411 CANONICAL SAMPLES",json.dumps({"uses":len(index),"errors":len(errors),"images":sum(len(x["samples"]) for x in index)}),flush=True)
     print("E411 CANONICAL PREPARED",json.dumps({"case":case["id"],"groups":len(rows),"blocked":len(blocked),"coverage_credit":False}),flush=True)
     return q
 

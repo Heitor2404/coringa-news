@@ -57,6 +57,44 @@
         }
       ],
       "min_width_deg": 60
+    },
+    {
+      "id": "tonga_pacifico_registros",
+      "case": "hunga_tonga_2022",
+      "need": "n10_1",
+      "raster": "ne2_pacifico",
+      "points": [
+        {
+          "name": "Hunga Tonga",
+          "lon": -175.3841,
+          "lat": -20.5532,
+          "source": "https://volcano.si.edu/volcano.cfm?vn=243040",
+          "scope": "volcano_location"
+        },
+        {
+          "name": "Boia: Japão",
+          "lon": 152.123,
+          "lat": 30.517,
+          "source": "https://www.ncei.noaa.gov/products/natural-hazards/tsunamis-earthquakes-volcanoes/tsunamis/recent-significant-events/tonga-jan-2022-tsunami-dart-summary",
+          "scope": "DART_21413_offshore_station_not_coastal_impact"
+        },
+        {
+          "name": "San Diego",
+          "lon": -117.1736,
+          "lat": 32.7142,
+          "source": "https://www.ncei.noaa.gov/products/natural-hazards/tsunamis-earthquakes-volcanoes/tsunamis/recent-significant-events/tonga-jan-2022-tsunami-dart-summary",
+          "scope": "tide_gauge_9410170"
+        },
+        {
+          "name": "Boia: Chile",
+          "lon": -73.9905,
+          "lat": -26.7502,
+          "source": "https://www.ncei.noaa.gov/products/natural-hazards/tsunamis-earthquakes-volcanoes/tsunamis/recent-significant-events/tonga-jan-2022-tsunami-dart-summary",
+          "scope": "DART_32402_offshore_station_not_coastal_impact"
+        }
+      ],
+      "min_width_deg": 210,
+      "annotation": "Estações com registros NOAA; pontos não representam rota nem velocidade do tsunami."
     }
   ],
   "note": "Localizadores de contexto exclusivamente; sem trajetórias, velocidade, área atual do lago ou ondas simuladas. Base histórica Natural Earth."

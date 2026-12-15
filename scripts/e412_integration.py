@@ -123,11 +123,24 @@ def partial(case,chosen,limit=540):
     a thematic visual or re-label the clip as a full documentary."""
     c=copy.deepcopy(case);chapters=[];ids=set();q=0
     for ch in c["chapters"]:
-        if not ch["needs"] or not all(i in chosen for i in ch["needs"]):continue
-        if any(chosen[i]["kind"] not in ("photo","video") for i in ch["needs"]):continue
-        n=sum(math.floor(chosen[i]["cap"]*30+1e-6) for i in ch["needs"])
+        policy=c.get("editorial_asset_first")
+        if not policy:
+            if not ch["needs"] or not all(i in chosen for i in ch["needs"]):continue
+            keep=[i for i in ch["needs"] if chosen[i]["kind"] in ("photo","video")]
+            if keep!=ch["needs"]:continue
+        else:
+            # E411 chapters list mutually alternative needs; requiring BOTH
+            # would prevent a partial proof even when one directly proves the
+            # complete fact. Preserve action obligations and all fact IDs.
+            allneeds={n["id"]:n for n in c["necessidades"]}
+            required={f for i in ch["needs"] for f in allneeds[i]["fatos"]}
+            keep=[i for i in ch["needs"] if i in chosen and chosen[i]["kind"] in ("photo","video") and chosen[i].get("grau_evidencia")=="direta"]
+            if not keep or {f for i in keep for f in allneeds[i]["fatos"]}!=required:continue
+            motion=set(policy["motion_units"])
+            if any(policy["review_units"].get(i) in motion for i in ch["needs"]) and not any(chosen[i]["kind"]=="video" for i in keep):continue
+        n=sum(math.floor(chosen[i]["cap"]*30+1e-6) for i in keep)
         if q+n>limit:continue
-        chapters.append(ch);ids.update(ch["needs"]);q+=n
+        chapters.append({**ch,"needs":keep});ids.update(keep);q+=n
     c["chapters"]=chapters;c["necessidades"]=[n for n in c["necessidades"] if n["id"] in ids]
     fids={f for n in c["necessidades"] for f in n["fatos"]}
     c["fatos"]=[f for f in c["fatos"] if f["id"] in fids]
@@ -149,10 +162,19 @@ def compile_render(review,out):
         save(out/"partial-gate.json",diagnostic)
         c,chosen=partial(case,eligible)
     if not c.get("chapters"):
+        print('E412 CANONICAL GAPS',json.dumps({'missing_core':editorial.get('missing_core_units'),'lacunas':gate.get('lacunas',[])},ensure_ascii=False,default=str)[:8000],flush=True)
         return {"status":"BLOCKED_NO_CANONICAL_REVIEWED_CHAPTER","publish":False,"coverage_credit":False}
     ends=frames_for(c,chosen)
     if full and ends[-1]<1800:raise ValueError("E412-FULL-BELOW-60")
+    # Use the existing observed crop solver and actual detail ROI, not a
+    # synthetic zoom. Mark reviewed detail needs so F.preparar compiles the
+    # pointer; no overlay for whole-scene or movement-only subjects.
+    c["composicao_documental"]="PRIVATE_V4"
     plan=P.plano(c,chosen,ends)
+    for s in plan["shots"]:
+        if s["type"]=="photo" and (s.get("photo_roi_candidate") or {}).get("bbox") and chosen[s["id"]].get("grau_evidencia")=="direta":
+            b=s["photo_roi_candidate"]["bbox"]
+            if (b[2]-b[0])*(b[3]-b[1])<=.35:s["documentary_detail_intent"]=True
     save(out/"plano.json",plan)
     def no_download(*args,**kwargs):raise ValueError("E412-ORIGIN-DOWNLOAD-FORBIDDEN")
     F.preparar(plan,out,Path("motor4/remotion/public"),downloader=no_download,fragmento_misto=not full)
@@ -188,16 +210,20 @@ def run(root):
     state={"status":"STARTED","publish":False,"coverage_credit":False,"voice":False,"origin_requests":0,"cost_usd":0}
     try:
         recovered=recover("review-e411-integrated-sources-49576173688-1",root/"checkpoint")
+        from scripts.e412_resume import recover_report
+        previous=recover_report(root/'prior-review')
         budget=authorize()
         if not budget:raise ValueError("E412-BOOK-CAP-EXHAUSTED")
         from src import gemini
         # The previous attempt stopped at overload of the first configured model.
         # Start with the next already configured model; do not add credentials.
         models=list(dict.fromkeys(gemini.MODELOS_LEVES))
-        if len(models)>1:models=models[1:]+models[:1]
         routes=[(k,m) for k in range(len(gemini.CHAVES)) for m in models]
+        # Last confirmed responding route in 49624151659; do not spend on
+        # known exhausted first-key models first. Free budget unchanged.
+        routes.sort(key=lambda x:(x!=(1,'gemini-3.6-flash'),x[0]!=1,x[1]))
         reviewer=AccountedRoutes(routes,accounted_ask,remaining,out/"provider-events.json")
-        state["canonical_review"]=execute(recovered,review,ask=reviewer,max_calls=budget)
+        state["canonical_review"]=execute(recovered,review,ask=reviewer,max_calls=budget,previous=previous,recover_alternatives=True)
         state["remaining_authorized_operations"]=remaining()
         save(out/"summary.json",state)
         state.update(compile_render(review,out))

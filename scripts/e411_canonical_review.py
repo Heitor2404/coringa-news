@@ -57,7 +57,7 @@ def jobs(root):
     ordered=sorted(prepared.values(),key=lambda r:(not any(u["central"] for u in r["uses"]),r["uses"][0]["frames"][0]))
     return case,tri,ordered,blocked
 
-def execute(root,out,*,ask,max_calls):
+def execute(root,out,*,ask,max_calls,previous=None,recover_alternatives=False):
     """An explicitly injected, budget-accounted reviewer only. Never open books,
     call a provider directly, or treat absent/exhausted review as approval."""
     if not callable(ask) or type(max_calls) is not int or max_calls<1:raise ValueError("E411-CANONICAL-AUTHORIZED-REVIEWER")
@@ -73,8 +73,14 @@ def execute(root,out,*,ask,max_calls):
     # Canonical bridge requires a relative stage_documental path and real container suffix.
     # The original checkpoint deliberately stores files without suffixes.
     from scripts.e412_integration import stage_review_sources
-    stage_review_sources(Path(root),out,rows)
-    cands={};events=[];calls=0;stopped=False;stop_reason=None
+    from scripts.e412_resume import prior_candidates,alternate_rows,resume_order
+    alternatives=alternate_rows(Path(root),case,tri,rows) if recover_alternatives else []
+    stage_review_sources(Path(root),out,rows+alternatives)
+    cands,covered,events=prior_candidates(previous,case,tri,rows+alternatives)
+    reused=len([e for e in events if e["state"]=="REUSED_EXACT_REVIEW"])
+    rows=resume_order(rows,alternatives,covered)
+    print("E412 RESUME",json.dumps({"reused":reused,"alternative_requests":len(alternatives),"pending_requests":len(rows)}),flush=True)
+    calls=0;stopped=False;stop_reason=None
     def review(prompt,images):
         nonlocal calls,stopped,stop_reason
         if stopped or calls>=max_calls:raise ValueError("E411-CANONICAL-CALL-LIMIT")
@@ -121,6 +127,8 @@ def execute(root,out,*,ask,max_calls):
         except (Exception) as exc:
             ev.update(state="REVIEW_FAILED",error=type(exc).__name__+":"+str(exc)[:180])
         if c is not None:cands.setdefault(nid,[]).append(c)
+        ev['decisions']=[{'state':(x.get('decisao') or {}).get('estado'),'reason':(x.get('decisao') or {}).get('motivo')} for x in cands.get(nid,[]) if x.get('aquisicao',{}).get('sha256')==meta['sha256']]
+        print('E412 REVIEW DECISION',json.dumps({'need':nid,'sha256':meta['sha256'],'state':ev['state'],'decisions':ev['decisions']},ensure_ascii=False),flush=True)
         events.append(ev);persist()
     report=persist()
     # Same asset-first solver, not estimated duration from E411. An empty
@@ -129,7 +137,7 @@ def execute(root,out,*,ask,max_calls):
     (out/'canonical-gate.json').write_text(json.dumps(gate,ensure_ascii=False,indent=2,default=str))
     result={"case":case["id"],"publish":False,"calls":calls,"capacity_s":gate.get("capacidade_s"),
             "feasible_s":editorial.get("feasible_capacity_s"),"missing_core":editorial.get("missing_core_units"),
-            "reason":gate.get("motivo"),"provider_stopped":stopped,"stop_reason":stop_reason,"voice_release":False,"human_approval":"PENDING"}
+            "reason":gate.get("motivo"),"reused_reviews":reused,"new_alternative_requests":len(alternatives),"provider_stopped":stopped,"stop_reason":stop_reason,"voice_release":False,"human_approval":"PENDING"}
     (out/"strict-capacity.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
     return result
 

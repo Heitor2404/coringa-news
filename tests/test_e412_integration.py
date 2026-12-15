@@ -49,3 +49,25 @@ def test_policy_error_does_not_fallback(tmp_path):
     x=AccountedRoutes([(0,"m1"),(0,"m2")],ask,lambda:32,tmp_path/"events.json")
     with pytest.raises(OperacaoNegada):x("p",[])
     assert len(operations)==1
+
+def test_resume_order_skips_only_exact_reviewed_windows():
+    from scripts.e412_resume import resume_order,key
+    c={"aquisicao":{"sha256":"a"*64},"pagina":"p","tipo":"video"}
+    n={"id":"n1_1"}
+    r={"need":n,"candidate":c,"kind":"video","starts":[0.,4.,8.],"uses":[{"central":True}]}
+    alt={**r,"need":{"id":"n1_2"}}
+    q=resume_order([r],[alt],{("n1_1",key(c)):{0.,8.}})
+    assert q[0]["starts"]==[4.] and q[1]["starts"]==[0.,4.,8.]
+
+def test_partial_accepts_one_direct_alternative_but_not_static_hook():
+    from scripts.e412_integration import partial
+    case={"chapters":[{"needs":["a","b"]},{"needs":["c","d"]}],
+          "necessidades":[{"id":x,"fatos":["f1" if x in "ab" else "f2"]} for x in "abcd"],
+          "fatos":[{"id":"f1"},{"id":"f2"}],
+          "editorial_asset_first":{"motion_units":["f1:1"],"review_units":{"a":"f1:1","b":"f1:1","c":"f2:1","d":"f2:1"}}}
+    chosen={x:{"kind":"photo","cap":3.8,"grau_evidencia":"direta"} for x in "ac"}
+    c,sel=partial(case,chosen)
+    assert list(sel)==["c"] and c["chapters"][0]["needs"]==["c"]
+    chosen["a"]["kind"]="video"
+    c,sel=partial(case,chosen)
+    assert set(sel)=={"a","c"}

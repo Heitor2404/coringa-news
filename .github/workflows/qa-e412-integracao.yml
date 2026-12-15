@@ -34,7 +34,7 @@ jobs:
           npm ci --prefix motor4 --no-audit --no-fund
           python -m pytest -q tests/test_e412_integration.py tests/test_autonomia_e411.py tests/test_e411_restore.py tests/test_e411_private_reel.py tests/test_cinema_e409.py tests/test_portao_visual_e408.py
           cd motor4 && npx --no-install tsc -p remotion/tsconfig.json --noEmit
-      - name: Revisar originais preservados com fallback gratuito contabilizado e compilar pelo fluxo canonico
+      - name: Retomar revisoes autenticadas, alternativas centrais e compositor canonico
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
           CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}

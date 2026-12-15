@@ -142,10 +142,13 @@ def _exato(q, wiki):
     """Título exato/redirecionamento da própria enciclopédia: 'Aurora boreal' leva a 'Aurora polar';
     a busca por semelhança levou a 'Catedral da Aurora Boreal' (run 49561009086)."""
     for lang in ('pt', 'en'):
-        try:
-            a = wiki.artigo(lang, q[0].upper() + q[1:])
-        except Exception:
-            a = None
+        a = None
+        for _ in (0, 1):     # falha de rede não pode trocar o assunto em silêncio (run 49588010101, Coca-Cola)
+            try:
+                a = wiki.artigo(lang, q[0].upper() + q[1:])
+                break
+            except Exception:
+                continue
         if a and not a['desambiguacao']:
             return a
     return None

@@ -2942,6 +2942,76 @@
       "estado": "corrigido",
       "referencia": "fechamento etapa 1 macrobloco 1 (§737)",
       "verificavel": true
+    },
+    {
+      "id": "ERR-117",
+      "titulo": "Assunto trocado por homônimo",
+      "sintoma": "Aurora boreal virou catedral; trem-bala virou o filme Bullet Train; por que o céu é azul virou município.",
+      "causa_raiz": "Documento escolhido por semelhança de título, sem conferir tipo da obra nem cobertura do pedido inteiro.",
+      "arquivos": [
+        "src/v4/autonomia_e411/pesquisa.py"
+      ],
+      "correcao": "Título exato/redirecionamento primeiro; depois maior cobertura do pedido; obra e município homônimos recusados.",
+      "testes": [
+        "tests/test_autonomia_e411.py::test_titulo_exato_vence_semelhante",
+        "tests/test_autonomia_e411.py::test_obra_com_o_nome_do_assunto_nao_e_o_assunto",
+        "tests/test_autonomia_e411.py::test_documento_que_cobre_o_pedido_inteiro_vence"
+      ],
+      "gravidade": "alta",
+      "tags": [
+        "autonomia"
+      ],
+      "versao": "E411",
+      "data": "2026-12-15",
+      "estado": "corrigido",
+      "verificavel": true,
+      "referencia": "E411"
+    },
+    {
+      "id": "ERR-118",
+      "titulo": "Texto literal sem modelo saía como plano executável",
+      "sintoma": "Run 49577902503: cota esgotada, frases copiadas do artigo com imagens de foguete e estado PLANO_EXECUTAVEL.",
+      "causa_raiz": "O portão media só segundos, não a origem do texto.",
+      "arquivos": [
+        "src/v4/autonomia_e411/motor.py"
+      ],
+      "correcao": "Sem redação verificada o motor bloqueia antes de buscar e baixar.",
+      "testes": [
+        "tests/test_autonomia_e411.py::test_texto_literal_nunca_vira_plano_nem_gasta_download"
+      ],
+      "gravidade": "alta",
+      "tags": [
+        "autonomia"
+      ],
+      "versao": "E411",
+      "data": "2026-12-15",
+      "estado": "corrigido",
+      "verificavel": true,
+      "referencia": "E411"
+    },
+    {
+      "id": "ERR-119",
+      "titulo": "Archive recusava domínio público e hosts atuais",
+      "sintoma": "Run 49550875519: 73 de 73 downloads recusados.",
+      "causa_raiz": "Lista de licenças mais estreita que LICENCAS e padrão de host sem dn*.ca.archive.org.",
+      "arquivos": [
+        "scripts/qa_pesquisa_documental_e246.py",
+        "src/v4/formatos/filme_editorial.py"
+      ],
+      "correcao": "Mesmas licenças abertas de LICENCAS (NC/ND seguem recusadas) e hosts dn/ia.",
+      "testes": [
+        "tests/test_autonomia_e411.py::test_recibo_archive_aceita_dominio_publico_e_recusa_nc",
+        "tests/test_autonomia_e411.py::test_recibo_archive_chega_ao_compositor_com_a_mesma_licenca"
+      ],
+      "gravidade": "media",
+      "tags": [
+        "autonomia"
+      ],
+      "versao": "E411",
+      "data": "2026-12-15",
+      "estado": "corrigido",
+      "verificavel": true,
+      "referencia": "E411"
     }
   ]
 }

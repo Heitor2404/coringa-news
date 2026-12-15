@@ -130,6 +130,7 @@ def test_um_comando_vira_plano_de_60s(tmp_path, midia):
             q = s['ate_q']
         assert c['ate_q'] == q
     assert len(conta['baixados']) == len(set(conta['baixados']))  # nunca baixa duas vezes
+    assert r['minimo_60s'] == {'atingido': True, 'falta_so_margem': False}
     assert r['brief_canonico']['valido'] and r['credito_cobertura_canonica'] is False
     b = json.loads((tmp_path / 'brief.json').read_text())
     assert all(f['curadoria_documental']['estado'] == 'AUTOMATICA_PENDENTE_REVISAO' for f in b['caso']['fatos'])
@@ -147,7 +148,7 @@ def test_esgotamento_para_com_causa_e_sem_laco(tmp_path, midia):
     assert r['estado'] == 'BLOQUEADO' and r['bloqueios'] and r['plano']['duracao_s'] == 0
     assert {b['causa'] for b in r['bloqueios']} <= set(CP.CAUSAS)
     assert any(b['causa'] == 'FALHA_DE_AQUISICAO' for b in r['bloqueios'])
-    assert len(r['historico']) <= 6
+    assert len(r['historico']) <= 9 and r['minimo_60s']['atingido'] is False
 
 
 def test_sem_modelo_nao_inventa(tmp_path, midia):

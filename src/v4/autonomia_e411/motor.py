@@ -256,6 +256,10 @@ class Motor:
             out['plano'] = {'duracao_s': plano['duracao_s'], 'cenas': len(plano['cenas']), 'planos': sum(len(c['planos']) for c in plano['cenas']), 'real_s': sel['real_s'], 'direto_s': sel['direto_s'], 'nativo_planejado_s': sel['nativo_planejado_s'],
                             'bruto_s': sel['bruto_s'], 'originais_usados': len({p['sha256'] for c in plano['cenas'] for p in c['planos'] if 'sha256' in p}), 'titulo': plano['titulo']}
             plano['estado'] = estado
+            # meta (65 s) e mínimo (60 s) são coisas diferentes: o estado segue a meta; este campo diz se só falta margem
+            so_margem = bool(bloqueios) and all(b.get('causa') == 'LIMITACAO_TEMPORAL' and not b.get('central') for b in bloqueios)
+            out['minimo_60s'] = {'atingido': plano['duracao_s'] >= 60 and (estado == 'PLANO_EXECUTAVEL' or so_margem), 'falta_so_margem': so_margem and plano['duracao_s'] >= 60}
+            plano['minimo_60s'] = out['minimo_60s']
             if not str(visao).startswith(('Xenova', 'INJETADA')):
                 plano['pendencias'].insert(0, 'TRIAGEM_DE_PIXELS_AUSENTE')
             escrever(self.raiz / 'plano-compositor.json', plano)

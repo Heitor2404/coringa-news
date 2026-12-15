@@ -53,7 +53,13 @@ def main(case):
     if case=='hunga_tonga_2022':
         packet=Path('stage_atlas/e409-commercial-reuse/hunga_tonga_2022_entregas_verificadas.json')
     else:packet=Path('stage_atlas/e409-aral-rivers/entregas_verificadas.json')
-    delivery,rejected=bind(report,read(packet)) if packet.is_file() else ({},['NO_ATLAS_PACKET'])
+    packets=read(packet) if packet.is_file() else {'atlas':{}}
+    wide=Path('stage_atlas/e409-wide-reuse/entregas_verificadas.json')
+    if case=='hunga_tonga_2022' and wide.is_file():
+        for i,m in read(wide)['atlas'].items():
+            if i in packets['atlas']:raise ValueError('E410-DUPLICATE-MAP')
+            packets['atlas'][i]=m
+    delivery,rejected=bind(report,packets)
     baseline=run(report,{})
     candidate=run(report,delivery) if delivery else baseline
     result={'case':case,'publish':False,'new_voice':False,'coverage_credit':False,'resource_cost_usd':0,

@@ -114,7 +114,7 @@ class Portfolio:
             tmp=self.path.with_suffix('.tmp')
             tmp.write_text(json.dumps({'schema':SCHEMA,'publish':False,'queries':self.cache},ensure_ascii=False))
             tmp.replace(self.path)
-    def discover(self,subject,search,*,provider):
+    def discover(self,subject,search,*,provider,continue_on_error=False):
         """search(kind,query) -> normalized leads. No repeated query on replay.
         Provider errors stop that provider's batch, never become zero results.
         """
@@ -128,7 +128,8 @@ class Portfolio:
                 self.cache[k]=rows
                 self.save()
             except (ValueError,RuntimeError,OSError) as exc:
-                self.errors.append({'provider':provider,'kind':kind,'error':type(exc).__name__});break
+                self.errors.append({'provider':provider,'kind':kind,'error':type(exc).__name__,'reason':str(exc)[:120]})
+                if not continue_on_error:break
         matching={provider+'|'+k+'|'+' '.join(q.casefold().split()) for k,q in queries(subject)}
         return rank(dedupe(x for k,rows in self.cache.items() if k in matching for x in rows),subject)
 

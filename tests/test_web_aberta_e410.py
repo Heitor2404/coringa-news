@@ -28,3 +28,12 @@ def test_default_router_explores_other_domains(tmp_path,monkeypatch):
     rows,summary=DU.descobrir('Topic',None,tmp_path/'cache.json')
     assert calls==['Topic'] and len(rows)==2 and summary['public_page_expansion']['media_leads']==1
     assert all(not x['coverage_credit'] and not x['download_authorized'] for x in rows)
+
+def test_metasearch_failure_does_not_erase_other_verticals(tmp_path):
+    p=U.Portfolio(tmp_path/'cache.json')
+    def search(kind,q):
+        if kind=='web':raise ValueError('E410-UPSTREAM')
+        return [U.lead('https://example.org/'+kind,kind,'Aral')]
+    rows=p.discover('Aral Sea',search,provider='searxng',continue_on_error=True)
+    assert {x['kind'] for x in rows}=={'video','image','animation'}
+    assert len(p.errors)==2 and len(p.cache)==3 and p.calls==5

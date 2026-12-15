@@ -194,7 +194,7 @@ def descobrir(subject, transporte, caminho, *, provedores=None):
             for kk in ((k2,) if k2 else ('model3d', 'vector')):
                 rows += fn(transporte, kk, subject)
             return rows
-        vistos += port.discover(subject, search, provider=nome)
+        vistos += port.discover(subject, search, provider=nome, continue_on_error=(nome=='searxng'))
     leads = U.rank(U.dedupe(vistos), subject)
     # The standard production route explores actual public pages across
     # independent indexed domains, rather than merely listing catalogue hits.

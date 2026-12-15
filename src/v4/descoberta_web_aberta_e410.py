@@ -18,8 +18,14 @@ def crossref(t,kind,q):
 
 def svs(t,kind,q):
     if kind!='web':return []
-    d=api(t,'svs.gsfc.nasa.gov','/api/search/',{'search':q,'limit':15})
-    return [x for r in d['results'] if (x:=U.lead(r.get('url'),'web',r.get('title'),r.get('description'),provider='nasa_svs'))]
+    # The specialist catalogue ANDs terms; a full web query can yield zero.
+    # Back off to a short topic phrase, not an unrelated stock asset.
+    tokens=q.split()
+    for term in dict.fromkeys([q,' '.join(tokens[:4]),' '.join(tokens[:2])]):
+        d=api(t,'svs.gsfc.nasa.gov','/api/search/',{'search':term,'limit':15})
+        rows=[x for r in d['results'] if (x:=U.lead(r.get('url'),'web',r.get('title'),r.get('description'),provider='nasa_svs'))]
+        if rows:return rows
+    return []
 
 def gdelt(t,kind,q):
     if kind!='web':return []
@@ -55,6 +61,7 @@ def searx(t,kind,q):
     else:raise ValueError('E410-SEARX-CONFIG')
     category={'image':'images','video':'videos','animation':'videos'}.get(kind,'general')
     if t.http>=t.max_http or t.bytes>=t.max_bytes:raise ValueError('E410-SEARCH-BUDGET')
+    if hasattr(t,'_check_time'):t._check_time()
     t.http+=1
     try:
         with requests.get(address,params={'q':q,'format':'json','categories':category,'language':'all','safesearch':1},
@@ -64,6 +71,7 @@ def searx(t,kind,q):
             data=bytearray()
             for chunk in r.iter_content(65536):
                 t.bytes+=len(chunk);data.extend(chunk)
+                if hasattr(t,'_check_time'):t._check_time()
                 if t.bytes>t.max_bytes or len(data)>3_000_000:raise ValueError('E410-SEARCH-BUDGET')
             d=json.loads(data)
     except requests.RequestException as exc:raise ValueError('E410-SEARX-NETWORK') from exc

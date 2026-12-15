@@ -1,4 +1,4 @@
-name: E409 - homologacao comercial ATLAS nativo Full HD
+name: E409 - localizadores comerciais com verificacao de pixels reais
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -19,6 +19,7 @@ jobs:
       CAIXA_TETO_USD: '0'
       CAIXA_MAX_CHAMADAS: '0'
       USAR_CLAUDE: '0'
+      CORINGA_E409_LOCAL_ONLY: '1'
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -43,3 +44,19 @@ jobs:
           [[ -s "$root/summary.json" ]] || exit 0
           zip -q -r stage_documental/e409-native-commercial.zip "$root"
           bash scripts/arquivar_cofre_review.sh "review-e409-native-commercial-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" stage_documental/e409-native-commercial.zip "$root/summary.json"
+
+  aral-geometria:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Recuperar apenas geometrias oficiais dos dois rios (sem midia ou IA)
+        run: python -m scripts.e409_aral_river_geometry
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e409-aral-rivers
+          path: stage_documental/e409-aral-rivers/
+          retention-days: 7

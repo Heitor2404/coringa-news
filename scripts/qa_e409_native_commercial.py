@@ -57,6 +57,7 @@ def main():
     OUT.mkdir(parents=True,exist_ok=True)
     rows=[];failures=[]
     for spec in q['cases']:
+        if os.environ.get('CORINGA_E409_LOCAL_ONLY')=='1' and len(spec['points'])!=1:continue
         dest=OUT/spec['id'];dest.mkdir(exist_ok=True)
         try:
             brief=json.loads(Path('benchmarks/e409',spec['case']+'_brief.json').read_text())['caso']
@@ -71,7 +72,19 @@ def main():
             v=json.loads(proof.read_text())
             if v.get('renderer')!='ATLAS/Formato/PalcoMapa/MapLibre' or v.get('video_sha256')!=B.sha256(clip) or v.get('quadros_decodificados')!=150 or v.get('editorial_title_baked') is not False:raise ValueError('E409-NATIVE-PROOF')
             subprocess.run(['ffmpeg','-v','error','-y','-i',str(clip),'-vf','fps=1,scale=270:480,tile=5x1','-frames:v','1',str(dest/'contact.jpg')],check=True,timeout=30)
-            row={'id':spec['id'],'status':'NATIVE_RENDER_TECHNICAL_PASS','mode':receipt['mode'],'frames':150,'dimensions':[1080,1920],'video_sha256':v['video_sha256'],'visual_approval':'PENDING','publish':False,'coverage_credit':False}
+            # First frame before labels; compare the underlying geographic
+            # texture instead of mistaking captions and credit bars for land.
+            from scripts.qa_e409_wide_source_pixels import expected,score
+            from PIL import Image
+            from io import BytesIO
+            cam=A.camera_em(p['palco'],.2);ws=512*2**cam['zoom']
+            box=[160,500,920,1420];cx=cam['fx']+((box[0]+box[2])/2-cam['ancora'][0])/ws
+            cy=cam['fy']+((box[1]+box[3])/2-cam['ancora'][1])/ws
+            pixq={'safe_slot':box,'center_merc':[cx,cy],'zoom':cam['zoom']}
+            raw=subprocess.check_output(['ffmpeg','-v','error','-ss','0.2','-i',str(clip),'-frames:v','1','-f','image2pipe','-vcodec','png','pipe:1'],timeout=30)
+            pix=score(Image.open(BytesIO(raw)).convert('RGB').crop(tuple(box)),expected(spec,pixq))
+            if not pix['pass']:raise ValueError('E409-LOCAL-SOURCE-PIXELS: '+str(pix))
+            row={'source_pixels':pix,'id':spec['id'],'status':'NATIVE_RENDER_TECHNICAL_PASS','mode':receipt['mode'],'frames':150,'dimensions':[1080,1920],'video_sha256':v['video_sha256'],'visual_approval':'PENDING','publish':False,'coverage_credit':False}
             rows.append(row);print('E409 NATIVE COMMERCIAL '+json.dumps(row),flush=True)
         except (ValueError,RuntimeError,OSError,KeyError,StopIteration,TypeError,subprocess.SubprocessError) as exc:
             for name in ('mapa.mp4','comprovante_atlas.json','contact.jpg'):(dest/name).unlink(missing_ok=True)

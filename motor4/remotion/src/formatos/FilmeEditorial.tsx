@@ -1,3 +1,4 @@
+import {silentIntegralLayoutE411} from './SilentIntegralLayoutE411';
 import {surfaceGeometry, type Surface} from './surfacePresentationE410';
 import {SourceStageView} from './SourceStageE389';
 import {focusViewport} from './focusViewportE407';
@@ -23,6 +24,7 @@ import {AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, staticFile, useCurre
 
 export type Cue = {at: number; label: string; kind?: 'callout' | 'fact'; x?: number; y?: number; action?: 'closed' | 'water_enter' | 'rise' | 'equalize' | 'release' | 'enter' | 'seal' | 'valves' | 'open' | 'exit'};
 export type FilmShot = {
+  documentary_silent_integral_e411?:true; // silent diagnostic only, preserve full source and credits
   documentary_surface_e410?:Surface; // verified contained source crop, not an event animation
   documentary_art_direction?:'E407_UNIFIED_PRIVATE';
   documentary_cinema_style?:true; // E409 compact private presentation; existing evidence contract unchanged
@@ -689,6 +691,15 @@ const cinemaTextSlots=(base:DocLayout,credit:boolean,hasSection:boolean):DocSlot
   return base.slots;
 };
 const documentaryLayout=(shot:FilmShot)=>{
+  // E411: an empty caption band must not push the original towards the top.
+  // This opt-in is silent-only, full-source, with credits outside the media.
+  if(shot.documentary_silent_integral_e411&&shot.source_dimensions){
+    const g=silentIntegralLayoutE411(shot.source_dimensions,Boolean(shot.documentary_opening_title));
+    if(!g)throw Error('E411-SILENT-INTEGRAL-LAYOUT '+shot.id);
+    return {mode:'CENTERED_INTEGRAL',slots:g.slots,media:g.stage,protected:[g.stage],
+      roiStatus:'FULL_SOURCE_PROTECTED',centeredStage:g.stage,centeredFit:'contain',
+      safeTrialStatus:'E411_SILENT_INTEGRAL_PENDING',subtitleFont:60} as DocLayout&{safeTrialStatus:string};
+  }
   // Special source-contained viewport: the ordinary ROI solver protects the
   // whole ROI, incorrectly requiring a broad surface to fit inside its crop.
   // Here protect the complete displayed square and put text outside it.
@@ -1640,6 +1651,17 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       if(realMedia(s)&&!s.documentary_taiwan_typography_trial&&!s.documentary_static_reveal&&!s.documentary_comparison_panel&&!s.documentary_reported_fact&&!s.documentary_causal_stage)throw Error('E405-MEDIA-BYPASS '+s.id);
       if(s.type==='photo'&&s.graphic_original&&!s.documentary_chart_trial)throw Error('E405-GRAPHIC-BYPASS '+s.id);
     }
+  }
+  for(const s of shots.filter(s=>s.documentary_silent_integral_e411)){
+    if(!preview||!private_review_only||!documentary_media_preview||legacyQA||documentary_contract_version!=='coringa.aderencia.e405.v1'||
+      scene_narration_asset||cad_narration_asset||documentary_captions?.length||subtitle_mode||reference_style_preview||portrait_experiment||
+      !['photo','video'].includes(s.type)||!s.documentary_integral_required||!s.documentary_taiwan_typography_trial||s.documentary_art_direction!=='E407_UNIFIED_PRIVATE'||
+      !s.documentary_cinema_style||s.evidence!=='representative'||s.documentary_clean_credit||s.graphic_original||s.photo_crop_preview||
+      s.documentary_surface_e410||s.documentary_roi_points?.length||s.framing_positions?.length||s.documentary_detail_roi||s.documentary_static_reveal||
+      s.documentary_observed_focus||s.documentary_motion_supplement||s.documentary_comparison_panel||s.documentary_reported_fact||
+      s.documentary_chart_trial||s.documentary_causal_stage||s.documentary_observed_label||
+      (s.type==='photo'?s.photo_framing!=='integral':s.video_context_layout!=='quadro_integral')||
+      !s.source_dimensions||!silentIntegralLayoutE411(s.source_dimensions,Boolean(s.documentary_opening_title)))throw Error('E411-SILENT-INTEGRAL-SCOPE '+s.id);
   }
   for(const s of shots.filter(s=>s.documentary_surface_e410)){
     if(!preview||!private_review_only||!documentary_media_preview||legacyQA||documentary_contract_version!=='coringa.aderencia.e405.v1'||!['photo','video'].includes(s.type)||!s.source_dimensions||!s.asset||

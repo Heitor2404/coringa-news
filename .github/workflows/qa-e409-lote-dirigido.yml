@@ -1,0 +1,60 @@
+name: E409 - lote dirigido privado Tibete (sem nova voz)
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['docs/arquitetura/execucoes/E409_LOTE_COMERCIAL_20261214.json']
+permissions:
+  contents: read
+concurrency:
+  group: cofre-unico
+  cancel-in-progress: false
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CAIXA_TETO_USD: '0'
+      USAR_CLAUDE: '0'
+      CORINGA_SEM_COTA_DOCUMENTAL: '1'
+      CORINGA_E406_SEM_NOVA_VOZ: '1'
+      REMOTION_CHROME: /usr/bin/google-chrome
+      CORINGA_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 2}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - name: Dependencias e contratos
+        run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
+          npm ci --prefix motor4 --no-audit --no-fund
+          python -m pytest -q tests/test_cinema_e409.py tests/test_cobertura_e409_claude.py tests/test_contexto_referente_e409.py
+          python -c 'from scripts.qa_e409_lote_dirigido import authorize,refs; authorize(); refs()'
+      - name: Recuperar acervo e baixar apenas referencias autorizadas
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.qa_e409_lote_dirigido acquire
+      - name: Revisar somente originais novos pela cota existente
+        env:
+          CORINGA_AUTORIZACAO_VISAO: e405-validacao-tibete-avioes
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+        run: python -m scripts.qa_e409_lote_dirigido review
+      - name: Replanejar uma vez somente se houver evidencia nova
+        run: python -m scripts.qa_e409_lote_dirigido plan
+      - name: Preservar novos originais e diagnosticos no cofre privado
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          python -m scripts.qa_e409_lote_dirigido archive
+          root=stage_documental/e409-directed
+          lab=stage_documental/e409-integrated-lab
+          files=()
+          for f in "$root/directed-private.zip" "$lab/lab-summary.json" "$lab/e409-integrated-review.zip"; do [[ ! -s "$f" ]] || files+=("$f"); done
+          if (( ${#files[@]} )); then bash scripts/arquivar_cofre_review.sh "review-e409-directed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"; fi

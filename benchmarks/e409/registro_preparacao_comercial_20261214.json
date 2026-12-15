@@ -1,0 +1,30 @@
+{
+  "schema": "coringa.e409.commercial_preparation.v1",
+  "authorization_record": "2026-12-14 21:16 BRT — Heitor: Prossiga com velocidade (após proposta de aquisição e revisão visual dirigida do Tibete e registro comercial de Tonga/Aral; sem nova voz ou publicação)",
+  "publish": false,
+  "production_release": false,
+  "new_voice": false,
+  "paid_api_allowed": false,
+  "commercial_launch_authorized": false,
+  "case_preparation": [
+    {
+      "case": "hunga_tonga_2022",
+      "brief": "benchmarks/e409/hunga_tonga_2022_brief.json",
+      "anchor_run": 49425445795,
+      "anchors_confirmed": 11,
+      "anchors_total": 11,
+      "demand": "UNKNOWN",
+      "status": "PREPARATION_REGISTERED_PENDING_MEDIA_AND_BOOKS"
+    },
+    {
+      "case": "mar_de_aral",
+      "brief": "benchmarks/e409/mar_de_aral_brief.json",
+      "anchor_run": 49425445795,
+      "anchors_confirmed": 11,
+      "anchors_total": 11,
+      "demand": "UNKNOWN",
+      "status": "PREPARATION_REGISTERED_PENDING_MEDIA_AND_BOOKS"
+    }
+  ],
+  "note": "Registro de preparação autorizado pelo titular; não modifica o portão de produção E405 nem inventa livros de recursos. Nenhum lead constitui cobertura."
+}

@@ -1,0 +1,20 @@
+{
+  "schema": "coringa.e409.directed_recovery.private.v1",
+  "authorization_record": "2026-12-14 21:16 BRT — Heitor: Prossiga com velocidade (após proposta de aquisição e revisão visual dirigida do Tibete e registro comercial de Tonga/Aral; sem nova voz ou publicação)",
+  "case": "tibete_avioes",
+  "source_run": 48637421190,
+  "source_commit": "33a6ceeb21a3",
+  "map_release": 482480417,
+  "reference_file": "benchmarks/e409/tibete_reparo_referencias.json",
+  "max_reference_files": 11,
+  "max_vision_calls": 11,
+  "max_download_bytes": 120000000,
+  "paid_api_allowed": false,
+  "new_voice": false,
+  "render_movie": false,
+  "publish": false,
+  "commercial_preparation": [
+    "hunga_tonga_2022",
+    "mar_de_aral"
+  ]
+}

@@ -76,27 +76,45 @@ def bind_clean_map(old_summary, old_delivery, old_plan, summary, proof, plan, sh
         raise ValueError('E409-CLEAN-MAP-RECEIPT')
     return {**old_delivery,'expected_sha256':sha}
 
-def restore_clean_map(client, release):
-    if (release.get('id')!=CLEAN_MAP_RELEASE or release.get('draft') is not True
-            or release.get('tag_name')!=CLEAN_MAP_TAG):
+LOCATOR_MAP_TAG='review-e409-local-map-49426154630-1'
+LOCATOR_MAP_RELEASE=482480417
+LOCATOR_MAP_SHA='be0bb201b315c1f2970742118c07b57590a26b046a7cc3c18d33eb1c6c1e3fd8'
+
+def restore_clean_map(client, release, *, locator=False):
+    expected_id,tag,expected_sha=(LOCATOR_MAP_RELEASE,LOCATOR_MAP_TAG,LOCATOR_MAP_SHA) if locator else (CLEAN_MAP_RELEASE,CLEAN_MAP_TAG,CLEAN_MAP_SHA)
+    if (release.get('id')!=expected_id or release.get('draft') is not True
+            or release.get('tag_name')!=tag):
         raise ValueError('E409-CLEAN-MAP-RELEASE')
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
-        for name in CLEAN_FILES:
+        files=CLEAN_FILES+('delivery.json','props_atlas_formato.json') if locator else CLEAN_FILES
+        for name in files:
             assets=[a for a in release.get('assets',[]) if a.get('name')==name]
             if len(assets)!=1 or type(assets[0].get('size')) is not int or not 0<assets[0]['size']<=30_000_000:
                 raise ValueError('E409-CLEAN-MAP-ASSET')
             client.asset(assets[0],root/name)
         sha=E.sha(root/'mapa.mp4')
-        if sha!=CLEAN_MAP_SHA:raise ValueError('E409-CLEAN-MAP-SHA')
+        if sha!=expected_sha:raise ValueError('E409-CLEAN-MAP-SHA')
         d=bind_clean_map(V.read(M.OUT/'map-summary.json'),V.read(M.OUT/'delivery.json'),
                          V.read(M.OUT/'planejamento.json'),V.read(root/'map-summary.json'),
                          V.read(root/'comprovante_atlas.json'),V.read(root/'planejamento.json'),sha)
+        if locator:
+            summary=V.read(root/'map-summary.json');proof=V.read(root/'comprovante_atlas.json')
+            r=proof.get('facility_locator_receipt') or {}
+            p=V.read(root/'props_atlas_formato.json')
+            if (r.get('style')!='PERIPHERAL_FINE_LEADER' or r.get('frames_checked')!=150
+                    or r.get('min_gap_to_roi_px',0)<20 or summary.get('facility_locator')!=r
+                    or E.sha(root/'props_atlas_formato.json')!=proof.get('props_sha256')
+                    or p.get('rotulos') or p.get('camadas') or not p.get('facility_locator')):
+                raise ValueError('E409-LOCATOR-RECEIPT')
+            current=V.read(root/'delivery.json')
+            if any(current.get(k)!=d.get(k) for k in ('necessidade_id','fatos','mostrar','origem','expected_sha256')):
+                raise ValueError('E409-LOCATOR-DELIVERY')
         for name in CLEAN_FILES:shutil.copyfile(root/name,M.OUT/name)
         V.write(M.OUT/'delivery.json',d)
 
-def restore_inputs():
+def restore_inputs(*, locator=False):
     """Credential-bound restoration only. The planner runs in a later step."""
     import tempfile,time
     from scripts import cofre_release_resiliente as C
@@ -126,9 +144,9 @@ def restore_inputs():
         p=Path(tmp)/'proof.zip'
         LeituraExata().asset(assets[0],p)
         restore_map_archive(p)
-    clean=C.exact_release(CLEAN_MAP_TAG,C.invoke,time.sleep)
+    clean=C.exact_release(LOCATOR_MAP_TAG if locator else CLEAN_MAP_TAG,C.invoke,time.sleep)
     if not clean:raise ValueError('E409-CLEAN-MAP-NOT-FOUND')
-    restore_clean_map(LeituraExata(),clean)
+    restore_clean_map(LeituraExata(),clean,locator=locator)
     print('E409 restored 15 previously reviewed candidates and exact clean local map; no new acquisition',flush=True)
 
 def apply_restored_reviews(stage):
@@ -160,7 +178,7 @@ def compact_rejections(g):
         if counts:result[i]=dict(counts)
     return result
 
-def main():
+def main(*, extra=None):
     if os.getenv('GITHUB_REF')!=REF:raise ValueError('E409-LAB-REF')
     OUT.mkdir(parents=True,exist_ok=True)
     V.OUT=OUT
@@ -174,6 +192,7 @@ def main():
         if any(not (imut/k).is_file() or E.sha(imut/k)!=h for k,h in manifest['arquivos'].items()):raise ValueError('E409-LAB-HASH')
         stage=E.preparar_trabalho(imut)
         summary['reviews_reused']=apply_restored_reviews(stage)['changed_candidates']
+        if extra is not None:summary['directed_recovery']=extra(stage)
         # A new map enters the working copy only through its exact proof.
         # Otherwise retain the old map solely for diagnostics and report it.
         map_summary=M.OUT/'map-summary.json'

@@ -1,0 +1,39 @@
+name: E409 - mapas amplos na ponte documental sem novo render
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e409-wide-reuse.yml']
+permissions:
+  contents: read
+jobs:
+  reuse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CAIXA_TETO_USD: '0'
+      CAIXA_MAX_CHAMADAS: '0'
+      USAR_CLAUDE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml pytest
+      - name: Restaurar MP4s tecnicamente verificados
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api repos/Heitor2404/coringa-cofre --jq '.private and (.id == 1454059520)')" == true ]]
+          mkdir -p /tmp/wide
+          gh release download review-e409-wide-native-49538945686-1 --repo Heitor2404/coringa-cofre --pattern e409-wide-native.zip --dir /tmp/wide
+          unzip -q /tmp/wide/e409-wide-native.zip
+      - run: python -m scripts.e409_wide_reuse
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: e409-wide-reuse-private
+          path: stage_atlas/e409-wide-reuse/
+          retention-days: 7

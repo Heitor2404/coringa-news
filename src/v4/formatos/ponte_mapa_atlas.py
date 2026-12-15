@@ -291,6 +291,13 @@ def confirmar(preparo:dict, mp4:Path, pasta:Path) -> dict:
         if gray.stddev[0]<2:
             raise ValueError("F-MAPA-QUADRO-UNIFORME: ausência de informação visual na amostra")
         checks.append({"t":round(t,2),"luminancia":round(gray.mean[0],2),"contraste":round(gray.stddev[0],2)})
+    if preparo.get("wide_context"):
+        pp=Path(pasta)/"props_atlas_formato.json"
+        q=preparo.get("wide_pixel_proof") or {}
+        if not pp.is_file() or sha256(pp)!=preparo.get("props_sha256") or q.get("props_sha256")!=preparo.get("props_sha256") or q.get("video_sha256")!=sha256(mp4):
+            raise ValueError("E409-WIDE-PROPS-VIDEO-SHA")
+        if q.get("source_pixels",{}).get("pass") is not True or q.get("frames_checked")!=expected:
+            raise ValueError("E409-WIDE-PIXEL-PROOF")
     if preparo.get("river_context"):
         # A river delivery requires the independently authenticated final
         # props and actual source/line pixel examination, not just MP4 metadata.

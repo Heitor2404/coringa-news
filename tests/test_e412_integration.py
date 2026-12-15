@@ -103,3 +103,12 @@ def test_targeted_recovery_uses_exact_core_and_preserves_motion():
     assert len(q)==1 and q[0]["motion"] and q[0]["need"]["evidencia_visual"]=="movimento"
     assert q[0]["queries"]==["animal feeding","animal eating","feeding footage"]
     assert q[0]["facts"][0]["id"]=="f1"
+
+def test_targeted_resume_does_not_repeat_attempted_or_pending_review_units():
+    from scripts.e412_targeted_recovery import pending_tasks
+    c={"editorial_asset_first":{"core_units":["f1:1","f2:1","f3:1"],"motion_units":["f1:1"],
+       "review_units":{"a":"f1:1","b":"f2:1","c":"f3:1"}},
+       "necessidades":[{"id":i,"fatos":[f],"consultas_en":["footage"]} for i,f in zip("abc",["f1","f2","f3"])],
+       "fatos":[{"id":f} for f in ["f1","f2","f3"]]}
+    prior={"tasks":[{"unit":"f1:1","attempts":3,"admitted":0},{"unit":"f2:1","attempts":4,"admitted":1},{"unit":"f3:1","attempts":0,"admitted":0}]}
+    assert [x["unit"] for x in pending_tasks(c,{"f1:1","f2:1","f3:1"},prior)]==["f3:1"]

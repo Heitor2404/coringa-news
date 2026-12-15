@@ -249,6 +249,11 @@ def run(root):
             from scripts.e412_targeted_recovery import acquire_gaps
             try:
                 state["targeted_recovery"]=acquire_gaps(recovered,review,out,root/"targeted")
+                state["origin_acquisition_attempts"]=state["targeted_recovery"]["origin_acquisition_attempts"]
+                state["catalog_queries"]=state["targeted_recovery"]["catalog_queries"]
+                # Actual HTTP requests are not counted by this adapter; do not
+                # claim zero origin traffic when acquisition was attempted.
+                state["origin_requests"]=None
             except Exception as exc:
                 state["targeted_recovery"]={"status":"FAILED","reason":type(exc).__name__+":"+str(exc)[:250],"coverage_credit":False}
                 print("E412 TARGETED FAILURE",json.dumps(state["targeted_recovery"]),flush=True)

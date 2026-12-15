@@ -1,0 +1,25 @@
+name: E409 - reparo focal das duas regressoes
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e409-regressao-reparo.yml']
+permissions:
+  contents: read
+jobs:
+  focal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CORINGA_CI_OFFLINE: '1'
+      CAIXA_TETO_USD: '0'
+      CAIXA_MAX_CHAMADAS: '0'
+      USAR_CLAUDE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - run: |
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
+      - run: python -m pytest -q --tb=short tests/test_aquisicao_dirigida_e405.py tests/test_composicao_e286.py tests/test_cinema_e409.py tests/test_cobertura_e409_claude.py

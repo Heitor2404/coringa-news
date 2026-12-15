@@ -92,6 +92,11 @@ def test_diretor_comanda_a_aquisicao_real_e_reage_a_revisao(tmp_path, isolado, s
     isolado.setattr(AF, 'run', lambda *a, **k: pytest.fail('laço asset-first executado em paralelo ao diretor'))
     isolado.setattr(R, 'cobertura_progressiva', lambda *a, **k: pytest.fail('agendador legado executado em paralelo ao diretor'))
     case, catalogo = caso_geografia()
+    # This test exercises director authority and rejection/retry, not the
+    # landscape geometry veto. Provide genuine portrait fixture bytes and
+    # matching dimensions; the 45% veto remains tested in test_cinema_e409.
+    for item in catalogo:
+        item['size'] = (1080, 1920)
     # The canonical director now consumes the actual editorial policy rather
     # than merely detecting its presence. Use a valid policy, not an empty
     # sentinel; keep both competing controllers forbidden above.
@@ -125,7 +130,8 @@ def test_diretor_comanda_a_aquisicao_real_e_reage_a_revisao(tmp_path, isolado, s
     assert len(cont['downloads']) == len(set(cont['downloads']))
     assert len(cont['visao']) == sum(len(r['rodadas'][0]['cobertura']['trilha']) for r in rev['cobertura'] if r['rodadas'])
     # o planejador global é a autoridade de seleção
-    assert set(rel['plano_global']['escolhidas']) == {'n1', 'n2'} and rel['contadores']['avaliacoes_planejador'] >= 2
+    assert set(rel['plano_global']['escolhidas']) == {'n1', 'n2'}, rel['plano_global']
+    assert rel['contadores']['avaliacoes_planejador'] >= 2
     assert rev['publish'] is False
 
 

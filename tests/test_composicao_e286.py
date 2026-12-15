@@ -57,7 +57,10 @@ def test_e290_documentary_text_slots_are_distinct_and_within_existing_safe_zone(
     assert 'CENTERED_CROP_REVIEW' in code and 'CENTERED_CROP_OBSERVED' in code
     assert 'const centered=centeredLandscape(shot)' in code
     assert "documentary_text_probe&&(!preview||!private_review_only)" in code
-    assert "overflowWrap:'anywhere'" in code
+    # Cinema captions retain whole-word wrapping; other roles still permit
+    # breaking a long word (including full source credits). Pixel/fit tests
+    # for the cinematic caption are exercised by qa_e409_caption.mjs.
+    assert "overflowWrap:cinema&&role==='subtitle'?'normal':'anywhere'" in code
 
 
 def test_e349_black_background_is_behind_real_media_only():

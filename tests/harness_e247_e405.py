@@ -91,7 +91,7 @@ def preparar(cfg):
 
     def raw(it):
         return {'titulo': it['titulo'], 'desc': it['desc'], 'url_original': it['url'], 'url': it['url'], 'pagina': it['pagina'],
-                'source_id': it['source_id'], 'licenca': 'CC BY 4.0', 'credito': 'Fixture author (CC BY 4.0)', 'w': 1200, 'h': 900,
+                'source_id': it['source_id'], 'licenca': 'CC BY 4.0', 'credito': 'Fixture author (CC BY 4.0)', 'w': it.get('size', (1200, 900))[0], 'h': it.get('size', (1200, 900))[1],
                 'variantes': []}
 
     def busca(q):
@@ -114,7 +114,7 @@ def preparar(cfg):
     FC.discover = lambda queries, t: {'publicar': False, 'fontes': [], 'consultas': list(queries)}
     FC.acquisition_leads = lambda rep: []
 
-    bytes_por_url = {it['url']: (png_grande(tuple(it['cor']), it['source_id']) if it.get('grande') else jpeg(tuple(it['cor']), semente=it['source_id']))
+    bytes_por_url = {it['url']: (png_grande(tuple(it['cor']), it['source_id']) if it.get('grande') else jpeg(tuple(it['cor']), size=tuple(it.get('size', (1200, 900))), semente=it['source_id']))
                      for it in itens}
 
     class Transport:

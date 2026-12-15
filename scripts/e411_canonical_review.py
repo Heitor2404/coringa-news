@@ -74,17 +74,22 @@ def execute(root,out,*,ask,max_calls):
     # The original checkpoint deliberately stores files without suffixes.
     from scripts.e412_integration import stage_review_sources
     stage_review_sources(Path(root),out,rows)
-    cands={};events=[];calls=0;stopped=False
+    cands={};events=[];calls=0;stopped=False;stop_reason=None
     def review(prompt,images):
-        nonlocal calls,stopped
+        nonlocal calls,stopped,stop_reason
         if stopped or calls>=max_calls:raise ValueError("E411-CANONICAL-CALL-LIMIT")
         calls+=1
         try:return ask(prompt,images)
-        except Exception:
-            stopped=True;raise
+        except Exception as exc:
+            stopped=True
+            from scripts.e412_integration import failure_kind
+            stop_reason=failure_kind(exc)
+            if str(exc)=="E412-REVIEW-PROVIDER-OR-AUTHORIZED-OPERATIONS-UNAVAILABLE":stop_reason="PROVIDER_ROUTES_OR_AUTHORIZED_OPERATIONS_EXHAUSTED"
+            print('E412 CANONICAL STOP',json.dumps({'reason':stop_reason,'calls':calls}),flush=True)
+            raise
     def persist():
         (out/"review-events.json").write_text(json.dumps({"publish":False,"case":case["id"],"calls":calls,
-            "events":events,"blocked":blocked,"provider_stopped":stopped,"coverage_credit":False},ensure_ascii=False,indent=2))
+            "events":events,"blocked":blocked,"provider_stopped":stopped,"stop_reason":stop_reason,"coverage_credit":False},ensure_ascii=False,indent=2))
         return relatorio(case,tri,cands,out)
     for row in rows:
         n,c=row["need"],row["candidate"];nid=n["id"];meta=c["aquisicao"];f=Path(c["local_source"])
@@ -124,7 +129,7 @@ def execute(root,out,*,ask,max_calls):
     (out/'canonical-gate.json').write_text(json.dumps(gate,ensure_ascii=False,indent=2,default=str))
     result={"case":case["id"],"publish":False,"calls":calls,"capacity_s":gate.get("capacidade_s"),
             "feasible_s":editorial.get("feasible_capacity_s"),"missing_core":editorial.get("missing_core_units"),
-            "reason":gate.get("motivo"),"voice_release":False,"human_approval":"PENDING"}
+            "reason":gate.get("motivo"),"provider_stopped":stopped,"stop_reason":stop_reason,"voice_release":False,"human_approval":"PENDING"}
     (out/"strict-capacity.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
     return result
 

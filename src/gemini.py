@@ -38,7 +38,7 @@ def _cota_do_dia(msg: str) -> bool:
 _lento: dict = {}   # modelo → até quando fica de lado (sobrecarga/travamento)
 
 
-def _tentar(fn, modelos=None):
+def _tentar(fn, modelos=None, *, chave_exata=None):
     """Tenta cada chave e cada modelo; em sobrecarga (503) ou limite por minuto (429) espera e tenta de novo antes de trocar.
     Cota do dia acabada: troca na hora (de modelo e, se tiver, de chave)."""
     global _chave
@@ -52,7 +52,9 @@ def _tentar(fn, modelos=None):
     # so an authorization cannot be bypassed by repeated provider calls. Unset = historical behaviour.
     teto_tentativas = int(os.getenv('CORINGA_VISAO_MAX_TENTATIVAS') or 0)
     tentativas_feitas = 0
-    ordem = list(range(_chave, len(CHAVES))) + list(range(0, _chave))
+    if chave_exata is not None and (type(chave_exata) is not int or not 0<=chave_exata<len(CHAVES)):
+        raise ValueError('GEMINI-CHAVE-ROTA-INVALIDA')
+    ordem = [chave_exata] if chave_exata is not None else list(range(_chave, len(CHAVES))) + list(range(0, _chave))
     for ch in ordem:
         _chave = ch
         for modelo in (modelos or MODELOS_TEXTO):
@@ -75,6 +77,15 @@ def _tentar(fn, modelos=None):
                         raise       # a trava do caixa recusou: não insiste em outro modelo/chave
                     erro = e
                     msg = str(e)
+                    # An explicitly routed, one-operation reservation cannot retry.
+                    # Record provider state and return immediately; caller may reserve
+                    # another authorized operation for a different available model.
+                    if chave_exata is not None and teto_tentativas and tentativas_feitas>=teto_tentativas:
+                        if ('429' in msg or 'RESOURCE_EXHAUSTED' in msg) and _cota_do_dia(msg):
+                            _esgotado.add((ch,modelo))
+                        if '503' in msg or 'UNAVAILABLE' in msg or 'overloaded' in msg.lower():
+                            _lento[modelo]=time.time()+300
+                        raise RuntimeError('Gemini rota indisponível: '+str(e)) from e
                     if '429' in msg or 'RESOURCE_EXHAUSTED' in msg:
                         tipo = 'do DIA' if _cota_do_dia(msg) else 'por MINUTO'
                         print(f'  [gemini] {modelo} (chave {ch + 1}): limite {tipo} atingido')
@@ -276,7 +287,7 @@ def _reserva(prompt: str, json_mode: bool, erro_gemini, so_cloudflare: bool = Fa
     raise RuntimeError(f'nenhuma IA disponível (Gemini: {str(erro_gemini)[:120]})')
 
 
-def json_visao(prompt: str, imagens: list[bytes], leve: bool = True, telemetria=None):
+def json_visao(prompt: str, imagens: list[bytes], leve: bool = True, telemetria=None, *, rota=None):
     """Mostra imagens ao Gemini (que enxerga) e pede uma resposta em JSON. Sem reserva: se falhar, quem chamou decide."""
     from google.genai import types
     partes = []
@@ -295,6 +306,10 @@ def json_visao(prompt: str, imagens: list[bytes], leve: bool = True, telemetria=
         out=extrair_json(r.text)
         row['estado']='JSON_VALIDO'
         return out
+    if rota is not None:
+        chave,modelo=rota
+        if modelo not in MODELOS_LEVES:raise ValueError('GEMINI-ROTA-NAO-CONFIGURADA')
+        return _tentar(f,[modelo],chave_exata=chave)
     if leve:
         return _tentar(f, MODELOS_LEVES)
     try:                                   # olhar imagens: principal (todas as chaves) → lite (todas as chaves)

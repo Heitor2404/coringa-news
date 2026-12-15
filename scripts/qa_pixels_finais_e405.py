@@ -128,7 +128,7 @@ def validate(report,props,video_sha,props_sha):
         samples=r.get('samples') or []
         if [x.get('at') for x in samples]!=sample_times(s) or any(not re.fullmatch('[a-f0-9]{64}',str(x.get('sha256') or '')) for x in samples):raise ValueError('E405-PIXEL-SAMPLES')
     return True
-def accounted_ask(prompt,images):
+def accounted_ask(prompt,images,*,rota=None):
     from src import gemini,caixa
     from src.v4 import orcamento_visao as OV
     name=os.environ['CORINGA_AUTORIZACAO_VISAO']
@@ -136,7 +136,7 @@ def accounted_ask(prompt,images):
     if caixa.faturamento('gemini')!='cota' or balance.get('politica')!='CONTABILIZACAO_SEM_COTA' or balance.get('reservas_nao_liquidadas'):raise ValueError('E405-PIXEL-RESOURCE')
     os.environ['CORINGA_VISAO_MAX_TENTATIVAS']=str(balance['max_operacoes_por_chamada'])
     ticket=OV.reservar(name,'geral');telemetry=[]
-    try:out=gemini.json_visao(prompt,images,leve=True,telemetria=telemetry)
+    try:out=gemini.json_visao(prompt,images,leve=True,telemetria=telemetry,**({'rota':rota} if rota is not None else {}))
     except Exception as exc:
         OV.liquidar(name,ticket['id'],operacoes=max(1,len(telemetry)),ok=False,motivo=type(exc).__name__);raise
     OV.liquidar(name,ticket['id'],operacoes=max(1,len(telemetry)),ok=True,tokens=sum((r.get('tokens') or {}).get('total_token_count') or 0 for r in telemetry))

@@ -53,6 +53,61 @@ def authorize():
     if balance["reservas_nao_liquidadas"]:raise ValueError("E412-BOOK-UNSETTLED")
     return max(0,min(LIMIT-balance["logicas_consumidas"],LIMIT-balance["operacoes_consumidas"]))
 
+def failure_kind(exc):
+    """Report actionable failure classes, never credentials or raw provider payloads."""
+    m=str(exc).lower()
+    if type(exc).__name__ in ("OperacaoNegada","SaldoEsgotado"):return "BUDGET_OR_POLICY"
+    if "429" in m or "resource_exhausted" in m:return "QUOTA"
+    if "503" in m or "unavailable" in m or "overloaded" in m or "500" in m:return "PROVIDER_OVERLOAD"
+    if "504" in m or "deadline" in m or "timeout" in m:return "PROVIDER_TIMEOUT"
+    if "404" in m or "not_found" in m:return "MODEL_UNAVAILABLE"
+    if "gemini indisponível: none" in m:return "ROUTE_UNAVAILABLE"
+    return "OTHER"
+
+class AccountedRoutes:
+    """Retry only different configured routes, each with its own one-operation
+    reservation in the SAME book. No reset, no wider limits, no paid fallback.
+    Stop after at most four distinct failures for a request. Persist the
+    actual route outcome so provider failure is never mislabeled as missing media.
+    """
+    RETRY={"QUOTA","PROVIDER_OVERLOAD","PROVIDER_TIMEOUT","MODEL_UNAVAILABLE","ROUTE_UNAVAILABLE"}
+    def __init__(self,routes,ask,remaining,events_path):
+        self.routes=list(dict.fromkeys(routes));self.ask=ask;self.remaining=remaining
+        self.events_path=events_path;self.events=[];self.failed=set()
+    def __call__(self,prompt,images):
+        tries=0
+        for route in self.routes:
+            if route in self.failed:continue
+            if tries>=4 or self.remaining()<=0:break
+            tries+=1
+            ev={"key_slot":route[0]+1,"model":route[1]}
+            try:
+                result=self.ask(prompt,images,rota=route)
+            except Exception as exc:
+                ev.update(status="FAILED",reason=failure_kind(exc))
+                self.events.append(ev);save(self.events_path,{"publish":False,"events":self.events})
+                print("E412 REVIEW ROUTE",json.dumps(ev),flush=True)
+                if ev["reason"] not in self.RETRY:raise
+                self.failed.add(route)
+                # Provider overload is model-wide; don't retry the same
+                # overloaded model using another configured credential.
+                if ev["reason"] in ("PROVIDER_OVERLOAD","MODEL_UNAVAILABLE","PROVIDER_TIMEOUT"):
+                    self.failed.update(x for x in self.routes if x[1]==route[1])
+                continue
+            ev.update(status="RESPONSE")
+            self.events.append(ev);save(self.events_path,{"publish":False,"events":self.events})
+            print("E412 REVIEW ROUTE",json.dumps(ev),flush=True)
+            # Prefer last responding route for subsequent review requests.
+            self.routes.remove(route);self.routes.insert(0,route)
+            return result
+        raise RuntimeError("E412-REVIEW-PROVIDER-OR-AUTHORIZED-OPERATIONS-UNAVAILABLE")
+
+def remaining():
+    from src.v4 import orcamento_visao as O
+    b=O.saldo(BOOK)
+    if b["reservas_nao_liquidadas"]:raise ValueError("E412-BOOK-UNSETTLED")
+    return max(0,min(LIMIT-b["logicas_consumidas"],LIMIT-b["operacoes_consumidas"]))
+
 def frames_for(case,chosen):
     """Estimated silent proof only. Respect each canonical reviewed window."""
     cursor=0;ends=[]
@@ -135,9 +190,19 @@ def run(root):
         recovered=recover("review-e411-integrated-sources-49576173688-1",root/"checkpoint")
         budget=authorize()
         if not budget:raise ValueError("E412-BOOK-CAP-EXHAUSTED")
-        state["canonical_review"]=execute(recovered,review,ask=accounted_ask,max_calls=budget)
+        from src import gemini
+        # The previous attempt stopped at overload of the first configured model.
+        # Start with the next already configured model; do not add credentials.
+        models=list(dict.fromkeys(gemini.MODELOS_LEVES))
+        if len(models)>1:models=models[1:]+models[:1]
+        routes=[(k,m) for k in range(len(gemini.CHAVES)) for m in models]
+        reviewer=AccountedRoutes(routes,accounted_ask,remaining,out/"provider-events.json")
+        state["canonical_review"]=execute(recovered,review,ask=reviewer,max_calls=budget)
+        state["remaining_authorized_operations"]=remaining()
         save(out/"summary.json",state)
         state.update(compile_render(review,out))
+        if state["status"]=="BLOCKED_NO_CANONICAL_REVIEWED_CHAPTER" and state["canonical_review"].get("provider_stopped"):
+            state.update(status="BLOCKED_VISUAL_REVIEW_UNAVAILABLE",reason=state["canonical_review"].get("stop_reason"))
     except Exception as exc:
         state.update(status="BLOCKED",reason=type(exc).__name__+":"+str(exc)[:1000])
         save(out/"summary.json",state);print("E412 RESULT",json.dumps(state,ensure_ascii=False),flush=True)

@@ -1,0 +1,44 @@
+{
+ "publish": false,
+ "case": "caso_x",
+ "need": "n2_1",
+ "receipt": {
+  "mode": "NATIVE_ZOOM",
+  "roi": [
+   180.62,
+   -24.55,
+   188.62,
+   -16.55
+  ],
+  "raster_sha256": "3503900a0be81eeed17805fc3525fada54d97bfdcfb9897b4e265a26d27cc53c",
+  "fiscal": {
+   "palco": "PalcoMapa/MapLibre",
+   "beat": "local",
+   "roi": [
+    180.62,
+    -24.55,
+    188.62,
+    -16.55
+   ],
+   "cam_zoom": 3.890197754634052,
+   "rasters_ativos": [
+    {
+     "nome": "ne2_pacifico",
+     "dataset": "ne2_raster",
+     "sha256": "3503900a0be81eeed17805fc3525fada54d97bfdcfb9897b4e265a26d27cc53c",
+     "arquivo": "motor4/formatos/dados/raster/ne2_pacifico.jpg",
+     "atribuicao": "Natural Earth"
+    }
+   ],
+   "origem_geografica": "motor4/formatos/dados/mundo.topo.json"
+  },
+  "points": [
+   {
+    "name": "Hunga Tonga",
+    "lat": -20.55,
+    "lon": 184.62,
+    "source": "https://example.org/p"
+   }
+  ]
+ }
+}

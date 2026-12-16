@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "renderer": "ATLAS/Formato/PalcoMapa/MapLibre",
+  "palco_original": "Formato",
+  "atlas_sha256": "d2ffd9f55b710bd30d0ea1c856b285ae9f739207a2464127d09b539aa965d3d6",
+  "props_sha256": "ff253580a142afa07ea994e89201843390c27c979d286aac8252a13beef0d929",
+  "inicio_s": 0,
+  "duracao_s": 5.0,
+  "frame_inicio": 0,
+  "frame_fim_inclusivo": 149,
+  "quadro_alvo": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "mapeamento": {
+    "palco": "PalcoMapa/MapLibre",
+    "beat": "local",
+    "roi": [
+      180.6159,
+      -24.5532,
+      188.6159,
+      -16.5532
+    ],
+    "cam_zoom": 3.890197754634052,
+    "rasters_ativos": [
+      {
+        "nome": "ne2_pacifico",
+        "dataset": "ne2_raster",
+        "sha256": "3503900a0be81eeed17805fc3525fada54d97bfdcfb9897b4e265a26d27cc53c",
+        "arquivo": "motor4/formatos/dados/raster/ne2_pacifico.jpg",
+        "atribuicao": "Natural Earth"
+      }
+    ],
+    "origem_geografica": "motor4/formatos/dados/mundo.topo.json"
+  },
+  "river_context": null,
+  "raster_tiles": [
+    {
+      "source_sha256": "3503900a0be81eeed17805fc3525fada54d97bfdcfb9897b4e265a26d27cc53c",
+      "tile_sha256": "116ffcc5d166a32b9d8e0551fed626cba58e92208efe18f5f254a2e43dd8e40b",
+      "columns": [
+        0,
+        720
+      ],
+      "bbox": [
+        60.0,
+        -85.0,
+        120.0,
+        85.0
+      ],
+      "source_name": "ne2_pacifico"
+    },
+    {
+      "source_sha256": "3503900a0be81eeed17805fc3525fada54d97bfdcfb9897b4e265a26d27cc53c",
+      "tile_sha256": "04be5340a4e7c7282a58b9c7788986da2421cf449acd78c25beebd034fad7b64",
+      "columns": [
+        720,
+        1440
+      ],
+      "bbox": [
+        120.0,
+        -85.0,
+        180.0,
+        85.0
+      ],
+      "source_name": "ne2_pacifico"
+    },
+    {
+      "source_sha256": "3503900a0be81eeed17805fc3525fada54d97bfdcfb9897b4e265a26d27cc53c",
+      "tile_sha256": "e3689e2801735fcfc032319fb68694997befc58879ac691a14d61f6765c42f9e",
+      "columns": [
+        1440,
+        2160
+      ],
+      "bbox": [
+        180.0,
+        -85.0,
+        240.0,
+        85.0
+      ],
+      "source_name": "ne2_pacifico"
+    },
+    {
+      "source_sha256": "3503900a0be81eeed17805fc3525fada54d97bfdcfb9897b4e265a26d27cc53c",
+      "tile_sha256": "62a924c321cf982a1a022e33c247bbe5b1a240ca09e189eda96ba0504a8cf3ed",
+      "columns": [
+        2160,
+        2880
+      ],
+      "bbox": [
+        240.0,
+        -85.0,
+        300.0,
+        85.0
+      ],
+      "source_name": "ne2_pacifico"
+    }
+  ],
+  "documentary_layout": true,
+  "editorial_title_baked": false,
+  "facility_clean_layout": false,
+  "facility_locator_receipt": null,
+  "credit_layout": "E396G_BOTTOM_RIGHT_PRIVATE",
+  "status": "PREPARADO_NAO_RENDERIZADO",
+  "aprovacao_humana": "PENDENTE",
+  "publicado": false
+}

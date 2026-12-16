@@ -68,3 +68,28 @@ def test_master_contrato_nucleo_indice_e_ponte(tmp_path):
     (d/'master.json').write_text(json.dumps({**r,'start_s':3.}))
     with pytest.raises((ValueError,StopIteration)):B.attach(torto,pub)
     assert X.Indice(tmp_path/'store').buscar(sha,1.,1.5) is None
+
+
+def _mapa(roi,ponto,label,caso='caso_x'):
+    return {'case_id':caso,'need_id':'n2_1','id':'m','objective':'localizacao','duration_s':5.5,'fonte_localizacao':'https://example.org/p','atlas':{'roi':roi,'lonlat':ponto,'label':label}}
+
+def test_area_ampla_vira_rota_em_vez_de_bloqueio(monkeypatch,tmp_path):
+    from scripts import e413_consolidar as C,qa_documentario_geografia_e219 as G
+    amplo=_mapa([-179.,-32.,-163.,-10.],[-175.38,-20.55],'Hunga Tonga');regional=_mapa([55.,40.,65.,49.],[59.6,45.],'Mar de Aral')
+    assert C.precisa_mapa_amplo(amplo) and not C.precisa_mapa_amplo(regional)
+    visto={}
+    def clip(ch,span,**k):visto.update(span=span,plano=k['plano_resolvido']);return tmp_path/'a.mp4',tmp_path/'p.json'
+    monkeypatch.setattr(G,'mapclip',clip);monkeypatch.chdir(Path(__file__).parents[1])
+    C.mapa_amplo({'id':'n2_1'},amplo,None,None);assert visto['span']==5. and visto['plano']['rotulos'][0]['nome']=='Hunga Tonga'
+
+def test_mapa_revisado_chega_ao_planejador_com_cache(monkeypatch,tmp_path):
+    from scripts import e413_consolidar as C,entregas_integral_e405 as E
+    from src.v4.formatos import ponte_mapa_atlas as B
+    n={'id':'n1','fatos':['f1'],'mostrar':'Onde fica','necessidade':'territorio','solicitacao_atlas':{'objetivo':'localizacao'}}
+    rep={'publish':False,'case':{'id':'c1','atlas_reviews':[{'need_id':'n1'}]},'cobertura':[{'necessidade_id':'n1','estado':'DELEGAR_ATLAS'}],'triagem':[n]}
+    (tmp_path/'m.mp4').write_bytes(b'v');(tmp_path/'p.json').write_text('{}');usos=[]
+    monkeypatch.setattr(E,'review_scope',lambda n,m,c:m);monkeypatch.setattr('src.v4.formatos.escala_cartografica_e409.detalhe',lambda m:m);monkeypatch.setattr(B,'validar_comprovante',lambda r:[]);monkeypatch.setattr(C,'CACHE',tmp_path/'cache')
+    prod=lambda *a:usos.append(1) or {'local_source':str(tmp_path/'m.mp4'),'atlas_proof':str(tmp_path/'p.json')}
+    for _ in range(2):
+        atlas,audit=C.mapas(rep,produtor=prod);assert atlas['n1']['necessidade_id']=='n1' and audit[0]['status']=='COMPROVANTE_GERADO'
+    assert usos==[1]

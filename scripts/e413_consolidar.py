@@ -24,6 +24,41 @@ def religar(root,destino):
         if (root/n).is_file():shutil.copyfile(root/n,destino/n)
     return json.loads(t)
 
+REGISTRO=Path('benchmarks/e409/localizadores_comerciais_20261214.json')
+
+def mapa_amplo(n,m,root,op):
+    """Área ampla (país, oceano, antimeridiano): base Natural Earth do repositório, sem rede.
+    Pontos do cadastro verificado ou, na falta, o ponto já revisado do próprio brief."""
+    from scripts import qa_e409_native_commercial as C,qa_documentario_geografia_e219 as G
+    from src.v4.formatos import ponte_mapa_atlas as B
+    reg=next((x for x in ler(REGISTRO)['cases'] if x['case']==m['case_id'] and x['need']==n['id']),None) if REGISTRO.is_file() else None
+    q=m['atlas'];specs=[reg] if reg else [];erros=[];span=min(C.SPAN,m['duration_s'])   # 5 s: duração que o fiscal ATLAS aceita nesta rota
+    pontos=reg['points'] if reg else [{'name':q['label'],'lat':q['lonlat'][1],'lon':q['lonlat'][0],'source':m['fonte_localizacao']}]
+    specs+=[{'raster':r,'points':pontos} for r in ('ne2_mundo','ne2_pacifico') if not reg or r!=reg['raster']]
+    for spec in specs:
+        try:ch,p,recibo=C.plan(spec,span=span)
+        except (ValueError,KeyError,FileNotFoundError) as e:erros.append(str(e)[:120]);continue
+        dest=Path('stage_atlas/e413-amplo')/m['case_id']/n['id'];dest.mkdir(parents=True,exist_ok=True);antes=G.MAP;G.MAP=dest
+        try:clip,prova=G.mapclip(ch,span,plano_resolvido=p,documentary_layout=True)
+        finally:G.MAP=antes
+        gravar(dest/'planejamento.json',{'publish':False,'case':m['case_id'],'need':n['id'],'receipt':recibo})
+        return {'local_source':str(clip),'atlas_proof':str(prova)}
+    raise ValueError('E413-MAPA-AMPLO '+str(erros))
+
+def precisa_mapa_amplo(m):
+    """A rota multiescala recusa área ampla ("usar mapa normal"); aqui a recusa vira rota."""
+    from scripts import qa_atlas_multiscale as Q
+    try:Q.escalas(m['atlas']['roi'],m.get('delta',1.6),fonte_continua=m.get('fonte_continua') is True,max_tile_zoom=(m.get('facility_detail') or {}).get('max_tile_zoom',12))
+    except ValueError as e:
+        if m.get('objective')!='localizacao' or not any(k in str(e) for k in ('GEO-ESCALA','GEO-COBERTURA','GEO-ROI','GEO-ORCAMENTO')):raise
+        return True
+    return False
+
+def produzir_mapa(n,m,root,op,transporte):
+    from scripts import entregas_integral_e405 as E
+    if not precisa_mapa_amplo(m) and transporte is None:raise ValueError('E413-MAPA-SEM-REDE')
+    return E.map_render(n,m,root,transporte() if transporte else None)
+
 def mapas(report,*,transporte=None,produtor=None):
     """Mapas já revisados no brief, com reuso pela revisão geográfica exata."""
     from scripts import entregas_integral_e405 as E
@@ -35,8 +70,7 @@ def mapas(report,*,transporte=None,produtor=None):
         if (d/'mapa.mp4').is_file() and (d/'comprovante_atlas.json').is_file():
             r={**base,'expected_sha256':B.sha256(d/'mapa.mp4')}
             if not B.validar_comprovante(r):print('E413 MAPA REUTILIZADO',n['id'],flush=True);return r
-        if produtor is None and transporte is None:raise ValueError('E413-MAPA-SEM-REDE')
-        r=(produtor or (lambda a,b,c,o:E.map_render(a,b,c,transporte())))(n,m,root,op);d.mkdir(parents=True,exist_ok=True)
+        r=(produtor or (lambda a,b,c,o:produzir_mapa(a,b,c,o,transporte)))(n,m,root,op);d.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(r['local_source'],d/'mapa.mp4');shutil.copyfile(r['atlas_proof'],d/'comprovante_atlas.json')
         r={**base,'expected_sha256':B.sha256(d/'mapa.mp4')};e=B.validar_comprovante(r)
         if e:raise ValueError('E413-MAPA-COMPROVANTE '+str(e)[:150])

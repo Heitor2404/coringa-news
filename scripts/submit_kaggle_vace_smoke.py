@@ -8,7 +8,16 @@ from scripts.prepare_kaggle_vace import prepare
 
 def cli(*args):
     p=subprocess.run(["kaggle",*args],capture_output=True,text=True,timeout=90)
-    if p.returncode:raise RuntimeError("KAGGLE_COMMAND_FAILED:"+args[0])
+    if p.returncode:
+        # Never print raw output: it can contain credentials or private URLs.
+        msg=(p.stderr+"\n"+p.stdout).lower()
+        patterns={"AUTH_REQUIRED":r"authentication required|not authenticated|unauthenticated|no api credentials|invalid token|invalid credentials",
+                  "HTTP_401":r"\b401\b|unauthorized","HTTP_403":r"\b403\b|forbidden|permission denied",
+                  "HTTP_429":r"\b429\b|rate limit","CLI_ARGUMENT":r"unrecognized arguments|invalid choice|no such command",
+                  "PHONE_VERIFICATION":r"phone.verif|verify your phone","NETWORK":r"connection|timed out|certificate|ssl",
+                  "HTTP_5XX":r"\b50[0-4]\b","DEPENDENCY":r"modulenotfounderror|importerror|no module named"}
+        kinds=[k for k,v in patterns.items() if re.search(v,msg)]
+        raise RuntimeError("KAGGLE_COMMAND_FAILED:"+args[0]+":exit="+str(p.returncode)+":"+",".join(kinds or ["UNCLASSIFIED"]))
     return p.stdout
 
 def remaining_hours(text):
@@ -29,7 +38,7 @@ def owner():
 def run(root):
     if not os.environ.get("KAGGLE_API_TOKEN"):raise RuntimeError("KAGGLE_SECRET_MISSING")
     root=Path(root);root.mkdir(parents=True,exist_ok=False)
-    quota=remaining_hours(cli("quota","--csv"))
+    quota=remaining_hours(cli("quota","-v"))
     print("KAGGLE_FREE_GPU_REMAINING_HOURS",quota,flush=True)
     if quota<1:raise RuntimeError("INSUFFICIENT_FREE_GPU_QUOTA")
     username=owner()

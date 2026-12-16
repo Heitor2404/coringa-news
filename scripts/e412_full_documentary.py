@@ -132,6 +132,22 @@ def submit(reference):
     if "error" in raw.lower() or len(set(urls))!=1 or urls[0].lower()!=(user+"/"+slug).lower():raise RuntimeError("E412_FULL_PUSH_UNCERTAIN_DO_NOT_REPEAT")
     status(**{**base,"status":"VOICE_SUBMITTED_NOT_VERIFIED","slug":slug,"quota_before_h":quota})
 
+def collect_voice(request_path,receipt_path,out):
+    from scripts import e412_gpu_voice as V
+    req,rec=read(request_path),read(receipt_path)
+    if (req.get("publish") is not False or rec.get("publish") is not False or req.get("case")!=CASE or req.get("source_run")!=SOURCE_RUN
+        or rec.get("status") not in ("VOICE_SUBMITTED_NOT_VERIFIED","PUSH_ATTEMPTED_DO_NOT_REPEAT")
+        or req.get("plan_sha256")!=rec.get("plan_sha256") or sha_bytes(req["text"].encode())!=req.get("text_sha256")
+        or req["text_sha256"]!=rec.get("text_sha256")):raise ValueError("E412_FULL_COLLECT_BINDING")
+    slug="coringa-e412-hidro-"+req["text_sha256"][:16]
+    if rec.get("slug")!=slug:raise ValueError("E412_FULL_COLLECT_SLUG")
+    out=Path(out)
+    V.collect(out/"raw-private",out/"verified",kernel=V.owner()+"/"+slug,
+              expected_text=req["text"],min_duration=12,max_duration=180)
+    # Collect a short real voice too, to diagnose it without repeating synthesis.
+    # The canonical post-voice stage independently enforces actual >=60s.
+    return read(out/"verified"/"collection.json")
+
 if __name__=="__main__":
     if sys.argv[1:]==["prepare"]:
         try:ready=prepare()
@@ -141,4 +157,5 @@ if __name__=="__main__":
         if os.getenv("GITHUB_OUTPUT"):
             with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("ready="+str(ready).lower()+"\n")
     elif len(sys.argv)==3 and sys.argv[1]=="submit":submit(sys.argv[2])
+    elif len(sys.argv)==5 and sys.argv[1]=="collect":collect_voice(*sys.argv[2:])
     else:raise SystemExit("E412_FULL_COMMAND")

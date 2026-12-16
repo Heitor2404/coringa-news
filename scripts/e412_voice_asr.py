@@ -1,5 +1,5 @@
 """Independent ASR of the exact successful VoxCPM2 sample, no synthesis."""
-import hashlib,json,re,sys,unicodedata
+import hashlib,json,re,subprocess,sys,unicodedata,wave
 from pathlib import Path
 from scripts.modelo_whisper_e407 import REPO_HF,REVISAO_APROVADA,ARQUIVOS
 
@@ -13,6 +13,18 @@ def wer(a,b):
         for j,y in enumerate(b,1):e.append(min(d[j]+1,e[j-1]+1,d[j-1]+(x!=y)))
         d=e
     return d[-1]/max(1,len(a))
+
+def pcm_for_asr(wav):
+    # Bypass PyAV's version-dependent file-opening API; pass an explicit
+    # float32 16 kHz mono array to faster-whisper, no speed alteration.
+    import numpy as np
+    with wave.open(str(wav),"rb") as f:
+        if (f.getnchannels(),f.getsampwidth(),f.getframerate())!=(1,2,48000):raise ValueError("ASR_PCM_CONTRACT")
+        frames=f.getnframes()
+    raw=subprocess.check_output(["ffmpeg","-v","error","-nostdin","-i",str(wav),"-ac","1","-ar","16000","-f","f32le","-"],timeout=90)
+    audio=np.frombuffer(raw,dtype="<f4").copy()
+    if abs(len(audio)-frames/3)>1 or not np.isfinite(audio).all() or not len(audio):raise ValueError("ASR_RESAMPLE_CONTRACT")
+    return audio
 
 def run(root,out):
     from faster_whisper import WhisperModel
@@ -30,7 +42,8 @@ def run(root,out):
     if hashlib.sha256(wav.read_bytes()).hexdigest()!=expected_sha:raise ValueError("AUDIO_HASH")
     folder=snapshot_download(REPO_HF,revision=REVISAO_APROVADA,allow_patterns=list(ARQUIVOS),token=False)
     model=WhisperModel(folder,device="cpu",compute_type="int8",cpu_threads=4)
-    segments,info=model.transcribe(str(wav),language="pt",beam_size=5,word_timestamps=True,condition_on_previous_text=False)
+    audio=pcm_for_asr(wav) if receipt.get("device")=="cuda" else str(wav)
+    segments,info=model.transcribe(audio,language="pt",beam_size=5,word_timestamps=True,condition_on_previous_text=False)
     segments=list(segments);transcript=" ".join(s.text.strip() for s in segments)
     words=[{"word":w.word,"start":w.start,"end":w.end} for s in segments for w in (s.words or [])]
     error=wer(receipt["text"],transcript)

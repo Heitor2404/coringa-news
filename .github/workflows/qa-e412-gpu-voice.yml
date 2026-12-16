@@ -1,4 +1,4 @@
-name: E412 - isolated Python voice preflight with PCM fixture and guarded submission
+name: E412 - collect isolated Python voice benchmark and verify audio
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -21,24 +21,17 @@ jobs:
         with: {python-version: '3.12'}
       - run: python -m pip install kaggle==2.2.5 six==1.17.0
       - run: python -m unittest scripts.test_e412_recovery_rcm
-      - uses: actions/download-artifact@v4
-        with:
-          name: e412-voxcpm2-cpu
-          run-id: 49894769499
-          github-token: ${{ github.token }}
-          path: stage_documental/reference
-      - name: Submit corrected private benchmark only if Claude GPU is idle
+      - name: Read existing isolated kernel once (no submission)
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-private
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -m 700 "$KAGGLE_CONFIG_DIR"
-          REF=$(python -c 'from pathlib import Path; from hashlib import sha256; from src.voz_voxcpm_e412 import REFERENCE_SHA; a=[p for p in Path("stage_documental/reference").rglob("*.wav") if sha256(p.read_bytes()).hexdigest()==REFERENCE_SHA]; assert len(a)==1; print(a[0])')
-          python -m scripts.e412_gpu_voice --submit-isolated "$REF" stage_documental/gpu-work stage_documental/gpu-voice
+          python -m scripts.e412_gpu_voice --collect-isolated stage_documental/gpu-collect stage_documental/gpu-voice
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e412-gpu-voice-submission
+          name: e412-gpu-voice-collected
           path: stage_documental/gpu-voice/
           retention-days: 7

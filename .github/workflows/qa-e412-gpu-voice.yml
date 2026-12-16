@@ -1,4 +1,4 @@
-name: E412 - collect already submitted VoxCPM2 T4 benchmark
+name: E412 - diagnose and collect existing private VoxCPM2 benchmark
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]

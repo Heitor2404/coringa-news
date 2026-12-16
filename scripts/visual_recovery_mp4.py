@@ -71,12 +71,16 @@ def finalize(work,generated,output,count,*,profile='strict'):
         from scripts.visual_recovery_contract import protected_canvas
         from scripts.visual_recovery_regenerate import seam_compose
         restored=work/"restored";restored.mkdir()
+        from scripts.e412_visual_pixel_audit import CoreAudit
+        audit=CoreAudit(FINAL,count)
         for i,(a,b) in enumerate(zip(sorted((work/"source").glob("*.png")),sorted(gen.glob("*.png")),strict=True)):
             with Image.open(a) as im,Image.open(b) as raw:
                 rect=protected_canvas(*im.size,*FINAL);x,y,w,h=rect
-                frame,_,core=seam_compose(raw.convert("RGB"),im.convert("RGB").resize((w,h),Image.Resampling.LANCZOS),rect)
+                original=im.convert("RGB").resize((w,h),Image.Resampling.LANCZOS)
+                frame,known,core=seam_compose(raw.convert("RGB"),original,rect)
+                audit.add(i,original,frame,rect,known,core)
                 frame.save(restored/f"{i:05}.png")
-        qa={"frames":count,"protected_pixels":False,"protected_core":list(core),"profile":profile,"review":"PENDING","coverage_credit":False,"publish":False}
+        qa={"frames":count,"protected_pixels":False,**audit.finish(),"profile":profile,"review":"PENDING","coverage_credit":False,"publish":False}
     temp=work/"protected.mp4";encode(work/"restored",temp,True)
     if probe(temp)!=(*FINAL,Fraction(FPS),count):raise ValueError("protected output contract")
     # Verify encoded RGB pixels, not merely in-memory composition.

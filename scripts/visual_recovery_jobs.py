@@ -12,7 +12,7 @@ from scripts.visual_recovery_contract import plan
 HERE = Path(__file__).resolve().parent
 WEIGHTS = json.loads((HERE / "visual_recovery_weights.json").read_text())
 SIZE = {"outpaint": (432, 768), "animate": (576, 1024)}
-LIGHT = (480, 832)  # reserva em CPU: menos tokens e decodificador compacto
+PROFILE = {"leve": (480, 832), "nativo": (704, 1280)}  # leve: reserva em CPU; nativo: resolução de treino, só GPU
 FPS = {"outpaint": 16, "animate": 24}
 MAX_FRAMES = {"outpaint": 81, "animate": 121}
 # Margem sob a cota do provedor: nunca consumir a franquia inteira.
@@ -52,14 +52,14 @@ def normalize(req):
     if not str(req.get("prompt", "")).strip(): raise ValueError("prompt vazio")
     if req.get("factual_integral"): raise ValueError("prova factual integral não pode ser completada por IA")
     if not req.get("license"): raise ValueError("licença da fonte obrigatória")
-    light = req.get("profile") == "leve"
-    if light and op != "animate": raise ValueError("perfil leve só existe para animate")
+    prof = req.get("profile")
+    if prof and (prof not in PROFILE or op != "animate"): raise ValueError("perfil inválido")
     crop = req.get("crop")
     if crop is not None and not (len(crop) == 4 and all(type(v) is int and v >= 0 for v in crop) and crop[0] and crop[1]):
         raise ValueError("crop = [largura, altura, x, y]")
     return {"operation": op, "prompt": " ".join(req["prompt"].split()), "frames": n, "seed": int(req.get("seed", 42)),
             "source_sha256": req["source_sha256"], "start": float(req.get("start", 0)), "crop": crop,
-            "license": req["license"], "size": list(LIGHT if light else SIZE[op]), **({"profile": "leve"} if light else {})}
+            "license": req["license"], "size": list(PROFILE[prof] if prof else SIZE[op]), **({"profile": prof} if prof else {})}
 
 
 def job_key(req, weights=WEIGHTS):
@@ -161,7 +161,7 @@ def build_sdcpp(root, device):
     git("init", "-q"); git("fetch", "-q", "--depth", 1, conf["repo"], conf["revision"]); git("checkout", "-q", "FETCH_HEAD")
     git("submodule", "update", "-q", "--init", "--depth", 1, "ggml", "thirdparty/libwebm", "thirdparty/libwebp")
     run("cmake", "-S", src, "-B", src / "build", "-DCMAKE_BUILD_TYPE=Release", "-DSD_BUILD_SERVER=OFF",
-        *(["-DSD_CUDA=ON"] if device == "cuda" else []), timeout=600, stdout=subprocess.DEVNULL)
+        *(["-DSD_CUDA=ON", "-DCMAKE_CUDA_ARCHITECTURES=75"] if device == "cuda" else []), timeout=600, stdout=subprocess.DEVNULL)
     run("cmake", "--build", src / "build", "-j", os.cpu_count() or 2, "--target", "sd-cli", timeout=3600, stdout=subprocess.DEVNULL)
     return cli
 
@@ -262,6 +262,7 @@ class Cpu:
     name = "cpu"
     def __init__(self, weights_root, budget=None): self.weights, self.budget = weights_root, budget
     def produce(self, store, key, req, source, work):
+        if req.get("profile") == "nativo": raise Unavailable("cpu: perfil nativo exige GPU")
         mem = int(re.search(r"MemTotal:\s+(\d+)", Path("/proc/meminfo").read_text())[1]) / 1048576
         if mem < 14: raise Unavailable(f"cpu: {mem:.0f} GB de RAM, mínimo 14")
         if shutil.disk_usage(store.root).free < 35e9: raise Unavailable("cpu: menos de 35 GB livres")

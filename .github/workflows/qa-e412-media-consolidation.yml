@@ -1,4 +1,4 @@
-name: E412 - regenerated core pixel evidence and media regression
+name: E412 - verified GPU voice import and LTX hardware preflight
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -17,4 +17,54 @@ jobs:
         with: {python-version: '3.12'}
       - run: python -m pip install Pillow
       - run: bash scripts/preparar_ffmpeg_ci.sh
-      - run: python -m unittest scripts.test_e412_visual_pixel_audit scripts.test_e412_recovery_rcm scripts.test_e412_media_consolidation scripts.test_e412_speed_freefield scripts.test_visual_recovery_executor scripts.test_visual_recovery_contract scripts.test_e412_wan_profile
+      - run: python -m unittest scripts.test_e412_gpu_voice_import scripts.test_e412_visual_pixel_audit scripts.test_e412_recovery_rcm scripts.test_e412_media_consolidation scripts.test_e412_speed_freefield scripts.test_visual_recovery_executor scripts.test_visual_recovery_contract scripts.test_e412_wan_profile
+  voice-import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: e412-gpu-voice-collected
+          run-id: 49918230386
+          github-token: ${{ github.token }}
+          path: stage_documental/import-source
+      - uses: actions/download-artifact@v4
+        with:
+          name: e412-gpu-voice-asr
+          run-id: 49918643803
+          github-token: ${{ github.token }}
+          path: stage_documental/import-source/asr
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          from scripts.e412_reference_voice_probe import TEXT
+          from src.voz_voxcpm_e412 import import_verified_gpu_voice
+          p=import_verified_gpu_voice(TEXT,Path('stage_documental/import-source'),Path('stage_documental/imported/voz.wav'))
+          import json
+          print('E412_IMPORTED_VOICE',p.with_suffix('.json').read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e412-imported-voice
+          path: stage_documental/imported/
+          retention-days: 7
+  ltx-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install huggingface-hub==0.34.4 PyYAML==6.0.2
+      - run: python -m scripts.e412_ltx_preflight stage_documental/ltx-preflight
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e412-ltx-preflight
+          path: stage_documental/ltx-preflight/report.json
+          retention-days: 7

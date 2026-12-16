@@ -3,7 +3,7 @@ on:
   push:
     branches: [claude-e412-gpu-gratuita-20261216]
     paths: ['.github/workflows/qa-e412-wan-sonda.yml']
-permissions: {contents: read}
+permissions: {contents: write}
 jobs:
   sonda:
     runs-on: ubuntu-24.04
@@ -26,6 +26,7 @@ jobs:
           ffmpeg -v error -i v.mp4 -vf "fps=1/2,scale=240:-1,tile=8x12" -frames:v 1 out/v.jpg
           curl -fsS -A "$UA" -G https://commons.wikimedia.org/w/api.php --data-urlencode 'titles=File:MSH80 eruption mount st helens 05-18-80-dramatic-edit.jpg' --data 'action=query&prop=imageinfo&iiprop=url|size|sha1|extmetadata&format=json' | jq '.query.pages[].imageinfo[0]|{url,width,height,sha1,lic:.extmetadata.LicenseShortName.value,autor:.extmetadata.Artist.value}' | tee out/foto.json
           curl -fsSL -A "$UA" -o f.jpg "$(jq -r .url out/foto.json)"; ffmpeg -v error -i f.jpg -vf scale=-1:900 out/f.jpg
-      - uses: actions/upload-artifact@v4
+      - name: Entrega cifrada
         if: always()
-        with: {name: wan-sonda, path: out, retention-days: 1}
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: bash scripts/entregar_resultado_wan.sh out sonda

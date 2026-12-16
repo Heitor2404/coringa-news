@@ -22,14 +22,16 @@ def other_gpu_active():
         rows=json.load(f)["workflow_runs"]
     return any(x["status"]!="completed" and ("wan" in x["name"].lower() or "kaggle" in x["name"].lower()) for x in rows)
 
-def notebook(reference):
+def notebook(reference, text=TEXT):
+    if not isinstance(text,str) or not text.strip() or len(text.split())>360:raise ValueError('VOXCPM_NOTEBOOK_TEXT')
+    S.split_script(text)
     S.verify_reference(reference)
     encoded=base64.b64encode(gzip.compress(Path(reference).read_bytes(),mtime=0)).decode()
     # Assemble from the exact already tested loader and synthesis functions.
     constants="\n".join(k+"="+repr(getattr(S,k)) for k in ("REFERENCE_SHA","REFERENCE_RATE","MODEL_ID","REVISION","STYLE"))
     code="import hashlib,json,os,re,time,wave,base64,gzip\nfrom pathlib import Path\n"+constants+"\n"
     for fn in (V.model_inventory,V.load_model,S.verify_reference,S.split_script,S.synthesize):code+=inspect.getsource(fn)+"\n"
-    code+="TEXT="+repr(TEXT)+"\n"
+    code+="TEXT="+repr(text)+"\n"
     code+="ENCODED="+repr(encoded)+"\n"
     code+=r'''
 out=Path("/kaggle/working/coringa-voice-t4");out.mkdir(exist_ok=False)

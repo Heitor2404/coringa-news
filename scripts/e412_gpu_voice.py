@@ -263,16 +263,23 @@ def collect(root,out,quota_before=None,kernel=None):
     root,out=Path(root),Path(out)
     root.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
     report=out/"collection.json"
+    actual_slug=kernel.split("/")[-1] if kernel else SLUG
     def record(**kw):
-        report.write_text(json.dumps({"slug":SLUG,"mode":"COLLECT_ONLY","publish":False,"production_authorized":False,**kw},indent=2))
+        report.write_text(json.dumps({"slug":actual_slug,"mode":"COLLECT_ONLY","publish":False,"production_authorized":False,**kw},indent=2))
     record(status="RESOLVING_EXISTING")
     try:
         kernel=kernel or resolve_existing(owner())
         record(status="POLLING_EXISTING",resolved_slug=kernel.split("/")[-1])
-        state=poll_existing(kernel,time.monotonic()+180)
+        state=poll_existing(kernel,time.monotonic())
         record(status=state)
-        if state=="PENDING_COLLECT_ONLY":raise RuntimeError("KERNEL_PENDING_COLLECT_ONLY")
+        if state=="PENDING_COLLECT_ONLY":
+            print("VOXCPM_COLLECTION_PENDING_NO_NEW_SUBMISSION",flush=True);return
         raw=root/"result";cli("kernels","output",kernel,"-p",str(raw))
+        boots=list(raw.rglob("boot.json"))
+        if len(boots)==1:
+            boot=json.loads(boots[0].read_text())
+            safe={k:boot[k] for k in ("status","host_python","isolated_python","stage","seconds","error_class") if k in boot}
+            (out/"boot.json").write_text(json.dumps(safe,indent=2));print("VOXCPM_BOOT",json.dumps(safe),flush=True)
         matches=list(raw.rglob("summary.json"))
         if len(matches)!=1:
             diagnostic=diagnose_failed_kernel(kernel,raw)

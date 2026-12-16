@@ -1,0 +1,25 @@
+name: E412 - integrated regenerated Wan transport
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e412-wan-profile.yml']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install Pillow
+      - run: bash scripts/preparar_ffmpeg_ci.sh
+      - run: python -m unittest scripts.test_e412_wan_profile scripts.test_visual_recovery_mp4 scripts.test_e412_recovery_bundle scripts.test_e412_recovery_art_bridge scripts.test_visual_recovery_regenerate
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci
+        working-directory: motor4
+      - run: npx tsc --noEmit -p remotion/tsconfig.json
+        working-directory: motor4

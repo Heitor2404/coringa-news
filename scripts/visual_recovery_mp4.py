@@ -31,19 +31,32 @@ def encode(folder,out,lossless=False):
     else: args+=["-c:v","libx264","-crf",18,"-pix_fmt","yuv420p"]
     ff(*args,"-threads",2,out)
 
-def prepare(source,work,count,start_s=0):
+def prepare(source,work,count,start_s=0,*,profile='strict'):
+    if profile not in ('strict','wan-regenerated'):raise ValueError('invalid recovery profile')
     if type(count) is not int or not 5<=count<=81 or count%4!=1: raise ValueError("invalid 4n+1 frame count")
     work=Path(work);work.mkdir(exist_ok=False)
     source=Path(source).resolve()
     decode(source,work/"source",count,True,start_s)
-    prepare_png_frames(work/"source",work/"prep",FINAL)
+    if profile=="strict":
+        prepare_png_frames(work/"source",work/"prep",FINAL)
+    else:
+        from PIL import Image
+        from scripts.visual_recovery_contract import protected_canvas
+        from scripts.visual_recovery_regenerate import seam_condition
+        for name in ("conditioning","mask"):(work/"prep"/name).mkdir(parents=True)
+        for i,p in enumerate(sorted((work/"source").glob("*.png"))):
+            with Image.open(p) as im:
+                rect=protected_canvas(*im.size,*FINAL);x,y,w,h=rect
+                c,m,_,_=seam_condition(im.convert("RGB").resize((w,h),Image.Resampling.LANCZOS),FINAL,rect)
+                c.save(work/"prep/conditioning"/f"{i:05}.png");m.save(work/"prep/mask"/f"{i:05}.png")
     encode(work/"prep/conditioning",work/"conditioning.mp4",True)
     encode(work/"prep/mask",work/"mask.mp4",True)
     for name in ("conditioning.mp4","mask.mp4"):
         if probe(work/name)!=(*FINAL,Fraction(FPS),count): raise ValueError("bad conditioning media")
-    return {"source_sha256":digest(source),"frames":count,"fps":FPS,"source_in_seconds":start_s,"conditioning_sha256":digest(work/"conditioning.mp4"),"mask_sha256":digest(work/"mask.mp4")}
+    return {"profile":profile,"source_sha256":digest(source),"frames":count,"fps":FPS,"source_in_seconds":start_s,"conditioning_sha256":digest(work/"conditioning.mp4"),"mask_sha256":digest(work/"mask.mp4")}
 
-def finalize(work,generated,output,count):
+def finalize(work,generated,output,count,*,profile='strict'):
+    if profile not in ('strict','wan-regenerated'):raise ValueError('invalid recovery profile')
     work=Path(work);generated=Path(generated);output=Path(output)
     if output.exists(): raise FileExistsError(output)
     w,h,fps,n=probe(generated)
@@ -51,7 +64,19 @@ def finalize(work,generated,output,count):
     # No temporal interpolation: source and output frame indices must agree.
     gen=work/"gen";gen.mkdir()
     ff("-i",generated,"-vf",f"scale={FINAL[0]}:{FINAL[1]}","-fps_mode","passthrough","-threads",1,gen/"%05d.png")
-    qa=restore_png_frames(work/"source",gen,work/"restored")
+    if profile=="strict":
+        qa=restore_png_frames(work/"source",gen,work/"restored")
+    else:
+        from PIL import Image
+        from scripts.visual_recovery_contract import protected_canvas
+        from scripts.visual_recovery_regenerate import seam_compose
+        restored=work/"restored";restored.mkdir()
+        for i,(a,b) in enumerate(zip(sorted((work/"source").glob("*.png")),sorted(gen.glob("*.png")),strict=True)):
+            with Image.open(a) as im,Image.open(b) as raw:
+                rect=protected_canvas(*im.size,*FINAL);x,y,w,h=rect
+                frame,_,core=seam_compose(raw.convert("RGB"),im.convert("RGB").resize((w,h),Image.Resampling.LANCZOS),rect)
+                frame.save(restored/f"{i:05}.png")
+        qa={"frames":count,"protected_pixels":False,"protected_core":list(core),"profile":profile,"review":"PENDING","coverage_credit":False,"publish":False}
     temp=work/"protected.mp4";encode(work/"restored",temp,True)
     if probe(temp)!=(*FINAL,Fraction(FPS),count):raise ValueError("protected output contract")
     # Verify encoded RGB pixels, not merely in-memory composition.
@@ -65,17 +90,17 @@ def finalize(work,generated,output,count):
     with output.open("xb") as dst,temp.open("rb") as src: shutil.copyfileobj(src,dst)
     return dict(qa,sha256=digest(output),generated_sha256=digest(generated),fps=FPS,dimensions=list(FINAL),lossless_pixel_roundtrip=True)
 
-def execute(source,output,config,prompt,count=49,start_s=0):
+def execute(source,output,config,prompt,count=49,start_s=0,*,profile='strict'):
     output=Path(output).resolve()
     if output.exists():raise FileExistsError(output)
     with tempfile.TemporaryDirectory(prefix="coringa-vace-") as d:
-        work=Path(d)/"work";meta=prepare(source,work,count,start_s)
+        work=Path(d)/"work";meta=prepare(source,work,count,start_s,profile=profile)
         model_dir=work/"model";model_dir.mkdir()
         raw=model_dir/"generated.mp4"
         model=run_model("wan-vace-1.3b",config,raw,prompt,count,work/"conditioning.mp4",work/"mask.mp4")
-        return dict(finalize(work,raw,output,count),input=meta,model=model,synthetic_fixture=False)
+        return dict(finalize(work,raw,output,count,profile=profile),input=meta,model=model,synthetic_fixture=False)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--source",required=True);p.add_argument("--output",required=True)
-    p.add_argument("--config",required=True);p.add_argument("--prompt",required=True);p.add_argument("--frames",type=int,default=49);p.add_argument("--start",type=float,default=0)
-    a=p.parse_args();print(json.dumps(execute(a.source,a.output,json.loads(Path(a.config).read_text()),a.prompt,a.frames,a.start)))
+    p.add_argument("--config",required=True);p.add_argument("--prompt",required=True);p.add_argument("--frames",type=int,default=49);p.add_argument("--start",type=float,default=0);p.add_argument("--profile",choices=["strict","wan-regenerated"],default="strict")
+    a=p.parse_args();print(json.dumps(execute(a.source,a.output,json.loads(Path(a.config).read_text()),a.prompt,a.frames,a.start,profile=a.profile)))

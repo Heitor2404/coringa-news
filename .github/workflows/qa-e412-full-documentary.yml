@@ -1,4 +1,4 @@
-name: E412 - full hydro documentary with authenticated legacy metadata migration
+name: E412 - full hydro from preserved 15-unit checkpoint
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -42,6 +42,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: python -m scripts.e412_full_documentary prepare
+      - name: Preserve exact plan in private vault before GPU submission
+        if: steps.plan.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          root=stage_documental/e412-full
+          bash scripts/arquivar_cofre_review.sh "review-e412-full-hydro-plan-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/request.json" "$root/status.json"
       - uses: actions/setup-python@v5
         if: steps.plan.outputs.ready == 'true'
         with: {python-version: '3.12'}

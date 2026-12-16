@@ -1,5 +1,5 @@
 """Independent relative-position controls; never grant documentary coverage."""
-import hashlib,io,json
+import hashlib,io,json,os
 from pathlib import Path
 from scripts.e412_local_vision import LocalVision,PROFILE,MODEL,MODEL_SHA,VISION_SHA
 
@@ -36,6 +36,28 @@ def fixtures():
 def score(response,expected):
     return response.get("positions")==expected["positions"] and response.get("action")==expected["action"]
 
+SHEET_PROMPT="""E412_OBJECTIVE_CONTACT_SHEET_V3
+Three panels labeled 0, 1, 2 from top to bottom. In each panel separately,
+compare the horizontal center of the red ball to the blue post.
+Return left, aligned, right or uncertain in panel order. No action inference."""
+
+def sheet(images):
+    from PIL import Image,ImageDraw
+    panel=Image.new("RGB",(680,1116),"white")
+    draw=ImageDraw.Draw(panel)
+    for i,data in enumerate(images):
+        with Image.open(io.BytesIO(data)) as im:
+            panel.paste(im.convert("RGB"),(40,372*i))
+        draw.text((8,372*i+14),str(i),fill="black")
+    out=io.BytesIO();panel.save(out,format="JPEG",quality=94)
+    return out.getvalue()
+
+def derive_action(p):
+    if p==["left","aligned","right"]:return "left_to_right"
+    if p==["right","aligned","left"]:return "right_to_left"
+    if p==["left"]*3 or p==["right"]*3:return "no_crossing"
+    return "uncertain"
+
 def evaluate(root,modeldir):
     if PROFILE!="4B":raise ValueError("E412-OBJECTIVE-PROFILE")
     root=Path(root);root.mkdir(parents=True,exist_ok=True)
@@ -45,6 +67,8 @@ def evaluate(root,modeldir):
     def save():
         tmp=root/"summary.tmp";tmp.write_text(json.dumps(result,indent=2))
         tmp.replace(root/"summary.json")
+    use_sheet=os.getenv('E412_MOTION_CONTACT_SHEET')=='1'
+    result['mode']='CONTACT_SHEET_V3' if use_sheet else 'MULTI_IMAGE_V2'
     ask=LocalVision(modeldir,root,max_calls=4)
     save()
     try:
@@ -55,7 +79,14 @@ def evaluate(root,modeldir):
                 file=root/f"{name}-{i}.jpg";file.write_bytes(raw)
                 row["images"].append({"name":file.name,"sha256":hashlib.sha256(raw).hexdigest()})
             try:
-                response=ask(PROMPT,images)
+                if use_sheet:
+                    data=sheet(images);(root/f"{name}-sheet.jpg").write_bytes(data)
+                    row["sheet_sha256"]=hashlib.sha256(data).hexdigest()
+                    raw=ask(SHEET_PROMPT,[data])
+                    response={"positions":raw["positions"],"action":derive_action(raw["positions"])}
+                    row["raw_response"]=raw
+                else:
+                    response=ask(PROMPT,images)
                 row.update(response=response,state="VALID_SCHEMA",**{"pass":score(response,expected)})
             except Exception as exc:
                 row.update(state="UNRESOLVED",reason=type(exc).__name__+":"+str(exc)[:180])

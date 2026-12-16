@@ -82,3 +82,34 @@ def synthesize(text,output,reference,*,model=None,device='cpu',experimental_step
     row={"model":MODEL_ID,"revision":REVISION,"reference_sha256":REFERENCE_SHA,"text":text,"text_sha256":hashlib.sha256(text.encode()).hexdigest(),"audio_sha256":hashlib.sha256(output.read_bytes()).hexdigest(),"duration_s":len(samples)/REFERENCE_RATE,"chunks":timings,"device":device,"inference_steps":experimental_steps,"reference_conditioning":experimental_reference,"experimental_profile":experimental_steps!=10 or not experimental_reference,"rate":REFERENCE_RATE,"tempo_multiplier":1,"publish":False,"voice_identity":"CORINGA_VOXCPM2_PTBR_V1","status":"SYNTHESIZED_PENDING_TRANSCRIPTION"}
     output.with_suffix(".json").write_text(json.dumps(row,ensure_ascii=False,indent=2),encoding="utf8")
     return row
+
+
+def import_verified_gpu_voice(text,root,destination):
+    """Reuse exact private GPU output; never generate, overwrite or trust a different script."""
+    import shutil
+    root,destination=Path(root),Path(destination)
+    wav=root/"voz.wav";receipt=json.loads((root/"voz.json").read_text())
+    summary=json.loads((root/"summary.json").read_text())
+    asr=json.loads((root/"asr"/"report.json").read_text())
+    sha=hashlib.sha256(wav.read_bytes()).hexdigest()
+    if (receipt.get("text")!=text or receipt.get("text_sha256")!=hashlib.sha256(text.encode()).hexdigest()
+        or receipt.get("audio_sha256")!=sha or summary.get("audio_sha256")!=sha or asr.get("audio_sha256")!=sha
+        or receipt.get("revision")!=REVISION or summary.get("revision")!=REVISION
+        or receipt.get("reference_sha256")!=REFERENCE_SHA or summary.get("reference_sha256")!=REFERENCE_SHA
+        or receipt.get("device")!="cuda" or receipt.get("reference_conditioning") is not True
+        or receipt.get("inference_steps")!=10 or receipt.get("tempo_multiplier")!=1
+        or summary.get("status")!="SYNTHESIS_COMPLETE_PENDING_ASR"
+        or asr.get("status")!="ASR_PASS_PENDING_LISTENING" or asr.get("expected")!=text
+        or not isinstance(asr.get("wer"),(int,float)) or not 0<=asr["wer"]<=.12
+        or not asr.get("words")):raise ValueError("VOXCPM_GPU_IMPORT_BINDING")
+    with wave.open(str(wav),"rb") as f:
+        if (f.getnchannels(),f.getsampwidth(),f.getframerate())!=(1,2,REFERENCE_RATE):raise ValueError("VOXCPM_GPU_IMPORT_PCM")
+        duration=f.getnframes()/REFERENCE_RATE
+    if abs(duration-float(receipt["duration_s"]))>.001 or abs(duration-float(summary["duration_s"]))>.001:raise ValueError("VOXCPM_GPU_IMPORT_DURATION")
+    target=destination.with_suffix(".json")
+    if destination.exists() or target.exists():raise FileExistsError(destination)
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    with destination.open("xb") as d,wav.open("rb") as f:shutil.copyfileobj(f,d)
+    if hashlib.sha256(destination.read_bytes()).hexdigest()!=sha:raise ValueError("VOXCPM_GPU_IMPORT_COPY")
+    with target.open("x") as f:json.dump({**receipt,"imported_gpu":True,"independent_asr_wer":asr["wer"],"production_authorized":False,"status":"IMPORTED_PENDING_CANONICAL_MEASUREMENT"},f,ensure_ascii=False,indent=2)
+    return destination

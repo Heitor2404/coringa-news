@@ -1,0 +1,129 @@
+"""Private full documentary checkpoint: exact prior evidence -> canonical preflight -> one approved GPU voice.
+No source acquisition, Gemini calls, automatic publication or duplicate GPU work.
+The next stage must reuse the same plan hash and exact WAV; a preflight is not a film.
+"""
+import hashlib,json,os,re,sys,time
+from pathlib import Path
+
+CASE="hidro_reversivel"
+SOURCE_RUN=48436099765
+SOURCE_COMMIT="f8a6b3766272"
+PLAN=Path("stage_documental/e412-full/request.json")
+REPORT=Path("stage_documental/e412-full/status.json")
+
+def sha_bytes(b):
+    return hashlib.sha256(b).hexdigest()
+
+def read(p):
+    return json.loads(Path(p).read_text())
+
+def write(p,row):
+    p=Path(p);p.parent.mkdir(parents=True,exist_ok=True)
+    p.write_text(json.dumps(row,ensure_ascii=False,indent=2))
+
+def status(**kw):
+    row={"case":CASE,"source_run":SOURCE_RUN,"source_commit":SOURCE_COMMIT,"publish":False,"cost_usd":0,**kw}
+    write(REPORT,row);print("E412_FULL_DOCUMENTARY",json.dumps(row,ensure_ascii=False),flush=True)
+
+def plan_identity(case,chosen):
+    # Do not include mutable absolute filesystem paths, only selected evidence,
+    # exact ordered chapters, and stable reviewed source identity.
+    ids=[i for ch in case["chapters"] for i in ch["needs"]]
+    if len(ids)!=len(set(ids)) or any(i not in chosen for i in ids):raise ValueError("E412_FULL_PLAN_IDS")
+    rows=[]
+    for i in ids:
+        x=chosen[i]
+        rows.append({"id":i,"kind":x.get("kind"),"cap":x.get("cap"),"min":x.get("min"),
+                     "evidence":sha_bytes(json.dumps(x,sort_keys=True,ensure_ascii=False,default=str).encode())})
+    return sha_bytes(json.dumps({"case":case["id"],"chapters":case["chapters"],"shots":rows},sort_keys=True,ensure_ascii=False,default=str).encode())
+
+def prepare():
+    from scripts.qa_recuperar_cofre_e405 import LeituraExata,C
+    from scripts.replay_planejamento_e406 import restaurar
+    from scripts.integral_preservado_e406 import alinhar_brief
+    from src.v4 import reuso_nativos_e406 as NR
+    from scripts import qa_documentario_integral_e254 as E
+    from src import voz
+    client=LeituraExata()
+    meta=client.get("/repos/"+C.REPO)
+    if meta.get("private") is not True or meta.get("id")!=1454059520:raise ValueError("E412_FULL_VAULT")
+    doc={"schema":"coringa.e406.replay.v1","id":"E412_FULL_HYDRO","case":CASE,"run_id":SOURCE_RUN,"commit":SOURCE_COMMIT,"publish":False}
+    status(status="RESTORING_EXACT_CHECKPOINT")
+    stage,n=restaurar(client,doc);stage=Path(os.path.relpath(stage))
+    op=read(stage/"operacao.json")
+    if op.get("case_id")!=CASE or op.get("publish") is not False:raise ValueError("E412_FULL_SOURCE_SCOPE")
+    brief=alinhar_brief(client,stage,SOURCE_COMMIT)
+    ent=read(stage/"entregas_verificadas.json")
+    registered=[];rejected=[];kept=[]
+    for p in ent.get("complementos_revisados") or []:
+        if not str(p.get("renderer","")).startswith("native_e405_"):
+            kept.append(p);continue
+        try:
+            clip=Path(p["local_source"])
+            if clip.is_absolute() or not clip.as_posix().startswith("stage_documental/e254/complementos-autonomos/"):raise ValueError("E412_FULL_NATIVE_PATH")
+            proof=clip.parent/"proof.json"
+            pr=read(proof) if proof.is_file() else None
+            entry=NR.validar_prova(pr,p,clip) if pr and pr.get("packet")==p else NR.entrada_de_pacote(p,clip,SOURCE_RUN)
+            registered.append({"packet":p,"entry":entry,"proof":pr if pr and pr.get("packet")==p else None})
+            kept.append(p)
+        except (ValueError,OSError,KeyError) as e:
+            rejected.append({"need":p.get("necessidade_id"),"reason":str(e)[:180]})
+    NR.registrar({"itens":registered})
+    if "complementos_revisados" in ent:
+        ent["complementos_revisados"]=kept;write(stage/"entregas_verificadas.json",ent)
+    os.environ.update(CORINGA_E405_CANONICAL="1",CORINGA_SEM_COTA_DOCUMENTAL="1",CAIXA_TETO_USD="0",USAR_CLAUDE="0")
+    ctx=E.pre_voz(stage)
+    gate=read(stage/"integral.json")
+    editorial=read(stage/"plano-adaptativo-e405.json") if (stage/"plano-adaptativo-e405.json").is_file() else {}
+    common={"restored_objects":n,"brief":brief,"native_reused":len(registered),"native_rejected":rejected,
+            "coverage_gate":gate.get("pronto_para_tts"),"capacity_s":gate.get("capacidade_s") or editorial.get("feasible_capacity_s"),
+            "missing_core":editorial.get("missing_core_units"),"reason":gate.get("motivo") or editorial.get("reason")}
+    if ctx is None:
+        status(status="BLOCKED_CANONICAL_PREFLIGHT",**common)
+        return False
+    case,chosen=ctx["case"],ctx["chosen"]
+    text=" ".join(voz.pronuncia(ch["speech"]) for ch in case["chapters"])
+    from src.voz_voxcpm_e412 import split_script
+    chunks=split_script(text)
+    ident=plan_identity(case,chosen)
+    write(PLAN,{"publish":False,"case":CASE,"source_run":SOURCE_RUN,"plan_sha256":ident,
+                "text":text,"text_sha256":sha_bytes(text.encode()),"voice_profile":"CORINGA_VOXCPM2_PTBR_V1","chapters":case["chapters"]})
+    status(status="READY_FOR_APPROVED_VOICE",**common,plan_sha256=ident,text_sha256=sha_bytes(text.encode()),
+           words=len(text.split()),chunks=len(chunks),estimated_s=round(len(text.split())/(70/26.58),2))
+    return True
+
+def submit(reference):
+    from scripts import e412_gpu_voice as V
+    from scripts.prepare_kaggle_vace import prepare as package
+    from scripts.submit_kaggle_vace_smoke import cli,owner,remaining_hours
+    req=read(PLAN);base=read(REPORT)
+    if base.get("status")!="READY_FOR_APPROVED_VOICE" or req["case"]!=CASE or req["publish"] is not False or sha_bytes(req["text"].encode())!=req["text_sha256"] or base.get("plan_sha256")!=req["plan_sha256"]:raise ValueError("E412_FULL_VOICE_PLAN_BINDING")
+    if V.other_gpu_active():
+        status(**{**base,"status":"DEFERRED_CLAUDE_GPU_ACTIVE"});return
+    user=owner()
+    prior=V.kernel_state(cli("kernels","status",user+"/"+V.RETRY_SLUG))
+    if prior!="COMPLETE":raise RuntimeError("E412_FULL_PRIOR_GPU_NOT_COMPLETE")
+    quota=remaining_hours(cli("quota","-v"))
+    if quota<2:raise RuntimeError("E412_FULL_GPU_QUOTA")
+    slug="coringa-e412-hidro-"+req["text_sha256"][:16]
+    if slug in cli("kernels","list","--mine","--page-size","100","--csv"):raise RuntimeError("E412_FULL_KERNEL_EXISTS_COLLECT_ONLY")
+    folder=PLAN.parent/"gpu-submission"
+    nb=PLAN.parent/"voice.ipynb"
+    write(nb,V.notebook(reference,req["text"]))
+    package(user,folder,nb)
+    md=folder/"kernel-metadata.json";m=read(md);m.update(id=user+"/"+slug,title=slug);write(md,m)
+    if V.other_gpu_active():
+        status(**{**base,"status":"DEFERRED_CLAUDE_GPU_ACTIVE"});return
+    status(**{**base,"status":"PUSH_ATTEMPTED_DO_NOT_REPEAT","slug":slug,"quota_before_h":quota})
+    raw=cli("kernels","push","-p",str(folder),"--timeout","3600","--accelerator","NvidiaTeslaT4")
+    urls=re.findall(r"https://www\.kaggle\.com/code/([A-Za-z0-9_-]+/[A-Za-z0-9_-]+)",raw)
+    if "error" in raw.lower() or len(set(urls))!=1 or urls[0].lower()!=(user+"/"+slug).lower():raise RuntimeError("E412_FULL_PUSH_UNCERTAIN_DO_NOT_REPEAT")
+    status(**{**base,"status":"VOICE_SUBMITTED_NOT_VERIFIED","slug":slug,"quota_before_h":quota})
+
+if __name__=="__main__":
+    if sys.argv[1:]==["prepare"]:
+        ready=prepare()
+        if os.getenv("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("ready="+str(ready).lower()+"\n")
+    elif len(sys.argv)==3 and sys.argv[1]=="submit":submit(sys.argv[2])
+    else:raise SystemExit("E412_FULL_COMMAND")

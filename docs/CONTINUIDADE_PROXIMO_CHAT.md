@@ -4255,3 +4255,7 @@ Run 49864418584 SUCCESS: correção six funcionou, CLI --help e 4 testes aprovad
 
 ## §953 — 16/12/2026 — CPU confirmada apesar de metadados GPU; teste pela interface
 49865545214 SUCCESS de submissão, metadado anterior enable_gpu=true, machine_shape=NvidiaTeslaT4, mas 49866208330 confirmou kernel ERROR: torch 2.11.0+cpu, torch_cuda=None, cuda_count=0, nvidia-smi ausente, saldo 30h. Logo não houve hardware GPU visível ao processo; instalar CUDA/PyTorch não resolve ausência de dispositivo. Nenhum novo push até teste manual da interface Kaggle com acelerador T4 x2, Internet on, Save & Run All e seleção GPU na janela de salvamento, notebook privado existente. Verificar se opção aparece ou está bloqueada por conta/serviço, sem presumir causa. Se teste manual também falhar, avaliar alternativa gratuita; não repetir cegamente nem usar serviços pagos. Sem inferência homologada, voz, publicação ou alteração main/Claude.
+
+
+## §954 — 16/12/2026 — Revalidação após intervenção na conta Kaggle
+Heitor mostrou GPU T4 x2 e TPU indisponíveis na interface. Orientado verificar telefone na aba Account; usuário solicitou verificar novamente, sem confirmação explícita da causa. Commit c6280e8 reconsulta status e saldo e só permite submissão se kernel anterior estiver ERROR; não duplica kernel ativo ou concluído. Run 49879156464 em andamento. Não afirmar liberação da GPU até diagnóstico CUDA real; quota 30h não comprova acesso ao acelerador. Sem nova voz, publicação ou alteração main/Claude.

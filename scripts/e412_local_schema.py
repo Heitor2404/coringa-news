@@ -8,6 +8,9 @@ def nullable(x):return {"anyOf":[x,{"type":"null"}]}
 def box(integer=False):
     return obj({k:{"type":"integer" if integer else "number","minimum":0,"maximum":1000 if integer else 1} for k in ("esquerda","topo","direita","base")})
 def response_schema(prompt,images):
+    if prompt.startswith("E412_OBJECTIVE_CONTACT_SHEET_V3\n"):
+        if images!=1:raise ValueError("E412-SHEET-SCOPE")
+        return obj({"positions":arr(enum("left","aligned","right","uncertain"),3,3)})
     # Diagnostic only: avoid the mismatch between Qwen's coordinate scale
     # and the canonical fractional bbox contract. No documentary approval.
     if prompt.startswith("E412_OBJECTIVE_RELATIVE_POSITION_V2\n"):

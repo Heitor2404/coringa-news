@@ -97,7 +97,14 @@ def execute(source,output,config,prompt,count=49,start_s=0,*,profile='strict'):
         work=Path(d)/"work";meta=prepare(source,work,count,start_s,profile=profile)
         model_dir=work/"model";model_dir.mkdir()
         raw=model_dir/"generated.mp4"
-        model=run_model("wan-vace-1.3b",config,raw,prompt,count,work/"conditioning.mp4",work/"mask.mp4")
+        runtime=config.get("runtime","wan-vace-1.3b")
+        if runtime=="wan-vace-rcm-4":
+            if profile!="wan-regenerated":raise ValueError("RCM_REGENERATED_PROFILE_REQUIRED")
+            from scripts.e412_rcm_adapter import run_rcm
+            model=run_rcm(config,work,raw,prompt,count)
+        elif runtime=="wan-vace-1.3b":
+            model=run_model("wan-vace-1.3b",config,raw,prompt,count,work/"conditioning.mp4",work/"mask.mp4")
+        else:raise ValueError("RECOVERY_RUNTIME_UNKNOWN")
         return dict(finalize(work,raw,output,count,profile=profile),input=meta,model=model,synthetic_fixture=False)
 
 if __name__=="__main__":

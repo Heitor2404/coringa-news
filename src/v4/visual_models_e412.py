@@ -4,8 +4,9 @@ from pathlib import Path
 
 def pinned(repo):
     from huggingface_hub import HfApi
-    info=HfApi().model_info(repo,token=False)
-    if not info.sha or not info.card_data or info.card_data.get("license")!="apache-2.0":raise ValueError("MODEL_LICENSE_OR_REVISION")
+    rev={"IDEA-Research/grounding-dino-tiny":"a2bb814dd30d776dcf7e30523b00659f4f141c71","google/siglip2-base-patch16-224":"75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2"}[repo]
+    info=HfApi().model_info(repo,revision=rev,token=False)
+    if info.sha!=rev or not info.card_data or info.card_data.get("license")!="apache-2.0":raise ValueError("MODEL_LICENSE_OR_REVISION")
     return info.sha
 
 class LocalVisual:
@@ -56,3 +57,38 @@ def observed_track(frames,detector,phrase):
             choice=matches[0]
         prev=choice["bbox"];track.append([prev])
     return track
+
+def contrast_supported(scores,*,floor=.005,margin=1.5):
+    """Conservative preselection only; sigmoid scores are not calibrated probabilities."""
+    if len(scores)<3 or any(not isinstance(v,(int,float)) or not math.isfinite(v) or not 0<=v<=1 for v in scores):return False
+    def logit(p):
+        p=max(1e-8,min(1-1e-8,p));return math.log(p/(1-p))
+    return scores[0]>=floor and logit(scores[0])-max(logit(v) for v in scores[1:])>=margin
+
+class CorroboratedDetector:
+    """DINO proposes; independent SigLIP contrasts full frame AND candidate pixels.
+    Explicit plausible alternatives are mandatory; never a canonical evidence verdict.
+    """
+    def __init__(self,dino,siglip,phrase,alternatives):
+        self.dino=dino;self.siglip=siglip;self.phrase=phrase
+        labels=[phrase,*alternatives]
+        if len(labels)<3 or len({x.casefold().strip() for x in labels})!=len(labels) or any(not x.strip() for x in labels):raise ValueError("CONTRAST_LABELS")
+        self.labels=["a photo of "+x for x in labels];self.last={}
+    def detect(self,image,phrase):
+        if phrase!=self.phrase:raise ValueError("CONTRAST_PHRASE")
+        raw=self.dino.detect(image,phrase)
+        full=self.siglip.rank([image],self.labels)[0]
+        self.last={"raw":raw,"full_scores":full,"regional_scores":[],"accepted":[]}
+        if not raw or not contrast_supported(full):return []
+        W,H=image.size;regions=[]
+        for r in raw[:8]:
+            x,y,u,v=r["bbox"]
+            box=(max(0,int((x-.03)*W)),max(0,int((y-.03)*H)),min(W,math.ceil((u+.03)*W)),min(H,math.ceil((v+.03)*H)))
+            if box[2]-box[0]<16 or box[3]-box[1]<16:continue
+            regions.append((r,image.crop(box)))
+        if not regions:return []
+        scores=self.siglip.rank([im for _,im in regions],self.labels)
+        self.last["regional_scores"]=scores
+        accepted=[r for (r,_),s in zip(regions,scores,strict=True) if contrast_supported(s)]
+        self.last["accepted"]=accepted
+        return accepted

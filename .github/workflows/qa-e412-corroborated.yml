@@ -1,0 +1,74 @@
+name: E412 - corroborated vision, voice ASR and NOAA acquisition
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e412-corroborated.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  vision:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install transformers==4.56.2 huggingface-hub==0.34.4 sentencepiece Pillow numpy scikit-image==0.25.2
+      - run: bash scripts/preparar_ffmpeg_ci.sh
+      - run: python -m unittest scripts.test_e412_corroboration scripts.test_e412_visual_models scripts.test_e412_model_fixes
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface/hub/models--IDEA-Research--grounding-dino-tiny
+            ~/.cache/huggingface/hub/models--google--siglip2-base-patch16-224
+          key: e412-vision-tiny-base-v1
+      - run: python -m scripts.e412_corroboration_probe stage_documental/e412-corroboration
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e412-corroboration
+          path: stage_documental/e412-corroboration/
+          retention-days: 7
+  voice-asr:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: e412-voxcpm2-cpu
+          run-id: 49894769499
+          github-token: ${{ github.token }}
+          path: stage_documental/e412-voice-existing
+      - run: python -m pip install faster-whisper==1.2.1 huggingface-hub==0.34.4
+      - run: python -m scripts.e412_voice_asr stage_documental/e412-voice-existing stage_documental/e412-voice-asr
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e412-voice-asr
+          path: stage_documental/e412-voice-asr/
+          retention-days: 7
+  noaa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -m pip install yt-dlp==2026.11.23 requests beautifulsoup4
+      - run: bash scripts/preparar_ffmpeg_ci.sh
+      - run: python -m unittest scripts.test_e412_visual_models
+      - run: python -m scripts.e412_noaa_acquire stage_documental/e412-noaa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e412-noaa-acquired
+          path: stage_documental/e412-noaa/
+          retention-days: 3

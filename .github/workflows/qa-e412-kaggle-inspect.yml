@@ -38,6 +38,17 @@ jobs:
                   s=json.loads(p.read_text())
                   keys=("status","reason","model","revision","gpu","dtype","inference_s","elapsed_s","peak_gpu_allocated_bytes","frames","fps","duration_s","output_sha256","protected_pixels","synthetic_input","production_authorized")
                   print("KAGGLE_SMOKE_SUMMARY",json.dumps({k:s[k] for k in keys if k in s},ensure_ascii=False))
+              for p in pathlib.Path("stage_documental/e412-kaggle-output").rglob("*.log"):
+                  if p.stat().st_size>2000000: continue
+                  raw=p.read_text(errors="replace")
+                  # Print only diagnostic classes and safe package/module names, never raw log.
+                  import re
+                  for match in re.finditer(r"(ModuleNotFoundError|ImportError|RuntimeError|ValueError|OSError|AssertionError|TypeError|SyntaxError|CalledProcessError|OutOfMemoryError|No matching distribution found|ERROR:)([^\n]{0,240})",raw):
+                      kind,msg=match.groups()
+                      modules=re.findall(r"No module named ['\"]([a-zA-Z0-9_.-]+)['\"]|cannot import name ['\"]([a-zA-Z0-9_.-]+)['\"]|No matching distribution found for ([a-zA-Z0-9_.=<>-]+)",msg)
+                      flags=[name for name,pattern in {"CUDA":r"cuda","OOM":r"out of memory","NETWORK":r"connection|internet|resolve|timeout","DEPENDENCY":r"module|import|distribution|dependency","VERSION":r"version|incompatible","PERMISSION":r"permission|forbidden","MODEL":r"model|snapshot|revision","NO_GPU":r"gpu|accelerator"}.items() if re.search(pattern,msg,re.I)]
+                      print("KAGGLE_ERROR_CLASS",kind,flags,[v for group in modules for v in group if v])
+                  print("KAGGLE_LOG_BYTES",p.stat().st_size)
               print("KAGGLE_OUTPUT_DOWNLOADED")
           PY
       - uses: actions/upload-artifact@v4

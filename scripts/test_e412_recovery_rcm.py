@@ -40,3 +40,21 @@ class E412Recovery(unittest.TestCase):
                 run.assert_called_once();old.assert_not_called()
                 with self.assertRaisesRegex(ValueError,"RCM_REGENERATED_PROFILE_REQUIRED"):
                     mp4.execute("unused",Path(d)/"strict.mp4",{"runtime":"wan-vace-rcm-4"},"test",5,profile="strict")
+
+    def test_title_slug_resolution(self):
+        def query(*args):
+            self.assertEqual(args[:3],("kernels","list","--mine"))
+            return "ref,title\nowner/coringa-voice-reference-t4,Coringa voice reference T4\nother/coringa-voice-reference-t4,Other\n"
+        self.assertEqual(voice.resolve_existing("owner",query),"owner/coringa-voice-reference-t4")
+    def test_ambiguous_kernel_refused(self):
+        def query(*args):
+            return "ref,title\nowner/coringa-voice-reference-t4,a\nowner/coringa-voxcpm2-reference-t4-01,b\n"
+        with self.assertRaisesRegex(RuntimeError,"KERNEL_NOT_UNIQUELY_RESOLVED:2"):
+            voice.resolve_existing("owner",query)
+    def test_persistent_error_bounded(self):
+        calls=[]
+        def query(*args):
+            calls.append(args);raise RuntimeError("UNCLASSIFIED")
+        with self.assertRaisesRegex(RuntimeError,"KERNEL_STATUS_UNAVAILABLE_AFTER_3_READS"):
+            voice.poll_existing("private/kernel",100,query,lambda:0,lambda _:None)
+        self.assertEqual(len(calls),3)

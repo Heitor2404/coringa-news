@@ -1,4 +1,4 @@
-name: E412 - first private free Kaggle GPU smoke
+name: E412 - Kaggle free quota diagnostic and first private GPU smoke
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]

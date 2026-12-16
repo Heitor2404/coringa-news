@@ -72,6 +72,17 @@ def prepare():
     if "complementos_revisados" in ent:
         ent["complementos_revisados"]=kept;write(stage/"entregas_verificadas.json",ent)
     os.environ.update(CORINGA_E405_CANONICAL="1",CORINGA_SEM_COTA_DOCUMENTAL="1",CAIXA_TETO_USD="0",USAR_CLAUDE="0")
+    from src.v4.formatos import narrativa_evidencia_e406 as NE
+    legacy=NE.ler_derivados(stage)
+    migrated,changed=NE.migrar_consultas_derivadas_legadas(read(stage/"revisao.json"),legacy)
+    if changed:
+        p=stage/"complementos-derivados-e406.json"
+        original=p.read_bytes()
+        (stage/"complementos-derivados-e406-original.json").write_bytes(original)
+        write(p,migrated)
+        receipt={"ids":changed,"original_sha256":sha_bytes(original),"migrated_sha256":sha_bytes(p.read_bytes()),"changed_field":"pesquisa","publish":False}
+        write(stage/"migracao-derivados-e412.json",receipt)
+        print("E412_LEGACY_METADATA_MIGRATED",json.dumps(receipt),flush=True)
     ctx=E.pre_voz(stage)
     gate=read(stage/"integral.json")
     editorial=read(stage/"plano-adaptativo-e405.json") if (stage/"plano-adaptativo-e405.json").is_file() else {}
@@ -122,7 +133,10 @@ def submit(reference):
 
 if __name__=="__main__":
     if sys.argv[1:]==["prepare"]:
-        ready=prepare()
+        try:ready=prepare()
+        except Exception as exc:
+            status(status="PREFLIGHT_ERROR",error_class=type(exc).__name__,reason=str(exc)[:180] if isinstance(exc,ValueError) else None)
+            raise
         if os.getenv("GITHUB_OUTPUT"):
             with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("ready="+str(ready).lower()+"\n")
     elif len(sys.argv)==3 and sys.argv[1]=="submit":submit(sys.argv[2])

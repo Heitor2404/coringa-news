@@ -29,7 +29,7 @@ def run(root,out):
         track=observed_track(ims,g,"whale")
         row={"center_s":t,"sample_times":times,"track":track,"coverage_credit":False}
         if track:
-            row["crop"]=plan_vertical(*ims[0].size,track)
+            row["crop"]=plan_vertical(receipt["variant"]["width"],receipt["variant"]["height"],track)
             im=ims[2].copy();draw=ImageDraw.Draw(im);x,y,u,v=track[2][0];draw.rectangle((int(x*im.width),int(y*im.height),int(u*im.width),int(v*im.height)),outline="yellow",width=4);im.save(out/f"focus-{t:.0f}.jpg")
         reviewed.append(row)
     report={"status":"INDEXED_PENDING_SLATE_AND_CANONICAL_REVIEW","source_sha256":receipt["sha256"],"sampled_frames":len(rows),"candidate_windows":candidates,"tracked_windows":reviewed,"dino_revision":dino.revision,"siglip_revision":sig.revision,"coverage_credit":False,"publish":False}

@@ -1,4 +1,4 @@
-name: E412 - relative motion categorical controls
+name: E412 - relative motion contact sheet V3
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -9,6 +9,7 @@ env:
   CAIXA_TETO_USD: '0'
   USAR_CLAUDE: '0'
   CORINGA_E412_LOCAL_PROFILE: '4B'
+  E412_MOTION_CONTACT_SHEET: '1'
 jobs:
   objective:
     if: github.run_attempt == 1

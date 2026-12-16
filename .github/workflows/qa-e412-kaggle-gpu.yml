@@ -1,0 +1,31 @@
+name: E412 - Kaggle T4 explicit metadata and CUDA boot diagnostic
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e412-kaggle-gpu.yml']
+permissions:
+  contents: read
+jobs:
+  submit-once:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: e412-kaggle-single
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: python -m pip install kaggle==2.2.5 six==1.17.0 Pillow
+      - run: kaggle --help >/dev/null
+      - run: python -m unittest scripts.test_submit_kaggle_vace_smoke scripts.test_kaggle_vace_smoke
+      - name: Submit only after authenticating and confirming free GPU quota
+        env:
+          E412_KAGGLE_GPU_RETRY: '1'
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-private
+        run: |
+          mkdir -m 700 "$KAGGLE_CONFIG_DIR"
+          python -m scripts.submit_kaggle_vace_smoke stage_documental/e412-kaggle

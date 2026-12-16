@@ -34,3 +34,39 @@ def test_objective_controls_distinguish_known_relative_motion():
     assert score(positive,True)["pass"] and score(negative,False)["pass"]
     assert not score(positive,False)["pass"] and not score(negative,True)["pass"]
     assert not score({},False)["pass"]
+
+
+def test_relative_motion_v2_schema_and_strict_score():
+    from scripts.e412_relative_motion_lab import fixtures,score,PROMPT
+    from scripts.e412_local_schema import response_schema
+    from jsonschema import validate,ValidationError
+    schema=response_schema(PROMPT,3)
+    cases=list(fixtures())
+    assert len(cases)==4 and all(len(set(images))==3 for _,images,_ in cases)
+    for _,_,expected in cases:
+        answer={**expected,"explanation":"The relative positions are visible."}
+        validate(answer,schema)
+        assert score(answer,expected)
+        wrong={**answer,"positions":["uncertain"]*3}
+        assert not score(wrong,expected)
+        with pytest.raises(ValidationError):
+            validate({**answer,"bbox_xy":[0,0,200,300]},schema)
+    with pytest.raises(ValueError):
+        response_schema(PROMPT,1)
+    assert not score({},cases[0][2])
+
+
+def test_contact_sheet_and_temporal_derivation():
+    from scripts.e412_relative_motion_lab import fixtures,sheet,derive_action,SHEET_PROMPT
+    from scripts.e412_local_schema import response_schema
+    from jsonschema import validate
+    from PIL import Image
+    import io
+    schema=response_schema(SHEET_PROMPT,1)
+    for _,images,expected in fixtures():
+        with Image.open(io.BytesIO(sheet(images))) as im:
+            assert im.size==(680,1116)
+        validate({"positions":expected["positions"]},schema)
+        assert derive_action(expected["positions"])==expected["action"]
+    assert derive_action(["left","right","left"])=="uncertain"
+    assert derive_action(["uncertain"]*3)=="uncertain"

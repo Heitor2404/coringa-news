@@ -1,4 +1,4 @@
-name: E412 - Kaggle T4 explicit metadata and CUDA boot diagnostic
+name: E412 - verify GPU after user account intervention
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -28,4 +28,17 @@ jobs:
           KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-private
         run: |
           mkdir -m 700 "$KAGGLE_CONFIG_DIR"
-          python -m scripts.submit_kaggle_vace_smoke stage_documental/e412-kaggle
+          python - <<'PY'
+          from scripts.submit_kaggle_vace_smoke import cli,owner,remaining_hours,run
+          kernel=owner()+"/coringa-vace-smoke"
+          status=cli("kernels","status",kernel)
+          import re
+          m=re.search(r"KernelWorkerStatus\.([A-Z_]+)",status)
+          if not m: raise RuntimeError("KAGGLE_STATUS_UNRECOGNIZED")
+          print("KAGGLE_STATUS_BEFORE",m.group(1),flush=True)
+          print("KAGGLE_GPU_REMAINING_HOURS",remaining_hours(cli("quota","-v")),flush=True)
+          if m.group(1)=="ERROR":
+              run("stage_documental/e412-kaggle")
+          else:
+              print("KAGGLE_NO_RESUBMISSION_EXISTING_KERNEL",flush=True)
+          PY

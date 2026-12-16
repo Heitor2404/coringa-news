@@ -42,6 +42,15 @@ def run(root):
     print("KAGGLE_FREE_GPU_REMAINING_HOURS",quota,flush=True)
     if quota<1:raise RuntimeError("INSUFFICIENT_FREE_GPU_QUOTA")
     username=owner()
+    if os.getenv('E412_KAGGLE_GPU_RETRY')=='1':
+        previous=username+'/coringa-vace-smoke'
+        if 'KernelWorkerStatus.ERROR' not in cli('kernels','status',previous):
+            raise RuntimeError('KAGGLE_PREVIOUS_NOT_ERROR_NO_RESUBMISSION')
+        meta_dir=root/'previous';meta_dir.mkdir()
+        cli('kernels','pull',previous,'-m','-p',str(meta_dir))
+        old=json.loads((meta_dir/'kernel-metadata.json').read_text())
+        shape=old.get('machine_shape');print('KAGGLE_PREVIOUS_GPU_METADATA',json.dumps({'enable_gpu':old.get('enable_gpu'),'machine_shape':shape if shape in ('NvidiaTeslaT4','NvidiaL4','NvidiaTeslaP100',None) else 'OTHER'}),flush=True)
+        if old.get('is_private') not in (True,'true','True'):raise RuntimeError('KAGGLE_PRIVATE_METADATA_REQUIRED')
     # Confirm the public model commit before spending GPU time. Pin the returned
     # immutable revision in the submitted notebook, not an unverified guess.
     with urlopen("https://huggingface.co/api/models/Wan-AI/Wan2.1-VACE-1.3B-diffusers",timeout=30) as response:

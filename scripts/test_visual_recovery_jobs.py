@@ -77,6 +77,15 @@ class Jobs(unittest.TestCase):
         with mock.patch.object(J, "POST", 99): self.assertEqual(J.fulfil(self.store, self.req, self.d / "src.mp4", [p])["state"], "DONE")
         self.assertEqual(p.n, 1)
 
+    def test_output_is_accepted_by_chatgpt_art_bridge(self):
+        from scripts.e412_recovery_art_bridge import attach
+        lavfi(self.d / "long.mp4", "testsrc2=size=1920x1080:rate=30", 45); sha = J.digest(self.d / "long.mp4")
+        pub = self.d / "public"; (pub / "film_editorial").mkdir(parents=True); J.shutil.copy(self.d / "long.mp4", pub / f"film_editorial/{sha}.mp4")
+        r = J.fulfil(self.store, {**self.req, "start": .5}, self.d / "long.mp4", [Provider("cpu", lambda w: self.d / "raw.mp4")])
+        shot = {"id": "s1", "type": "video", "asset": f"film_editorial/{sha}.mp4", "source_in_seconds": .5, "start": 0, "end": .3}
+        props = {"preview": True, "private_review_only": True, "documentary_media_preview": True, "shots": [shot]}
+        got = attach(props, "s1", r["path"], pub, r["sha256"]); self.assertTrue(got["protected_pixels"]); self.assertFalse(got["publish"])
+
     def test_low_quota_falls_to_cpu_without_push(self):
         cpu = Provider("cpu", lambda w: self.d / "raw.mp4"); r = J.fulfil(self.store, self.req, self.d / "src.mp4", [self.fake(LEFT="1.00h"), cpu])
         self.assertEqual((r["state"], r["provider"], cpu.n), ("DONE", "cpu", 1)); self.assertNotIn("kernels push", self.calls())

@@ -1,16 +1,19 @@
 {
-  "conves-noaa": {
-    "operation": "outpaint", "frames": 49, "seed": 42, "start": 4.0, "crop": [1440, 1080, 480, 0],
+  "conves-noaa-gpu": {
+    "operation": "outpaint",
+    "frames": 49,
+    "seed": 43,
+    "start": 4.0,
+    "crop": [
+      1440,
+      1080,
+      480,
+      0
+    ],
     "source_url": "https://oceanexplorer.noaa.gov/wp-content/uploads/2012/09/072121-highseas-1920x1080-1.mp4",
     "source_sha256": "e341bba65deafbf5857f7913af45cef74de2effe0e431323884e88f88574443b",
     "license": "NOAA Ocean Exploration, domínio público",
-    "prompt": "Documentary footage from the stern deck of a research ship rolling in heavy open sea. Above, tall dark steel cranes rise into a pale overcast sky with soft clouds. In the middle, the ocean horizon with white wake. Below, the wet grey steel deck continues toward the camera with a blue tarpaulin, ropes and deck fittings. Natural daylight, realistic, handheld camera, continuous single shot."
-  },
-  "santa-helena-foto": {
-    "operation": "animate", "frames": 49, "seed": 42,
-    "source_url": "https://upload.wikimedia.org/wikipedia/commons/d/d1/MSH80_eruption_mount_st_helens_05-18-80-dramatic-edit.jpg",
-    "source_sha256": "007d6312bd033f0c8d7592491b33cb93a945e49444c248401641c924edb70f90",
-    "license": "USGS, Austin Post, domínio público",
-    "prompt": "Aerial documentary footage of a massive volcanic eruption. A towering grey ash column billows violently upward from the crater, dense cauliflower-shaped clouds rolling, expanding and rising continuously. The snow-streaked volcano slopes remain perfectly still. Static camera, realistic archival film look, muted sepia tones."
+    "prompt": "Documentary footage from the stern deck of a research ship rolling in heavy open sea. Above, tall dark steel cranes rise into a pale overcast sky with soft clouds. In the middle, the ocean horizon with white wake. Below, the wet grey steel deck continues toward the camera with a blue tarpaulin, ropes and deck fittings. Natural daylight, realistic, handheld camera, continuous single shot.",
+    "providers": "kaggle"
   }
 }

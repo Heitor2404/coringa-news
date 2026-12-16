@@ -229,12 +229,15 @@ def blend(c, raw, final, frames, finalize):
     return {**finalize(c, raw, final, frames), **seam}
 
 
-def finish(req, source, raw, work, provider, seconds):
-    """Recomposição dos pixels originais pelo contrato do ChatGPT, sempre no lado confiável."""
+def finish(req, source, raw, work, provider, seconds, original=None):
+    """Recomposição pelo contrato do ChatGPT, sempre no lado confiável.
+    Sem recorte, usa o asset original no timestamp exato: é o que e412_recovery_art_bridge confere."""
     work = Path(work); final = work / "final.mp4"; final.unlink(missing_ok=True); qa = {}
     if req["operation"] == "outpaint":
         from scripts.visual_recovery_mp4 import finalize, prepare
-        c = work / "finish"; shutil.rmtree(c, ignore_errors=True); prepare(source, c, req["frames"])
+        c = work / "finish"; shutil.rmtree(c, ignore_errors=True)
+        if original and not req["crop"]: prepare(original, c, req["frames"], req["start"])
+        else: prepare(source, c, req["frames"])
         qa = blend(c, raw, final, req["frames"], finalize)
     else: shutil.copyfile(raw, final)
     op = {"outpaint": "video_outpaint", "animate": "image_to_video"}[req["operation"]]
@@ -356,12 +359,12 @@ def fulfil(store, request, source, providers):
     work = store.job(key); write_json(work / "request.json", req); clip = prepare_source(req, source, work); tried = []
     if (work / "raw.mp4").exists():  # inferência já paga em tempo: só refaz o acabamento
         old = store.root / "cache" / key / "receipt.json"; old = json.loads(old.read_text()) if old.exists() else {}
-        final, receipt = finish(req, clip, work / "raw.mp4", work, store.state(key).get("provider") or old.get("provider", "cpu"), old.get("seconds", 0))
+        final, receipt = finish(req, clip, work / "raw.mp4", work, store.state(key).get("provider") or old.get("provider", "cpu"), old.get("seconds", 0), source)
         done = store.put(key, final, receipt); store.set(key, state="DONE"); return {"state": "DONE", **done}
     for p in providers:
         t = time.time()
         try:
-            raw = p.produce(store, key, req, clip, work); final, receipt = finish(req, clip, raw, work, p.name, time.time() - t)
+            raw = p.produce(store, key, req, clip, work); final, receipt = finish(req, clip, raw, work, p.name, time.time() - t, source)
             done = store.put(key, final, {**receipt, "attempts": tried}); store.set(key, state="DONE", provider=p.name); return {"state": "DONE", **done}
         except Paused as e:
             store.set(key, state="PAUSED_RESUMABLE", provider=p.name, reason=str(e)); return {"state": "PAUSED_RESUMABLE", "key": key, "provider": p.name, "reason": str(e)}

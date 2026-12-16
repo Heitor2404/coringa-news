@@ -33,7 +33,7 @@ class LocalVisual:
 
     def rank(self,images,phrases):
         if self.kind!="siglip" or not images or not phrases:raise ValueError("SIGLIP_INPUT")
-        p=self.processor(images=images,text=phrases,padding="max_length",return_tensors="pt")
+        p=self.processor(images=images,text=phrases,padding="max_length",max_length=64,truncation=True,return_tensors="pt")
         with self.torch.inference_mode():out=self.model(**p)
         return out.logits_per_image.sigmoid().tolist()
 

@@ -19,6 +19,7 @@ def run(out):
         pos=[dino.detect(im,"flower") for im in frames];neg=[dino.detect(im,"airplane") for im in frames]
         track=observed_track(frames,dino,"flower")
         dino_s=time.monotonic()-start;rev=dino.revision
+        (out/"dino-partial.json").write_text(json.dumps({"revision":rev,"positive_boxes":pos,"negative_boxes":neg,"track":track,"elapsed_s":dino_s,"coverage_credit":False},indent=2))
         del dino
         start=time.monotonic();sig=LocalVisual("siglip")
         scores=sig.rank(frames,["a close up photo of a flower","a photo of an airplane","a photo of a power plant"])

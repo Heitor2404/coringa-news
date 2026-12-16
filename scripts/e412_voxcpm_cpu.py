@@ -1,9 +1,20 @@
 """Independent CPU VoxCPM2 voice design pilot. No production voice replacement."""
-import hashlib,inspect,json,os,time
+import hashlib,json,os,time
 from pathlib import Path
 
 TEXT="Você já se perguntou por que algumas máquinas conseguem mover toneladas com tanta precisão? O segredo não está apenas na força, mas na maneira como a energia é transferida."
 STYLE="Adult male narrator, native Brazilian Portuguese, cinematic documentary, deep warm voice, natural rhythm, clear diction, no exaggerated drama"
+
+MODEL_ID="openbmb/VoxCPM2"
+REVISION="7936080b41163874f38610f46f438e2c0757f9fd"
+
+def model_inventory(names):
+    names=set(names)
+    required={"config.json","tokenizer.json","model.safetensors"}
+    if not required<=names:raise ValueError("VOICE_REQUIRED_FILES_MISSING:"+",".join(sorted(required-names)))
+    vae=next((n for n in ("audiovae.safetensors","audiovae.pth") if n in names),None)
+    if not vae:raise ValueError("VOICE_AUDIOVAE_MISSING_FROM_REPOSITORY")
+    return sorted(required|{vae}|{n for n in names if "/" not in n and n.endswith((".json",".model",".txt",".tiktoken"))})
 
 def run(out):
     import torch,numpy as np,soundfile as sf
@@ -12,16 +23,26 @@ def run(out):
     from importlib.metadata import version
     out=Path(out);out.mkdir(parents=True,exist_ok=False)
     torch.set_num_threads(min(4,os.cpu_count() or 2))
-    model_id="openbmb/VoxCPM2"
-    info=HfApi().model_info(model_id,token=False)
+    model_id=MODEL_ID
+    info=HfApi().model_info(model_id,revision=REVISION,token=False,files_metadata=True)
     if not info.sha or not info.card_data or info.card_data.get("license")!="apache-2.0":raise ValueError("MODEL_LICENSE_OR_REVISION")
-    snapshot=snapshot_download(model_id,revision=info.sha,token=False,allow_patterns=["*.json","*.safetensors","*.model","*.txt","*.tiktoken"])
+    if info.sha!=REVISION:raise ValueError("VOICE_REVISION_MISMATCH")
+    selected=model_inventory([s.rfilename for s in info.siblings])
+    snapshot=snapshot_download(model_id,revision=info.sha,token=False,allow_patterns=selected)
+    for name in selected:
+        f=Path(snapshot)/name
+        remote=next(s for s in info.siblings if s.rfilename==name)
+        if not f.is_file() or (remote.size is not None and f.stat().st_size!=remote.size):raise ValueError("VOICE_FILE_INCOMPLETE:"+name)
+        if remote.lfs and remote.lfs.sha256:
+            with f.open("rb") as stream:actual=hashlib.file_digest(stream,"sha256").hexdigest()
+            if actual!=remote.lfs.sha256:raise ValueError("VOICE_FILE_HASH:"+name)
+    (out/"inventory.json").write_text(json.dumps({"revision":info.sha,"files":selected,"status":"VERIFIED_BEFORE_MODEL_LOAD"},indent=2))
     # No remote inference; disable optional denoiser and optimization.
     start=time.monotonic()
     model=VoxCPM.from_pretrained(snapshot,device="cpu",optimize=False,load_denoiser=False,local_files_only=True)
     load=time.monotonic()-start
     torch.manual_seed(42);start=time.monotonic()
-    wav=model.generate(text="("+STYLE+")"+TEXT,cfg_value=2.0,inference_timesteps=10)
+    wav=model.generate(text="("+STYLE+")"+TEXT,cfg_value=2.0,inference_timesteps=10,max_len=768,retry_badcase=False)
     elapsed=time.monotonic()-start;sr=int(model.tts_model.sample_rate)
     wav=np.asarray(wav).reshape(-1)
     if not np.isfinite(wav).all() or not 3<=len(wav)/sr<=45 or np.max(np.abs(wav))<.01:raise ValueError("AUDIO_INVALID")

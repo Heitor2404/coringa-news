@@ -81,10 +81,12 @@ class E412Recovery(unittest.TestCase):
             self.assertNotIn("PRIVATE_TOKEN",str(diag))
 
     def test_isolated_notebook_compiles_and_keeps_host_intact(self):
-        import ast
+        import ast,hashlib,wave
         with tempfile.TemporaryDirectory() as d:
-            ref=Path(d)/"ref.wav";ref.write_bytes(b"fixture")
-            with patch.object(voice.S,"verify_reference"):
+            ref=Path(d)/"ref.wav"
+            with wave.open(str(ref),"wb") as f:
+                f.setnchannels(1);f.setsampwidth(2);f.setframerate(48000);f.writeframes(b"\0\0"*453120)
+            with patch.object(voice.S,"REFERENCE_SHA",hashlib.sha256(ref.read_bytes()).hexdigest()):
                 nb=voice.notebook(ref)
             source="".join(nb["cells"][0]["source"])
             tree=ast.parse(source)

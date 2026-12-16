@@ -629,14 +629,19 @@ def _narrar_gemini(cenas: list[dict], pasta: Path, cfg: dict):
 
 def _narrar_voxcpm(cenas, pasta, cfg):
     """Explicitly selected, original synthetic voice. Existing recordings never replaced."""
-    from .voz_voxcpm_e412 import synthesize
-    if os.getenv('CORINGA_TTS_RECUPERAR'):
+    from .voz_voxcpm_e412 import synthesize,import_verified_gpu_voice
+    imported=cfg.get('voxcpm_verified_gpu_dir')
+    if os.getenv('CORINGA_TTS_RECUPERAR') and not imported:
         raise ValueError('VOXCPM_EXISTING_RECORDING_MUST_BE_REUSED')
-    ref=cfg.get('voxcpm_reference') or os.getenv('CORINGA_VOXCPM_REFERENCE')
-    if not ref:raise ValueError('VOXCPM_REFERENCE_REQUIRED')
     texto=' '.join(pronuncia(c.get('fala_tts') or c['fala']) for c in cenas)
     wav=pasta/'voz.wav'
-    synthesize(texto,wav,ref,device=cfg.get("voxcpm_device","cpu"),chunk_cache=cfg.get("voxcpm_chunk_cache") or os.getenv("CORINGA_VOXCPM_CHUNK_CACHE"))
+    if imported:
+        if cfg.get('voxcpm_gpu_import_authorized') is not True:raise ValueError('VOXCPM_GPU_IMPORT_NOT_AUTHORIZED')
+        import_verified_gpu_voice(texto,imported,wav)
+    else:
+        ref=cfg.get('voxcpm_reference') or os.getenv('CORINGA_VOXCPM_REFERENCE')
+        if not ref:raise ValueError('VOXCPM_REFERENCE_REQUIRED')
+        synthesize(texto,wav,ref,device=cfg.get("voxcpm_device","cpu"),chunk_cache=cfg.get("voxcpm_chunk_cache") or os.getenv("CORINGA_VOXCPM_CHUNK_CACHE"))
     result=medir_gravacao(wav,cenas,cache=pasta/'palavras-medidas.json')
     if result is None:raise RuntimeError('VOXCPM_TRANSCRIPTION_REJECTED')
     return result

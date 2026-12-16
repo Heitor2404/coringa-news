@@ -82,25 +82,66 @@ def run(reference,root,out):
     pushed=cli("kernels","push","-p",str(folder),"--timeout","1800","--accelerator","NvidiaTeslaT4")
     if "error" in pushed.lower() or "https://www.kaggle.com/code/" not in pushed:raise RuntimeError("PUSH_UNCONFIRMED_DO_NOT_RETRY")
     print("VOXCPM_GPU_SUBMITTED_PRIVATE",flush=True)
-    deadline=time.monotonic()+1100
+    collect(root,out,quota_before=quota)
+
+def kernel_state(text):
+    m=re.search(r"KernelWorkerStatus\.([A-Z_]+)",text,re.I)
+    if m:return m.group(1).upper()
+    m=re.search(r"\b(?:status|state)\s*[:=]\s*['\"]?([A-Z_]+)",text,re.I)
+    if m:return m.group(1).upper()
+    raise RuntimeError("KERNEL_STATUS_UNKNOWN")
+
+def poll_existing(kernel,deadline,query=cli,clock=time.monotonic,sleep=time.sleep):
+    # Read-only retries. A successful push may not be immediately visible.
     while True:
-        match=re.search(r"KernelWorkerStatus\.([A-Z_]+)",cli("kernels","status",m["id"]))
-        if not match:raise RuntimeError("KERNEL_STATUS_UNKNOWN")
-        state=match.group(1);print("VOXCPM_GPU_STATUS",state,flush=True)
-        if state not in ("RUNNING","QUEUED") or time.monotonic()>=deadline:break
-        time.sleep(30)
-    if state not in ("COMPLETE","ERROR","CANCELLED"):raise RuntimeError("KERNEL_PENDING_COLLECT_ONLY")
-    raw=root/"result";cli("kernels","output",m["id"],"-p",str(raw))
-    matches=list(raw.rglob("summary.json"))
-    if len(matches)!=1:raise RuntimeError("GPU_SUMMARY_MISSING")
-    s=json.loads(matches[0].read_text());out.mkdir(parents=True,exist_ok=False)
-    (out/"summary.json").write_text(json.dumps(s,indent=2))
-    if state!="COMPLETE" or s.get("status")!="SYNTHESIS_COMPLETE_PENDING_ASR":raise RuntimeError("VOXCPM_GPU_"+str(s.get("error_class",state)))
+        try:state=kernel_state(query("kernels","status",kernel))
+        except (RuntimeError,TimeoutError) as exc:
+            reason=str(exc)
+            if any(k in reason for k in ("AUTH_REQUIRED","HTTP_401","HTTP_403","CLI_ARGUMENT","DEPENDENCY")):raise
+            state="STATUS_TEMPORARILY_UNAVAILABLE"
+        print("VOXCPM_GPU_STATUS",state,flush=True)
+        if state in ("COMPLETE","ERROR","CANCELLED","CANCELED"):return state
+        if clock()>=deadline:return "PENDING_COLLECT_ONLY"
+        sleep(min(30,max(0,deadline-clock())))
+
+def collect(root,out,quota_before=None):
+    root,out=Path(root),Path(out)
+    root.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
+    kernel=owner()+"/"+SLUG
+    report=out/"collection.json"
+    def record(**kw):
+        report.write_text(json.dumps({"slug":SLUG,"mode":"COLLECT_ONLY","publish":False,"production_authorized":False,**kw},indent=2))
+    record(status="POLLING_EXISTING")
+    try:
+        state=poll_existing(kernel,time.monotonic()+1100)
+        record(status=state)
+        if state=="PENDING_COLLECT_ONLY":return
+        raw=root/"result";cli("kernels","output",kernel,"-p",str(raw))
+        matches=list(raw.rglob("summary.json"))
+        if len(matches)!=1:
+            # Keep only sanitized diagnostic categories, never arbitrary logs.
+            kinds=set()
+            for p in raw.rglob("*.log"):
+                for m in re.finditer(r"\b(?:[A-Za-z_]+Error|[A-Za-z_]+Exception)\b",p.read_text(errors="replace")):
+                    kinds.add(m.group())
+            record(status=state,reason="GPU_SUMMARY_MISSING",error_classes=sorted(kinds)[:20])
+            raise RuntimeError("GPU_SUMMARY_MISSING")
+        s=json.loads(matches[0].read_text())
+        (out/"summary.json").write_text(json.dumps(s,indent=2))
+        if state!="COMPLETE" or s.get("status")!="SYNTHESIS_COMPLETE_PENDING_ASR":raise RuntimeError("VOXCPM_GPU_"+str(s.get("error_class",state)))
+    except Exception as exc:
+        if not report.exists():record(status="COLLECTION_ERROR",error_class=type(exc).__name__)
+        raise
     import shutil
     base=matches[0].parent;wav=base/"voz.wav";receipt=json.loads((base/"voz.json").read_text())
     if s.get("reference_sha256")!=S.REFERENCE_SHA or s.get("revision")!=S.REVISION or s.get("audio_sha256")!=digest(wav) or receipt["audio_sha256"]!=digest(wav) or receipt["text"]!=TEXT or receipt["device"]!="cuda" or receipt["reference_conditioning"] is not True:raise RuntimeError("GPU_RECEIPT_BINDING")
     with wave.open(str(wav),"rb") as f:
         if f.getnchannels()!=1 or f.getframerate()!=48000 or not 12<=f.getnframes()/48000<=60:raise ValueError("GPU_AUDIO_INVALID")
     for name in ("voz.wav","voz.json","inventory.json"):shutil.copyfile(base/name,out/name)
-    s["quota_before_h"]=quota;s["quota_after_h"]=remaining_hours(cli("quota","-v"));(out/"summary.json").write_text(json.dumps(s,indent=2));print("E412_GPU_VOICE",json.dumps(s),flush=True)
-if __name__=="__main__":run(*sys.argv[1:])
+    s["quota_before_h"]=quota_before
+    try:s["quota_after_h"]=remaining_hours(cli("quota","-v"))
+    except RuntimeError:s["quota_after_h"]=None
+    (out/"summary.json").write_text(json.dumps(s,indent=2));record(status="VERIFIED_AUDIO_PENDING_ASR");print("E412_GPU_VOICE",json.dumps(s),flush=True)
+if __name__=="__main__":
+    if len(sys.argv)==4 and sys.argv[1]=="--collect":collect(*sys.argv[2:])
+    else:run(*sys.argv[1:])

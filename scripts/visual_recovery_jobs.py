@@ -304,6 +304,14 @@ class Kaggle:
         raise Unavailable("kaggle: estado indeterminado; não reenviar às cegas")
 
     @staticmethod
+    def log_tail(folder, limit=1500):
+        """Fim do log do kernel (que não contém credenciais), com caminhos e tokens mascarados."""
+        text = "\n".join(p.read_text(errors="replace") for p in sorted(Path(folder).glob("*.log")))
+        with contextlib.suppress(ValueError): text = "".join(x.get("data", "") for x in json.loads(text))
+        lines = [l for l in text.splitlines() if re.search(r"error|erro|fatal|fail|exception|cuda|memory", l, re.I)][-14:]
+        return re.sub(r"(?i)(token|key|authorization)[=: ]+\S+|https?://\S+", "[omitido]", " | ".join(lines))[-limit:] or "log vazio"
+
+    @staticmethod
     def compact(source, folder, limit=520_000):
         """Só o condicionamento viaja (o modelo enxerga 432 px); a recomposição usa o original local."""
         if source.stat().st_size <= limit: return source
@@ -350,7 +358,7 @@ class Kaggle:
             raise Unavailable(f"kaggle: contêiner sem GPU apesar do pedido (internet={boot['internet']}, torch={boot['torch']}); verificar telefone em kaggle.com/settings")
         raw = dst / "raw.mp4"
         if st != "complete" or not raw.is_file() or digest(raw) != meta.get("sha256"):
-            raise Unavailable(f"kaggle: terminou {st} sem resultado íntegro")  # fica registrado; não reenvia sozinho
+            raise Unavailable(f"kaggle: terminou {st} sem resultado íntegro: " + self.log_tail(dst))  # fica registrado; não reenvia sozinho
         shutil.copyfile(raw, work / "raw.mp4"); return work / "raw.mp4"
 
 
@@ -392,7 +400,7 @@ def fulfil(store, request, source, providers):
         except Paused as e:
             store.set(key, state="PAUSED_RESUMABLE", provider=p.name, reason=str(e)); return {"state": "PAUSED_RESUMABLE", "key": key, "provider": p.name, "reason": str(e)}
         except (Unavailable, RuntimeError, ValueError, OSError, subprocess.SubprocessError) as e:
-            tried.append({"provider": p.name, "reason": f"{type(e).__name__}: {e}"[:400]})
+            tried.append({"provider": p.name, "reason": f"{type(e).__name__}: {e}"[:2000]})
     native = plan(source_kind="video" if req["operation"] == "outpaint" else "photo", crop_safe=False, factual_integral=False, illustration_allowed=True, available={})
     store.set(key, state="DEFERRED", attempts=tried)
     return {"state": "DEFERRED", "key": key, "attempts": tried, "fallback": native.operation, "evidence_credit": False}

@@ -1,4 +1,4 @@
-name: E412 - read exact CUDA availability from failed Kaggle kernel
+name: E412 - collect current Kaggle generation result after GPU enablement
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]

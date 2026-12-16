@@ -58,3 +58,14 @@ class E412Recovery(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,"KERNEL_STATUS_UNAVAILABLE_AFTER_3_READS"):
             voice.poll_existing("private/kernel",100,query,lambda:0,lambda _:None)
         self.assertEqual(len(calls),3)
+
+    def test_discovery_metadata_fallback(self):
+        import json
+        def query(*args):
+            if args[1]=="list":return "ref,title\n"
+            self.assertEqual(args[1],"pull")
+            if args[2]=="owner/coringa-voice-reference-t4":
+                (Path(args[-1])/"kernel-metadata.json").write_text(json.dumps({"id":args[2],"is_private":True}))
+                return ""
+            raise RuntimeError("KAGGLE_COMMAND_FAILED:kernels:exit=1:HTTP_404")
+        self.assertEqual(voice.resolve_existing("owner",query),"owner/coringa-voice-reference-t4")

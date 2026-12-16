@@ -25,5 +25,5 @@ jobs:
           cache: npm
           cache-dependency-path: motor4/package-lock.json
       - run: npm ci --prefix motor4
-      - run: npx --no-install tsc --noEmit
+      - run: npx --no-install tsc --project remotion/tsconfig.json --noEmit
         working-directory: motor4

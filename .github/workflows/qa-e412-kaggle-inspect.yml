@@ -1,4 +1,4 @@
-name: E412 - collect and independently verify Kaggle GPU result
+name: E412 - collect low-memory T4 retry with bounded read-only polling
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -25,13 +25,17 @@ jobs:
           mkdir -m 700 "$KAGGLE_CONFIG_DIR"
           python - <<'PY'
           from scripts.submit_kaggle_vace_smoke import cli, owner, remaining_hours
-          import re
+          import re,time
           kernel=owner()+"/coringa-vace-smoke"
-          status=cli("kernels","status",kernel)
-          m=re.search(r"KernelWorkerStatus\.([A-Z_]+)",status)
-          if not m: raise RuntimeError("KAGGLE_STATUS_UNRECOGNIZED")
-          state=m.group(1)
-          print("KAGGLE_KERNEL_STATUS",state)
+          deadline=time.monotonic()+900
+          while True:
+              status=cli("kernels","status",kernel)
+              m=re.search(r"KernelWorkerStatus\.([A-Z_]+)",status)
+              if not m: raise RuntimeError("KAGGLE_STATUS_UNRECOGNIZED")
+              state=m.group(1)
+              print("KAGGLE_KERNEL_STATUS",state,flush=True)
+              if state not in ("QUEUED","RUNNING") or time.monotonic()>=deadline: break
+              time.sleep(30)
           print("KAGGLE_GPU_REMAINING_HOURS",remaining_hours(cli("quota","-v")))
           if state in ("COMPLETE","ERROR","CANCELLED"):
               cli("kernels","output",kernel,"-p","stage_documental/e412-kaggle-output")

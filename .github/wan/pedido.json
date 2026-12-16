@@ -2,7 +2,7 @@
   "conves-noaa-gpu": {
     "operation": "outpaint",
     "frames": 49,
-    "seed": 43,
+    "seed": 44,
     "start": 4.0,
     "crop": [
       1440,

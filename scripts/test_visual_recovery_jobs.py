@@ -121,6 +121,11 @@ class Jobs(unittest.TestCase):
         code = (self.d / "pkg/main.py").read_text(); compile(code, "main.py", "exec"); self.assertNotIn("SEGREDO-XYZ", code)
         m = json.loads((self.d / "pkg/kernel-metadata.json").read_text()); self.assertTrue(m["is_private"] and m["enable_gpu"])
 
+    def test_large_source_travels_compact_with_same_frames(self):
+        from scripts.visual_recovery_mp4 import probe
+        lavfi(self.d / "big.mp4", "nullsrc=size=864x648:rate=16,geq=random(1)*255:128:128", 49); out = J.Kaggle.compact(self.d / "big.mp4", self.d / "pkg")
+        self.assertLess(out.stat().st_size, (self.d / "big.mp4").stat().st_size); self.assertEqual(probe(out)[3], 49)
+
     def test_animate_preset_and_source(self):
         req = J.normalize({**self.req, "operation": "animate", "source_sha256": J.digest(self.d / "src.mp4")}); img = J.prepare_source(req, self.d / "src.mp4", self.d)
         from PIL import Image

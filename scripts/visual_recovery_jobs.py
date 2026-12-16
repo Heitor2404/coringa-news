@@ -293,12 +293,25 @@ class Kaggle:
         if re.search(r"404|not found|Cannot access kernel", out, re.I): return None
         raise Unavailable("kaggle: estado indeterminado; não reenviar às cegas")
 
+    @staticmethod
+    def compact(source, folder, limit=520_000):
+        """Só o condicionamento viaja (o modelo enxerga 432 px); a recomposição usa o original local."""
+        if source.stat().st_size <= limit: return source
+        video = source.suffix == ".mp4"
+        for q in (14, 18, 22, 26) if video else (2, 4, 7):
+            out = folder.parent / ("source-kernel" + (".mp4" if video else ".jpg"))
+            extra = ["-vf", "scale=432:-2:flags=lanczos", "-c:v", "libx264", "-crf", q, "-preset", "veryslow"] if video else ["-q:v", q]
+            run("ffmpeg", "-v", "error", "-nostdin", "-y", "-i", source, *extra, "-an", out, timeout=300)
+            if out.stat().st_size <= limit: break
+        return out
+
     def package(self, req, source, folder, key):
         files = {n: base64.b64encode((HERE / n).read_bytes()).decode() for n in EMBEDDED}
+        folder.mkdir(parents=True, exist_ok=True); source = self.compact(Path(source), folder)
         payload = json.dumps({"files": files, "req": req, "name": Path(source).name, "source": base64.b64encode(Path(source).read_bytes()).decode()})
         code = KERNEL.replace("__PAYLOAD__", repr(payload))
         if len(code) > 900_000: raise ValueError("fonte grande demais para o kernel; reduza o trecho")
-        folder.mkdir(parents=True, exist_ok=True); (folder / "main.py").write_text(code)
+        (folder / "main.py").write_text(code)
         slug = f"coringa-wan-{key[:16]}"
         write_json(folder / "kernel-metadata.json", {"id": f"{self.user}/{slug}", "title": slug, "code_file": "main.py", "language": "python", "kernel_type": "script",
                    "is_private": True, "enable_gpu": True, "enable_internet": True, "machine_shape": self.accelerator, "dataset_sources": [], "competition_sources": [], "kernel_sources": []})

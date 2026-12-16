@@ -1,4 +1,4 @@
-name: E412 - Kaggle free quota diagnostic and first private GPU smoke
+name: E412 - Kaggle T4 explicit metadata and CUDA boot diagnostic
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -23,6 +23,7 @@ jobs:
       - run: python -m unittest scripts.test_submit_kaggle_vace_smoke scripts.test_kaggle_vace_smoke
       - name: Submit only after authenticating and confirming free GPU quota
         env:
+          E412_KAGGLE_GPU_RETRY: '1'
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-private
         run: |

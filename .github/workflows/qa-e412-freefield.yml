@@ -1,0 +1,28 @@
+name: E412 - Freefield FILM and LTX offline adapter
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e412-freefield.yml']
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m unittest scripts.test_e412_speed_freefield
+      - run: bash scripts/preparar_ffmpeg_ci.sh
+      - run: git clone --depth 1 --branch v0.42.0 https://github.com/comfyanonymous/ComfyUI.git "$RUNNER_TEMP/comfy"
+      - run: python -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install -r "$RUNNER_TEMP/comfy/requirements.txt" huggingface_hub
+      - run: python -m scripts.e412_freefield_film "$RUNNER_TEMP/comfy" stage_documental/e412-film
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e412-film
+          path: stage_documental/e412-film/
+          retention-days: 7

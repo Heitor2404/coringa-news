@@ -1,0 +1,84 @@
+name: E412 - real public footage benchmark on free T4
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e412-kaggle-real.yml']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    concurrency:
+      group: e412-kaggle-single
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: python -m pip install kaggle==2.2.5 six==1.17.0 Pillow
+      - run: bash scripts/preparar_ffmpeg_ci.sh
+      - name: Preflight source and generated notebook without GPU
+        run: |
+          python - <<'PY'
+          import tempfile,urllib.request
+          from pathlib import Path
+          from scripts.submit_kaggle_vace_real import make_notebook,SOURCE,FRAMES
+          from scripts.visual_recovery_mp4 import probe,decode
+          n=make_notebook("notebooks/coringa_vace_smoke.ipynb")
+          for cell in n["cells"]:
+              if cell["cell_type"]=="code":
+                  compile("\n".join(x for x in "".join(cell["source"]).splitlines() if not x.startswith("%")),"generated-cell","exec")
+          with tempfile.TemporaryDirectory() as d:
+              p=Path(d)/"source.mp4"
+              with urllib.request.urlopen(SOURCE,timeout=60) as r:
+                  b=r.read(8*1024*1024+1)
+              if len(b)>8*1024*1024:raise ValueError("PUBLIC_SOURCE_SIZE_LIMIT")
+              p.write_bytes(b)
+              w,h,_,_=probe(p)
+              if w<=h:raise ValueError("PUBLIC_SOURCE_NOT_LANDSCAPE")
+              decode(p,Path(d)/"frames",FRAMES,True)
+              print("PUBLIC_SOURCE_PREFLIGHT_OK",w,h,FRAMES)
+          PY
+      - name: Submit private benchmark once and collect verified output
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-private
+        run: |
+          mkdir -m 700 "$KAGGLE_CONFIG_DIR"
+          python -m scripts.submit_kaggle_vace_real stage_documental/e412-real-submit
+          python - <<'PY'
+          import json,re,time
+          from pathlib import Path
+          from scripts.submit_kaggle_vace_smoke import cli,owner,remaining_hours
+          from scripts.submit_kaggle_vace_real import SLUG
+          from scripts.verify_kaggle_vace_real import verify_real
+          kernel=owner()+"/"+SLUG;deadline=time.monotonic()+900
+          while True:
+              m=re.search(r"KernelWorkerStatus\.([A-Z_]+)",cli("kernels","status",kernel))
+              if not m:raise RuntimeError("KAGGLE_STATUS_UNRECOGNIZED")
+              state=m.group(1);print("KAGGLE_REAL_STATUS",state,flush=True)
+              if state not in ("QUEUED","RUNNING") or time.monotonic()>=deadline:break
+              time.sleep(30)
+          print("KAGGLE_GPU_REMAINING_HOURS",remaining_hours(cli("quota","-v")),flush=True)
+          if state in ("COMPLETE","ERROR","CANCELLED"):
+              out=Path("stage_documental/e412-real-output")
+              cli("kernels","output",kernel,"-p",str(out))
+              for p in out.rglob("summary.json"):
+                  s=json.loads(p.read_text())
+                  keys=("status","model","revision","gpu","dtype","inference_s","elapsed_s","peak_gpu_allocated_bytes","frames","fps","duration_s","output_sha256","protected_pixels","source_sha256")
+                  print("KAGGLE_REAL_SUMMARY",json.dumps({k:s[k] for k in keys if k in s}),flush=True)
+                  if "reason" in s:print("KAGGLE_REAL_ERROR_CLASS",str(s["reason"]).split(":",1)[0],flush=True)
+              if state=="COMPLETE":
+                  print("KAGGLE_REAL_INDEPENDENT_VERIFICATION",json.dumps(verify_real(out)),flush=True)
+              else:raise RuntimeError("KAGGLE_REAL_TERMINAL_"+state)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e412-kaggle-real-output
+          path: stage_documental/e412-real-output/
+          retention-days: 3
+          if-no-files-found: ignore

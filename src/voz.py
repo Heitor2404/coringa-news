@@ -627,6 +627,21 @@ def _narrar_gemini(cenas: list[dict], pasta: Path, cfg: dict):
     raise RuntimeError(f'voz do Gemini reprovada ({motivo})')
 
 
+def _narrar_voxcpm(cenas, pasta, cfg):
+    """Explicitly selected, original synthetic voice. Existing recordings never replaced."""
+    from .voz_voxcpm_e412 import synthesize
+    if os.getenv('CORINGA_TTS_RECUPERAR'):
+        raise ValueError('VOXCPM_EXISTING_RECORDING_MUST_BE_REUSED')
+    ref=cfg.get('voxcpm_reference') or os.getenv('CORINGA_VOXCPM_REFERENCE')
+    if not ref:raise ValueError('VOXCPM_REFERENCE_REQUIRED')
+    texto=' '.join(pronuncia(c.get('fala_tts') or c['fala']) for c in cenas)
+    wav=pasta/'voz.wav'
+    synthesize(texto,wav,ref)
+    result=medir_gravacao(wav,cenas,cache=pasta/'palavras-medidas.json')
+    if result is None:raise RuntimeError('VOXCPM_TRANSCRIPTION_REJECTED')
+    return result
+
+
 def narrar(cenas: list[dict], pasta: Path, teste: bool = False, cfg: dict | None = None, exigir_gemini: bool = False):
     """cfg configura o canal; exigir_gemini=True bloqueia troca silenciosa para Edge (uso ATLAS)."""
     pasta.mkdir(parents=True, exist_ok=True)
@@ -640,6 +655,8 @@ def narrar(cenas: list[dict], pasta: Path, teste: bool = False, cfg: dict | None
             raise ValueError('ATLAS: o motor de voz configurado não é Gemini')
         if not (os.getenv('GEMINI_API_KEY') or os.getenv('CORINGA_TTS_RECUPERAR')):
             raise RuntimeError('ATLAS: chave Gemini ausente; voz Edge não autorizada como fallback')
+    if not teste and cfg.get('voz_motor') == 'voxcpm2':
+        return _narrar_voxcpm(cenas,pasta,cfg)
     if not teste and cfg.get('voz_motor', 'gemini') == 'gemini' and (os.getenv('GEMINI_API_KEY') or os.getenv('CORINGA_TTS_RECUPERAR')):
         try:
             r = _narrar_gemini(cenas, pasta, cfg)

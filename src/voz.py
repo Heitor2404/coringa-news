@@ -636,7 +636,7 @@ def _narrar_voxcpm(cenas, pasta, cfg):
     if not ref:raise ValueError('VOXCPM_REFERENCE_REQUIRED')
     texto=' '.join(pronuncia(c.get('fala_tts') or c['fala']) for c in cenas)
     wav=pasta/'voz.wav'
-    synthesize(texto,wav,ref)
+    synthesize(texto,wav,ref,device=cfg.get("voxcpm_device","cpu"),chunk_cache=cfg.get("voxcpm_chunk_cache") or os.getenv("CORINGA_VOXCPM_CHUNK_CACHE"))
     result=medir_gravacao(wav,cenas,cache=pasta/'palavras-medidas.json')
     if result is None:raise RuntimeError('VOXCPM_TRANSCRIPTION_REJECTED')
     return result

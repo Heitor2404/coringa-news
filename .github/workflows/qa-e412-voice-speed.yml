@@ -1,0 +1,37 @@
+name: E412 - voice acceleration benchmark
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e412-voice-speed.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  voice-speed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: e412-voxcpm2-cpu
+          run-id: 49894769499
+          github-token: ${{ github.token }}
+          path: stage_documental/reference
+      - run: python -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install voxcpm==2.0.3 soundfile torchcodec==0.6.0 transformers==4.56.2 faster-whisper==1.2.1
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub/models--openbmb--VoxCPM2
+          key: e412-voice-7936080-complete-v1
+      - run: python -m unittest scripts.test_e412_voice_index scripts.test_e412_model_fixes
+      - run: python -m scripts.e412_voice_speed stage_documental/reference/voxcpm2-ptbr.wav stage_documental/e412-speed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e412-speed
+          path: stage_documental/e412-speed/
+          retention-days: 7

@@ -16,12 +16,15 @@ def model_inventory(names):
     if not vae:raise ValueError("VOICE_AUDIOVAE_MISSING_FROM_REPOSITORY")
     return sorted(required|{vae}|{n for n in names if "/" not in n and n.endswith((".json",".model",".txt",".tiktoken"))})
 
-def load_model(inventory_path):
+def load_model(inventory_path,*,device='cpu'):
+    if device not in ('cpu','cuda'):raise ValueError('VOXCPM_DEVICE')
+    if device=='cuda' and os.getenv('CORINGA_FREE_GPU_AUTHORIZED')!='1':raise ValueError('VOXCPM_GPU_NOT_AUTHORIZED')
     import torch,numpy as np,soundfile as sf
     from huggingface_hub import HfApi,snapshot_download
     from voxcpm import VoxCPM
     from importlib.metadata import version
     torch.set_num_threads(min(4,os.cpu_count() or 2))
+    if device=="cuda" and (not torch.cuda.is_available() or torch.cuda.get_device_properties(0).total_memory<12*1024**3):raise ValueError("VOXCPM_GPU_UNAVAILABLE")
     model_id=MODEL_ID
     info=HfApi().model_info(model_id,revision=REVISION,token=False,files_metadata=True)
     if not info.sha or not info.card_data or info.card_data.get("license")!="apache-2.0":raise ValueError("MODEL_LICENSE_OR_REVISION")
@@ -37,7 +40,7 @@ def load_model(inventory_path):
             if actual!=remote.lfs.sha256:raise ValueError("VOICE_FILE_HASH:"+name)
     Path(inventory_path).write_text(json.dumps({"revision":info.sha,"files":selected,"status":"VERIFIED_BEFORE_MODEL_LOAD"},indent=2))
     # No remote inference; disable optional denoiser and optimization.
-    model=VoxCPM.from_pretrained(snapshot,device="cpu",optimize=False,load_denoiser=False,local_files_only=True)
+    model=VoxCPM.from_pretrained(snapshot,device=device,optimize=False,load_denoiser=False,local_files_only=True)
 
     return model
 

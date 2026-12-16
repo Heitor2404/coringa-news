@@ -32,7 +32,9 @@ def split_script(text,max_words=45):
     if not chunks or sum(len(x.split()) for x in chunks)>360:raise ValueError("VOXCPM_SCRIPT_LENGTH")
     return chunks
 
-def synthesize(text,output,reference,*,model=None):
+def synthesize(text,output,reference,*,model=None,device='cpu',experimental_steps=10,experimental_reference=True,chunk_cache=None):
+    if device not in ('cpu','cuda') or experimental_steps not in (6,10):raise ValueError('VOXCPM_PROFILE')
+    if device=='cuda' and os.getenv('CORINGA_FREE_GPU_AUTHORIZED')!='1':raise ValueError('VOXCPM_GPU_NOT_AUTHORIZED')
     import numpy as np
     import torch
     reference=verify_reference(reference);output=Path(output)
@@ -40,17 +42,32 @@ def synthesize(text,output,reference,*,model=None):
     chunks=split_script(text);output.parent.mkdir(parents=True,exist_ok=True)
     if model is None:
         from scripts.e412_voxcpm_cpu import load_model
-        model=load_model(output.parent/"voxcpm-inventory.json")
+        model=load_model(output.parent/"voxcpm-inventory.json",device=device)
     if int(model.tts_model.sample_rate)!=REFERENCE_RATE:raise ValueError("VOXCPM_RATE")
     audio=[];timings=[]
+    cache_dir=Path(chunk_cache) if chunk_cache else None
+    if cache_dir:cache_dir.mkdir(parents=True,exist_ok=True)
     for i,chunk in enumerate(chunks):
         torch.manual_seed(42)
         t=time.monotonic()
-        samples=model.generate(text="("+STYLE+")"+chunk,reference_wav_path=str(reference),cfg_value=2.0,inference_timesteps=10,max_len=1024,retry_badcase=False)
-        a=np.asarray(samples).reshape(-1)
+        key=hashlib.sha256(json.dumps([REVISION,REFERENCE_SHA,STYLE,chunk,device,experimental_steps,experimental_reference,42,"voxcpm-2.0.3"],ensure_ascii=False).encode()).hexdigest()
+        cached=cache_dir/(key+".npy") if cache_dir else None
+        checksum=cache_dir/(key+".sha256") if cache_dir else None
+        hit=False
+        if cached and cached.is_file() and checksum.is_file():
+            if hashlib.sha256(cached.read_bytes()).hexdigest()!=checksum.read_text().strip():raise ValueError("VOXCPM_CHUNK_CACHE_HASH")
+            a=np.load(cached,allow_pickle=False).reshape(-1);hit=True
+        else:
+            kwargs={"reference_wav_path":str(reference)} if experimental_reference else {}
+            samples=model.generate(text="("+STYLE+")"+chunk,cfg_value=2.0,inference_timesteps=experimental_steps,max_len=1024,retry_badcase=False,**kwargs)
+            a=np.asarray(samples,dtype=np.float32).reshape(-1)
         dur=len(a)/REFERENCE_RATE
         if not np.isfinite(a).all() or not .8<=dur<=max(8,len(chunk.split())/.8) or np.max(np.abs(a))<.01:raise ValueError("VOXCPM_INVALID_CHUNK")
-        timings.append({"index":i,"text":chunk,"duration_s":dur,"inference_s":time.monotonic()-t})
+        if cached and not hit:
+            tmp=cached.with_suffix(".partial.npy");np.save(tmp,a,allow_pickle=False);tmp.replace(cached)
+            checksum.write_text(hashlib.sha256(cached.read_bytes()).hexdigest())
+        timings.append({"index":i,"text":chunk,"duration_s":dur,"inference_s":time.monotonic()-t,"cache_hit":hit})
+        print("VOXCPM_CHUNK",json.dumps(timings[-1],ensure_ascii=False),flush=True)
         if i:audio.append(np.zeros(round(.18*REFERENCE_RATE),dtype=np.float32))
         audio.append(a)
     samples=np.concatenate(audio)
@@ -62,6 +79,6 @@ def synthesize(text,output,reference,*,model=None):
             f.writeframes(np.round(np.clip(samples,-1,1)*32767).astype("<i2").tobytes())
         tmp.replace(output)
     finally:tmp.unlink(missing_ok=True)
-    row={"model":MODEL_ID,"revision":REVISION,"reference_sha256":REFERENCE_SHA,"text":text,"text_sha256":hashlib.sha256(text.encode()).hexdigest(),"audio_sha256":hashlib.sha256(output.read_bytes()).hexdigest(),"duration_s":len(samples)/REFERENCE_RATE,"chunks":timings,"device":"cpu","rate":REFERENCE_RATE,"tempo_multiplier":1,"publish":False,"voice_identity":"CORINGA_VOXCPM2_PTBR_V1","status":"SYNTHESIZED_PENDING_TRANSCRIPTION"}
+    row={"model":MODEL_ID,"revision":REVISION,"reference_sha256":REFERENCE_SHA,"text":text,"text_sha256":hashlib.sha256(text.encode()).hexdigest(),"audio_sha256":hashlib.sha256(output.read_bytes()).hexdigest(),"duration_s":len(samples)/REFERENCE_RATE,"chunks":timings,"device":device,"inference_steps":experimental_steps,"reference_conditioning":experimental_reference,"experimental_profile":experimental_steps!=10 or not experimental_reference,"rate":REFERENCE_RATE,"tempo_multiplier":1,"publish":False,"voice_identity":"CORINGA_VOXCPM2_PTBR_V1","status":"SYNTHESIZED_PENDING_TRANSCRIPTION"}
     output.with_suffix(".json").write_text(json.dumps(row,ensure_ascii=False,indent=2),encoding="utf8")
     return row

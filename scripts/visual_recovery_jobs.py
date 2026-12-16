@@ -22,7 +22,7 @@ EMBEDDED = ["visual_recovery_jobs.py", "visual_recovery_wan_runtime.py", "visual
             "visual_recovery_executor.py", "visual_recovery_mp4.py", "visual_recovery_harmonize.py", "visual_recovery_weights.json"]
 
 
-POST = 2  # versão do acabamento
+POST = 3  # versão do acabamento
 
 
 class Unavailable(RuntimeError): """Provedor sem capacidade gratuita agora; tenta o próximo."""
@@ -54,12 +54,14 @@ def normalize(req):
     if not req.get("license"): raise ValueError("licença da fonte obrigatória")
     prof = req.get("profile")
     if prof and (prof not in PROFILE or op != "animate"): raise ValueError("perfil inválido")
+    blend = req.get("blend", "regenera" if op == "outpaint" else None)
+    if op == "outpaint" and blend not in ("regenera", "estrito"): raise ValueError("blend deve ser regenera ou estrito")
     crop = req.get("crop")
     if crop is not None and not (len(crop) == 4 and all(type(v) is int and v >= 0 for v in crop) and crop[0] and crop[1]):
         raise ValueError("crop = [largura, altura, x, y]")
     return {"operation": op, "prompt": " ".join(req["prompt"].split()), "frames": n, "seed": int(req.get("seed", 42)),
             "source_sha256": req["source_sha256"], "start": float(req.get("start", 0)), "crop": crop,
-            "license": req["license"], "size": list(PROFILE[prof] if prof else SIZE[op]), **({"profile": prof} if prof else {})}
+            "license": req["license"], "size": list(PROFILE[prof] if prof else SIZE[op]), **({"profile": prof} if prof else {}), **({"blend": "regenera"} if blend == "regenera" else {})}
 
 
 def job_key(req, weights=WEIGHTS):
@@ -201,6 +203,9 @@ def generate(req, source, work, device, weights_root, budget=None):
         from scripts.visual_recovery_mp4 import prepare
         prep = work / "contract"
         if not (prep / "mask.mp4").exists(): shutil.rmtree(prep, ignore_errors=True); prepare(source, prep, req["frames"])
+        if req.get("blend") == "regenera":
+            from scripts.visual_recovery_harmonize import widen_masks
+            widen_masks(prep / "source", prep / "prep/mask")
         (work / "prompt.txt").write_text(req["prompt"]); repo = Path(weights_root) / "Wan-AI--Wan2.1-VACE-1.3B-diffusers"
         for phase, extra in (("text", ["--prompt-file", work / "prompt.txt"]), ("condition", ["--prep", prep / "prep"]),
                              ("denoise", ["--distilled", w["rCM_Wan2.1_T2V_1.3B_480p.pt"], "--seed", req["seed"]]), ("decode", [])):
@@ -248,6 +253,16 @@ def blend(c, raw, final, frames, finalize):
     return {**finalize(c, raw, final, frames), **seam}
 
 
+def regenerated(c, raw, final):
+    """Perfil aprovado: sem colagem dura. Só 'exact_core' é pixel original."""
+    from scripts.visual_recovery_harmonize import regenerate
+    g = c / "raw_frames"; g.mkdir()
+    run("ffmpeg", "-v", "error", "-nostdin", "-y", "-i", raw, "-vf", "scale=432:768", "-fps_mode", "passthrough", g / "%05d.png", timeout=300)
+    qa = regenerate(c / "source", g, c / "mix")
+    run("ffmpeg", "-v", "error", "-nostdin", "-y", "-framerate", FPS["outpaint"], "-i", c / "mix/%05d.png", "-c:v", "libx264rgb", "-crf", 0, "-pix_fmt", "rgb24", final, timeout=300)
+    return qa
+
+
 def finish(req, source, raw, work, provider, seconds, original=None):
     """Recomposição pelo contrato do ChatGPT, sempre no lado confiável.
     Sem recorte, usa o asset original no timestamp exato: é o que e412_recovery_art_bridge confere."""
@@ -257,11 +272,15 @@ def finish(req, source, raw, work, provider, seconds, original=None):
         c = work / "finish"; shutil.rmtree(c, ignore_errors=True)
         if original and not req["crop"]: prepare(original, c, req["frames"], req["start"])
         else: prepare(source, c, req["frames"])
-        qa = blend(c, raw, final, req["frames"], finalize)
-    else: shutil.copyfile(raw, final)
+        qa = regenerated(c, raw, final) if req.get("blend") == "regenera" else blend(c, raw, final, req["frames"], finalize)
+    else:
+        from scripts.visual_recovery_harmonize import match_photo
+        c = work / "finish"; shutil.rmtree(c, ignore_errors=True); (c / "raw").mkdir(parents=True)
+        run("ffmpeg", "-v", "error", "-nostdin", "-y", "-i", raw, "-fps_mode", "passthrough", c / "raw/%05d.png", timeout=300)
+        qa = match_photo(source, c / "raw", c / "tone"); encode(c / "tone", final, FPS["animate"])
     op = {"outpaint": "video_outpaint", "animate": "image_to_video"}[req["operation"]]
     return final, {"operation": op, "provider": provider, "model": WEIGHTS[req["operation"]]["model"], "request": req, "seconds": round(seconds, 1),
-                   "cost_usd": 0, "post": POST, "qa": {**{k: v for k, v in qa.items() if k in ("frames", "mean_frame_delta", "lossless_pixel_roundtrip", "seam_before", "seam_after")}, **measure(final)},
+                   "cost_usd": 0, "post": POST, "qa": {**{k: v for k, v in qa.items() if k in ("frames", "mean_frame_delta", "lossless_pixel_roundtrip", "seam_before", "seam_after", "tone_before", "tone_after", "dropped", "exact_core", "regenerated_margin")}, **measure(final)},
                    "label": "Imagem ampliada por IA" if op == "video_outpaint" else "Animação ilustrativa por IA",
                    "review": "PENDING", "evidence_credit": False, "coverage_credit": False, "publish": False}
 
@@ -362,7 +381,10 @@ class Kaggle:
         dst = work / "kaggle_out"; shutil.rmtree(dst, ignore_errors=True); dst.mkdir()
         code, out = self.call("kernels", "output", slug, "-p", dst, "-o", "-q"); res = dst / "result.json"
         meta = json.loads(res.read_text()) if res.is_file() else {}
-        store.settle("kaggle", key, meta.get("seconds", LIMITS["kaggle"]["job_hours"] * 3600) / 3600)
+        ok = st == "complete" and (dst / "raw.mp4").is_file(); no_gpu = meta.get("boot", {}).get("cuda") is False
+        # em falha, o recibo do boot não mede o consumo: cobra o tempo de parede desde o envio
+        wall = min(time.time() - (store.state(key).get("kaggle_at") or 0), LIMITS["kaggle"]["job_hours"] * 3600)
+        store.settle("kaggle", key, (0 if no_gpu else meta.get("seconds", wall) if ok else wall) / 3600)
         if boot := meta.get("boot"): store.set(key, kaggle_boot=boot)
         if boot and not boot["cuda"]:  # contêiner sem GPU: nada a repetir até o titular liberar a conta
             raise Unavailable(f"kaggle: contêiner sem GPU apesar do pedido (internet={boot['internet']}, torch={boot['torch']}); verificar telefone em kaggle.com/settings")

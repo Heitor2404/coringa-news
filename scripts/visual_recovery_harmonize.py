@@ -70,3 +70,62 @@ def harmonize(source_dir, generated_dir, output_dir, reach=.45, band=3):
         before += seam_error(o, raw, box); after += seam_error(o, f, box)
         Image.fromarray(np.clip(f + .5, 0, 255).astype(np.uint8)).save(out / f"{i:05}.png")
     return {"seam_before": round(before / len(src), 3), "seam_after": round(after / len(src), 3)}
+
+
+def match_photo(photo, generated_dir, output_dir, drop=4):
+    """Animação de foto: devolve o tom da foto ao clipe (curva única, sem cintilação) e
+    descarta os quadros iniciais, onde o modelo destilado salta da foto para a versão dele."""
+    gen = sorted(Path(generated_dir).glob("*.png"))[drop:]
+    if len(gen) < 5: raise ValueError("clipe curto demais")
+    out = Path(output_dir); out.mkdir(parents=True); q = np.linspace(.005, .995, 65)
+    LUMA = np.array([.299, .587, .114], dtype=np.float32); lum = lambda a: a @ LUMA
+    ref = _load(photo)[::4, ::4].reshape(-1, 3); smp = np.concatenate([_load(p)[::4, ::4].reshape(-1, 3) for p in gen[::max(1, len(gen) // 8)]])
+    tone = lambda a: np.quantile(lum(a), q); before = float(np.abs(tone(ref) - tone(smp)).mean())
+    # só luminância (curva suave) e ganho de croma: curvas por canal tingem as sombras
+    gx = np.maximum.accumulate(tone(smp) + np.arange(65) * 1e-3); grid = np.arange(256, dtype=np.float32)
+    curve = np.maximum.accumulate(_blur(np.interp(grid, gx, tone(ref)), 4, 0)).astype(np.float32)
+    chroma = lambda a: float(np.abs(a - lum(a)[:, None]).mean()); gain = float(np.clip(chroma(ref) / max(chroma(smp), .1), .4, 1.2))
+    done = []
+    for i, p in enumerate(gen):
+        a = _load(p); y = lum(a); a = np.interp(y, grid, curve)[..., None] + (a - y[..., None]) * gain
+        Image.fromarray(np.clip(a + .5, 0, 255).astype(np.uint8)).save(out / f"{i:05}.png"); done.append(a[::8, ::8].reshape(-1, 3).astype(np.float32))
+    return {"tone_before": round(before, 2), "tone_after": round(float(np.abs(tone(ref) - tone(np.concatenate(done))).mean()), 2), "dropped": drop}
+
+
+MARGIN, FEATHER = 80, 24  # perfil aprovado por Heitor (§964/§966): o Wan regenera a antiga fronteira
+
+
+def core_box(width, height, W, H, margin=MARGIN):
+    """Núcleo original após ceder a margem só nos lados expostos; múltiplo de 8 (latente)."""
+    x, y, w, h = protected_canvas(width, height, W, H)
+    mx = min(margin, w // 4) // 8 * 8 if x else 0; my = min(margin, h // 4) // 8 * 8 if y else 0
+    return x + mx, y + my, w - 2 * mx, h - 2 * my
+
+
+def widen_masks(source_dir, mask_dir):
+    """A máscara entra no original; o condicionamento apaga a fronteira e o modelo a refaz."""
+    with Image.open(next(iter(sorted(Path(source_dir).glob("*.png"))))) as im: size = im.size
+    for p in sorted(Path(mask_dir).glob("*.png")):
+        with Image.open(p) as im: m = Image.new("L", im.size, 255)
+        x, y, w, h = core_box(*size, *m.size); m.paste(0, (x, y, x + w, y + h)); m.save(p)
+
+
+def regenerate(source_dir, generated_dir, output_dir, feather=FEATHER):
+    """Núcleo exato do original, rampa dentro dele e todo o resto vindo do modelo."""
+    src, gen = (sorted(Path(d).glob("*.png")) for d in (source_dir, generated_dir))
+    if not src or len(src) != len(gen): raise ValueError("frame count mismatch")
+    out = Path(output_dir); out.mkdir(parents=True); exact = None
+    for i, (a, b) in enumerate(zip(src, gen)):
+        f = _load(b); H, W = f.shape[:2]
+        with Image.open(a) as im:
+            x, y, w, h = protected_canvas(*im.size, W, H); cx, cy, cw, ch = core_box(*im.size, W, H)
+            o = f.copy(); o[y:y + h, x:x + w] = np.asarray(im.convert("RGB").resize((w, h), Image.Resampling.LANCZOS), dtype=np.float32)
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); d = np.full((H, W), 1e6, np.float32)
+        if cy > y: d = np.minimum(d, np.minimum(yy - cy, cy + ch - 1 - yy))
+        if cx > x: d = np.minimum(d, np.minimum(xx - cx, cx + cw - 1 - xx))
+        t = np.clip((d + 1) / feather, 0, 1); t = (t * t * (3 - 2 * t))[..., None]
+        r = np.clip(f * (1 - t) + o * t + .5, 0, 255).astype(np.uint8); k = t[..., 0] >= 1
+        if not np.array_equal(r[k], np.clip(o + .5, 0, 255).astype(np.uint8)[k]): raise ValueError("núcleo alterado")
+        ys, xs = np.where(k); exact = [int(xs.min()), int(ys.min()), int(np.ptp(xs) + 1), int(np.ptp(ys) + 1)]
+        Image.fromarray(r).save(out / f"{i:05}.png")
+    return {"exact_core": exact, "regenerated_margin": True}

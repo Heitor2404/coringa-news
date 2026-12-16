@@ -33,7 +33,7 @@ class Jobs(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.d = Path(t.name); self.store = J.Store(self.d / "store")
         lavfi(self.d / "src.mp4", "testsrc2=size=320x180:rate=16", 12); lavfi(self.d / "raw.mp4", "testsrc=size=432x768:rate=16", 5)
-        self.req = {"operation": "outpaint", "prompt": "mar", "frames": 5, "license": "domínio público"}
+        self.req = {"operation": "outpaint", "prompt": "mar", "frames": 5, "license": "domínio público", "blend": "estrito"}
 
     def fake(self, **env):
         cli = self.d / "kaggle"; cli.write_text(FAKE); cli.chmod(0o755)
@@ -125,6 +125,25 @@ class Jobs(unittest.TestCase):
         from scripts.visual_recovery_mp4 import probe
         lavfi(self.d / "big.mp4", "nullsrc=size=864x648:rate=16,geq=random(1)*255:128:128", 49); out = J.Kaggle.compact(self.d / "big.mp4", self.d / "pkg")
         self.assertLess(out.stat().st_size, (self.d / "big.mp4").stat().st_size); self.assertEqual(probe(out)[3], 49)
+
+    def test_regenerated_border_has_no_hard_paste_and_exact_core(self):
+        import numpy as np
+        from PIL import Image
+        from scripts.visual_recovery_harmonize import core_box, widen_masks
+        self.assertEqual(core_box(432, 324, 432, 768), (0, 302, 432, 164)); self.assertEqual(core_box(432, 768, 432, 768), (0, 0, 432, 768))
+        r = J.fulfil(self.store, {**self.req, "blend": "regenera"}, self.d / "src.mp4", [Provider("cpu", lambda w: self.d / "raw.mp4")])
+        self.assertTrue(r["qa"]["regenerated_margin"]); x, y, w, h = r["qa"]["exact_core"]; self.assertLess(h, 243); self.assertGreater(h, 40)
+        (self.d / "s").mkdir(); (self.d / "m").mkdir(); Image.new("RGB", (432, 324)).save(self.d / "s/0.png"); Image.new("L", (432, 768)).save(self.d / "m/0.png")
+        widen_masks(self.d / "s", self.d / "m"); m = np.asarray(Image.open(self.d / "m/0.png")); self.assertEqual((m[301].min(), m[302].max(), m[465].max(), m[466].min()), (255, 0, 0, 255))
+
+    def test_photo_tone_is_restored_and_jump_dropped(self):
+        import numpy as np
+        from PIL import Image
+        from scripts.visual_recovery_harmonize import match_photo
+        g = np.tile(np.linspace(60, 180, 128, dtype=np.float32)[:, None, None], (1, 64, 3)); Image.fromarray(g.astype("uint8")).save(self.d / "foto.png"); (self.d / "g").mkdir()
+        for i in range(13): Image.fromarray(np.clip(g * (1.6 if i else 1) - (70 if i else 0), 0, 255).astype("uint8")).save(self.d / f"g/{i:05}.png")
+        r = match_photo(self.d / "foto.png", self.d / "g", self.d / "t"); self.assertLess(r["tone_after"], 3); self.assertGreater(r["tone_before"], 10)
+        self.assertEqual(len(list((self.d / "t").glob("*.png"))), 9)
 
     def test_animate_preset_and_source(self):
         req = J.normalize({**self.req, "operation": "animate", "source_sha256": J.digest(self.d / "src.mp4")}); img = J.prepare_source(req, self.d / "src.mp4", self.d)

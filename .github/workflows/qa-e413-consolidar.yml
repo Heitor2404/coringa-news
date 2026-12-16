@@ -1,0 +1,49 @@
+name: E413 - consolidar revisoes reais em MP4 1080x1920 (CPU, sem IA, sem voz)
+on:
+  push:
+    branches: [claude-e413-estrutural-20261216]
+    paths: ['.github/wan/consolidar.json']
+permissions: {contents: write}
+env: {CAIXA_TETO_USD: '0', USAR_CLAUDE: '0'}
+jobs:
+  consolidar:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: {id: [mar-de-aral, hunga-tonga]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - run: bash scripts/preparar_ffmpeg_ci.sh
+      - run: |
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml pytest opencv-python-headless
+          npm ci --prefix motor4 --no-audit --no-fund
+      - name: Testes e TypeScript
+        run: |
+          python -m pytest -q tests/test_e413_estrutura.py tests/test_cinema_e409.py tests/test_e412_integration.py
+          cd motor4 && npx --no-install tsc -p remotion/tsconfig.json --noEmit
+      - uses: actions/cache@v4
+        with: {path: stage_atlas/e413-cache, key: 'e413-mapas-${{ matrix.id }}-${{ github.run_id }}', restore-keys: 'e413-mapas-${{ matrix.id }}-'}
+      - name: Restaurar revisao do cofre
+        env: {GH_TOKEN: '${{ secrets.COFRE_TOKEN }}'}
+        run: |
+          t=$(jq -r '.["${{ matrix.id }}"].tag' .github/wan/consolidar.json); f=$(jq -r '.["${{ matrix.id }}"].arquivo' .github/wan/consolidar.json); mkdir -p stage_documental/e413/entrada
+          for p in 1 2 3 4 5 6 7 8 9; do a=$(gh api "repos/Heitor2404/coringa-cofre/releases?per_page=100&page=$p" --jq ".[]|select(.tag_name==\"$t\")|.assets[]|select(.name==\"$f\")|.id"); [ -n "$a" ] && break; done
+          gh api -H 'Accept: application/octet-stream' "repos/Heitor2404/coringa-cofre/releases/assets/$a" > /tmp/r.zip; unzip -q /tmp/r.zip -d stage_documental/e413/entrada
+      - name: Consolidar
+        run: |
+          set -o pipefail; mkdir -p out
+          python -m scripts.e413_consolidar stage_documental/e413/entrada stage_documental/e413/saida --rede 2>&1 | tee out/log.txt
+      - name: Entrega cifrada
+        if: always()
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          s=stage_documental/e413/saida; for f in candidate.mp4 contact.jpg consolidado.json pedido-expansao.json strict-gate.json editorial.json; do [ -f $s/$f ] && cp $s/$f out/; done
+          [ -d stage_atlas/e413-cache ] && cp -r stage_atlas/e413-cache out/mapas; tail -c 100000 out/log.txt > out/l; mv out/l out/log.txt
+          bash scripts/entregar_resultado_wan.sh out 'e413-${{ matrix.id }}'

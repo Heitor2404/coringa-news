@@ -18,6 +18,7 @@ MAX_FRAMES = {"outpaint": 81, "animate": 121}
 # Margem sob a cota do provedor: nunca consumir a franquia inteira.
 LIMITS = {"kaggle": {"week_hours": 20.0, "job_hours": 1.5, "reserve_hours": 2.0},
           "cpu": {"week_hours": 40.0, "job_hours": 5.5, "reserve_hours": 0.0}}
+Q8 = "fastwan-ti2v-5b-q8_0.gguf"
 EMBEDDED = ["visual_recovery_jobs.py", "visual_recovery_wan_runtime.py", "visual_recovery_contract.py",
             "visual_recovery_executor.py", "visual_recovery_mp4.py", "visual_recovery_harmonize.py", "visual_recovery_weights.json", "visual_recovery_regenerate.py", "visual_recovery_engine.json"]
 
@@ -139,6 +140,7 @@ def fetch_weights(op, root):
     from huggingface_hub import HfApi, hf_hub_download, snapshot_download
     paths = {}
     for repo, rev, name, expected in WEIGHTS[op]["files"]:
+        if op == "animate" and name.startswith("transformer/") and (Path(root) / Q8).exists(): continue  # já quantizado
         folder = Path(root) / repo.replace("/", "--")
         if op == "outpaint" and repo.startswith("Wan-AI/"):
             snapshot_download(repo, revision=rev, local_dir=folder, allow_patterns=["*.json", "tokenizer/*"])
@@ -250,7 +252,7 @@ def generate(req, source, work, device, weights_root, budget=None):
             mark(phase)
             if r.returncode: sys.stderr.write(r.stderr[-4000:]); raise RuntimeError(f"falha na fase {phase}: {r.returncode}")
     else:
-        q8 = Path(weights_root) / "fastwan-ti2v-5b-q8_0.gguf"
+        q8 = Path(weights_root) / Q8
         if not q8.exists():
             tmp = q8.with_name("tmp-" + q8.name)
             run(cli, "-M", "convert", "--diffusion-model", w["transformer/diffusion_pytorch_model.safetensors"], "--type", "q8_0", "-o", tmp, timeout=1800, env=engine_env())

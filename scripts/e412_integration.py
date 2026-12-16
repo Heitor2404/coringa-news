@@ -184,7 +184,7 @@ def compile_render(review,out,*,recovery_candidates=()):
     props["documentary_hide_closed_captions"]=True
     if recovery_candidates:
         from scripts.e412_recovery_art_bridge import attach
-        receipts=[attach(props,row["shot"],row["path"],Path("motor4/remotion/public"),row["sha256"]) for row in recovery_candidates]
+        receipts=[attach(props,row["shot"],row["path"],Path("motor4/remotion/public"),row["sha256"],profile=row.get("profile","strict")) for row in recovery_candidates]
         save(out/"recovery-art-preview.json",{"publish":False,"coverage_credit":False,"receipts":receipts})
     save(out/"props.json",props)
     # Exact canonical renderer, not the old integral-only diagnostic adapter.

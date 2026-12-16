@@ -7,7 +7,9 @@ from scripts.visual_recovery_mp4 import decode,probe,FINAL,FPS
 from scripts.visual_recovery_executor import digest
 from scripts.visual_recovery_contract import protected_canvas
 
-def attach(props,shot_id,candidate,public_root,expected_sha):
+def attach(props,shot_id,candidate,public_root,expected_sha,*,profile='strict',margin=80,feather=24):
+    if profile not in ('strict','wan-regenerated'):raise ValueError('E412-RECOVERY-PROFILE')
+    if profile=='wan-regenerated' and (margin,feather)!=(80,24):raise ValueError('E412-RECOVERY-PROFILE-GEOMETRY')
     if props.get("preview") is not True or props.get("private_review_only") is not True or props.get("documentary_media_preview") is not True:
         raise ValueError("E412-RECOVERY-PRIVATE-ONLY")
     matches=[s for s in props["shots"] if s["id"]==shot_id]
@@ -17,6 +19,8 @@ def attach(props,shot_id,candidate,public_root,expected_sha):
         raise ValueError("E412-RECOVERY-VIDEO-ONLY")
     if shot.get("documentary_comparison_panel") or shot.get("documentary_observed_focus") or shot.get("documentary_reported_fact"):
         raise ValueError("E412-RECOVERY-COMPLEX-SHOT")
+    if profile=="wan-regenerated" and (shot.get("evidence")!="representative" or shot.get("documentary_integral_required")):
+        raise ValueError("E412-RECOVERY-ILLUSTRATION-ONLY")
     asset=shot.get("asset","")
     m=re.fullmatch(r"film_editorial/([0-9a-f]{64})\.(mp4|webm)",asset)
     if not m:raise ValueError("E412-RECOVERY-SOURCE-ASSET")
@@ -36,7 +40,12 @@ def attach(props,shot_id,candidate,public_root,expected_sha):
             with Image.open(a) as original,Image.open(b) as recovered:
                 x,y,rw,rh=protected_canvas(*original.size,*FINAL)
                 expected=original.convert("RGB").resize((rw,rh),Image.Resampling.LANCZOS)
-                actual=recovered.convert("RGB").crop((x,y,x+rw,y+rh))
+                box=(x,y,x+rw,y+rh)
+                if profile=="wan-regenerated":
+                    from scripts.visual_recovery_regenerate import seam_geometry
+                    _,box=seam_geometry(FINAL,(x,y,rw,rh),margin,feather)
+                    expected=expected.crop((box[0]-x,box[1]-y,box[2]-x,box[3]-y))
+                actual=recovered.convert("RGB").crop(box)
                 if actual.tobytes()!=expected.tobytes():raise ValueError("E412-RECOVERY-PROTECTED-PIXELS")
     dest=public/"film_editorial"/(expected_sha+".mp4")
     if dest.exists():
@@ -44,5 +53,5 @@ def attach(props,shot_id,candidate,public_root,expected_sha):
     else:
         with dest.open("xb") as dst,candidate.open("rb") as src:shutil.copyfileobj(src,dst)
     shot["documentary_recovery_preview"]={"asset":"film_editorial/"+dest.name,"sha256":expected_sha,"source_sha256":m[1],
-        "source_in_seconds":start,"duration_s":count/FPS,"protected_pixels":True,"coverage_credit":False,"publish":False}
+        "source_in_seconds":start,"duration_s":count/FPS,"protected_pixels":profile=="strict","profile":profile,"coverage_credit":False,"publish":False}
     return {"shot":shot_id,**shot["documentary_recovery_preview"],"review":"PENDING","generator_attested":False}

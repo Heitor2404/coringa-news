@@ -79,7 +79,7 @@ export type FilmShot = {
   documentary_static_reveal?: {at:number;label:string;bbox:number[];sha256:string;revisao_id:string;status:string;detail_zoom?:boolean;detail_gain?:number;overview_gain?:number;panel_focus?:boolean;panel_kind?:'SCHEME'|'MAP'};
   documentary_observed_label?: {at:number;label:string;sha256:string;revisao_id:string;status:string};
   documentary_comparison_panel?: {schema:string;publish:boolean;criterion:string;scale_comparable:boolean;at:number;panels:{asset:string;sha256:string;crop:number[];label:string;credit:string;dimensions:number[]}[]};
-  documentary_recovery_preview?: {asset:string;sha256:string;source_sha256:string;source_in_seconds:number;duration_s:number;protected_pixels:true;coverage_credit:false;publish:false};
+  documentary_recovery_preview?: {asset:string;sha256:string;source_sha256:string;source_in_seconds:number;duration_s:number;protected_pixels:boolean;profile?:'strict'|'wan-regenerated';coverage_credit:false;publish:false};
   documentary_integral_required?: boolean; // preflight explicit context protection
   documentary_atlas_layout?: boolean; // private ATLAS proof of native editorial reflow
   documentary_atlas_taiwan?: true; // E405 canonical editorial overlay on clean native map
@@ -1004,7 +1004,7 @@ const Body: React.FC<{shot: FilmShot;p:number;t:number;portrait?:boolean;mediaFi
     const r=shot.documentary_recovery_preview;
     return <AbsoluteFill><Sequence from={Math.round(shot.start*30)} durationInFrames={Math.ceil((shot.end-shot.start)*30)}>
       <OffthreadVideo src={staticFile(r.asset)} muted style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'contain'}}/>
-      <div style={{position:'absolute',top:210,left:60,right:60,textAlign:'center',fontSize:30,fontWeight:700,color:'white',background:'rgba(0,0,0,.85)',padding:12}}>EXPANSÃO VISUAL · TESTE PRIVADO</div>
+      <div style={{position:'absolute',top:210,left:60,right:60,textAlign:'center',fontSize:30,fontWeight:700,color:'white',background:'rgba(0,0,0,.85)',padding:12}}>{r.profile==='wan-regenerated'?'RECONSTITUIÇÃO ILUSTRATIVA':'EXPANSÃO VISUAL · TESTE PRIVADO'}</div>
     </Sequence></AbsoluteFill>;
   }
   if(shot.type==='mechanism' && shot.mechanism==='optical_projection')
@@ -1759,7 +1759,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
   for(const s of shots.filter(s=>s.documentary_recovery_preview)){
     const r=s.documentary_recovery_preview!;
     if(!preview||!private_review_only||!documentary_media_preview||legacyQA||reference_style_preview||portrait_experiment||
-       s.type!=='video'||r.publish!==false||r.coverage_credit!==false||r.protected_pixels!==true||
+       s.type!=='video'||r.publish!==false||r.coverage_credit!==false||(r.profile==='wan-regenerated'?(r.protected_pixels!==false||s.evidence!=='representative'||s.documentary_integral_required):(r.protected_pixels!==true||!!r.profile&&r.profile!=='strict'))||
        !/^[a-f0-9]{64}$/.test(r.sha256)||!/^[a-f0-9]{64}$/.test(r.source_sha256)||
        r.asset!==`film_editorial/${r.sha256}.mp4`||!s.asset?.startsWith(`film_editorial/${r.source_sha256}.`)||
        r.source_in_seconds!==(s.source_in_seconds||0)||!Number.isFinite(r.duration_s)||r.duration_s<s.end-s.start)

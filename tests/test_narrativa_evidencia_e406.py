@@ -216,3 +216,28 @@ def test_realimentacao_do_diretor_ve_complementos_derivados_sem_inventar(tmp_pat
     tampered = dict(art); tampered['necessidades'] = [dict(art['necessidades'][0], unidade='f1:1')]
     (tmp_path / 'complementos-derivados-e406.json').write_text(json.dumps(tampered))
     assert NE.lacunas_narrativas_com_complementos(r['case'], r['triagem'], r['cobertura'], tmp_path)['aplicado'] is False
+
+
+def test_migracao_checkpoint_consultas_vazias_sem_modificar_evidencia():
+    r=_sem_registro_da_subida(_case())
+    current=NE.derivar_complementos(r,r['case'],_bridge())
+    old=deepcopy(current)
+    for item in old['necessidades']:
+        item['necessidade']['pesquisa']={k:[] for k in ('consultas_en','consultas','consultas_precisas')}
+    frozen=deepcopy(old)
+    with pytest.raises(ValueError,match='E406-DERIVADO-DIVERGENTE'):
+        NE.aplicar_derivados(r,old)
+    new,changed=NE.migrar_consultas_derivadas_legadas(r,old)
+    assert changed and new==current and old==frozen
+    assert NE.aplicar_derivados(r,new)==NE.aplicar_derivados(r,current)
+    old['necessidades'][0]['necessidade']['mostrar']='Filmagem real inventada'
+    with pytest.raises(ValueError,match='E406-DERIVADO-DIVERGENTE'):
+        NE.migrar_consultas_derivadas_legadas(r,old)
+
+def test_migracao_nao_altera_consulta_nao_vazia_nem_escopo():
+    r=_sem_registro_da_subida(_case())
+    art=NE.derivar_complementos(r,r['case'],_bridge())
+    assert NE.migrar_consultas_derivadas_legadas(r,art)==(art,[])
+    art['necessidades'][0]['necessidade']['pesquisa']['consultas_en']=['unrelated search']
+    with pytest.raises(ValueError,match='E406-DERIVADO-DIVERGENTE'):
+        NE.migrar_consultas_derivadas_legadas(r,art)

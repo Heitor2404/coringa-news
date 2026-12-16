@@ -18,7 +18,7 @@ MAX_FRAMES = {"outpaint": 81, "animate": 121}
 LIMITS = {"kaggle": {"week_hours": 20.0, "job_hours": 1.5, "reserve_hours": 2.0},
           "cpu": {"week_hours": 40.0, "job_hours": 5.5, "reserve_hours": 0.0}}
 EMBEDDED = ["visual_recovery_jobs.py", "visual_recovery_wan_runtime.py", "visual_recovery_contract.py",
-            "visual_recovery_executor.py", "visual_recovery_mp4.py", "visual_recovery_weights.json"]
+            "visual_recovery_executor.py", "visual_recovery_mp4.py", "visual_recovery_harmonize.py", "visual_recovery_weights.json"]
 
 
 class Unavailable(RuntimeError): """Provedor sem capacidade gratuita agora; tenta o próximo."""
@@ -214,17 +214,29 @@ def measure(path):
     return {"mean_motion": round(sum(v) / max(1, len(v)), 3), "frozen_ratio": round(sum(x < .05 for x in v) / max(1, len(v)), 3)}
 
 
+def blend(c, raw, final, frames, finalize):
+    """Harmoniza a emenda; se não melhorar, mantém a saída original do modelo."""
+    from scripts.visual_recovery_harmonize import harmonize
+    g = c / "raw_frames"; g.mkdir()
+    run("ffmpeg", "-v", "error", "-nostdin", "-y", "-i", raw, "-vf", "scale=432:768", "-fps_mode", "passthrough", g / "%05d.png", timeout=300)
+    seam = harmonize(c / "source", g, c / "tone")
+    if seam["seam_after"] < seam["seam_before"]:
+        raw = c / "tone.mp4"
+        run("ffmpeg", "-v", "error", "-nostdin", "-y", "-framerate", FPS["outpaint"], "-i", c / "tone/%05d.png", "-c:v", "libx264rgb", "-crf", 0, "-pix_fmt", "rgb24", raw, timeout=300)
+    return {**finalize(c, raw, final, frames), **seam}
+
+
 def finish(req, source, raw, work, provider, seconds):
     """Recomposição dos pixels originais pelo contrato do ChatGPT, sempre no lado confiável."""
     work = Path(work); final = work / "final.mp4"; final.unlink(missing_ok=True); qa = {}
     if req["operation"] == "outpaint":
         from scripts.visual_recovery_mp4 import finalize, prepare
         c = work / "finish"; shutil.rmtree(c, ignore_errors=True); prepare(source, c, req["frames"])
-        qa = finalize(c, raw, final, req["frames"])
+        qa = blend(c, raw, final, req["frames"], finalize)
     else: shutil.copyfile(raw, final)
     op = {"outpaint": "video_outpaint", "animate": "image_to_video"}[req["operation"]]
     return final, {"operation": op, "provider": provider, "model": WEIGHTS[req["operation"]]["model"], "request": req, "seconds": round(seconds, 1),
-                   "cost_usd": 0, "qa": {**{k: v for k, v in qa.items() if k in ("frames", "mean_frame_delta", "lossless_pixel_roundtrip")}, **measure(final)},
+                   "cost_usd": 0, "qa": {**{k: v for k, v in qa.items() if k in ("frames", "mean_frame_delta", "lossless_pixel_roundtrip", "seam_before", "seam_after")}, **measure(final)},
                    "label": "Imagem ampliada por IA" if op == "video_outpaint" else "Animação ilustrativa por IA",
                    "review": "PENDING", "evidence_credit": False, "coverage_credit": False, "publish": False}
 
@@ -332,6 +344,17 @@ def fulfil(store, request, source, providers):
     native = plan(source_kind="video" if req["operation"] == "outpaint" else "photo", crop_safe=False, factual_integral=False, illustration_allowed=True, available={})
     store.set(key, state="DEFERRED", attempts=tried)
     return {"state": "DEFERRED", "key": key, "attempts": tried, "fallback": native.operation, "evidence_credit": False}
+
+
+def runtime_receipts(store, *, authorized):
+    """Recibos para visual_recovery_contract.verified_availability, só de saídas íntegras em cache.
+    Kaggle não é local: alimenta a fila por aqui, mas não abre o portão 'local' do contrato."""
+    names = {"video_outpaint": "wan-vace-1.3b", "image_to_video": "wan-ti2v-5b"}; out = {}
+    for d in sorted((store.root / "cache").glob("*")):
+        if r := store.cached(d.name):
+            row = out.setdefault(names[r["operation"]], {"authorized": authorized is True, "smoke_passed": True, "local": False, "cost_usd": 0})
+            row["local"] |= r["provider"] == "cpu"
+    return out
 
 
 def fetch(request, dst):

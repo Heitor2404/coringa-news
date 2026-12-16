@@ -56,9 +56,26 @@ class Jobs(unittest.TestCase):
         for _ in range(2): self.assertEqual(J.fulfil(self.store, self.req, self.d / "src.mp4", [self.fake(END="ERROR")])["state"], "DEFERRED")
         self.assertEqual(self.calls().count("kernels push"), 1)
 
+    def test_harmonize_reduces_seam_and_keeps_original_pixels(self):
+        import numpy as np
+        from PIL import Image
+        from scripts.visual_recovery_harmonize import harmonize
+        g = np.tile(np.linspace(60, 180, 768, dtype=np.float32)[:, None, None], (1, 432, 3)); a, b = self.d / "o", self.d / "g"; a.mkdir(); b.mkdir()
+        for i in range(5):
+            Image.fromarray(g[262:505].astype("uint8")).save(a / f"{i:05}.png"); Image.fromarray(np.clip(g * 1.15 - 25, 0, 255).astype("uint8")).save(b / f"{i:05}.png")
+        before = [p.read_bytes() for p in sorted(a.glob("*"))]; r = harmonize(a, b, self.d / "t")
+        self.assertLess(r["seam_after"], r["seam_before"] / 4); self.assertEqual(before, [p.read_bytes() for p in sorted(a.glob("*"))])
+
     def test_low_quota_falls_to_cpu_without_push(self):
         cpu = Provider("cpu", lambda w: self.d / "raw.mp4"); r = J.fulfil(self.store, self.req, self.d / "src.mp4", [self.fake(LEFT="1.00h"), cpu])
         self.assertEqual((r["state"], r["provider"], cpu.n), ("DONE", "cpu", 1)); self.assertNotIn("kernels push", self.calls())
+
+    def test_receipts_open_contract_gate_only_for_real_local_output(self):
+        from scripts.visual_recovery_contract import verified_availability as gate
+        self.assertEqual(gate(J.runtime_receipts(self.store, authorized=True)), {})
+        J.fulfil(self.store, self.req, self.d / "src.mp4", [Provider("cpu", lambda w: self.d / "raw.mp4")])
+        self.assertEqual(gate(J.runtime_receipts(self.store, authorized=True)), {"video_outpaint": ["wan-vace-1.3b"]})
+        self.assertEqual(gate(J.runtime_receipts(self.store, authorized=False)), {})
 
     def test_no_credential_and_no_cpu_defers_natively(self):
         def off(w): raise J.Unavailable("sem RAM")

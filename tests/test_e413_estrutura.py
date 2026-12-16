@@ -93,3 +93,11 @@ def test_mapa_revisado_chega_ao_planejador_com_cache(monkeypatch,tmp_path):
     for _ in range(2):
         atlas,audit=C.mapas(rep,produtor=prod);assert atlas['n1']['necessidade_id']=='n1' and audit[0]['status']=='COMPROVANTE_GERADO'
     assert usos==[1]
+
+def test_motor_pronto_adulterado_nunca_executa(monkeypatch,tmp_path):
+    import lzma
+    from scripts import visual_recovery_jobs as J
+    man=json.loads((J.HERE/'visual_recovery_engine.json').read_text());assert man['revision']==J.WEIGHTS['sdcpp']['revision'] and {'cpu-avx2','cpu-avx512','cuda13-sm75'}==set(man['builds'])
+    marca=tmp_path/'executou';ruim=lzma.compress(f'#!/bin/sh\ntouch {marca}\n'.encode())
+    monkeypatch.setattr(J,'fetch',lambda r,d:Path(d).write_bytes(ruim))
+    assert J.prebuilt_sdcpp(tmp_path,'cpu') is None and not marca.exists()

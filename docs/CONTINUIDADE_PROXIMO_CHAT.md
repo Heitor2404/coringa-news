@@ -4354,3 +4354,32 @@ Run 49908471215 SUCCESS nominal, porém logs mostram somente STATUS_TEMPORARILY_
 
 ## §977 — 16/12/2026 — Diagnóstico de descoberta e frente Claude independente
 49912901276 FAILURE, 9 testes passaram; descoberta retornou zero candidatos (KERNEL_NOT_UNIQUELY_RESOLVED:0) antes de consultar GPU; artefato 17053005210. Não confirma hipótese de slug. Commits 6f940cc/355aea1/21bf5b0: lista autenticada sem pesquisa (até 100), pesquisa por título literal, normalização do CSV e diagnóstico apenas de colunas/contagens, recuperação direta de metadado dos dois refs esperados e controle coringa-vace-smoke; sem imprimir credencial/URL privada ou novo push Kaggle. Teste de fallback adicionado; execução pendente. Recomendar Claude em paralelo CPU/offline: acabamento 1080x1920, motor de animação pré-compilado e reutilizável, ligação da recuperação à seleção de planos reais e lacuna ilustrativa, sem gerar GPU enquanto kernel voz indeterminado; não alterar branch ChatGPT nem main, não repetir protótipos. Nenhuma inferência nova/custo pago nesta rodada.
+
+
+## §E413-CL — 16/12/2026 — Frente estrutural Claude: cobertura, master 1080x1920, motor pronto e fluxo único
+Branch `claude-e413-estrutural-20261216`, criada da ponta 6a6cefa do ChatGPT (sem merge; branch dele e main intactas). Identificada por nome, não por número, para não colidir. US$ 0; nenhum envio ao Kaggle, IA, voz ou publicação. Resultados PENDING. Referências "§978-CL" em erros.json apontam para esta seção.
+
+**Gargalo encontrado** (replay offline das revisões reais do cofre, capacidades antigas reproduzidas): a maior perda não era falta de acervo, e sim evidência JÁ aprovada descartada pelo piso de 45% de tela, e mapas do brief que nunca chegavam ao planejador.
+
+| Caso | Antes | Depois | Falta |
+|---|---|---|---|
+| Mar de Aral | 30,9 s | 55,0 s | núcleo f4:1 (irrigação) e f5:1 (evaporação) sem prova direta |
+| Hunga Tonga | 19,0 s | 31,6 s | f5:2 e f8:1; mapas n5_1 e n10_1 reprovados no fiscal ATLAS |
+| Corais | 3,8 s | 19,0 s | núcleo sem evidência revisada |
+
+Capacidade não é filme pronto: as prévias parciais com prova direta têm 27,9 s (Aral) e 27,8 s (Tonga). NENHUM caso chegou a 60 s.
+
+**Implementado:**
+- `travessia_e413.py`: foto larga percorrida inteira no palco E410 (até 350 px/s); veto a comparação, mapa, dado e díptico. O veto surgiu de erro real: percorrer o díptico 2014/2000 do Aral mostraria o lago enchendo.
+- `palco_duplo_e413.py` + `dualStageE413.ts`: vídeo técnico com quadro inteiro e detalhe revisado em sincronia.
+- `expansao_e413.py`: o planejador gera pedidos Wan prontos e aceita masters do cache, por fonte e janela contida. Nunca expande satélite, mapa, dado, comparação ou mecanismo. Nos três casos gerou ZERO pedidos: os vídeos recusados eram vistas técnicas. Rota provada só com mídia sintética.
+- `visual_recovery_master.py`: 432x768/16 → 1080x1920/30. Núcleo vem do original nativo; exterior por Real-ESRGAN x4v3 (BSD-3, SHA fixo) e fluxo óptico (+3,0 dB sobre repetir quadro, no convés NOAA). ~4 min de CPU por cena de 3 s. Run 49926773610 sobre a cena NOAA já gerada.
+- `e413_master_bridge.py`: liga o master ao Remotion conferindo SHA, tempo e pixels do núcleo.
+- `e413_consolidar.py`: revisões → mapas → planejador → masters → MP4, com cache. Área ampla usa o localizador offline (também no fluxo integral). Run 49920167608: Aral e Tonga em 1080x1920.
+- Motor sd.cpp pré-compilado por SHA (`visual_recovery_engine.json`; CUDA 13/T4, AVX2, AVX-512; ramos `claude-e413-motor-*`). CPU: 15-17 min de compilação → 1,6 s medido. CUDA: 34 min de compilação evitados por envio; binário abre, mas NÃO foi testado em GPU. Se falhar, compila como antes. Q8 não rebaixa os 10 GB originais.
+
+**Testes:** 13 em `tests/test_e413_estrutura.py`; regressão de 78 arquivos: 751 passaram, 2 falharam (`test_mapa_prototipo...` já falhava na base; outro por `cairosvg` ausente no ambiente).
+
+**Bloqueio restante para autonomia:** prova central depende de revisão visual com livro de cota por pauta (32 chamadas em corais, esgotado). Sem revisão nova, nenhum ajuste de composição cria a prova que falta.
+
+**Próximo:** (1) Heitor decide sobre livro gratuito permanente; (2) aquisição dirigida de f4:1/f5:1 do Aral e revisão, caso mais próximo de 60 s; (3) com o Kaggle livre, um envio para validar o motor CUDA; (4) ChatGPT: arte da travessia e do palco duplo.

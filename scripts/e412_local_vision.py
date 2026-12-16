@@ -5,9 +5,12 @@ import base64,hashlib,json,os,subprocess,time,urllib.request
 from pathlib import Path
 from scripts.e411_source_checkpoint import sha
 
-MODEL="Qwen/Qwen3-VL-2B-Instruct-GGUF:Q4_K_M"
-MODEL_SHA="089d75c52f4b7ffc56ba998ffc50aae89fcafc755f9e7208aacca281dca6c2ae"
-VISION_SHA="f9a68fabba69c3b81e153367b2c7521030b0fa8bb0de400c9599c8e6725f9c82"
+PROFILES={
+    "2B":("Qwen/Qwen3-VL-2B-Instruct-GGUF:Q4_K_M","089d75c52f4b7ffc56ba998ffc50aae89fcafc755f9e7208aacca281dca6c2ae","f9a68fabba69c3b81e153367b2c7521030b0fa8bb0de400c9599c8e6725f9c82"),
+    "4B":("Qwen/Qwen3-VL-4B-Instruct-GGUF:Q4_K_M","66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a","30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d"),
+}
+PROFILE=os.getenv("CORINGA_E412_LOCAL_PROFILE","2B")
+MODEL,MODEL_SHA,VISION_SHA=PROFILES[PROFILE]
 PORT=18765
 BASE=f"http://127.0.0.1:{PORT}"
 
@@ -26,7 +29,7 @@ def request_body(prompt,images):
             "temperature":0.1,"seed":42,"repeat_penalty":1.08,"max_tokens":1600,"stream":False,"response_format":{"type":"json_object","schema":schema}}
 
 class LocalVision:
-    def __init__(self,folder,output,max_calls=12,timeout=190):
+    def __init__(self,folder,output,max_calls=12,timeout=330):
         self.folder=Path(folder).resolve();self.output=Path(output);self.output.mkdir(parents=True,exist_ok=True)
         self.max_calls=max_calls;self.timeout=timeout;self.calls=0;self.records=[];self.proc=None;self.log=None
         self.opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())

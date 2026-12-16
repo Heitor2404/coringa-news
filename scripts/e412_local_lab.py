@@ -72,6 +72,9 @@ def evaluate(root,modeldir):
     state={"publish":False,"coverage_credit":False,"model":MODEL,"model_sha256":MODEL_SHA,"vision_sha256":VISION_SHA,
            "status":"STARTED","cloud_vision_calls":0,"voice":False,"production_authorized":False,"controls":[],"targeted":[]}
     ask=LocalVision(modeldir,out,max_calls=12)
+    from scripts.e412_local_vision import PROFILE
+    state["profile"]=PROFILE
+    state["objective_controls"]=[]
     def persist():save(out/"summary.json",state)
     persist()
     try:
@@ -92,11 +95,16 @@ def evaluate(root,modeldir):
             other=next((c for c in items if c["tipo"]=="foto" and label(c.get("decisao") or {})=="DIRECT" and c["aquisicao"]["sha256"] not in failed),None)
             if other:
                 controls.append((nid,other,None,"DIRECT"));break
-        state["prior_shadow_tag"]="review-e412-local-vision-49638207472-1"
-        state["experiment"]="BOUNDED_JSON_V2_UNRESOLVED_AND_NEW_POSITIVE"
+        state["prior_shadow_tag"]="review-e412-local-vision-49642472145-1"
+        state["experiment"]="QWEN4B_MATCHED_CONTROLS_PLUS_OBJECTIVE" if PROFILE=="4B" else "BOUNDED_JSON_V2_UNRESOLVED_AND_NEW_POSITIVE"
         if not controls:raise ValueError("E412-LOCAL-NO-CONTROLS")
         targets=restore_targeted(PRIOR,root/"targeted")
         ask.start()
+        if PROFILE=="4B":
+            from scripts.e412_objective_controls import evaluate_objective
+            for control in evaluate_objective(ask,out/"objective"):
+                state["objective_controls"].append(control);persist()
+                print("E412 LOCAL OBJECTIVE",json.dumps({k:v for k,v in control.items() if k not in ("response","samples")}),flush=True)
         def one(nid,c,start,expected):
             row={"need":nid,"sha256":c["aquisicao"]["sha256"],"source_in":start,"historical_assisted_label":expected,"type":c["tipo"]}
             try:
@@ -119,6 +127,8 @@ def evaluate(root,modeldir):
         state["metrics"]={"controls":len(rows),"valid":len(valid),"agreement":sum(r.get("local_label")==r["historical_assisted_label"] for r in rows),
            "historical_rejects":len(negatives),"false_direct_against_historical":len(false_direct),"historical_direct":len(positives),
            "direct_recovered":sum(r.get("local_label")=="DIRECT" for r in positives),"local_calls":ask.calls}
+        state["metrics"]["objective_total"]=len(state["objective_controls"])
+        state["metrics"]["objective_pass"]=sum(r.get("pass") is True for r in state["objective_controls"])
         state["status"]="SHADOW_REVIEW_COMPLETE_PENDING_WIDER_VALIDATION"
         # No automatic production activation. A small historical corpus is
         # neither representative nor independently annotated.
@@ -126,7 +136,7 @@ def evaluate(root,modeldir):
         state.update(status="LOCAL_VALIDATION_FAILED",reason=type(exc).__name__+":"+str(exc)[:250]);persist();raise
     finally:
         ask.close();persist()
-        print("E412 LOCAL SUMMARY",json.dumps({k:v for k,v in state.items() if k not in ("controls","targeted")}),flush=True)
+        print("E412 LOCAL SUMMARY",json.dumps({k:v for k,v in state.items() if k not in ("controls","targeted","objective_controls")}),flush=True)
 
 if __name__=="__main__":
     import sys

@@ -23,3 +23,14 @@ def test_video_schema_bounded_one_window_and_no_forced_positive():
     assert p["pontos"]["items"]["properties"]["elementos"]["maxItems"]==2
     assert p["evidencia_direta"]["anyOf"][1]=={"type":"null"}
     assert "ancoragem_visual" not in p
+
+def test_objective_controls_distinguish_known_relative_motion():
+    from scripts.e412_objective_controls import fixtures,score
+    q=list(fixtures())
+    assert [x[:2] for x in q]==[("object_crosses_post",True),("camera_translation_only",False)]
+    assert all(len(set(x[2]))==3 for x in q)
+    positive={"veredito":"pertinente","natureza_visual":"ilustracao","correspondencia_acao":{"estado":"direta"}}
+    negative={"veredito":"insuficiente","natureza_visual":"ilustracao","correspondencia_acao":{"estado":"nao_corresponde"}}
+    assert score(positive,True)["pass"] and score(negative,False)["pass"]
+    assert not score(positive,False)["pass"] and not score(negative,True)["pass"]
+    assert not score({},False)["pass"]

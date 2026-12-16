@@ -1,4 +1,4 @@
-name: E412 - revisor multimodal local Qwen3-VL CPU sem Gemini
+name: E412 - comparar Qwen3-VL 4B com 2B e controles objetivos
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -8,11 +8,12 @@ permissions:
 env:
   CAIXA_TETO_USD: '0'
   USAR_CLAUDE: '0'
+  CORINGA_E412_LOCAL_PROFILE: '4B'
 jobs:
   local-review:
     if: github.run_attempt == 1
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 55
     concurrency:
       group: cofre-unico
       cancel-in-progress: false
@@ -26,14 +27,14 @@ jobs:
       - run: python -m pytest -q tests/test_e412_local_vision.py tests/test_e412_integration.py tests/test_e411_restore.py
       - uses: actions/cache@v4
         with:
-          path: ~/.cache/coringa-local-vlm
-          key: e412-qwen3vl2b-q4-q8-llama-b12015-v1
+          path: ~/.cache/coringa-local-vlm-4b
+          key: e412-qwen3vl4b-q4-q8-llama-b12015-v1
       - name: Instalar e verificar pesos oficiais sem chaves
-        run: bash scripts/preparar_visao_local_e412.sh "$HOME/.cache/coringa-local-vlm"
-      - name: Retestar truncamentos com JSON limitado e material novo
+        run: bash scripts/preparar_visao_local_e412.sh "$HOME/.cache/coringa-local-vlm-4b"
+      - name: Comparar 4B nos mesmos controles reais e dois controles objetivos
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-        run: python -m scripts.e412_local_lab stage_documental/e412-local "$HOME/.cache/coringa-local-vlm"
+        run: python -m scripts.e412_local_lab stage_documental/e412-local "$HOME/.cache/coringa-local-vlm-4b"
       - name: Preservar resultados privados incluindo recusas
         if: ${{ !cancelled() }}
         env:

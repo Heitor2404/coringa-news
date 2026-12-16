@@ -1,0 +1,42 @@
+name: E412 - bounded VoxCPM2 reference benchmark on free T4
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e412-gpu-voice.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gpu-voice:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    concurrency:
+      group: e412-kaggle-single
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: e412-voxcpm2-cpu
+          run-id: 49894769499
+          github-token: ${{ github.token }}
+          path: stage_documental/reference
+      - run: python -m pip install kaggle==2.2.5 six==1.17.0
+      - name: One private GPU benchmark, only if Claude inactive
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-private
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -m 700 "$KAGGLE_CONFIG_DIR"
+          python -m scripts.e412_gpu_voice stage_documental/reference/voxcpm2-ptbr.wav stage_documental/gpu-submit stage_documental/gpu-voice
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e412-gpu-voice
+          path: stage_documental/gpu-voice/
+          retention-days: 7

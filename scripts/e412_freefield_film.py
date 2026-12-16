@@ -39,12 +39,12 @@ def exact_duration(source,interpolated,dest,*,source_sha=None,interpolated_sha=N
     n=2*a["frames"];missing=n-b["frames"]
     from fractions import Fraction
     fps=Fraction(b["fps"]).limit_denominator(1001)
-    vf=f"tpad=stop={missing}:stop_mode=clone,trim=end_frame={n},setpts=N/({fps.numerator}/{fps.denominator}*TB)"
+    vf=f"tpad=stop={missing}:stop_mode=clone,trim=end_frame={n},settb={fps.denominator}/{fps.numerator},setpts=N"
     dest.parent.mkdir(parents=True,exist_ok=True)
     tmp=dest.with_suffix(".partial.mp4")
     if tmp.exists():raise FileExistsError(tmp)
     try:
-        subprocess.run(["ffmpeg","-v","error","-nostdin","-i",str(interpolated),"-vf",vf,"-an","-frames:v",str(n),"-c:v","libx264","-crf","17","-pix_fmt","yuv420p","-threads","2","-movflags","+faststart",str(tmp)],check=True,timeout=120)
+        subprocess.run(["ffmpeg","-v","error","-nostdin","-i",str(interpolated),"-vf",vf,"-an","-frames:v",str(n),"-r",f"{fps.numerator}/{fps.denominator}","-fps_mode","cfr","-c:v","libx264","-crf","17","-pix_fmt","yuv420p","-threads","2","-movflags","+faststart",str(tmp)],check=True,timeout=120)
         c=inspect_video(tmp)
         if c["frames"]!=n or c["fps"]!=b["fps"] or abs(c["duration_s"]-a["duration_s"])>.002:raise ValueError("FILM_EXACT_TIMELINE")
         tmp.replace(dest)

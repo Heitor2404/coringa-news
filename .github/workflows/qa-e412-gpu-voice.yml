@@ -1,4 +1,4 @@
-name: E412 - collect isolated voice once and independently transcribe verified result
+name: E412 - isolated voice checkpoint and independent ASR (read only)
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]

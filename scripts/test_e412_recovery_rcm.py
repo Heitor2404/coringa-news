@@ -69,3 +69,13 @@ class E412Recovery(unittest.TestCase):
                 return ""
             raise RuntimeError("KAGGLE_COMMAND_FAILED:kernels:exit=1:HTTP_404")
         self.assertEqual(voice.resolve_existing("owner",query),"owner/coringa-voice-reference-t4")
+
+    def test_terminal_diagnostic_no_raw_secret(self):
+        def query(*args):
+            self.assertEqual(args[:2],("kernels","logs"))
+            return "token=PRIVATE_TOKEN\nERROR: No matching distribution found for torch==2.8.0\nCalledProcessError"
+        with tempfile.TemporaryDirectory() as d:
+            diag=voice.diagnose_failed_kernel("owner/kernel",d,query)
+            self.assertIn("PIP_NO_MATCH",diag["categories"])
+            self.assertIn("torch==2.8.0",diag["package_errors"])
+            self.assertNotIn("PRIVATE_TOKEN",str(diag))

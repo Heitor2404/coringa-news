@@ -42,9 +42,12 @@ def sha(path):
 def setup(device):
     import torch
     if device == "cuda" and not torch.cuda.is_available(): raise RuntimeError("CUDA_UNAVAILABLE")
-    if device == "cpu": torch.set_num_threads(os.cpu_count() or 1)
-    # T4 não tem bf16 nativo; CPU AVX2 também não.
-    return torch, (torch.float16 if device == "cuda" else torch.float32)
+    if device == "cpu":
+        torch.set_num_threads(os.cpu_count() or 1)
+        flags = Path("/proc/cpuinfo").read_text() if Path("/proc/cpuinfo").exists() else ""
+        fast = "amx_bf16" in flags or "avx512_bf16" in flags
+        return torch, (torch.bfloat16 if fast else torch.float32)
+    return torch, torch.float16  # T4 não tem bf16 nativo
 
 
 def phase_text(work, repo, prompt, device):
@@ -167,7 +170,7 @@ def phase_denoise(work, repo, distilled, steps, seed, device, budget=None):
     torch, dtype = setup(device)
     cond, text = (torch.load(work / n, weights_only=True) for n in ("cond.pt", "text.pt"))
     t0 = time.time()
-    model = build_transformer(torch, repo, dtype, device, distilled)
+    model = build_transformer(torch, repo, dtype, device, distilled); log("loaded", dtype=str(dtype), device=device)
     x = denoise(torch, model, cond, text, work, steps, seed, device, dtype, deadline=t0 + budget if budget else None)
     save_atomic(x, work / "latent.pt")
 

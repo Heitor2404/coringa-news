@@ -1,0 +1,23 @@
+{
+  "sdcpp": {"repo": "https://github.com/leejet/stable-diffusion.cpp", "revision": "8cdedc4550e7b383acb7bd98ca5dc51391be7533", "license": "MIT"},
+  "outpaint": {
+    "model": "wan-vace-1.3b + rCM 4 passos", "license": "apache-2.0",
+    "files": [
+      ["Wan-AI/Wan2.1-VACE-1.3B-diffusers", "ec4d2cb062b548996b179d493fdd05340de702a1", "text_encoder/model-00001-of-00003.safetensors", "a8e861969c7433e707cc5a74065d795d36cca07ec96eb6763eb4083df7248f58"],
+      ["Wan-AI/Wan2.1-VACE-1.3B-diffusers", "ec4d2cb062b548996b179d493fdd05340de702a1", "text_encoder/model-00002-of-00003.safetensors", "d57d948ece4837d850b7a859a4415121d57cacf8b9ee1d4db200c67f592902d7"],
+      ["Wan-AI/Wan2.1-VACE-1.3B-diffusers", "ec4d2cb062b548996b179d493fdd05340de702a1", "text_encoder/model-00003-of-00003.safetensors", "0da9ee284e21d1406df708788db1d502d95d75f69faa25cd26151bf8829b7c5f"],
+      ["Wan-AI/Wan2.1-VACE-1.3B-diffusers", "ec4d2cb062b548996b179d493fdd05340de702a1", "transformer/diffusion_pytorch_model-00001-of-00002.safetensors", "192804a4e10b5bb0a13f5c224bc4ec9707b3b8cc0def8eea005dbce7c9d6752a"],
+      ["Wan-AI/Wan2.1-VACE-1.3B-diffusers", "ec4d2cb062b548996b179d493fdd05340de702a1", "transformer/diffusion_pytorch_model-00002-of-00002.safetensors", "dadaf1d5e9ccf826e2c497aa9fc2756a044f606d0aa919e5405a734a121bcf7e"],
+      ["Wan-AI/Wan2.1-VACE-1.3B-diffusers", "ec4d2cb062b548996b179d493fdd05340de702a1", "vae/diffusion_pytorch_model.safetensors", "d6e524b3fffede1787a74e81b30976dce5400c4439ba64222168e607ed19e793"],
+      ["worstcoder/rcm-Wan", "142d77a331f1516fea772607c1bf25a2785a2505", "rCM_Wan2.1_T2V_1.3B_480p.pt", "3baa20e8e64c7f1ee6e4a377f5a04b8e4d193e0a1a1241814879a004fd77370a"]
+    ]
+  },
+  "animate": {
+    "model": "FastWan2.2-TI2V-5B FullAttn 3 passos (Q8_0)", "license": "apache-2.0",
+    "files": [
+      ["FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers", "3e187042a324f6f5fb68fd22110a78725253de8f", "transformer/diffusion_pytorch_model.safetensors", "a1cf4acd5d0242ca0cad68e115064f4ac7e748686c9cf0da050ce87decc6b9bf"],
+      ["city96/umt5-xxl-encoder-gguf", "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7", "umt5-xxl-encoder-Q8_0.gguf", "2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc"],
+      ["QuantStack/Wan2.2-TI2V-5B-GGUF", "main", "VAE/Wan2.2_VAE.safetensors", null]
+    ]
+  }
+}

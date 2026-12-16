@@ -25,7 +25,7 @@ jobs:
           ffprobe -v error -show_entries format=duration:stream=codec_type,width,height,avg_frame_rate -of csv=p=0 v.mp4 | tee out/v.txt; sha256sum v.mp4 | tee -a out/v.txt
           ffmpeg -v error -i v.mp4 -vf "fps=1/2,scale=240:-1,tile=8x12" -frames:v 1 out/v.jpg
           curl -fsS -A "$UA" -G https://commons.wikimedia.org/w/api.php --data-urlencode 'titles=File:MSH80 eruption mount st helens 05-18-80-dramatic-edit.jpg' --data 'action=query&prop=imageinfo&iiprop=url|size|sha1|extmetadata&format=json' | jq '.query.pages[].imageinfo[0]|{url,width,height,sha1,lic:.extmetadata.LicenseShortName.value,autor:.extmetadata.Artist.value}' | tee out/foto.json
-          curl -fsSL -A "$UA" -o f.jpg "$(jq -r .url out/foto.json)"; ffmpeg -v error -i f.jpg -vf scale=-1:900 out/f.jpg
+          curl -fsSL -A "$UA" -o f.jpg "$(jq -r .url out/foto.json)"; sha256sum f.jpg | tee -a out/v.txt; curl -fsS 'https://huggingface.co/api/models/QuantStack/Wan2.2-TI2V-5B-GGUF?blobs=true' | jq -r '.sha,(.siblings[]|select(.rfilename|test("VAE"))|.rfilename+" "+.lfs.sha256)' | tee -a out/v.txt; ffmpeg -v error -i f.jpg -vf scale=-1:900 out/f.jpg
       - name: Entrega cifrada
         if: always()
         env: {GH_TOKEN: '${{ github.token }}'}

@@ -1,0 +1,359 @@
+"""Fila de geração visual a custo zero: cache -> Kaggle (cota gratuita) -> CPU -> adiar.
+
+Reaproveita o contrato do ChatGPT (prepare/finalize, máscaras e recomposição dos
+pixels originais). Só usa capacidade gratuita declarada; sem cota, a tarefa é ADIADA
+com rota nativa segura. Todo resultado sai PENDING, sem crédito factual.
+"""
+import argparse, base64, contextlib, fcntl, hashlib, json, os, re, shutil, subprocess, sys, time, urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from scripts.visual_recovery_contract import plan
+
+HERE = Path(__file__).resolve().parent
+WEIGHTS = json.loads((HERE / "visual_recovery_weights.json").read_text())
+SIZE = {"outpaint": (432, 768), "animate": (576, 1024)}
+FPS = {"outpaint": 16, "animate": 24}
+MAX_FRAMES = {"outpaint": 81, "animate": 121}
+# Margem sob a cota do provedor: nunca consumir a franquia inteira.
+LIMITS = {"kaggle": {"week_hours": 20.0, "job_hours": 1.5, "reserve_hours": 2.0},
+          "cpu": {"week_hours": 40.0, "job_hours": 5.5, "reserve_hours": 0.0}}
+EMBEDDED = ["visual_recovery_jobs.py", "visual_recovery_wan_runtime.py", "visual_recovery_contract.py",
+            "visual_recovery_executor.py", "visual_recovery_mp4.py", "visual_recovery_weights.json"]
+
+
+class Unavailable(RuntimeError): """Provedor sem capacidade gratuita agora; tenta o próximo."""
+class Paused(RuntimeError): """Progresso salvo; a próxima execução continua."""
+
+
+def digest(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""): h.update(b)
+    return h.hexdigest()
+
+
+def write_json(path, data):
+    path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp"); tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1)); os.replace(tmp, path)
+
+
+def run(*args, timeout=None, **kw): return subprocess.run([str(a) for a in args], check=True, timeout=timeout, **kw)
+
+
+def normalize(req):
+    op = req.get("operation")
+    if op not in SIZE: raise ValueError("operation deve ser outpaint ou animate")
+    n = req.get("frames", 33)
+    if type(n) is not int or n % 4 != 1 or not 5 <= n <= MAX_FRAMES[op]: raise ValueError("frames deve ser 4n+1 no limite")
+    if not str(req.get("prompt", "")).strip(): raise ValueError("prompt vazio")
+    if req.get("factual_integral"): raise ValueError("prova factual integral não pode ser completada por IA")
+    if not req.get("license"): raise ValueError("licença da fonte obrigatória")
+    crop = req.get("crop")
+    if crop is not None and not (len(crop) == 4 and all(type(v) is int and v >= 0 for v in crop) and crop[0] and crop[1]):
+        raise ValueError("crop = [largura, altura, x, y]")
+    return {"operation": op, "prompt": " ".join(req["prompt"].split()), "frames": n, "seed": int(req.get("seed", 42)),
+            "source_sha256": req["source_sha256"], "start": float(req.get("start", 0)), "crop": crop,
+            "license": req["license"], "size": list(SIZE[op])}
+
+
+def job_key(req, weights=WEIGHTS):
+    """Muda com qualquer entrada, peso ou revisão; nunca com o provedor."""
+    ident = {"req": {k: v for k, v in req.items() if k != "license"}, "weights": weights[req["operation"]]["files"],
+             "engine": weights["sdcpp"]["revision"] if req["operation"] == "animate" else "diffusers-vace-rcm-v1"}
+    return hashlib.sha256(json.dumps(ident, sort_keys=True).encode()).hexdigest()[:32]
+
+
+class Store:
+    """Cache por conteúdo, estado por tarefa e livro de cotas com reserva atômica."""
+    def __init__(self, root): self.root = Path(root); self.root.mkdir(parents=True, exist_ok=True)
+    def job(self, key): p = self.root / "jobs" / key; p.mkdir(parents=True, exist_ok=True); return p
+    def state(self, key):
+        p = self.root / "jobs" / key / "state.json"; return json.loads(p.read_text()) if p.exists() else {}
+    def set(self, key, **data): s = {**self.state(key), **data}; write_json(self.job(key) / "state.json", s); return s
+
+    def cached(self, key):
+        d = self.root / "cache" / key
+        try: r = json.loads((d / "receipt.json").read_text())
+        except (OSError, ValueError): return None
+        out = d / "output.mp4"
+        if not out.is_file() or digest(out) != r.get("sha256"): return None  # corrompido: refaz
+        return {**r, "path": str(out), "cache_hit": True}
+
+    def put(self, key, output, receipt):
+        d = self.root / "cache" / key; d.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(output, d / "output.tmp"); os.replace(d / "output.tmp", d / "output.mp4")
+        write_json(d / "receipt.json", {**receipt, "sha256": digest(d / "output.mp4"), "key": key}); return self.cached(key)
+
+    @contextlib.contextmanager
+    def ledger(self):
+        with open(self.root / "ledger.lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            p = self.root / "ledger.json"; data = json.loads(p.read_text()) if p.exists() else []
+            yield data; write_json(p, data)
+
+    def reserve(self, provider, key, remaining=None, now=None):
+        now = now or datetime.now(timezone.utc); lim = LIMITS[provider]
+        with self.ledger() as rows:
+            mine = [r for r in rows if r["provider"] == provider and datetime.fromisoformat(r["at"]) > now - timedelta(days=7)]
+            if any(r["key"] == key and r["state"] == "reserved" for r in mine): return  # mesma tarefa: não cobra de novo
+            used = sum(r["hours"] for r in mine)
+            if used + lim["job_hours"] > lim["week_hours"]: raise Unavailable(f"{provider}: teto semanal próprio ({used:.1f} h)")
+            if remaining is not None and remaining < lim["job_hours"] + lim["reserve_hours"]:
+                raise Unavailable(f"{provider}: restam {remaining:.1f} h da cota gratuita")
+            rows.append({"provider": provider, "key": key, "at": now.isoformat(), "hours": lim["job_hours"], "state": "reserved", "cost_usd": 0})
+
+    def settle(self, provider, key, hours):
+        with self.ledger() as rows:
+            for r in rows:
+                if r["provider"] == provider and r["key"] == key and r["state"] == "reserved": r.update(hours=round(hours, 3), state="settled")
+
+
+# ---------- preparação e execução (idênticas em CPU e Kaggle) ----------
+
+def prepare_source(req, source, work):
+    """Recorte/trecho editorial explícito, sem perda; hash da fonte conferido antes."""
+    if digest(source) != req["source_sha256"]: raise ValueError("SHA da fonte diverge")
+    w, h = req["size"]; crop = "crop={}:{}:{}:{}:exact=1".format(*req["crop"]) if req["crop"] else None
+    if req["operation"] == "outpaint":
+        out = work / "source.mp4"
+        vf = ",".join(filter(None, [crop, f"fps={FPS['outpaint']}", f"scale='min(iw,{w * 2})':-2:flags=lanczos"]))
+        run("ffmpeg", "-v", "error", "-nostdin", "-y", "-ss", req["start"], "-i", source, "-vf", vf, "-frames:v", req["frames"],
+            "-an", "-c:v", "libx264", "-crf", 10, "-pix_fmt", "yuv420p", out, timeout=300)
+    else:
+        out = work / "source.png"
+        vf = ",".join(filter(None, [crop, f"scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos", f"crop={w}:{h}"]))
+        run("ffmpeg", "-v", "error", "-nostdin", "-y", "-i", source, "-vf", vf, "-frames:v", 1, out, timeout=120)
+    return out
+
+
+def fetch_weights(op, root):
+    """Baixa na revisão fixa e confere SHA-256; uma marca evita refazer o hash."""
+    from huggingface_hub import HfApi, hf_hub_download, snapshot_download
+    paths = {}
+    for repo, rev, name, expected in WEIGHTS[op]["files"]:
+        folder = Path(root) / repo.replace("/", "--")
+        if op == "outpaint" and repo.startswith("Wan-AI/"):
+            snapshot_download(repo, revision=rev, local_dir=folder, allow_patterns=["*.json", "tokenizer/*"])
+        p = Path(hf_hub_download(repo, name, revision=rev, local_dir=folder))
+        if expected is None:  # pino pendente: exige ao menos o SHA publicado e o registra
+            info = HfApi().model_info(repo, revision=rev, files_metadata=True)
+            expected = next(s.lfs.sha256 for s in info.siblings if s.rfilename == name)
+            print(json.dumps({"event": "fixar_peso", "repo": repo, "rev": info.sha, "file": name, "sha256": expected}), flush=True)
+        mark = p.with_name(p.name + ".ok")
+        if not (mark.exists() and mark.read_text() == expected):
+            if digest(p) != expected: p.unlink(); raise ValueError(f"SHA do peso diverge: {name}")
+            mark.write_text(expected)
+        paths[name] = p
+    return paths
+
+
+def build_sdcpp(root, device):
+    src = Path(root) / "sdcpp"; cli = src / "build" / "bin" / "sd-cli"; conf = WEIGHTS["sdcpp"]
+    if cli.exists(): return cli
+    shutil.rmtree(src, ignore_errors=True); src.mkdir(parents=True)
+    git = lambda *a: run("git", "-C", src, *a, timeout=600)
+    git("init", "-q"); git("fetch", "-q", "--depth", 1, conf["repo"], conf["revision"]); git("checkout", "-q", "FETCH_HEAD")
+    git("submodule", "update", "-q", "--init", "--depth", 1, "ggml", "thirdparty/libwebm", "thirdparty/libwebp")
+    run("cmake", "-S", src, "-B", src / "build", "-DCMAKE_BUILD_TYPE=Release", "-DSD_BUILD_SERVER=OFF",
+        *(["-DSD_CUDA=ON"] if device == "cuda" else []), timeout=600, stdout=subprocess.DEVNULL)
+    run("cmake", "--build", src / "build", "-j", os.cpu_count() or 2, "--target", "sd-cli", timeout=3600, stdout=subprocess.DEVNULL)
+    return cli
+
+
+def animate_command(cli, w, req, image, out, device, frames=None):
+    """Preset oficial FastWan: 3 passos, LCM em flow, CFG 1 (sem prompt negativo)."""
+    a = [cli, "-M", "vid_gen", "--diffusion-model", w["q8"], "--vae", w["VAE/Wan2.2_VAE.safetensors"], "--t5xxl", w["umt5-xxl-encoder-Q8_0.gguf"],
+         "-i", image, "-p", req["prompt"], "--sampling-method", "lcm", "--steps", 3, "--cfg-scale", 1, "--sigmas", "1,0.757,0.522,0",
+         "-W", req["size"][0], "-H", req["size"][1], "--video-frames", frames or req["frames"], "--fps", FPS["animate"], "-s", req["seed"],
+         "--diffusion-fa", "--vae-tiling", "--vae-tile-size", "256x256", "-o", out / "%05d.png"]
+    return [str(x) for x in a + (["--offload-to-cpu"] if device == "cuda" else ["--mmap"])]
+
+
+def encode(folder, out, fps):
+    run("ffmpeg", "-v", "error", "-nostdin", "-y", "-framerate", fps, "-pattern_type", "glob", "-i", f"{folder}/*.png", "-an",
+        "-c:v", "libx264", "-crf", 12, "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out, timeout=600)
+
+
+def generate(req, source, work, device, weights_root, budget=None):
+    """Inferência efetiva. Retomável: cada fase pronta é pulada."""
+    t0 = time.time(); left = lambda: None if budget is None else max(60, int(budget - (time.time() - t0)))
+    work = Path(work); raw = work / "raw.mp4"
+    if raw.exists(): return raw
+    w = fetch_weights(req["operation"], weights_root)
+    if req["operation"] == "outpaint":
+        from scripts.visual_recovery_mp4 import prepare
+        prep = work / "contract"
+        if not (prep / "mask.mp4").exists(): shutil.rmtree(prep, ignore_errors=True); prepare(source, prep, req["frames"])
+        (work / "prompt.txt").write_text(req["prompt"]); repo = Path(weights_root) / "Wan-AI--Wan2.1-VACE-1.3B-diffusers"
+        for phase, extra in (("text", ["--prompt-file", work / "prompt.txt"]), ("condition", ["--prep", prep / "prep"]),
+                             ("denoise", ["--distilled", w["rCM_Wan2.1_T2V_1.3B_480p.pt"], "--seed", req["seed"]]), ("decode", [])):
+            if phase == "denoise" and budget: extra = [*extra, "--budget-seconds", left()]
+            r = subprocess.run([str(x) for x in [sys.executable, HERE / "visual_recovery_wan_runtime.py", phase, "--work", work, "--repo", repo,
+                                                  "--device", device, *extra]], stderr=subprocess.PIPE, text=True, timeout=left())
+            if "PAUSED_RESUMABLE" in r.stderr: raise Paused(phase)
+            if r.returncode: sys.stderr.write(r.stderr[-4000:]); raise RuntimeError(f"falha na fase {phase}: {r.returncode}")
+    else:
+        cli = build_sdcpp(weights_root, device); q8 = Path(weights_root) / "fastwan-ti2v-5b-q8_0.gguf"
+        if not q8.exists():
+            tmp = q8.with_name("tmp-" + q8.name)
+            run(cli, "-M", "convert", "--diffusion-model", w["transformer/diffusion_pytorch_model.safetensors"], "--type", "q8_0", "-o", tmp, timeout=1800)
+            os.replace(tmp, q8)
+        w["q8"] = q8; out = work / "generated"; shutil.rmtree(out, ignore_errors=True); out.mkdir()
+        run(*animate_command(cli, w, req, source, out, device), timeout=left())
+    frames = sorted((work / "generated").glob("*.png"))
+    if len(frames) != req["frames"]: raise RuntimeError(f"NO_GENERATED_MEDIA: {len(frames)} quadros")
+    tmp = work / "raw.tmp.mp4"; encode(work / "generated", tmp, FPS[req["operation"]]); os.replace(tmp, raw)
+    return raw
+
+
+def measure(path):
+    """Sinais técnicos (não são aprovação): movimento, quadros congelados e preto."""
+    r = subprocess.run(["ffmpeg", "-nostdin", "-i", str(path), "-vf", "scale=216:-2,format=gray,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG",
+                        "-f", "null", "-"], capture_output=True, text=True, timeout=300).stderr
+    v = [float(x) for x in re.findall(r"YAVG=([\d.]+)", r)]
+    return {"mean_motion": round(sum(v) / max(1, len(v)), 3), "frozen_ratio": round(sum(x < .05 for x in v) / max(1, len(v)), 3)}
+
+
+def finish(req, source, raw, work, provider, seconds):
+    """Recomposição dos pixels originais pelo contrato do ChatGPT, sempre no lado confiável."""
+    work = Path(work); final = work / "final.mp4"; final.unlink(missing_ok=True); qa = {}
+    if req["operation"] == "outpaint":
+        from scripts.visual_recovery_mp4 import finalize, prepare
+        c = work / "finish"; shutil.rmtree(c, ignore_errors=True); prepare(source, c, req["frames"])
+        qa = finalize(c, raw, final, req["frames"])
+    else: shutil.copyfile(raw, final)
+    op = {"outpaint": "video_outpaint", "animate": "image_to_video"}[req["operation"]]
+    return final, {"operation": op, "provider": provider, "model": WEIGHTS[req["operation"]]["model"], "request": req, "seconds": round(seconds, 1),
+                   "cost_usd": 0, "qa": {**{k: v for k, v in qa.items() if k in ("frames", "mean_frame_delta", "lossless_pixel_roundtrip")}, **measure(final)},
+                   "label": "Imagem ampliada por IA" if op == "video_outpaint" else "Animação ilustrativa por IA",
+                   "review": "PENDING", "evidence_credit": False, "coverage_credit": False, "publish": False}
+
+
+# ---------- provedores ----------
+
+class Cpu:
+    name = "cpu"
+    def __init__(self, weights_root, budget=None): self.weights, self.budget = weights_root, budget
+    def produce(self, store, key, req, source, work):
+        mem = int(re.search(r"MemTotal:\s+(\d+)", Path("/proc/meminfo").read_text())[1]) / 1048576
+        if mem < 14: raise Unavailable(f"cpu: {mem:.0f} GB de RAM, mínimo 14")
+        if shutil.disk_usage(store.root).free < 35e9: raise Unavailable("cpu: menos de 35 GB livres")
+        store.reserve("cpu", key); t = time.time()
+        try: return generate(req, source, work, "cpu", self.weights, self.budget)
+        finally: store.settle("cpu", key, (time.time() - t) / 3600)
+
+
+class Kaggle:
+    """Um kernel privado por tarefa. O slug deriva da chave: reenvio nunca duplica consumo."""
+    name = "kaggle"; accelerator = "NvidiaTeslaT4"
+    def __init__(self, user=None, cli=("kaggle",), wait=5400, poll=60):
+        self.user, self.cli, self.wait, self.poll = user or os.environ.get("KAGGLE_USERNAME"), list(cli), wait, poll
+
+    def call(self, *a):
+        r = subprocess.run([*self.cli, *map(str, a)], capture_output=True, text=True, timeout=600)
+        return r.returncode, r.stdout + r.stderr
+
+    def remaining(self):
+        code, out = self.call("quota", "--format", "json")
+        if code: raise Unavailable("kaggle: cota não pôde ser lida; sem leitura, sem envio")
+        try: row = next(r for r in json.loads(out[out.index("["):out.rindex("]") + 1]) if r["resource"] == "GPU")
+        except (ValueError, StopIteration, KeyError): raise Unavailable("kaggle: conta sem cota de GPU (telefone verificado?)")
+        return float(str(row["remaining"]).rstrip("h"))
+
+    def status(self, slug):
+        code, out = self.call("kernels", "status", slug)
+        if code == 0 and (m := re.search(r'has status "(?:KernelWorkerStatus\.)?(\w+)"', out)): return m[1].lower()
+        if re.search(r"404|not found|Cannot access kernel", out, re.I): return None
+        raise Unavailable("kaggle: estado indeterminado; não reenviar às cegas")
+
+    def package(self, req, source, folder, key):
+        files = {n: base64.b64encode((HERE / n).read_bytes()).decode() for n in EMBEDDED}
+        payload = json.dumps({"files": files, "req": req, "name": Path(source).name, "source": base64.b64encode(Path(source).read_bytes()).decode()})
+        code = KERNEL.replace("__PAYLOAD__", repr(payload))
+        if len(code) > 900_000: raise ValueError("fonte grande demais para o kernel; reduza o trecho")
+        folder.mkdir(parents=True, exist_ok=True); (folder / "main.py").write_text(code)
+        slug = f"coringa-wan-{key[:16]}"
+        write_json(folder / "kernel-metadata.json", {"id": f"{self.user}/{slug}", "title": slug, "code_file": "main.py", "language": "python", "kernel_type": "script",
+                   "is_private": True, "enable_gpu": True, "enable_internet": True, "machine_shape": self.accelerator, "dataset_sources": [], "competition_sources": [], "kernel_sources": []})
+        return f"{self.user}/{slug}"
+
+    def produce(self, store, key, req, source, work):
+        if not self.user or not (os.environ.get("KAGGLE_API_TOKEN") or os.environ.get("KAGGLE_KEY")):
+            raise Unavailable("kaggle: credencial do titular não configurada")
+        folder = work / "kaggle"; slug = self.package(req, source, folder, key); st = self.status(slug)
+        if st in (None, "cancelled", "cancel_acknowledged") and not store.state(key).get("kaggle_submitted"):
+            store.reserve("kaggle", key, self.remaining())
+            store.set(key, kaggle_submitted=slug, kaggle_at=time.time())  # gravado ANTES do envio
+            code, out = self.call("kernels", "push", "-p", folder, "--accelerator", self.accelerator, "-t", int(LIMITS["kaggle"]["job_hours"] * 3600))
+            if code or "successfully pushed" not in out:
+                store.settle("kaggle", key, 0); store.set(key, kaggle_submitted=None); raise Unavailable("kaggle: envio recusado: " + out[-300:])
+        end = time.time() + self.wait
+        while (st := self.status(slug)) not in ("complete", "error", "cancelled", "cancel_acknowledged"):
+            if time.time() > end: raise Paused("kaggle em execução: " + slug)
+            time.sleep(self.poll)
+        dst = work / "kaggle_out"; shutil.rmtree(dst, ignore_errors=True); dst.mkdir()
+        code, out = self.call("kernels", "output", slug, "-p", dst, "-o", "-q"); res = dst / "result.json"
+        meta = json.loads(res.read_text()) if res.is_file() else {}
+        store.settle("kaggle", key, meta.get("seconds", LIMITS["kaggle"]["job_hours"] * 3600) / 3600)
+        raw = dst / "raw.mp4"
+        if st != "complete" or not raw.is_file() or digest(raw) != meta.get("sha256"):
+            raise Unavailable(f"kaggle: terminou {st} sem resultado íntegro")  # fica registrado; não reenvia sozinho
+        shutil.copyfile(raw, work / "raw.mp4"); return work / "raw.mp4"
+
+
+KERNEL = '''import base64, hashlib, json, subprocess, sys, time
+from pathlib import Path
+T = time.time(); P = json.loads(__PAYLOAD__); R = Path("/tmp/coringa"); S = R / "scripts"; S.mkdir(parents=True, exist_ok=True)
+for n, d in P["files"].items(): (S / n).write_bytes(base64.b64decode(d))
+(S / "__init__.py").touch(); src = R / P["name"]; src.write_bytes(base64.b64decode(P["source"]))
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "diffusers==0.43.0", "transformers==5.27.1", "accelerate", "ftfy", "huggingface_hub"], check=True)
+sys.path.insert(0, str(R)); import os; os.chdir(R); os.environ["PYTHONPATH"] = str(R)
+from scripts.visual_recovery_jobs import generate
+W = R / "work"; W.mkdir(exist_ok=True); raw = generate(P["req"], src, W, "cuda", R / "weights"); b = raw.read_bytes()
+O = Path("/kaggle/working"); (O / "raw.mp4").write_bytes(b)
+(O / "result.json").write_text(json.dumps({"sha256": hashlib.sha256(b).hexdigest(), "seconds": time.time() - T}))
+'''
+
+
+def fulfil(store, request, source, providers):
+    """Nunca bloqueia a produção: entrega, pausa ou adia com rota nativa."""
+    req = normalize({**request, "source_sha256": request.get("source_sha256") or digest(source)}); key = job_key(req)
+    if hit := store.cached(key): return {"state": "DONE", **hit}
+    work = store.job(key); write_json(work / "request.json", req); clip = prepare_source(req, source, work); tried = []
+    for p in providers:
+        t = time.time()
+        try:
+            raw = p.produce(store, key, req, clip, work); final, receipt = finish(req, clip, raw, work, p.name, time.time() - t)
+            done = store.put(key, final, {**receipt, "attempts": tried}); store.set(key, state="DONE", provider=p.name); return {"state": "DONE", **done}
+        except Paused as e:
+            store.set(key, state="PAUSED_RESUMABLE", provider=p.name, reason=str(e)); return {"state": "PAUSED_RESUMABLE", "key": key, "provider": p.name, "reason": str(e)}
+        except (Unavailable, RuntimeError, ValueError, OSError, subprocess.SubprocessError) as e:
+            tried.append({"provider": p.name, "reason": f"{type(e).__name__}: {e}"[:400]})
+    native = plan(source_kind="video" if req["operation"] == "outpaint" else "photo", crop_safe=False, factual_integral=False, illustration_allowed=True, available={})
+    store.set(key, state="DEFERRED", attempts=tried)
+    return {"state": "DEFERRED", "key": key, "attempts": tried, "fallback": native.operation, "evidence_credit": False}
+
+
+def fetch(request, dst):
+    """Fonte pública https com SHA declarado."""
+    if not request["source_url"].startswith("https://"): raise ValueError("fonte precisa ser https")
+    r = urllib.request.Request(request["source_url"], headers={"User-Agent": "CoringaExplica/1.0 (https://github.com/Heitor2404/coringa-news)"})
+    with urllib.request.urlopen(r, timeout=120) as i, open(dst, "wb") as o: shutil.copyfileobj(i, o)
+    return dst
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(); p.add_argument("requests", type=Path); p.add_argument("--only")
+    p.add_argument("--store", type=Path, default=Path.home() / ".cache/coringa-wan/store"); p.add_argument("--weights", type=Path, default=Path.home() / ".cache/coringa-wan/weights")
+    p.add_argument("--providers", default="kaggle,cpu"); p.add_argument("--budget-seconds", type=int)
+    a = p.parse_args(argv); store = Store(a.store.resolve()); a.weights.mkdir(parents=True, exist_ok=True); bad = 0
+    make = {"cpu": lambda: Cpu(a.weights.resolve(), a.budget_seconds), "kaggle": Kaggle}
+    for rid, request in json.loads(a.requests.read_text()).items():
+        if a.only and rid != a.only: continue
+        src = Path(request["source_path"]) if request.get("source_path") else fetch(request, store.root / f"fonte-{rid}")
+        res = fulfil(store, request, src, [make[n]() for n in a.providers.split(",")]); bad += res["state"] == "DEFERRED"
+        write_json(store.root / "results" / f"{rid}.json", res); print(json.dumps({"id": rid, **res}, ensure_ascii=False), flush=True)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__": sys.exit(main())

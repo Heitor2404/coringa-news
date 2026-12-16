@@ -1,0 +1,95 @@
+import json, os, subprocess, tempfile, unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest import mock
+from scripts import visual_recovery_jobs as J
+
+FAKE = '''#!/usr/bin/env python3
+import json, os, sys, hashlib, shutil
+from pathlib import Path
+d = Path(os.environ["FAKE"]); a = sys.argv[1:]; (d/"calls").open("a").write(" ".join(a[:2])+"\\n")
+if a[0] == "quota": print(json.dumps([{"resource":"GPU","used":"1h","remaining":os.environ.get("LEFT","25.00h"),"total":"30h","refreshAt":""}]))
+elif a[1] == "status":
+    if not (d/"pushed").exists(): print("404 Not Found"); sys.exit(1)
+    print('%s has status "KernelWorkerStatus.%s"' % (a[2], os.environ.get("END","COMPLETE")))
+elif a[1] == "push": (d/"pushed").touch(); print("Kernel version 1 successfully pushed.")
+elif a[1] == "output":
+    o = Path(a[a.index("-p")+1]); b = (d/"raw.mp4").read_bytes(); (o/"raw.mp4").write_bytes(b)
+    (o/"result.json").write_text(json.dumps({"sha256":hashlib.sha256(b).hexdigest(),"seconds":720}))
+'''
+
+
+def lavfi(out, spec, n): subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", spec, "-frames:v", str(n), "-pix_fmt", "yuv420p", str(out)], check=True)
+
+
+class Provider:
+    def __init__(self, name, act): self.name, self.act, self.n = name, act, 0
+    def produce(self, store, key, req, source, work): self.n += 1; return self.act(work)
+
+
+class Jobs(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.d = Path(t.name); self.store = J.Store(self.d / "store")
+        lavfi(self.d / "src.mp4", "testsrc2=size=320x180:rate=16", 12); lavfi(self.d / "raw.mp4", "testsrc=size=432x768:rate=16", 5)
+        self.req = {"operation": "outpaint", "prompt": "mar", "frames": 5, "license": "domínio público"}
+
+    def fake(self, **env):
+        cli = self.d / "kaggle"; cli.write_text(FAKE); cli.chmod(0o755)
+        p = mock.patch.dict(os.environ, {"FAKE": str(self.d), "KAGGLE_API_TOKEN": "teste", **env}); p.start(); self.addCleanup(p.stop)
+        return J.Kaggle(user="u", cli=[str(cli)], wait=0, poll=0)
+
+    def calls(self): return (self.d / "calls").read_text().split("\n")
+
+    def test_kaggle_end_to_end_then_cache(self):
+        k = self.fake(); r = J.fulfil(self.store, self.req, self.d / "src.mp4", [k])
+        self.assertEqual((r["state"], r["provider"], r["cost_usd"]), ("DONE", "kaggle", 0)); self.assertTrue(r["qa"]["lossless_pixel_roundtrip"])
+        self.assertFalse(r["evidence_credit"] or r["publish"]); self.assertEqual(r["review"], "PENDING")
+        self.assertEqual(json.loads((self.store.root / "ledger.json").read_text())[0]["hours"], .2)
+        n = len(self.calls()); self.assertTrue(J.fulfil(self.store, self.req, self.d / "src.mp4", [k])["cache_hit"]); self.assertEqual(len(self.calls()), n)
+        Path(r["path"]).write_bytes(b"x"); self.assertIsNone(self.store.cached(r["key"]))  # corrompido não é servido
+
+    def test_running_is_resumed_not_resubmitted(self):
+        with mock.patch.dict(os.environ, {"END": "RUNNING"}): self.assertEqual(J.fulfil(self.store, self.req, self.d / "src.mp4", [self.fake()])["state"], "PAUSED_RESUMABLE")
+        self.assertEqual(J.fulfil(self.store, self.req, self.d / "src.mp4", [self.fake()])["state"], "DONE"); self.assertEqual(self.calls().count("kernels push"), 1)
+
+    def test_failed_kernel_is_not_relaunched(self):
+        for _ in range(2): self.assertEqual(J.fulfil(self.store, self.req, self.d / "src.mp4", [self.fake(END="ERROR")])["state"], "DEFERRED")
+        self.assertEqual(self.calls().count("kernels push"), 1)
+
+    def test_low_quota_falls_to_cpu_without_push(self):
+        cpu = Provider("cpu", lambda w: self.d / "raw.mp4"); r = J.fulfil(self.store, self.req, self.d / "src.mp4", [self.fake(LEFT="1.00h"), cpu])
+        self.assertEqual((r["state"], r["provider"], cpu.n), ("DONE", "cpu", 1)); self.assertNotIn("kernels push", self.calls())
+
+    def test_no_credential_and_no_cpu_defers_natively(self):
+        def off(w): raise J.Unavailable("sem RAM")
+        with mock.patch.dict(os.environ, {}, clear=False):
+            for k in ("KAGGLE_API_TOKEN", "KAGGLE_KEY", "KAGGLE_USERNAME"): os.environ.pop(k, None)
+            r = J.fulfil(self.store, self.req, self.d / "src.mp4", [J.Kaggle(), Provider("cpu", off)])
+        self.assertEqual((r["state"], r["fallback"], len(r["attempts"])), ("DEFERRED", "replace_or_factual_diagram", 2))
+
+    def test_weekly_cap(self):
+        now = datetime.now(timezone.utc)
+        for i in range(13): self.store.reserve("kaggle", f"k{i}", 30, now)
+        with self.assertRaises(J.Unavailable): self.store.reserve("kaggle", "z", 30, now)
+        self.store.reserve("kaggle", "z", 30, now + timedelta(days=8))
+
+    def test_key_and_validation(self):
+        a = J.normalize({**self.req, "source_sha256": "0"}); self.assertEqual(J.job_key(a), J.job_key({**a, "license": "outra"}))
+        self.assertNotEqual(J.job_key(a), J.job_key({**a, "seed": 7}))
+        for bad in ({"frames": 6}, {"prompt": " "}, {"factual_integral": True}, {"license": ""}, {"crop": [0, 1, 2, 3]}):
+            with self.assertRaises(ValueError): J.normalize({**a, **bad})
+
+    def test_kernel_compiles_private_and_has_no_secret(self):
+        req = J.normalize({**self.req, "source_sha256": "0"}); k = self.fake(KAGGLE_API_TOKEN="SEGREDO-XYZ"); k.package(req, self.d / "src.mp4", self.d / "pkg", "a" * 32)
+        code = (self.d / "pkg/main.py").read_text(); compile(code, "main.py", "exec"); self.assertNotIn("SEGREDO-XYZ", code)
+        m = json.loads((self.d / "pkg/kernel-metadata.json").read_text()); self.assertTrue(m["is_private"] and m["enable_gpu"])
+
+    def test_animate_preset_and_source(self):
+        req = J.normalize({**self.req, "operation": "animate", "source_sha256": J.digest(self.d / "src.mp4")}); img = J.prepare_source(req, self.d / "src.mp4", self.d)
+        from PIL import Image
+        with Image.open(img) as im: self.assertEqual(im.size, (576, 1024))
+        c = J.animate_command("sd", {"q8": "q", "VAE/Wan2.2_VAE.safetensors": "v", "umt5-xxl-encoder-Q8_0.gguf": "t"}, req, img, self.d, "cpu")
+        self.assertEqual(c[c.index("--sigmas") + 1], "1,0.757,0.522,0"); self.assertIn("--mmap", c)
+
+
+if __name__ == "__main__": unittest.main()

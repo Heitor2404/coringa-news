@@ -60,3 +60,48 @@ def receipt(path, recovery, source_sha=None):
     return {"sha256":digest.hexdigest(),"source_sha256":source_sha,
             "operation":recovery.operation,"provider":recovery.provider,
             "review":"PENDING","evidence_credit":False,"publish":False}
+
+def prepare_frame(original, target=(480, 864)):
+    """Return RGB conditioning frame and L mask (white = generate)."""
+    from PIL import Image
+    if original.mode != "RGB":
+        raise ValueError("RGB frame required")
+    x,y,w,h=protected_canvas(*original.size,*target)
+    canvas=Image.new("RGB",target)
+    canvas.paste(original.resize((w,h),Image.Resampling.LANCZOS),(x,y))
+    mask=Image.new("L",target,255)
+    mask.paste(0,(x,y,x+w,y+h))
+    return canvas,mask
+
+def composite_sequence(originals, generated):
+    """Reject mismatched frame counts instead of silently truncating."""
+    from itertools import zip_longest
+    sentinel=object()
+    for a,b in zip_longest(originals,generated,fillvalue=sentinel):
+        if a is sentinel or b is sentinel:
+            raise ValueError("frame count mismatch")
+        yield composite(a,b)
+
+def provider_catalog():
+    """Candidates, NOT installed or authorized runtimes."""
+    return {
+        "wan-vace-1.3b": {"operations":["video_outpaint"],"repository":"https://github.com/ali-vilab/VACE"},
+        "wan-vace-fun": {"operations":["video_outpaint"],"repository":"https://github.com/aigc-apps/VideoX-Fun"},
+        "wan-ti2v-5b": {"operations":["image_to_video","text_to_video"],"repository":"https://github.com/Wan-Video/Wan2.2"},
+        "ltx-video": {"operations":["image_to_video","text_to_video"],"repository":"https://github.com/Lightricks/LTX-Video"},
+    }
+
+def verified_availability(runtime_receipts):
+    """Only locally verified, explicitly authorized zero-cost profiles.
+    Caller must authenticate runtime receipts; this is not attestation.
+    """
+    result={}
+    for provider,profile in provider_catalog().items():
+        row=runtime_receipts.get(provider,{})
+        if not (row.get("authorized") is True and row.get("smoke_passed") is True
+                and row.get("local") is True and type(row.get("cost_usd")) in (int,float)
+                and row["cost_usd"] == 0):
+            continue
+        for op in profile["operations"]:
+            result.setdefault(op,[]).append(provider)
+    return result

@@ -17,7 +17,7 @@
     "files": [
       ["FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers", "3e187042a324f6f5fb68fd22110a78725253de8f", "transformer/diffusion_pytorch_model.safetensors", "a1cf4acd5d0242ca0cad68e115064f4ac7e748686c9cf0da050ce87decc6b9bf"],
       ["city96/umt5-xxl-encoder-gguf", "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7", "umt5-xxl-encoder-Q8_0.gguf", "2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc"],
-      ["QuantStack/Wan2.2-TI2V-5B-GGUF", "main", "VAE/Wan2.2_VAE.safetensors", null]
+      ["QuantStack/Wan2.2-TI2V-5B-GGUF", "57437632ddd08bdcbd1508c866aa22e126ed51d2", "VAE/Wan2.2_VAE.safetensors", "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156"]
     ]
   }
 }

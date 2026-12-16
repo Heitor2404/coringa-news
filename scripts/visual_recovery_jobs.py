@@ -161,7 +161,7 @@ def build_sdcpp(root, device):
     git("init", "-q"); git("fetch", "-q", "--depth", 1, conf["repo"], conf["revision"]); git("checkout", "-q", "FETCH_HEAD")
     git("submodule", "update", "-q", "--init", "--depth", 1, "ggml", "thirdparty/libwebm", "thirdparty/libwebp")
     run("cmake", "-S", src, "-B", src / "build", "-DCMAKE_BUILD_TYPE=Release", "-DSD_BUILD_SERVER=OFF",
-        *(["-DSD_CUDA=ON", "-DCMAKE_CUDA_ARCHITECTURES=75"] if device == "cuda" else []), timeout=600, stdout=subprocess.DEVNULL)
+        *(["-DSD_CUDA=ON", "-DCMAKE_CUDA_ARCHITECTURES=75", "-DSD_CUDA_CUTLASS_PATH="] if device == "cuda" else []), timeout=600, stdout=subprocess.DEVNULL)
     run("cmake", "--build", src / "build", "-j", os.cpu_count() or 2, "--target", "sd-cli", timeout=3600, stdout=subprocess.DEVNULL)
     return cli
 

@@ -156,6 +156,48 @@ def poll_existing(kernel,deadline,query=cli,clock=time.monotonic,sleep=time.slee
         if clock()>=deadline:return "PENDING_COLLECT_ONLY"
         sleep(min(30,max(0,deadline-clock())))
 
+def diagnose_failed_kernel(kernel,raw,query=cli):
+    # The status ERROR is terminal. Read the execution log directly, not just
+    # the output files (Kaggle can omit working/ entirely on a bootstrap error).
+    logs=[];files=[]
+    for p in Path(raw).rglob("*"):
+        if not p.is_file():continue
+        files.append({"suffix":p.suffix,"bytes":p.stat().st_size})
+        if p.suffix in (".log",".txt",".json") and p.stat().st_size<=4_000_000:
+            logs.append(p.read_text(errors="replace"))
+    try:logs.append(query("kernels","logs",kernel))
+    except RuntimeError as exc:
+        # Only the classified CLI diagnostic is retained.
+        logs.append(str(exc))
+    text="\n".join(logs)
+    patterns={
+        "PYTHON_VERSION":r"VOXCPM_PYTHON_VERSION|requires a different Python|Requires-Python",
+        "PIP_NO_MATCH":r"No matching distribution found|Could not find a version that satisfies",
+        "PIP_CONFLICT":r"ResolutionImpossible|conflicting dependencies",
+        "PIP_TIMEOUT":r"TimeoutExpired|timed out|ReadTimeout",
+        "PIP_INSTALL_FAILED":r"CalledProcessError|subprocess-exited-with-error",
+        "CUDA_UNAVAILABLE":r"CUDA_OR_TORCH_NOT_READY|CUDA is not available|no CUDA GPUs|no NVIDIA driver",
+        "OOM":r"OutOfMemoryError|CUDA out of memory|out of memory",
+        "DISK_FULL":r"No space left on device",
+        "KERNEL_KILLED":r"Kernel died|Killed|SIGKILL",
+        "IMPORT_ERROR":r"ModuleNotFoundError|ImportError|No module named",
+        "SYNTAX_ERROR":r"SyntaxError|IndentationError",
+        "TORCH_JIT":r"torch.jit.script|has no attribute .script",
+        "REFERENCE":r"VOXCPM_REFERENCE_HASH|VOXCPM_REFERENCE_PCM",
+        "NETWORK":r"ConnectionError|certificate verify failed|Network is unreachable",
+        "GPU_QUOTA":r"quota exceeded|quota exhausted",
+        "CELL_EXECUTION":r"CellExecutionError",
+    }
+    categories=[k for k,p in patterns.items() if re.search(p,text,re.I)]
+    exceptions=sorted(set(re.findall(r"\b[A-Za-z_]{1,50}(?:Error|Exception)\b",text)))[:25]
+    # Exact package/version evidence only; never print raw logs, paths or URLs.
+    package_errors=[]
+    for match in re.finditer(r"(?:No matching distribution found for|Could not find a version that satisfies the requirement)\s+([A-Za-z0-9_.-]+(?:==[A-Za-z0-9_.+-]+)?)",text,re.I):
+        package_errors.append(match.group(1))
+    row={"categories":categories,"exceptions":exceptions,"package_errors":sorted(set(package_errors)),"log_chars":len(text),"files":files}
+    print("VOXCPM_TERMINAL_DIAGNOSTIC",json.dumps(row),flush=True)
+    return row
+
 def collect(root,out,quota_before=None,kernel=None):
     root,out=Path(root),Path(out)
     root.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
@@ -172,12 +214,8 @@ def collect(root,out,quota_before=None,kernel=None):
         raw=root/"result";cli("kernels","output",kernel,"-p",str(raw))
         matches=list(raw.rglob("summary.json"))
         if len(matches)!=1:
-            # Keep only sanitized diagnostic categories, never arbitrary logs.
-            kinds=set()
-            for p in raw.rglob("*.log"):
-                for m in re.finditer(r"\b(?:[A-Za-z_]+Error|[A-Za-z_]+Exception)\b",p.read_text(errors="replace")):
-                    kinds.add(m.group())
-            record(status=state,reason="GPU_SUMMARY_MISSING",error_classes=sorted(kinds)[:20])
+            diagnostic=diagnose_failed_kernel(kernel,raw)
+            record(status=state,reason="GPU_SUMMARY_MISSING",diagnostic=diagnostic)
             raise RuntimeError("GPU_SUMMARY_MISSING")
         s=json.loads(matches[0].read_text())
         (out/"summary.json").write_text(json.dumps(s,indent=2))

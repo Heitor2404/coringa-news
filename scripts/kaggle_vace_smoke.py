@@ -6,7 +6,7 @@ import hashlib,json,os,shutil,subprocess,sys,time
 from pathlib import Path
 
 MODEL="Wan-AI/Wan2.1-VACE-1.3B-diffusers"
-REVISION="098026722690fc60ff8d3dea6eeff0b7510446be"
+REVISION="ec4d2cb062b548996b179d493fdd05340de702a1"
 DIFFUSERS="0.35.1"
 W,H,N,FPS=432,768,9,16
 
@@ -49,13 +49,15 @@ def main(out):
         # Only a pinned public model snapshot; no access token passed.
         folder=snapshot_download(MODEL,revision=REVISION,token=False,allow_patterns=["*.json","*.safetensors","*.model","*.txt"])
         result["snapshot"]=Path(folder).name
-        dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-        result["dtype"]=str(dtype);save()
+        dtype=torch.bfloat16 if torch.cuda.is_bf16_supported(including_emulation=False) else torch.float16
+        result["dtype"]=str(dtype);result["memory_profile"]="sequential_cpu_offload";result["guidance_scale"]=1.0;save()
         pipe=WanVACEPipeline.from_pretrained(folder,torch_dtype=dtype,local_files_only=True)
-        pipe.enable_model_cpu_offload()
+        # T4 has only ~14.56 GiB usable VRAM. Offload submodules, not entire models.
+        pipe.enable_sequential_cpu_offload(gpu_id=0)
+        torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
         t=time.monotonic()
-        frames=pipe(video=video,mask=mask,prompt="Extend the same sky and grassy landscape vertically, stable background, consistent lighting, no text",height=H,width=W,num_frames=N,num_inference_steps=8,guidance_scale=5.0,generator=torch.Generator().manual_seed(42),output_type="pil").frames[0]
+        frames=pipe(video=video,mask=mask,prompt="Extend the same sky and grassy landscape vertically, stable background, consistent lighting, no text",height=H,width=W,num_frames=N,num_inference_steps=8,guidance_scale=1.0,generator=torch.Generator().manual_seed(42),output_type="pil").frames[0]
         result["inference_s"]=round(time.monotonic()-t,2)
         result["peak_gpu_allocated_bytes"]=torch.cuda.max_memory_allocated()
         if len(frames)!=N:raise RuntimeError("FRAME_COUNT_MISMATCH")

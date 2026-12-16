@@ -2954,7 +2954,7 @@
       ],
       "correcao": "Máscara entra 80 px no original e o Wan refaz a fronteira; rampa só dentro do original.",
       "testes": [
-        "scripts/test_visual_recovery_jobs.py::test_regenerated_border_has_no_hard_paste_and_exact_core"
+        "tests/test_visual_recovery_finishing.py::test_fronteira_regenerada_sem_colagem"
       ],
       "gravidade": "media",
       "tags": [
@@ -2978,7 +2978,7 @@
       ],
       "correcao": "Descarta 4 quadros e casa a luminância com a foto por curva única.",
       "testes": [
-        "scripts/test_visual_recovery_jobs.py::test_photo_tone_is_restored_and_jump_dropped"
+        "tests/test_visual_recovery_finishing.py::test_tom_da_foto_e_salto_inicial"
       ],
       "gravidade": "media",
       "tags": [

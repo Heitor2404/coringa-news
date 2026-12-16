@@ -1,4 +1,4 @@
-name: E412 - diagnose and collect existing private VoxCPM2 benchmark
+name: E412 - terminal VoxCPM2 log diagnosis, no GPU submission
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]

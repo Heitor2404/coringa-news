@@ -46,6 +46,15 @@ def run(root):
         previous=username+'/coringa-vace-smoke'
         if 'KernelWorkerStatus.ERROR' not in cli('kernels','status',previous):
             raise RuntimeError('KAGGLE_PREVIOUS_NOT_ERROR_NO_RESUBMISSION')
+        if os.getenv("E412_KAGGLE_EXPECT_OOM")=="1":
+            previous_out=root/"previous-output"
+            cli("kernels","output",previous,"-p",str(previous_out))
+            summaries=list(previous_out.rglob("summary.json"))
+            if len(summaries)!=1:raise RuntimeError("KAGGLE_PREVIOUS_SUMMARY_REQUIRED")
+            prior=json.loads(summaries[0].read_text())
+            if prior.get("status")!="BLOCKED_OR_FAILED" or not str(prior.get("reason","")).startswith("OutOfMemoryError:"):
+                raise RuntimeError("KAGGLE_PREVIOUS_NOT_OOM_NO_RESUBMISSION")
+            print("KAGGLE_CONFIRMED_PREVIOUS_OOM",flush=True)
         meta_dir=root/'previous';meta_dir.mkdir()
         cli('kernels','pull',previous,'-m','-p',str(meta_dir))
         old=json.loads((meta_dir/'kernel-metadata.json').read_text())

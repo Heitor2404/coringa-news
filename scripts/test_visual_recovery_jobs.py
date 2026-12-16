@@ -8,13 +8,15 @@ FAKE = '''#!/usr/bin/env python3
 import json, os, sys, hashlib, shutil
 from pathlib import Path
 d = Path(os.environ["FAKE"]); a = sys.argv[1:]; (d/"calls").open("a").write(" ".join(a[:2])+"\\n")
-if a[0] == "quota": print(json.dumps([{"resource":"GPU","used":"1h","remaining":os.environ.get("LEFT","25.00h"),"total":"30h","refreshAt":""}]))
+if a[0] == "quota": print("resource,used,remaining,total,refreshAt\\nGPU,1.00h,%s,30.00h,x" % os.environ.get("LEFT","25.00h"))
 elif a[1] == "status":
     if not (d/"pushed").exists(): print("404 Not Found"); sys.exit(1)
     print('%s has status "KernelWorkerStatus.%s"' % (a[2], os.environ.get("END","COMPLETE")))
 elif a[1] == "push": (d/"pushed").touch(); print("Kernel version 1 successfully pushed.")
 elif a[1] == "output":
-    o = Path(a[a.index("-p")+1]); b = (d/"raw.mp4").read_bytes(); (o/"raw.mp4").write_bytes(b)
+    o = Path(a[a.index("-p")+1]); b = (d/"raw.mp4").read_bytes()
+    if "NOGPU" in os.environ: (o/"result.json").write_text(json.dumps({"boot":{"cuda":False,"internet":False,"torch":"cpu"},"seconds":0})); sys.exit()
+    (o/"raw.mp4").write_bytes(b)
     (o/"result.json").write_text(json.dumps({"sha256":hashlib.sha256(b).hexdigest(),"seconds":720}))
 '''
 
@@ -65,6 +67,15 @@ class Jobs(unittest.TestCase):
             Image.fromarray(g[262:505].astype("uint8")).save(a / f"{i:05}.png"); Image.fromarray(np.clip(g * 1.15 - 25, 0, 255).astype("uint8")).save(b / f"{i:05}.png")
         before = [p.read_bytes() for p in sorted(a.glob("*"))]; r = harmonize(a, b, self.d / "t")
         self.assertLess(r["seam_after"], r["seam_before"] / 4); self.assertEqual(before, [p.read_bytes() for p in sorted(a.glob("*"))])
+
+    def test_container_without_gpu_is_diagnosed_and_costs_zero_quota(self):
+        r = J.fulfil(self.store, self.req, self.d / "src.mp4", [self.fake(END="ERROR", NOGPU="1")])
+        self.assertIn("sem GPU", r["attempts"][0]["reason"]); self.assertEqual(json.loads((self.store.root / "ledger.json").read_text())[0]["hours"], 0)
+
+    def test_new_finishing_reuses_inference(self):
+        p = Provider("cpu", lambda w: Path(J.shutil.copy(self.d / "raw.mp4", w / "raw.mp4"))); J.fulfil(self.store, self.req, self.d / "src.mp4", [p])
+        with mock.patch.object(J, "POST", 99): self.assertEqual(J.fulfil(self.store, self.req, self.d / "src.mp4", [p])["state"], "DONE")
+        self.assertEqual(p.n, 1)
 
     def test_low_quota_falls_to_cpu_without_push(self):
         cpu = Provider("cpu", lambda w: self.d / "raw.mp4"); r = J.fulfil(self.store, self.req, self.d / "src.mp4", [self.fake(LEFT="1.00h"), cpu])

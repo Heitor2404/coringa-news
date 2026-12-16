@@ -4,7 +4,7 @@ Reaproveita o contrato do ChatGPT (prepare/finalize, máscaras e recomposição 
 pixels originais). Só usa capacidade gratuita declarada; sem cota, a tarefa é ADIADA
 com rota nativa segura. Todo resultado sai PENDING, sem crédito factual.
 """
-import argparse, base64, contextlib, fcntl, hashlib, json, os, re, shutil, subprocess, sys, time, urllib.request
+import argparse, base64, contextlib, csv, fcntl, hashlib, json, os, re, shutil, subprocess, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from scripts.visual_recovery_contract import plan
@@ -19,6 +19,9 @@ LIMITS = {"kaggle": {"week_hours": 20.0, "job_hours": 1.5, "reserve_hours": 2.0}
           "cpu": {"week_hours": 40.0, "job_hours": 5.5, "reserve_hours": 0.0}}
 EMBEDDED = ["visual_recovery_jobs.py", "visual_recovery_wan_runtime.py", "visual_recovery_contract.py",
             "visual_recovery_executor.py", "visual_recovery_mp4.py", "visual_recovery_harmonize.py", "visual_recovery_weights.json"]
+
+
+POST = 2  # versão do acabamento
 
 
 class Unavailable(RuntimeError): """Provedor sem capacidade gratuita agora; tenta o próximo."""
@@ -76,7 +79,7 @@ class Store:
         try: r = json.loads((d / "receipt.json").read_text())
         except (OSError, ValueError): return None
         out = d / "output.mp4"
-        if not out.is_file() or digest(out) != r.get("sha256"): return None  # corrompido: refaz
+        if not out.is_file() or digest(out) != r.get("sha256") or r.get("post") != POST: return None  # corrompido ou acabamento antigo
         return {**r, "path": str(out), "cache_hit": True}
 
     def put(self, key, output, receipt):
@@ -236,7 +239,7 @@ def finish(req, source, raw, work, provider, seconds):
     else: shutil.copyfile(raw, final)
     op = {"outpaint": "video_outpaint", "animate": "image_to_video"}[req["operation"]]
     return final, {"operation": op, "provider": provider, "model": WEIGHTS[req["operation"]]["model"], "request": req, "seconds": round(seconds, 1),
-                   "cost_usd": 0, "qa": {**{k: v for k, v in qa.items() if k in ("frames", "mean_frame_delta", "lossless_pixel_roundtrip", "seam_before", "seam_after")}, **measure(final)},
+                   "cost_usd": 0, "post": POST, "qa": {**{k: v for k, v in qa.items() if k in ("frames", "mean_frame_delta", "lossless_pixel_roundtrip", "seam_before", "seam_after")}, **measure(final)},
                    "label": "Imagem ampliada por IA" if op == "video_outpaint" else "Animação ilustrativa por IA",
                    "review": "PENDING", "evidence_credit": False, "coverage_credit": False, "publish": False}
 
@@ -261,15 +264,24 @@ class Kaggle:
     def __init__(self, user=None, cli=("kaggle",), wait=5400, poll=60):
         self.user, self.cli, self.wait, self.poll = user or os.environ.get("KAGGLE_USERNAME"), list(cli), wait, poll
 
+    def resolve_user(self):
+        """Usuário vem do próprio token (mesma rota comprovada em submit_kaggle_vace_smoke)."""
+        if not self.user:
+            r = subprocess.run([sys.executable, "-c", "from kaggle import api; print(api.get_config_value('username'))"], capture_output=True, text=True, timeout=90)
+            name = (r.stdout.strip().splitlines() or [""])[-1]
+            if r.returncode or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name) or name == "None": raise Unavailable("kaggle: autenticação não resolveu o usuário")
+            self.user = name
+        return self.user
+
     def call(self, *a):
         r = subprocess.run([*self.cli, *map(str, a)], capture_output=True, text=True, timeout=600)
         return r.returncode, r.stdout + r.stderr
 
     def remaining(self):
-        code, out = self.call("quota", "--format", "json")
+        code, out = self.call("quota", "-v")
         if code: raise Unavailable("kaggle: cota não pôde ser lida; sem leitura, sem envio")
-        try: row = next(r for r in json.loads(out[out.index("["):out.rindex("]") + 1]) if r["resource"] == "GPU")
-        except (ValueError, StopIteration, KeyError): raise Unavailable("kaggle: conta sem cota de GPU (telefone verificado?)")
+        row = next((r for r in csv.DictReader(out.strip().splitlines()) if r.get("resource") == "GPU" and r.get("remaining")), None)
+        if not row: raise Unavailable("kaggle: conta sem cota de GPU")
         return float(str(row["remaining"]).rstrip("h"))
 
     def status(self, slug):
@@ -290,8 +302,8 @@ class Kaggle:
         return f"{self.user}/{slug}"
 
     def produce(self, store, key, req, source, work):
-        if not self.user or not (os.environ.get("KAGGLE_API_TOKEN") or os.environ.get("KAGGLE_KEY")):
-            raise Unavailable("kaggle: credencial do titular não configurada")
+        if not (os.environ.get("KAGGLE_API_TOKEN") or os.environ.get("KAGGLE_KEY")): raise Unavailable("kaggle: credencial do titular não configurada")
+        self.resolve_user()
         folder = work / "kaggle"; slug = self.package(req, source, folder, key); st = self.status(slug)
         if st in (None, "cancelled", "cancel_acknowledged") and not store.state(key).get("kaggle_submitted"):
             store.reserve("kaggle", key, self.remaining())
@@ -307,6 +319,9 @@ class Kaggle:
         code, out = self.call("kernels", "output", slug, "-p", dst, "-o", "-q"); res = dst / "result.json"
         meta = json.loads(res.read_text()) if res.is_file() else {}
         store.settle("kaggle", key, meta.get("seconds", LIMITS["kaggle"]["job_hours"] * 3600) / 3600)
+        if boot := meta.get("boot"): store.set(key, kaggle_boot=boot)
+        if boot and not boot["cuda"]:  # contêiner sem GPU: nada a repetir até o titular liberar a conta
+            raise Unavailable(f"kaggle: contêiner sem GPU apesar do pedido (internet={boot['internet']}, torch={boot['torch']}); verificar telefone em kaggle.com/settings")
         raw = dst / "raw.mp4"
         if st != "complete" or not raw.is_file() or digest(raw) != meta.get("sha256"):
             raise Unavailable(f"kaggle: terminou {st} sem resultado íntegro")  # fica registrado; não reenvia sozinho
@@ -317,13 +332,20 @@ KERNEL = '''import base64, hashlib, json, subprocess, sys, time
 from pathlib import Path
 T = time.time(); P = json.loads(__PAYLOAD__); R = Path("/tmp/coringa"); S = R / "scripts"; S.mkdir(parents=True, exist_ok=True)
 for n, d in P["files"].items(): (S / n).write_bytes(base64.b64decode(d))
+O = Path("/kaggle/working"); import socket, torch
+def net():
+    try: socket.create_connection(("huggingface.co", 443), 8).close(); return True
+    except OSError: return False
+B = {"cuda": torch.cuda.is_available(), "gpus": [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())], "torch": torch.__version__, "internet": net()}
+print("CORINGA_BOOT", json.dumps(B), flush=True); (O / "result.json").write_text(json.dumps({"boot": B, "seconds": time.time() - T if B["cuda"] else 0}))
+if not (B["cuda"] and B["internet"]): sys.exit("SEM_GPU_OU_INTERNET")
 (S / "__init__.py").touch(); src = R / P["name"]; src.write_bytes(base64.b64decode(P["source"]))
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "diffusers==0.43.0", "transformers==5.27.1", "accelerate", "ftfy", "huggingface_hub"], check=True)
 sys.path.insert(0, str(R)); import os; os.chdir(R); os.environ["PYTHONPATH"] = str(R)
 from scripts.visual_recovery_jobs import generate
 W = R / "work"; W.mkdir(exist_ok=True); raw = generate(P["req"], src, W, "cuda", R / "weights"); b = raw.read_bytes()
-O = Path("/kaggle/working"); (O / "raw.mp4").write_bytes(b)
-(O / "result.json").write_text(json.dumps({"sha256": hashlib.sha256(b).hexdigest(), "seconds": time.time() - T}))
+(O / "raw.mp4").write_bytes(b)
+(O / "result.json").write_text(json.dumps({"sha256": hashlib.sha256(b).hexdigest(), "seconds": time.time() - T, "boot": B}))
 '''
 
 
@@ -332,6 +354,10 @@ def fulfil(store, request, source, providers):
     req = normalize({**request, "source_sha256": request.get("source_sha256") or digest(source)}); key = job_key(req)
     if hit := store.cached(key): return {"state": "DONE", **hit}
     work = store.job(key); write_json(work / "request.json", req); clip = prepare_source(req, source, work); tried = []
+    if (work / "raw.mp4").exists():  # inferência já paga em tempo: só refaz o acabamento
+        old = store.root / "cache" / key / "receipt.json"; old = json.loads(old.read_text()) if old.exists() else {}
+        final, receipt = finish(req, clip, work / "raw.mp4", work, store.state(key).get("provider") or old.get("provider", "cpu"), old.get("seconds", 0))
+        done = store.put(key, final, receipt); store.set(key, state="DONE"); return {"state": "DONE", **done}
     for p in providers:
         t = time.time()
         try:
@@ -374,7 +400,7 @@ def main(argv=None):
     for rid, request in json.loads(a.requests.read_text()).items():
         if a.only and rid != a.only: continue
         src = Path(request["source_path"]) if request.get("source_path") else fetch(request, store.root / f"fonte-{rid}")
-        res = fulfil(store, request, src, [make[n]() for n in a.providers.split(",")]); bad += res["state"] == "DEFERRED"
+        res = fulfil(store, request, src, [make[n]() for n in request.get("providers", a.providers).split(",")]); bad += res["state"] == "DEFERRED"
         write_json(store.root / "results" / f"{rid}.json", res); print(json.dumps({"id": rid, **res}, ensure_ascii=False), flush=True)
     return 1 if bad else 0
 

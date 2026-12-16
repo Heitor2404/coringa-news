@@ -79,3 +79,24 @@ class E412Recovery(unittest.TestCase):
             self.assertIn("PIP_NO_MATCH",diag["categories"])
             self.assertIn("torch==2.8.0",diag["package_errors"])
             self.assertNotIn("PRIVATE_TOKEN",str(diag))
+
+    def test_isolated_notebook_compiles_and_keeps_host_intact(self):
+        import ast
+        with tempfile.TemporaryDirectory() as d:
+            ref=Path(d)/"ref.wav";ref.write_bytes(b"fixture")
+            with patch.object(voice.S,"verify_reference"):
+                nb=voice.notebook(ref)
+            source="".join(nb["cells"][0]["source"])
+            tree=ast.parse(source)
+            payload=ast.literal_eval(tree.body[0].value)
+            compile(payload,"<synth>","exec")
+            self.assertIn('"3.11","--managed-python","--seed"',source)
+            self.assertIn('"boot.json"',source)
+            self.assertIn('"cuda_preflight"',source)
+            self.assertNotIn('if not (3,10)<=sys.version_info',source)
+    def test_retry_refuses_nonterminal_previous_kernel(self):
+        with tempfile.TemporaryDirectory() as d:
+            with patch.object(voice,"owner",return_value="owner"),patch.object(voice,"resolve_existing",return_value="owner/old"),patch.object(voice,"cli",return_value="KernelWorkerStatus.RUNNING") as cli:
+                with self.assertRaisesRegex(RuntimeError,"PREVIOUS_KERNEL_NOT_TERMINAL_ERROR"):
+                    voice.submit_isolated_retry("unused",Path(d)/"work",Path(d)/"out")
+                cli.assert_called_once_with("kernels","status","owner/old")

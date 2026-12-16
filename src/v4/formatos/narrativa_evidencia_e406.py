@@ -270,3 +270,42 @@ def lacunas_narrativas_com_complementos(case, tri, rows, root, *, minimum=60):
             pass   # a derivation that no longer matches the brief is ignored, never forced
     prep = lambda r, c: PF.preparar_cobertura(r, c, minimo_s=0, complementos_revisados=pacotes or None)
     return AF.lacunas_narrativas(rep['case'], rep['triagem'], rep['cobertura'], prep, minimum=minimum)
+
+
+def migrar_consultas_derivadas_legadas(report, art):
+    """Explicit checkpoint migration only: E407 pre-search artifacts had
+    empty query lists. Rebuild only discovery metadata, then require the
+    entire current canonical derivation to match. Never change any fact,
+    subject, action, scope, review or media receipt."""
+    if not art:
+        return art, []
+    try:
+        aplicar_derivados(report, art)
+        return art, []
+    except ValueError as exc:
+        if str(exc) != 'E406-DERIVADO-DIVERGENTE':
+            raise
+    from . import cena_dados_e409 as CD
+    base=CD.aplicar(deepcopy(report))
+    migrated=deepcopy(art)
+    fields=('consultas_en','consultas','consultas_precisas')
+    changed=[]
+    for item in migrated['necessidades']:
+        n=item['necessidade']
+        if n.get('pesquisa') != {field:[] for field in fields}:
+            continue
+        source=next((x for x in base['triagem'] if x['id']==item['necessidade_origem']),None)
+        if source is None:
+            # The canonical validator independently verifies this model.
+            source=item.get('origem_modelo')
+        if not isinstance(source,dict):
+            continue
+        queries=source.get('pesquisa') or {}
+        new={field:list(dict.fromkeys(q.strip() for q in (queries.get(field) or []) if isinstance(q,str) and 2<=len(q.strip())<=120)) for field in fields}
+        if new!=n['pesquisa']:
+            n['pesquisa']=new
+            changed.append(n['id'])
+    if not changed:
+        raise ValueError('E406-DERIVADO-DIVERGENTE')
+    aplicar_derivados(report,migrated)
+    return migrated,changed

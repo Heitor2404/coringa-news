@@ -21,6 +21,7 @@ class KaggleSmokeTests(unittest.TestCase):
             self.assertEqual(kernel,"example-user/coringa-vace-smoke")
             self.assertIs(meta["is_private"],True);self.assertIs(meta["enable_gpu"],True)
             self.assertEqual(meta["dataset_sources"],[])
+            self.assertEqual(meta["machine_shape"],"NvidiaTeslaT4")
             self.assertEqual(src.read_bytes(),(root/"submission"/src.name).read_bytes())
             notebook=json.loads(src.read_text())
             for cell in notebook["cells"]:

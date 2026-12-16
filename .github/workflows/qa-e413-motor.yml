@@ -32,7 +32,7 @@ jobs:
           S
           sed -i 's/^          //' b/c.sh
           docker run --rm -e REV=$REV -e OPT='${{ matrix.opt }}' -e NOME='${{ matrix.nome }}' -v "$PWD/b:/b" '${{ matrix.imagem }}' bash /b/c.sh
-          sudo chown -R $USER b; ls -la b/sd-cli; sha256sum b/sd-cli | cut -d' ' -f1 > b/sha.txt; xz -T0 -6 -k b/sd-cli; ls -la b/sd-cli.xz; sha256sum b/sd-cli.xz | cut -d' ' -f1 > b/xz.txt
+          sudo chown -R "$(id -u):$(id -g)" b; ls -la b/sd-cli; sha256sum b/sd-cli | cut -d' ' -f1 > b/sha.txt; xz -T0 -6 -c b/sd-cli > b/sd-cli.xz; ls -la b/sd-cli.xz; sha256sum b/sd-cli.xz | cut -d' ' -f1 > b/xz.txt
           test $(stat -c%s b/sd-cli.xz) -lt 95000000
       - name: Guardar em ramo proprio (MIT, binario publico do projeto upstream)
         env: {GH_TOKEN: '${{ github.token }}', N: '${{ matrix.nome }}'}

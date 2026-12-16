@@ -1,0 +1,33 @@
+name: E412 - repair actual Wan seam on CPU
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e412-seam.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  seam:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: python -m pip install Pillow
+      - run: bash scripts/preparar_ffmpeg_ci.sh
+      - run: python -m unittest scripts.test_visual_recovery_seam scripts.test_visual_recovery_contract scripts.test_visual_recovery_executor scripts.test_visual_recovery_mp4 scripts.test_e412_recovery_art_bridge scripts.test_e412_recovery_bundle
+      - uses: actions/download-artifact@v4
+        with:
+          name: e412-kaggle-real-output
+          run-id: 49881867601
+          github-token: ${{ github.token }}
+          path: stage_documental/e412-real-input
+      - run: python -m scripts.e412_repair_real_seam stage_documental/e412-real-input stage_documental/e412-seam-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e412-seam-corrected
+          path: stage_documental/e412-seam-output
+          retention-days: 7
+          if-no-files-found: error

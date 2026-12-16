@@ -1,4 +1,4 @@
-name: E412 - verify GPU after user account intervention
+name: E412 - low VRAM retry after verified T4 OOM
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -24,6 +24,7 @@ jobs:
       - name: Submit only after authenticating and confirming free GPU quota
         env:
           E412_KAGGLE_GPU_RETRY: '1'
+          E412_KAGGLE_EXPECT_OOM: '1'
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-private
         run: |

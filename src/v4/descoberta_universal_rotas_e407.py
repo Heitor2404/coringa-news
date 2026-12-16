@@ -166,7 +166,9 @@ def sketchfab(t, kind, q):
     return out
 
 
-PROVEDORES = {'openverse': openverse, 'commons': commons, 'nasa': nasa, 'archive': archive, 'sketchfab': sketchfab}
+from src.v4.descoberta_extra_e412 import loc_video, peertube
+
+PROVEDORES = {'openverse': openverse, 'commons': commons, 'nasa': nasa, 'archive': archive, 'sketchfab': sketchfab, 'loc_video': loc_video, 'peertube': peertube}
 # contract kinds -> universal query ("web" stays with the keyed web providers)
 TIPO_DA_CONSULTA = {'web': None, 'video': 'video', 'image': 'image', 'animation': 'animation'}
 

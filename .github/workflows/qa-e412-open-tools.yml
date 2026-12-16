@@ -1,0 +1,42 @@
+name: E412 - external tools audit and CPU proofs
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e412-open-tools.yml']
+permissions:
+  contents: read
+jobs:
+  geometry-discovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install numpy opencv-python-headless beautifulsoup4 requests
+      - run: python -m unittest scripts.test_e412_open_tools
+      - run: python -m scripts.e412_discovery_probe stage_documental/e412-open-discovery/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e412-open-discovery
+          path: stage_documental/e412-open-discovery/
+          retention-days: 7
+  voice-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install voxcpm==2.0.3 soundfile
+      - run: python -m scripts.e412_voxcpm_cpu stage_documental/e412-voice
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e412-voxcpm2-cpu
+          path: stage_documental/e412-voice/
+          retention-days: 7

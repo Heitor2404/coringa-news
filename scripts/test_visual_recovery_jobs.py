@@ -131,7 +131,9 @@ class Jobs(unittest.TestCase):
         from PIL import Image
         with Image.open(img) as im: self.assertEqual(im.size, (576, 1024))
         c = J.animate_command("sd", {"q8": "q", "VAE/Wan2.2_VAE.safetensors": "v", "umt5-xxl-encoder-Q8_0.gguf": "t"}, req, img, self.d, "cpu")
-        self.assertEqual(c[c.index("--sigmas") + 1], "1,0.757,0.522,0"); self.assertIn("--mmap", c)
+        self.assertEqual(c[c.index("--sigmas") + 1], "1,0.757,0.522,0"); self.assertIn("--mmap", c); self.assertNotIn("--tae", c)
+        light = J.normalize({**self.req, "operation": "animate", "source_sha256": "0", "profile": "leve"}); self.assertEqual(light["size"], [480, 832])
+        self.assertIn("--tae", J.animate_command("sd", {"q8": "q", "VAE/Wan2.2_VAE.safetensors": "v", "umt5-xxl-encoder-Q8_0.gguf": "t", "tae": "x"}, light, img, self.d, "cpu"))
 
 
 if __name__ == "__main__": unittest.main()

@@ -12,6 +12,7 @@ from scripts.visual_recovery_contract import plan
 HERE = Path(__file__).resolve().parent
 WEIGHTS = json.loads((HERE / "visual_recovery_weights.json").read_text())
 SIZE = {"outpaint": (432, 768), "animate": (576, 1024)}
+LIGHT = (480, 832)  # reserva em CPU: menos tokens e decodificador compacto
 FPS = {"outpaint": 16, "animate": 24}
 MAX_FRAMES = {"outpaint": 81, "animate": 121}
 # Margem sob a cota do provedor: nunca consumir a franquia inteira.
@@ -51,12 +52,14 @@ def normalize(req):
     if not str(req.get("prompt", "")).strip(): raise ValueError("prompt vazio")
     if req.get("factual_integral"): raise ValueError("prova factual integral não pode ser completada por IA")
     if not req.get("license"): raise ValueError("licença da fonte obrigatória")
+    light = req.get("profile") == "leve"
+    if light and op != "animate": raise ValueError("perfil leve só existe para animate")
     crop = req.get("crop")
     if crop is not None and not (len(crop) == 4 and all(type(v) is int and v >= 0 for v in crop) and crop[0] and crop[1]):
         raise ValueError("crop = [largura, altura, x, y]")
     return {"operation": op, "prompt": " ".join(req["prompt"].split()), "frames": n, "seed": int(req.get("seed", 42)),
             "source_sha256": req["source_sha256"], "start": float(req.get("start", 0)), "crop": crop,
-            "license": req["license"], "size": list(SIZE[op])}
+            "license": req["license"], "size": list(LIGHT if light else SIZE[op]), **({"profile": "leve"} if light else {})}
 
 
 def job_key(req, weights=WEIGHTS):
@@ -169,6 +172,7 @@ def animate_command(cli, w, req, image, out, device, frames=None):
          "-i", image, "-p", req["prompt"], "--sampling-method", "lcm", "--steps", 3, "--cfg-scale", 1, "--sigmas", "1,0.757,0.522,0",
          "-W", req["size"][0], "-H", req["size"][1], "--video-frames", frames or req["frames"], "--fps", FPS["animate"], "-s", req["seed"],
          "--diffusion-fa", "--vae-tiling", "--vae-tile-size", "256x256", "-o", out / "%05d.png"]
+    if req.get("profile") == "leve": a += ["--tae", w["tae"]]
     return [str(x) for x in a + (["--offload-to-cpu"] if device == "cuda" else ["--mmap"])]
 
 
@@ -201,6 +205,11 @@ def generate(req, source, work, device, weights_root, budget=None):
             tmp = q8.with_name("tmp-" + q8.name)
             run(cli, "-M", "convert", "--diffusion-model", w["transformer/diffusion_pytorch_model.safetensors"], "--type", "q8_0", "-o", tmp, timeout=1800)
             os.replace(tmp, q8)
+        if req.get("profile") == "leve":
+            tae = Path(weights_root) / "taew2_2.safetensors"
+            if not tae.exists(): fetch({"source_url": WEIGHTS["tae"]["url"]}, tae)
+            if digest(tae) != WEIGHTS["tae"]["sha256"]: tae.unlink(); raise ValueError("SHA do TAEHV diverge")
+            w["tae"] = tae
         w["q8"] = q8; out = work / "generated"; shutil.rmtree(out, ignore_errors=True); out.mkdir()
         run(*animate_command(cli, w, req, source, out, device), timeout=left())
     frames = sorted((work / "generated").glob("*.png"))

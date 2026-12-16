@@ -1,5 +1,6 @@
 {
   "sdcpp": {"repo": "https://github.com/leejet/stable-diffusion.cpp", "revision": "8cdedc4550e7b383acb7bd98ca5dc51391be7533", "license": "MIT"},
+  "tae": {"url": "https://raw.githubusercontent.com/madebyollin/taehv/9055eee0391548d1787938d040a161cbe396bf98/safetensors/taew2_2.safetensors", "sha256": "b84609b2a133d48434bd9636bfcb44bf05168dc436e2d3cecf26256faa1f5325", "license": "MIT"},
   "outpaint": {
     "model": "wan-vace-1.3b + rCM 4 passos", "license": "apache-2.0",
     "files": [

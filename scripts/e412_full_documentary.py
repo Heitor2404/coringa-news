@@ -6,8 +6,8 @@ import hashlib,json,os,re,sys,time
 from pathlib import Path
 
 CASE="hidro_reversivel"
-SOURCE_RUN=48436099765
-SOURCE_COMMIT="f8a6b3766272"
+SOURCE_RUN=48420396631
+SOURCE_COMMIT="cedf6d623e9b"
 PLAN=Path("stage_documental/e412-full/request.json")
 REPORT=Path("stage_documental/e412-full/status.json")
 
@@ -88,6 +88,7 @@ def prepare():
     editorial=read(stage/"plano-adaptativo-e405.json") if (stage/"plano-adaptativo-e405.json").is_file() else {}
     common={"restored_objects":n,"brief":brief,"native_reused":len(registered),"native_rejected":rejected,
             "coverage_gate":gate.get("pronto_para_tts"),"capacity_s":gate.get("capacidade_s") or editorial.get("feasible_capacity_s"),
+            "speech_words":editorial.get("speech_words"),"required_words":editorial.get("palavras_necessarias"),"speech_estimated_s":editorial.get("fala_estimada_s"),"selected_units":editorial.get("selected_units"),"skipped_units":editorial.get("skipped_units"),
             "missing_core":editorial.get("missing_core_units"),"reason":gate.get("motivo") or editorial.get("reason")}
     if ctx is None:
         status(status="BLOCKED_CANONICAL_PREFLIGHT",**common)

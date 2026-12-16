@@ -1,4 +1,4 @@
-name: E412 - isolated Python voice preflight and guarded private submission
+name: E412 - isolated Python voice preflight with PCM fixture and guarded submission
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]

@@ -261,7 +261,7 @@ def diagnose_failed_kernel(kernel,raw,query=cli):
     print("VOXCPM_TERMINAL_DIAGNOSTIC",json.dumps(row),flush=True)
     return row
 
-def collect(root,out,quota_before=None,kernel=None):
+def collect(root,out,quota_before=None,kernel=None,*,expected_text=TEXT,min_duration=12,max_duration=60):
     root,out=Path(root),Path(out)
     root.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
     report=out/"collection.json"
@@ -298,9 +298,9 @@ def collect(root,out,quota_before=None,kernel=None):
         raise
     import shutil
     base=matches[0].parent;wav=base/"voz.wav";receipt=json.loads((base/"voz.json").read_text())
-    if s.get("reference_sha256")!=S.REFERENCE_SHA or s.get("revision")!=S.REVISION or s.get("audio_sha256")!=digest(wav) or receipt["audio_sha256"]!=digest(wav) or receipt["text"]!=TEXT or receipt["device"]!="cuda" or receipt["reference_conditioning"] is not True:raise RuntimeError("GPU_RECEIPT_BINDING")
+    if s.get("reference_sha256")!=S.REFERENCE_SHA or s.get("revision")!=S.REVISION or s.get("audio_sha256")!=digest(wav) or receipt["audio_sha256"]!=digest(wav) or receipt["text"]!=expected_text or receipt["device"]!="cuda" or receipt["reference_conditioning"] is not True:raise RuntimeError("GPU_RECEIPT_BINDING")
     with wave.open(str(wav),"rb") as f:
-        if f.getnchannels()!=1 or f.getframerate()!=48000 or not 12<=f.getnframes()/48000<=60:raise ValueError("GPU_AUDIO_INVALID")
+        if f.getnchannels()!=1 or f.getframerate()!=48000 or not min_duration<=f.getnframes()/48000<=max_duration:raise ValueError("GPU_AUDIO_INVALID")
     for name in ("voz.wav","voz.json","inventory.json"):shutil.copyfile(base/name,out/name)
     s["quota_before_h"]=quota_before
     try:s["quota_after_h"]=remaining_hours(cli("quota","-v"))

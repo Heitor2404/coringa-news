@@ -8,7 +8,7 @@ def prepare(owner,destination,notebook):
     dest=out/"coringa_vace_smoke.ipynb";shutil.copyfile(notebook,dest)
     metadata={"id":owner+"/coringa-vace-smoke","title":"Coringa VACE Smoke","code_file":dest.name,
               "language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":True,
-              "enable_internet":True,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}
+              "enable_internet":True,"machine_shape":"NvidiaTeslaT4","dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}
     (out/"kernel-metadata.json").write_text(json.dumps(metadata,indent=2))
     return metadata["id"]
 

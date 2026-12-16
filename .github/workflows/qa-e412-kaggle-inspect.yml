@@ -1,0 +1,49 @@
+name: E412 - inspect existing Kaggle GPU smoke
+on:
+  push:
+    branches: [chatgpt-e409-integracao-20261214]
+    paths: ['.github/workflows/qa-e412-kaggle-inspect.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: python -m pip install kaggle==2.2.5 six==1.17.0 Pillow
+      - name: Read existing kernel only, never submit
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-private
+        run: |
+          mkdir -m 700 "$KAGGLE_CONFIG_DIR"
+          python - <<'PY'
+          from scripts.submit_kaggle_vace_smoke import cli, owner, remaining_hours
+          import re
+          kernel=owner()+"/coringa-vace-smoke"
+          status=cli("kernels","status",kernel)
+          m=re.search(r"KernelWorkerStatus\.([A-Z_]+)",status)
+          if not m: raise RuntimeError("KAGGLE_STATUS_UNRECOGNIZED")
+          print("KAGGLE_KERNEL_STATUS",m.group(1))
+          print("KAGGLE_GPU_REMAINING_HOURS",remaining_hours(cli("quota","-v")))
+          if m.group(1) in ("COMPLETE","ERROR","CANCELLED"):
+              cli("kernels","output",kernel,"-p","stage_documental/e412-kaggle-output")
+              import json, pathlib
+              for p in pathlib.Path("stage_documental/e412-kaggle-output").rglob("summary.json"):
+                  if p.stat().st_size>65536: continue
+                  s=json.loads(p.read_text())
+                  keys=("status","reason","model","revision","gpu","dtype","inference_s","elapsed_s","peak_gpu_allocated_bytes","frames","fps","duration_s","output_sha256","protected_pixels","synthetic_input","production_authorized")
+                  print("KAGGLE_SMOKE_SUMMARY",json.dumps({k:s[k] for k in keys if k in s},ensure_ascii=False))
+              print("KAGGLE_OUTPUT_DOWNLOADED")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e412-kaggle-smoke-output
+          path: stage_documental/e412-kaggle-output/
+          if-no-files-found: ignore
+          retention-days: 3

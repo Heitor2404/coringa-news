@@ -160,8 +160,17 @@ def build_sdcpp(root, device):
     git = lambda *a: run("git", "-C", src, *a, timeout=600)
     git("init", "-q"); git("fetch", "-q", "--depth", 1, conf["repo"], conf["revision"]); git("checkout", "-q", "FETCH_HEAD")
     git("submodule", "update", "-q", "--init", "--depth", 1, "ggml", "thirdparty/libwebm", "thirdparty/libwebp")
+    extra = []
+    if device == "cuda":
+        # Contêiner traz só libcuda.so.1 (do driver); o CMake procura libcuda.so.
+        found = [Path(m) for m in re.findall(r"=> (\S*libcuda\.so\.1)", subprocess.run(["ldconfig", "-p"], capture_output=True, text=True).stdout)]
+        for d in [*os.environ.get("LD_LIBRARY_PATH", "").split(":"), "/usr/local/nvidia/lib64", "/usr/lib64-nvidia", "/usr/lib/x86_64-linux-gnu"]:
+            if d and (Path(d) / "libcuda.so.1").exists(): found.append(Path(d) / "libcuda.so.1")
+        if not found: raise RuntimeError("libcuda.so.1 ausente")
+        link = src / "driver" / "libcuda.so"; link.parent.mkdir(); link.symlink_to(found[0])
+        extra = ["-DSD_CUDA=ON", "-DCMAKE_CUDA_ARCHITECTURES=75", "-DSD_CUDA_CUTLASS_PATH=", f"-DCUDA_cuda_driver_LIBRARY={link}"]
     run("cmake", "-S", src, "-B", src / "build", "-DCMAKE_BUILD_TYPE=Release", "-DSD_BUILD_SERVER=OFF",
-        *(["-DSD_CUDA=ON", "-DCMAKE_CUDA_ARCHITECTURES=75", "-DSD_CUDA_CUTLASS_PATH="] if device == "cuda" else []), timeout=600, stdout=subprocess.DEVNULL)
+        *extra, timeout=600, stdout=subprocess.DEVNULL)
     run("cmake", "--build", src / "build", "-j", os.cpu_count() or 2, "--target", "sd-cli", timeout=3600, stdout=subprocess.DEVNULL)
     return cli
 
@@ -186,6 +195,7 @@ def generate(req, source, work, device, weights_root, budget=None):
     t0 = time.time(); left = lambda: None if budget is None else max(60, int(budget - (time.time() - t0)))
     work = Path(work); raw = work / "raw.mp4"
     if raw.exists(): return raw
+    cli = build_sdcpp(weights_root, device) if req["operation"] == "animate" else None  # falha de compilação antes de baixar 17 GB
     w = fetch_weights(req["operation"], weights_root)
     if req["operation"] == "outpaint":
         from scripts.visual_recovery_mp4 import prepare
@@ -200,7 +210,7 @@ def generate(req, source, work, device, weights_root, budget=None):
             if "PAUSED_RESUMABLE" in r.stderr: raise Paused(phase)
             if r.returncode: sys.stderr.write(r.stderr[-4000:]); raise RuntimeError(f"falha na fase {phase}: {r.returncode}")
     else:
-        cli = build_sdcpp(weights_root, device); q8 = Path(weights_root) / "fastwan-ti2v-5b-q8_0.gguf"
+        q8 = Path(weights_root) / "fastwan-ti2v-5b-q8_0.gguf"
         if not q8.exists():
             tmp = q8.with_name("tmp-" + q8.name)
             run(cli, "-M", "convert", "--diffusion-model", w["transformer/diffusion_pytorch_model.safetensors"], "--type", "q8_0", "-o", tmp, timeout=1800)

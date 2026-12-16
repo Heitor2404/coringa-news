@@ -48,8 +48,8 @@ def composite(original, generated):
     result.paste(source,(x,y))
     if result.crop((x,y,x+w,y+h)).tobytes()!=source.tobytes():
         raise ValueError("protected region changed")
-    from scripts.visual_recovery_seam import harmonize
-    return harmonize(result,(x,y,w,h))
+    # Strict evidence-preserving path. Artistic overlap is a separate candidate.
+    return result
 
 def receipt(path, recovery, source_sha=None):
     if recovery.operation in ("video_outpaint","image_outpaint","image_to_video") and not source_sha:

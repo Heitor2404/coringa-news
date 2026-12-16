@@ -56,14 +56,47 @@ except Exception as exc:
 finally:
     (out/"reference.wav").unlink(missing_ok=True)
 '''
-    boot='''import sys,subprocess,time
-if not (3,10)<=sys.version_info[:2]<(3,13):raise RuntimeError("VOXCPM_PYTHON_VERSION")
-t=time.monotonic()
-subprocess.run([sys.executable,"-m","pip","install","-q","torch==2.8.0","torchaudio==2.8.0","--index-url","https://download.pytorch.org/whl/cu126"],check=True,timeout=480)
-subprocess.run([sys.executable,"-m","pip","install","-q","voxcpm==2.0.3","soundfile","torchcodec==0.6.0","transformers==4.56.2"],check=True,timeout=360)
-print("VOXCPM_DEPENDENCY_SECONDS",time.monotonic()-t,flush=True)
+    # Kaggle's host Python can change independently of our pinned model.
+    # Launch a separate managed Python; never mutate the notebook interpreter.
+    boot=r'''
+import json, os, subprocess, sys, time, tempfile
+from pathlib import Path
+out=Path("/kaggle/working");out.mkdir(parents=True,exist_ok=True)
+row={"status":"BOOT_STARTED","host_python":sys.version.split()[0],"production_authorized":False,"publish":False}
+def save():
+    (out/"boot.json").write_text(json.dumps(row,indent=2))
+def step(name,args,timeout):
+    row.update(stage=name,status="BOOT_RUNNING");save()
+    t=time.monotonic()
+    subprocess.run([str(x) for x in args],check=True,timeout=timeout)
+    row.setdefault("seconds",{})[name]=time.monotonic()-t;save()
+save()
+try:
+    root=Path(tempfile.mkdtemp(prefix="coringa-voice-"))
+    # Pin uv and install it in a temporary directory, not the host environment.
+    tools=root/"tools"
+    step("install_uv",[sys.executable,"-m","pip","install","--target",tools,"uv==0.9.30"],120)
+    uv=tools/"bin/uv"
+    if not uv.is_file():raise RuntimeError("UV_EXECUTABLE_MISSING")
+    env=root/"venv"
+    step("managed_python",[uv,"venv","--python","3.11","--managed-python","--seed",env],240)
+    py=env/"bin/python"
+    row["isolated_python"]=subprocess.check_output([py,"--version"],text=True,timeout=20).strip();save()
+    step("torch_cuda",[py,"-m","pip","install","torch==2.8.0","torchaudio==2.8.0","--index-url","https://download.pytorch.org/whl/cu126"],600)
+    constraints=root/"constraints.txt"
+    constraints.write_text("torch==2.8.0\ntorchaudio==2.8.0\n")
+    step("voice_deps",[py,"-m","pip","install","-c",constraints,"voxcpm==2.0.3","soundfile","torchcodec==0.6.0","transformers==4.56.2"],360)
+    step("cuda_preflight",[py,"-c","import sys,torch,torchaudio; from voxcpm import VoxCPM; assert sys.version_info[:2]==(3,11); assert torch.cuda.is_available(); assert callable(torch.jit.script); print(torch.__version__,torch.version.cuda,torch.cuda.get_device_name(0),flush=True)"],120)
+    payload=root/"synth.py";payload.write_text(SYNTH_CODE)
+    step("synthesis",[py,payload],900)
+    row.update(status="BOOT_AND_SYNTHESIS_COMPLETE");save()
+except Exception as exc:
+    row.update(status="FAILED",error_class=type(exc).__name__);save();raise
 '''
-    return {"nbformat":4,"nbformat_minor":5,"metadata":{"kernelspec":{"display_name":"Python 3","language":"python","name":"python3"}},"cells":[{"cell_type":"code","id":"deps","metadata":{},"execution_count":None,"outputs":[],"source":boot.splitlines(keepends=True)},{"cell_type":"code","id":"synth","metadata":{},"execution_count":None,"outputs":[],"source":code.splitlines(keepends=True)}]}
+    source="SYNTH_CODE="+repr(code)+"\n"+boot
+    compile(source,"<isolated-voice-notebook>","exec")
+    compile(code,"<isolated-voice-synth>","exec")
+    return {"nbformat":4,"nbformat_minor":5,"metadata":{"kernelspec":{"display_name":"Python 3","language":"python","name":"python3"}},"cells":[{"cell_type":"code","id":"isolated","metadata":{},"execution_count":None,"outputs":[],"source":source.splitlines(keepends=True)}]}
 
 def run(reference,root,out):
     root,out=Path(root),Path(out);root.mkdir(parents=True,exist_ok=False)
@@ -86,6 +119,34 @@ def run(reference,root,out):
     urls=re.findall(r"https://www\.kaggle\.com/code/([A-Za-z0-9_-]+/[A-Za-z0-9_-]+)",pushed)
     if len(set(urls))!=1 or not urls[0].lower().startswith(username.lower()+"/"):raise RuntimeError("PUSH_ACCEPTED_ID_UNCERTAIN_COLLECT_ONLY")
     collect(root,out,quota_before=quota,kernel=urls[0])
+
+RETRY_SLUG="coringa-voxcpm2-t4-python311"
+
+def submit_isolated_retry(reference,root,out):
+    root,out=Path(root),Path(out);root.mkdir(parents=True,exist_ok=False);out.mkdir(parents=True,exist_ok=True)
+    def record(**kw):
+        (out/"submission.json").write_text(json.dumps({"slug":RETRY_SLUG,"production_authorized":False,"publish":False,**kw},indent=2))
+    record(status="PREFLIGHT")
+    user=owner();old=resolve_existing(user)
+    if kernel_state(cli("kernels","status",old))!="ERROR":raise RuntimeError("PREVIOUS_KERNEL_NOT_TERMINAL_ERROR")
+    # A previous retry must be collected, never overwritten.
+    if RETRY_SLUG in cli("kernels","list","--mine","--page-size","100","--csv"):
+        raise RuntimeError("RETRY_ALREADY_EXISTS_COLLECT_ONLY")
+    quota=remaining_hours(cli("quota","-v"))
+    if quota<2:raise RuntimeError("GPU_FREE_QUOTA_BELOW_RESERVE")
+    if other_gpu_active():
+        record(status="DEFERRED_CLAUDE_GPU_ACTIVE");return
+    p=root/"notebook.ipynb";p.write_text(json.dumps(notebook(reference)))
+    folder=root/"submission";prepare(user,folder,p)
+    meta=folder/"kernel-metadata.json";m=json.loads(meta.read_text());m.update(id=user+"/"+RETRY_SLUG,title=RETRY_SLUG);meta.write_text(json.dumps(m))
+    if other_gpu_active():
+        record(status="DEFERRED_CLAUDE_GPU_ACTIVE");return
+    record(status="PUSH_ATTEMPTED_DO_NOT_REPEAT",quota_before_h=quota)
+    pushed=cli("kernels","push","-p",str(folder),"--timeout","2400","--accelerator","NvidiaTeslaT4")
+    urls=re.findall(r"https://www\.kaggle\.com/code/([A-Za-z0-9_-]+/[A-Za-z0-9_-]+)",pushed)
+    if "error" in pushed.lower() or len(set(urls))!=1 or urls[0].lower()!=(user+"/"+RETRY_SLUG).lower():raise RuntimeError("RETRY_PUSH_UNCERTAIN_DO_NOT_REPEAT")
+    record(status="SUBMITTED_NOT_VERIFIED",quota_before_h=quota,resolved_slug=RETRY_SLUG)
+    print("VOXCPM_ISOLATED_RETRY_SUBMITTED",RETRY_SLUG,flush=True)
 
 def kernel_state(text):
     m=re.search(r"KernelWorkerStatus\.([A-Z_]+)",text,re.I)
@@ -237,5 +298,7 @@ def collect(root,out,quota_before=None,kernel=None):
     except RuntimeError:s["quota_after_h"]=None
     (out/"summary.json").write_text(json.dumps(s,indent=2));record(status="VERIFIED_AUDIO_PENDING_ASR");print("E412_GPU_VOICE",json.dumps(s),flush=True)
 if __name__=="__main__":
-    if len(sys.argv)==4 and sys.argv[1]=="--collect":collect(*sys.argv[2:])
+    if len(sys.argv)==5 and sys.argv[1]=="--submit-isolated":submit_isolated_retry(*sys.argv[2:])
+    elif len(sys.argv)==4 and sys.argv[1]=="--collect-isolated":collect(*sys.argv[2:],kernel=owner()+"/"+RETRY_SLUG)
+    elif len(sys.argv)==4 and sys.argv[1]=="--collect":collect(*sys.argv[2:])
     else:run(*sys.argv[1:])

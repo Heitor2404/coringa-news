@@ -4253,21 +4253,23 @@ Run 49864418584 SUCCESS: correção six funcionou, CLI --help e 4 testes aprovad
 49865253050 SUCCESS somente na consulta: kernel ERROR, cota 30h, log 4945 bytes, AssertionError associado a ausência de GPU na célula inicial torch.cuda.is_available(); não houve carregamento comprovado do modelo. Causa específica de CUDA indisponível ainda não determinada (alocação, metadado ou ambiente). Commits 5089037/9445a2d/a530bcb/33a594f/278348d: declarar machine_shape NvidiaTeslaT4 no metadado além de --accelerator oficial; registrar versão Torch/CUDA, contagem de dispositivos e nvidia-smi antes de instalar dependências; abortar se GPU indisponível; nova tentativa única somente após confirmar status ERROR e inspecionar metadado privado da versão anterior. Revisão pública HF já confirmada foi fixada no notebook. Run da correção ainda não identificado na primeira consulta. Não duplicar submissão, nem alegar inferência ou qualidade antes do resultado. Referência: https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels_metadata.md. Sem custo adicional pago, voz, publicação ou alteração main/Claude.
 
 
-## §953-CL — 16/12/2026 — Geração visual gratuita REAL comprovada (Claude, branch claude-e412-gpu-gratuita-20261216)
-**Primeira inferência Wan efetiva do projeto.** Run 49840847542, job conves-noaa, SUCCESS: filmagem 4:3 NOAA (domínio público) ampliada para 432x768, 49 quadros a 16 fps (3,06 s), VACE 1.3B em runner padrão gratuito do GitHub (AMD EPYC 7763, 4 vCPU, 16 GB, sem GPU), US$ 0. Tempo 6.278 s: texto+condicionamento ~21 min, 4 passos de ~956 s, decodificação ~17 min; pico 14,3 GB. Pixels originais conferidos após codificação. Céu, guindastes e convés gerados são coerentes e acompanham o balanço. Estado PENDING: só Heitor aprova; sem crédito factual.
+## §972-CL — 16/12/2026 — Executor Wan gratuito completo: GPU Kaggle, reserva em CPU, cache e cotas (Claude)
+Branch `claude-e412-gpu-gratuita-20261216`, de 0d3d999, com a do ChatGPT incorporada só até 7542a9b. §§953–971 estão na branch dele e não aqui; este número evita colisão. US$ 0, sem voz, publicação, main ou NTC. Todos os resultados: PENDING, sem crédito factual.
 
-**Arquitetura (scripts/):**
-- `visual_recovery_wan_runtime.py`: mesmo executor em CPU e CUDA; fases em processos separados e ponto de retomada por passo (retomada testada como idêntica bit a bit). VACE 1.3B + pesos rCM de 4 passos (worstcoder/rcm-Wan, Apache-2.0) só no tronco T2V, com cobertura total exigida. CausVid foi evitado por dúvida de licença não comercial. Na CPU usa bf16 se houver AMX/AVX512-BF16, senão fp32. O runner varia: a sonda caiu num Xeon com AMX, a geração num EPYC sem AMX.
-- `visual_recovery_jobs.py`: cache por conteúdo -> Kaggle -> CPU -> DEFERRED com rota nativa do contrato (`plan`). Livro de cotas com reserva, margem própria (Kaggle 20 h/semana, 1,5 h/tarefa), estado gravado antes do envio e nenhum reenvio automático. Kernel privado, slug derivado da chave.
-- `visual_recovery_harmonize.py`: corrige o tom apenas da área gerada. Emenda medida 13,3 -> 7,0 no caso real; resta linha tênue sobre o guindaste direito.
-- `visual_recovery_weights.json`: todos os pesos fixados por revisão e SHA-256, licenças Apache-2.0. Motor stable-diffusion.cpp fixado por commit.
-- Animação de foto: FastWan2.2-TI2V-5B (3 passos) em Q8_0 via stable-diffusion.cpp, preset oficial.
-- Uso: editar `.github/wan/pedido.json` nesta branch (fonte https, SHA, licença, trecho, prompt). Resultado cifrado no ramo `claude-e412-wan-resultado-<id>` (chave pública da sessão: `.github/piloto/chave_publica_wan.asc`; trocar a chave em nova sessão).
+**Gerações reais (domínio público):**
+| Run | Cena | Onde | Resultado |
+|---|---|---|---|
+| 49840847542 | convés NOAA 4:3→9:16, 49 q/16 fps | CPU do Actions, sem GPU | 6.278 s; emenda visível |
+| 49883737954 | idem | Kaggle T4 | 673 s, 0,168 h de cota; emenda |
+| 49903912989 | idem, fronteira regenerada | Kaggle T4 | 613 s, 0,156 h; sem emenda na folha |
+| 49874982129 | foto USGS St. Helens, perfil leve 480x832 | CPU | 2.250 s; qualidade insuficiente |
+| 49889033291 | idem, 704x1280, 49 q/24 fps | Kaggle T4 | 3.951 s, 1,08 h (inclui compilar o motor); melhor, com ressalva abaixo |
 
-**Integração com o ChatGPT:** branch incorporou até 7542a9b sem alterar a dele. Sem recorte, a saída é aceita por `e412_recovery_art_bridge.attach` (teste ponta a ponta com vídeo sintético). Com `crop`, a ponte recusa por desenho: registrar antes o recorte como asset. `runtime_receipts()` alimenta `verified_availability`. Achado: a área mascarada entra em cinza neutro no condicionamento, não em preto como em `prepare_frame`.
+**Módulos (scripts/):** `visual_recovery_wan_runtime.py` (VACE 1.3B + rCM 4 passos, Apache-2.0; CPU/CUDA; retomada por passo idêntica bit a bit no teste); `visual_recovery_jobs.py` (cache por conteúdo → Kaggle → CPU → DEFERRED com rota nativa; sem reenvio automático; kernel privado com slug da chave; acabamento refeito sem nova inferência); `visual_recovery_harmonize.py` (acabamento); `visual_recovery_weights.json` (revisões e SHA-256). Animação: FastWan2.2-TI2V-5B Q8 no stable-diffusion.cpp.
+**Uso:** editar `.github/wan/pedido.json`. Sai cifrado em `claude-e412-wan-resultado-<id>`; chave pública `.github/piloto/chave_publica_wan.asc` é desta sessão: trocar numa nova.
 
-**Kaggle — causa do bloqueio do §952:** run 49872017092, envio único: contêiner com torch 2.11.0+cpu, sem GPU e com `internet=False`, embora o pedido declare T4 e internet. Metadados e código estão corretos. Causa mais provável: telefone da conta não verificado (exigência do Kaggle para GPU e internet). Nenhuma cota consumida. NÃO reenviar até Heitor verificar em kaggle.com/settings. CUDA segue não testada.
+**Direção artística:** `blend=regenera` é o padrão, conforme aprovação humana do §966 (margem 80 px, rampa 24 px). `qa.exact_core` diz o que é pixel original: aqui 432x118 de 432x324; não alegar preservação integral. `blend=estrito` preserva tudo e é aceito por `e412_recovery_art_bridge.attach` sem `crop`, mas deixa emenda. Deriva de cor do modelo nos ~16 primeiros quadros (até 23,7 níveis) corrigida só fora do núcleo.
 
-**Limites:** ~1h45 por cena de 3 s em CPU: serve de reserva e para poucas cenas, não para volume. Termos do GitHub Actions restringem uso alheio ao projeto do repositório: manter baixo volume. Cache e ramos de repositório público: só mídia pública até haver canal privado.
-**Animação de foto (TI2V-5B):** em execução; ver complemento abaixo. Nada comprovado ainda.
-**Próximo:** (1) Heitor verifica o telefone no Kaggle e avalia a cena; (2) repetir o pedido `conves-noaa-gpu` com nova seed, um envio; (3) ChatGPT escolhe uma lacuna canônica ilustrativa e fornece asset, trecho e prompt. Sem voz nova, publicação, gasto, main ou NTC.
+**Ressalvas:** (1) a animação da foto redesenha cratera e coluna: ilustração, nunca a foto histórica; (2) 4 quadros iniciais descartados e tom casado com a foto; (3) resultado em 432x768, falta ampliação para 1080x1920; (4) o teto próprio de 20 h/semana é contado por tarefa no cache do Actions, não global: a trava global é a leitura da cota do Kaggle antes do envio; (5) falhas de kernel 49883737954/49887439935 ficaram subcontadas no livro, corrigido depois; (6) Actions é reserva de baixo volume, não fábrica; (7) só mídia pública nesse fluxo.
+
+**Próximo:** Heitor avalia as duas cenas. ChatGPT: portar o rCM de 4 passos ao perfil `wan-regenerated` (hoje 16 passos) e escolher uma lacuna canônica ilustrativa. Claude: ampliação para 1080x1920 e motor de animação pré-compilado.

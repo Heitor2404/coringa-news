@@ -115,8 +115,18 @@ def regenerate(source_dir, generated_dir, output_dir, feather=FEATHER):
     src, gen = (sorted(Path(d).glob("*.png")) for d in (source_dir, generated_dir))
     if not src or len(src) != len(gen): raise ValueError("frame count mismatch")
     out = Path(output_dir); out.mkdir(parents=True); exact = None
+    # deriva de cor do modelo destilado: cada lado gerado segue a média da segunda metade do clipe
+    with Image.open(src[0]) as im: size = im.size
+    H, W = _load(gen[0]).shape[:2]; X, Y, cw_, ch_ = core_box(*size, W, H); zones = []
+    if Y: zones += [(slice(0, Y), slice(None), np.linspace(1, 0, Y, dtype=np.float32)[:, None, None]),
+                    (slice(Y + ch_, H), slice(None), np.linspace(0, 1, H - Y - ch_, dtype=np.float32)[:, None, None])]
+    if X: zones += [(slice(None), slice(0, X), np.linspace(1, 0, X, dtype=np.float32)[None, :, None]),
+                    (slice(None), slice(X + cw_, W), np.linspace(0, 1, W - X - cw_, dtype=np.float32)[None, :, None])]
+    mean = np.stack([[_load(p)[a, b].mean((0, 1)) for a, b, _ in zones] or np.zeros((1, 3)) for p in gen])
+    shift = mean[len(gen) // 2:].mean(0) - _blur(mean, 1.5, 0); drift = float(np.abs(shift).max())
     for i, (a, b) in enumerate(zip(src, gen)):
-        f = _load(b); H, W = f.shape[:2]
+        f = _load(b)
+        for z, (r_, c_, ramp) in enumerate(zones): f[r_, c_] += shift[i, z].astype(np.float32) * np.minimum(1, ramp * 1.6)
         with Image.open(a) as im:
             x, y, w, h = protected_canvas(*im.size, W, H); cx, cy, cw, ch = core_box(*im.size, W, H)
             o = f.copy(); o[y:y + h, x:x + w] = np.asarray(im.convert("RGB").resize((w, h), Image.Resampling.LANCZOS), dtype=np.float32)
@@ -128,4 +138,4 @@ def regenerate(source_dir, generated_dir, output_dir, feather=FEATHER):
         if not np.array_equal(r[k], np.clip(o + .5, 0, 255).astype(np.uint8)[k]): raise ValueError("núcleo alterado")
         ys, xs = np.where(k); exact = [int(xs.min()), int(ys.min()), int(np.ptp(xs) + 1), int(np.ptp(ys) + 1)]
         Image.fromarray(r).save(out / f"{i:05}.png")
-    return {"exact_core": exact, "regenerated_margin": True}
+    return {"exact_core": exact, "color_drift_fixed": round(drift, 1), "regenerated_margin": True}

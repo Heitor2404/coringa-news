@@ -22,7 +22,7 @@ EMBEDDED = ["visual_recovery_jobs.py", "visual_recovery_wan_runtime.py", "visual
             "visual_recovery_executor.py", "visual_recovery_mp4.py", "visual_recovery_harmonize.py", "visual_recovery_weights.json"]
 
 
-POST = 3  # versão do acabamento
+POST = 4  # versão do acabamento
 
 
 class Unavailable(RuntimeError): """Provedor sem capacidade gratuita agora; tenta o próximo."""
@@ -280,7 +280,7 @@ def finish(req, source, raw, work, provider, seconds, original=None):
         qa = match_photo(source, c / "raw", c / "tone"); encode(c / "tone", final, FPS["animate"])
     op = {"outpaint": "video_outpaint", "animate": "image_to_video"}[req["operation"]]
     return final, {"operation": op, "provider": provider, "model": WEIGHTS[req["operation"]]["model"], "request": req, "seconds": round(seconds, 1),
-                   "cost_usd": 0, "post": POST, "qa": {**{k: v for k, v in qa.items() if k in ("frames", "mean_frame_delta", "lossless_pixel_roundtrip", "seam_before", "seam_after", "tone_before", "tone_after", "dropped", "exact_core", "regenerated_margin")}, **measure(final)},
+                   "cost_usd": 0, "post": POST, "qa": {**{k: v for k, v in qa.items() if k in ("frames", "mean_frame_delta", "lossless_pixel_roundtrip", "seam_before", "seam_after", "tone_before", "tone_after", "dropped", "exact_core", "color_drift_fixed", "regenerated_margin")}, **measure(final)},
                    "label": "Imagem ampliada por IA" if op == "video_outpaint" else "Animação ilustrativa por IA",
                    "review": "PENDING", "evidence_credit": False, "coverage_credit": False, "publish": False}
 

@@ -2942,6 +2942,54 @@
       "estado": "corrigido",
       "referencia": "fechamento etapa 1 macrobloco 1 (§737)",
       "verificavel": true
+    },
+    {
+      "id": "ERR-117",
+      "titulo": "Emenda visível no outpainting",
+      "sintoma": "Linha de tom entre o original e a área gerada (reprovada por Heitor, §§960-964).",
+      "causa_raiz": "Pixels originais colados sobre a saída do modelo, que tem outro tom e textura na fronteira.",
+      "arquivos": [
+        "scripts/visual_recovery_jobs.py",
+        "scripts/visual_recovery_harmonize.py"
+      ],
+      "correcao": "Máscara entra 80 px no original e o Wan refaz a fronteira; rampa só dentro do original.",
+      "testes": [
+        "scripts/test_visual_recovery_jobs.py::test_regenerated_border_has_no_hard_paste_and_exact_core"
+      ],
+      "gravidade": "media",
+      "tags": [
+        "wan",
+        "recuperacao"
+      ],
+      "data": "2026-12-16",
+      "versao": "E412",
+      "estado": "corrigido",
+      "referencia": "§972-CL",
+      "verificavel": true
+    },
+    {
+      "id": "ERR-118",
+      "titulo": "Salto de contraste no início da foto animada",
+      "sintoma": "Primeiro quadro igual à foto e os seguintes com contraste muito maior.",
+      "causa_raiz": "FastWan destilado salta da foto para a versão dele nos primeiros quadros.",
+      "arquivos": [
+        "scripts/visual_recovery_jobs.py",
+        "scripts/visual_recovery_harmonize.py"
+      ],
+      "correcao": "Descarta 4 quadros e casa a luminância com a foto por curva única.",
+      "testes": [
+        "scripts/test_visual_recovery_jobs.py::test_photo_tone_is_restored_and_jump_dropped"
+      ],
+      "gravidade": "media",
+      "tags": [
+        "wan",
+        "recuperacao"
+      ],
+      "data": "2026-12-16",
+      "versao": "E412",
+      "estado": "corrigido",
+      "referencia": "§972-CL",
+      "verificavel": true
     }
   ]
 }

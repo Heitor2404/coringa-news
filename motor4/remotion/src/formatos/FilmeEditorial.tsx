@@ -1,5 +1,6 @@
 import {silentIntegralLayoutE411} from './SilentIntegralLayoutE411';
-import {surfaceGeometry, type Surface} from './surfacePresentationE410';
+import {surfaceGeometry, SURFACE_STAGE, SURFACE_SLOTS, type Surface} from './surfacePresentationE410';
+import {dualGeometry, type Dual} from './dualStageE413';
 import {SourceStageView} from './SourceStageE389';
 import {focusViewport} from './focusViewportE407';
 import {chartPresentation} from './chartPresentationE405';
@@ -25,6 +26,7 @@ import {AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, staticFile, useCurre
 export type Cue = {at: number; label: string; kind?: 'callout' | 'fact'; x?: number; y?: number; action?: 'closed' | 'water_enter' | 'rise' | 'equalize' | 'release' | 'enter' | 'seal' | 'valves' | 'open' | 'exit'};
 export type FilmShot = {
   documentary_silent_integral_e411?:true; // silent diagnostic only, preserve full source and credits
+  documentary_dual_e413?:Dual; // full technical frame + synchronous reviewed detail
   documentary_surface_e410?:Surface; // verified contained source crop, not an event animation
   documentary_art_direction?:'E407_UNIFIED_PRIVATE';
   documentary_cinema_style?:true; // E409 compact private presentation; existing evidence contract unchanged
@@ -79,7 +81,7 @@ export type FilmShot = {
   documentary_static_reveal?: {at:number;label:string;bbox:number[];sha256:string;revisao_id:string;status:string;detail_zoom?:boolean;detail_gain?:number;overview_gain?:number;panel_focus?:boolean;panel_kind?:'SCHEME'|'MAP'};
   documentary_observed_label?: {at:number;label:string;sha256:string;revisao_id:string;status:string};
   documentary_comparison_panel?: {schema:string;publish:boolean;criterion:string;scale_comparable:boolean;at:number;panels:{asset:string;sha256:string;crop:number[];label:string;credit:string;dimensions:number[]}[]};
-  documentary_recovery_preview?: {asset:string;sha256:string;source_sha256:string;source_in_seconds:number;duration_s:number;protected_pixels:boolean;profile?:'strict'|'wan-regenerated';coverage_credit:false;publish:false};
+  documentary_recovery_preview?: {asset:string;sha256:string;source_sha256:string;source_in_seconds:number;duration_s:number;protected_pixels:boolean;profile?:'strict'|'wan-regenerated';offset_s?:number;master?:true;coverage_credit:false;publish:false};
   documentary_integral_required?: boolean; // preflight explicit context protection
   documentary_atlas_layout?: boolean; // private ATLAS proof of native editorial reflow
   documentary_atlas_taiwan?: true; // E405 canonical editorial overlay on clean native map
@@ -714,6 +716,11 @@ const documentaryLayout=(shot:FilmShot)=>{
       centeredStage:g.stage,centeredFit:'cover',surfacePosition:g.from,safeTrialStatus:'E388_TAIWAN_OVERLAY_PENDING',subtitleFont:60,
       ...(shot.type==='photo'&&shot.end-shot.start>=2.4?{surfacePan:{from:g.from,to:g.to}}:{})} as DocLayout&{safeTrialStatus:string};
   }
+  if(shot.documentary_dual_e413&&shot.source_dimensions&&shot.asset){
+    if(!dualGeometry(shot.documentary_dual_e413,shot.source_dimensions,shot.asset))throw Error('E413-DUAL-GEOMETRY '+shot.id);
+    return {mode:'CENTERED_INTEGRAL',slots:SURFACE_SLOTS,media:SURFACE_STAGE,protected:[SURFACE_STAGE],roiStatus:'OBSERVED',
+      centeredStage:SURFACE_STAGE,centeredFit:'contain',safeTrialStatus:'E388_TAIWAN_OVERLAY_PENDING',subtitleFont:60} as DocLayout&{safeTrialStatus:string};
+  }
   const base=unifiedLayout(shot,taiwanDocumentaryLayout(shot),!cleanCredit(shot));
   const compact=shot.documentary_cinema_style&&taiwanText(base)&&!base.taiwanTrialBlocked&&
     !shot.documentary_motion_supplement&&!shot.documentary_observed_focus&&!shot.documentary_reported_fact&&
@@ -1003,7 +1010,7 @@ const Body: React.FC<{shot: FilmShot;p:number;t:number;portrait?:boolean;mediaFi
   if(shot.documentary_recovery_preview){
     const r=shot.documentary_recovery_preview;
     return <AbsoluteFill><Sequence from={Math.round(shot.start*30)} durationInFrames={Math.ceil((shot.end-shot.start)*30)}>
-      <OffthreadVideo src={staticFile(r.asset)} muted style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'contain'}}/>
+      <OffthreadVideo src={staticFile(r.asset)} muted startFrom={Math.round((r.offset_s||0)*30)} style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'contain'}}/>
       <div style={{position:'absolute',top:210,left:60,right:60,textAlign:'center',fontSize:30,fontWeight:700,color:'white',background:'rgba(0,0,0,.85)',padding:12}}>{r.profile==='wan-regenerated'?'RECONSTITUIÇÃO ILUSTRATIVA':'EXPANSÃO VISUAL · TESTE PRIVADO'}</div>
     </Sequence></AbsoluteFill>;
   }
@@ -1049,6 +1056,15 @@ const Body: React.FC<{shot: FilmShot;p:number;t:number;portrait?:boolean;mediaFi
     </Sequence></AbsoluteFill>;
   }
   const docLayout=mediaFirst&&realMedia(shot)?documentaryLayout(shot):undefined;
+  if(docLayout?.centeredStage&&shot.documentary_dual_e413){
+    const g=dualGeometry(shot.documentary_dual_e413,shot.source_dimensions!,shot.asset!)!;
+    const clip=(style:React.CSSProperties)=><OffthreadVideo src={staticFile(shot.asset||'')} muted startFrom={Math.max(0,Math.round((shot.source_in_seconds||0)*30))} style={{position:'absolute',...style}}/>;
+    return <AbsoluteFill><Sequence from={Math.round(shot.start*30)} durationInFrames={Math.ceil((shot.end-shot.start)*30)}>
+      <div data-media-layout="dual-overview" style={{...rectStyle(g.overview),overflow:'hidden'}}>{clip({inset:0,width:'100%',height:'100%',objectFit:'contain'})}</div>
+      <div style={{position:'absolute',left:g.mark[0],top:g.mark[1],width:g.mark[2]-g.mark[0],height:g.mark[3]-g.mark[1],border:'4px solid #E9B949',boxSizing:'border-box'}}/>
+      <div data-media-layout="dual-detail" style={{...rectStyle(g.detail),overflow:'hidden',borderTop:'0'}}>{clip({left:g.detailSource[0],top:g.detailSource[1],width:g.detailSource[2],height:g.detailSource[3]})}</div>
+    </Sequence></AbsoluteFill>;
+  }
   if(docLayout?.centeredStage){
     const pan=docLayout.surfacePan,pt=clamp((t-.25)/Math.max(.8,shot.end-shot.start-.65)),pe=pt*pt*(3-2*pt);
     const position=pan?pan.from.map((v,i)=>v+(pan.to[i]-v)*pe):docLayout.surfacePosition?docLayout.surfacePosition:shot.type==='photo'&&docLayout.centeredFit==='cover'&&shot.photo_crop_preview?shot.photo_crop_preview.position:enquadramentoNoTempo(shot.framing_positions,t,shot.focus||[.5,.5]);
@@ -1672,6 +1688,10 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       (s.type==='photo'?s.photo_framing!=='integral':s.video_context_layout!=='quadro_integral')||
       !s.source_dimensions||!silentIntegralLayoutE411(s.source_dimensions,Boolean(s.documentary_opening_title)))throw Error('E411-SILENT-INTEGRAL-SCOPE '+s.id);
   }
+  for(const s of shots.filter(s=>s.documentary_dual_e413)){
+    if(!preview||!private_review_only||!documentary_media_preview||legacyQA||s.type!=='video'||!s.source_dimensions||!s.asset||s.documentary_surface_e410||s.documentary_recovery_preview||
+      !dualGeometry(s.documentary_dual_e413!,s.source_dimensions,s.asset))throw Error('E413-DUAL-PRIVATE '+s.id);
+  }
   for(const s of shots.filter(s=>s.documentary_surface_e410)){
     if(!preview||!private_review_only||!documentary_media_preview||legacyQA||documentary_contract_version!=='coringa.aderencia.e405.v1'||!['photo','video'].includes(s.type)||!s.source_dimensions||!s.asset||
       s.documentary_art_direction!=='E407_UNIFIED_PRIVATE'||!surfaceGeometry(s.documentary_surface_e410!,s.source_dimensions,s.asset))throw Error('E410-SURFACE-PRIVATE '+s.id);
@@ -1762,7 +1782,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
        s.type!=='video'||r.publish!==false||r.coverage_credit!==false||(r.profile==='wan-regenerated'?(r.protected_pixels!==false||s.evidence!=='representative'||s.documentary_integral_required):(r.protected_pixels!==true||!!r.profile&&r.profile!=='strict'))||
        !/^[a-f0-9]{64}$/.test(r.sha256)||!/^[a-f0-9]{64}$/.test(r.source_sha256)||
        r.asset!==`film_editorial/${r.sha256}.mp4`||!s.asset?.startsWith(`film_editorial/${r.source_sha256}.`)||
-       r.source_in_seconds!==(s.source_in_seconds||0)||!Number.isFinite(r.duration_s)||r.duration_s<s.end-s.start)
+       r.source_in_seconds!==(s.source_in_seconds||0)||!Number.isFinite(r.duration_s)||(r.offset_s!==undefined&&(r.master!==true||!Number.isFinite(r.offset_s)||r.offset_s<0))||r.duration_s-(r.offset_s||0)<s.end-s.start-1e-3)
       throw new Error('E412-RECOVERY-PREVIEW-CONTRACT');
   }
   if(documentary_text_probe&&(!preview||!private_review_only))throw new Error('E290-TEXT-PROBE-PRIVATE');

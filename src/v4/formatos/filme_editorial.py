@@ -200,6 +200,11 @@ def propor_recorte_foto(cena, midia, dimensoes):
         from .superficie_divisivel_e409 import recorte_contido
         q=recorte_contido(r,(w,h),alturas=(1080,) if r.get('apresentacao_e410') is True else (1920,1350,1080))
         if q:return {**q,'revisao_id':r['revisao_id'],**({'surface_roi':r['bbox'],'surface_sha256':r['sha256']} if r.get('apresentacao_e410') is True else {})}
+    # E413: wide reviewed evidence traversed end to end (union = whole ROI).
+    if r.get('travessia_e413') is True:
+        from .travessia_e413 import propor
+        q=propor(r,(w,h))
+        if q:return {**q,'revisao_id':r['revisao_id'],'surface_roi':r['bbox'],'surface_sha256':r['sha256']}
     return None
 
 
@@ -1276,6 +1281,11 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
             need=next((n for n in plano.get('necessidades_direcao',[]) if n['id']==c['id']),{})
             label=O.validar(c,plano['media'][c['asset']],medias[c['asset']]['sha256'],need)
             if label:x['documentary_observed_label']=label
+        duplo=x.pop('palco_duplo_e413',None)
+        if duplo is not None:
+            if not (privado and c['type']=='video'):raise ValueError('E413-PALCO-DUPLO-PRIVADO')
+            from .palco_duplo_e413 import conferir
+            x['documentary_dual_e413']=conferir(duplo,medias[c['asset']]['sha256'],(medias[c['asset']]['width'],medias[c['asset']]['height']))
         if c['type']=='video':
             from src.v4.formatos.tempo_natural import validar_janela_origem
             motivo=validar_janela_origem(c,medias[c['asset']]['duration_s'])
@@ -1345,7 +1355,7 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
             if crop:
                 x['photo_crop_preview']=crop
                 if crop.get('surface_roi') and crop['height']==1080:
-                    x['documentary_surface_e410']={'roi':crop['surface_roi'],'sha256':crop['surface_sha256'],'position':crop['position'],'height':1080}
+                    x['documentary_surface_e410']={'roi':crop['surface_roi'],'sha256':crop['surface_sha256'],'position':crop['position'],'height':1080,**({'travessia':crop['travessia']} if crop.get('travessia') else {})}
             detail=detalhe_fotografico(c,plano['media'][c['asset']],medias[c['asset']]['sha256'])
             if detail:x['documentary_detail_roi']=detail
             from . import progressao_estatica_e322 as R322

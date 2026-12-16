@@ -1,0 +1,42 @@
+name: E413 - compilar motor de animacao uma vez (sem GPU, sem Kaggle)
+on:
+  push:
+    branches: [claude-e413-estrutural-20261216]
+    paths: ['.github/workflows/qa-e413-motor.yml']
+permissions: {contents: write}
+jobs:
+  motor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {nome: cuda13-sm75, imagem: 'nvidia/cuda:13.0.1-devel-ubuntu22.04', opt: '-DSD_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=75 -DSD_CUDA_CUTLASS_PATH= -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON'}
+          - {nome: cpu-avx2, imagem: 'ubuntu:22.04', opt: '-DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON'}
+          - {nome: cpu-avx512, imagem: 'ubuntu:22.04', opt: '-DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_AVX512=ON -DGGML_AVX512_VNNI=ON'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Compilar
+        run: |
+          df -h / | tail -1; REV=$(jq -r .sdcpp.revision scripts/visual_recovery_weights.json); mkdir -p b
+          cat > b/c.sh <<'S'
+          set -e; export DEBIAN_FRONTEND=noninteractive; apt-get -qq update; apt-get -qq install -y git cmake g++ xz-utils binutils ca-certificates >/dev/null
+          git init -q /s; cd /s; git fetch -q --depth 1 https://github.com/leejet/stable-diffusion.cpp $REV; git checkout -q FETCH_HEAD
+          git submodule update -q --init --depth 1 ggml thirdparty/libwebm thirdparty/libwebp
+          T0=$SECONDS; cmake -S . -B o -DCMAKE_BUILD_TYPE=Release -DSD_BUILD_SERVER=OFF -DBUILD_SHARED_LIBS=OFF $OPT >/dev/null; cmake --build o -j$(nproc) --target sd-cli >/b/log.txt 2>&1 || { tail -40 /b/log.txt; exit 1; }
+          echo "compilacao_s=$((SECONDS-T0))" | tee /b/tempo.txt; strip o/bin/sd-cli; cp o/bin/sd-cli /b/; ldd /b/sd-cli | tee /b/ldd.txt
+          S=$(ls /usr/local/cuda/lib64/stubs/libcuda.so 2>/dev/null || true); [ -n "$S" ] && mkdir -p /st && cp $S /st/libcuda.so.1
+          if [ "$NOME" != cpu-avx512 ] || grep -q avx512_vnni /proc/cpuinfo; then LD_LIBRARY_PATH=/st:$LD_LIBRARY_PATH /b/sd-cli --help >/b/ajuda.txt 2>&1; grep -q -- --video-frames /b/ajuda.txt; else echo SEM_AVX512_PARA_TESTAR; fi
+          S
+          sed -i 's/^          //' b/c.sh
+          docker run --rm -e REV=$REV -e OPT='${{ matrix.opt }}' -e NOME='${{ matrix.nome }}' -v "$PWD/b:/b" '${{ matrix.imagem }}' bash /b/c.sh
+          sudo chown -R $USER b; ls -la b/sd-cli; sha256sum b/sd-cli | cut -d' ' -f1 > b/sha.txt; xz -T0 -6 -k b/sd-cli; ls -la b/sd-cli.xz; sha256sum b/sd-cli.xz | cut -d' ' -f1 > b/xz.txt
+          test $(stat -c%s b/sd-cli.xz) -lt 95000000
+      - name: Guardar em ramo proprio (MIT, binario publico do projeto upstream)
+        env: {GH_TOKEN: '${{ github.token }}', N: '${{ matrix.nome }}'}
+        run: |
+          d=$(mktemp -d); cp b/sd-cli.xz b/sha.txt b/xz.txt b/ldd.txt b/tempo.txt $d/; cd $d; curl -fsSL -o LICENSE https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/master/LICENSE
+          git init -q -b m; git add .; git -c user.name=coringa-bot -c user.email=209106763+Heitor2404@users.noreply.github.com commit -qm "stable-diffusion.cpp $N (MIT)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q -f "https://github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/claude-e413-motor-$N"

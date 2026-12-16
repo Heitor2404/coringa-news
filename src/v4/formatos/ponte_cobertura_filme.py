@@ -574,15 +574,21 @@ def variantes_janelas_revisadas(n,c):
         yield {**c,'decisao':fresh,'selecao_janela':window,'alternativa_janela_revisada':True}
 
 
-def ocupacao_cinematografica(entry):
+def ocupacao_cinematografica(entry,*,travessia=True):
     """Early geometry capacity, not pixel/semantic approval. Reuse reviewed
     crops only; an integral wide image cannot become vertical by wishing."""
     a=entry['candidate']['aquisicao'];w,h=a['width'],a['height']
     if not all(type(v) in (int,float) and math.isfinite(v) and v>0 for v in (w,h)):return 0.
+    if entry.get('expansao'):return 1.
     area=min((w/h)/(1080/1920),(1080/1920)/(w/h))
     try:
         if entry['kind']=='video':
             framing=entry.get('framing')
+            if travessia and area<.45:
+                # E413: full frame + synchronous reviewed detail (nothing cropped away).
+                from .palco_duplo_e413 import da_entrada as _duplo
+                g=_duplo(entry)
+                if g:area=g['area']
             if not framing or framing.get('modo')=='fonte_integral':return area
             trial={'type':'video','start':0,'end':entry['cap'],'source_in_seconds':entry['window']['source_in_seconds'],'video_zoom':1,'video_framing':framing}
             meta={'expected_sha256':a['sha256']}
@@ -599,6 +605,9 @@ def ocupacao_cinematografica(entry):
                                                                               **({'superficie_divisivel':True,'apresentacao_e410':True} if _sup(entry.get('need')) else {})}},
                     {'expected_sha256':a['sha256']},(w,h))
                 if q:area=max(area,q['height']/1920)
+                if travessia and area<.45:
+                    from .travessia_e413 import da_entrada
+                    if da_entrada(entry):area=1080/1920
     except (ValueError,TypeError,KeyError,AttributeError):pass
     return area
 
@@ -617,13 +626,14 @@ def necessidades_com_referentes(report,case):
     return tri
 
 
-def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60,orcamento_capitulos=None,metas_capitulos=None,auditoria=None):
+def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60,orcamento_capitulos=None,metas_capitulos=None,auditoria=None,expansoes=None):
     if report.get('publish') is not False:raise ValueError('E254-PRIVADO')
     tri=necessidades_com_referentes(report,case)
     rows={r['necessidade_id']:r for r in report['cobertura']}
     if len(tri)!=len(report['triagem']) or len(rows)!=len(report['cobertura']) or not set(rows)<=set(tri):
         raise ValueError('E254-COBERTURA-IDS')
     chosen={};issues=[];pages=set();hashes=set();video_ranges={};video_pages={}
+    pedidos_expansao={}
     atlas=atlas or {};progressao=progressao or {};animacoes=animacoes or {}
     decisoes_complemento=[];tentativas_registro=[]
     if complementos_revisados is not None and not isinstance(complementos_revisados,list):raise ValueError('E403-CANDIDATOS')
@@ -728,11 +738,25 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             if extra['sha'] in hashes:
                 rejeicoes.setdefault(i,[]).append({'source_id':c.get('source_id'),'reasons':[{'id':i,'motivo':'REPETICAO'}]});continue
             if case.get('editorial_asset_first') and case.get('cinema_visual_preselection',True):
+                from . import expansao_e413 as EX
+                sem_e413=ocupacao_cinematografica(entry,travessia=False)
+                if sem_e413<.45 and entry['kind']=='video' and EX.elegivel(entry):
+                    pronto=expansoes.buscar(extra['sha'],entry['window']['source_in_seconds'],entry['cap']) if expansoes is not None else None
+                    if pronto:entry={**entry,'expansao':pronto}
+                    else:pedidos_expansao[(extra['sha'],entry['window']['source_in_seconds'])]=EX.pedido(entry,c['local_source'],(entry.get('rights') or {}).get('credit') or c.get('credito'))
                 occupation=ocupacao_cinematografica(entry)
                 if occupation<.45:
                     rejeicoes.setdefault(i,[]).append({'source_id':c.get('source_id'),'sha256':extra['sha'],
                         'reasons':[{'id':i,'motivo':'E409-AREA-DE-EVIDENCIA-INSUFICIENTE','max_area':round(occupation,4),
                                     'acao':'REUTILIZAR_ALTERNATIVA_COM_ROI_OU_EXPLICACAO_VERIFICADA'}]});continue
+                if entry['kind']=='photo':
+                    # E413: a traversal needs time to show the whole evidence.
+                    from .travessia_e413 import da_entrada
+                    tv=da_entrada(entry) if sem_e413<.45 else None
+                    if tv:entry={**entry,'travessia':tv,'min':max(entry['min'],tv['min_s'])}
+                elif sem_e413<.45 and not entry.get('expansao'):
+                    from .palco_duplo_e413 import da_entrada as _duplo
+                    entry={**entry,'palco_duplo':_duplo(entry)}
             d=c.get('decisao') or {}
             q=d.get('qualidade_explicativa',d.get('relevancia'))
             # A slot never inherits the base need's primary status: its option
@@ -830,6 +854,8 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
                     entry={**entry,'cap':o['cap'],'min':o['min'],'window':o['reserva']['_w'],'progressao':o['entry'].get('progressao'),'framing':o['entry'].get('framing')};extra={**extra,'range':rng}
             if entry is None:
                 issues.append({'id':i,'motivo':'PLANO_GLOBAL_INCONSISTENTE','detalhe':extra});continue
+            rota={k:o['entry'][k] for k in ('travessia','palco_duplo','expansao') if o['entry'].get(k)}
+            if rota:entry={**entry,**rota,'min':max(entry['min'],o['min'])}
             _reservar(state,extra);chosen[i]=entry
             attempts.append({'source_id':o['candidato'].get('source_id'),'sha256':extra['sha'],'status':'SELECTED','reasons':[]})
             tentativas_registro.append({'id':i,'attempts':attempts,'fallback_used':not o['primario'],'global_plan':True,'publish':False})
@@ -856,7 +882,7 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
     capacity=sum(x['cap'] for x in chosen.values())
     if capacity<minimo_s:issues.append({'id':'filme','motivo':'CAPACIDADE_MENOR_MINIMO','segundos':capacity,'minimo_s':minimo_s})
     from . import especificidade_movimento_e331 as M
-    return chosen,{'diagnostico_direcao':diagnostico_direcao(case,tri,rows,chosen,issues,minimo_s=minimo_s),'decisoes_complemento':decisoes_complemento,'tentativas_registro':tentativas_registro,'planejamento_global':global_audit,'lacunas_opcionais':lacunas_opcionais,'replanejamento_por_fato':M.fila([tri[i] for i in ids],issues),'pronto_para_tts':not issues,'total':len(ids),'cobertos':len(chosen),
+    return chosen,{'diagnostico_direcao':diagnostico_direcao(case,tri,rows,chosen,issues,minimo_s=minimo_s),'decisoes_complemento':decisoes_complemento,'pedidos_expansao':list(pedidos_expansao.values()),'tentativas_registro':tentativas_registro,'planejamento_global':global_audit,'lacunas_opcionais':lacunas_opcionais,'replanejamento_por_fato':M.fila([tri[i] for i in ids],issues),'pronto_para_tts':not issues,'total':len(ids),'cobertos':len(chosen),
                   'capacidade_s':round(capacity,3),'lacunas':issues,'publicar':False}
 
 def credito_em_tela(credito):
@@ -936,11 +962,15 @@ def plano(case,chosen,tempos,subdivisoes=None):
                         shot['photo_roi_candidate']={**roi,'sha256':a['sha256'],'revisao_id':decision['revisao_id']}
                         from .superficie_divisivel_e409 import classificar as _sup
                         if _sup(n):shot['photo_roi_candidate'].update(superficie_divisivel=True,apresentacao_e410=True)
+                        if x.get('travessia'):shot['photo_roi_candidate']['travessia_e413']=True
             else:
                 shot.update(source_in_seconds=x['window']['source_in_seconds'],video_zoom=1,video_context_layout='cena_integral')
                 from . import observacao_temporal_e315 as O
                 observed=O.candidato(n,c,x['window'],span)
                 if observed:shot['observacao_temporal_candidata']=observed
+                if x.get('palco_duplo'):shot['palco_duplo_e413']=x['palco_duplo']
+                if x.get('expansao'):
+                    e=x['expansao'];shot['expansao_e413']={k:e[k] for k in ('path','sha256','source_sha256','start_s','duration_s','profile')}
             if x.get('framing') and (x['framing'].get('modo')=='fonte_integral' or all(p['at']<span for p in x['framing']['pontos'])):
                 shot['video_framing']=x['framing']
                 from .superficie_divisivel_e409 import classificar as _sup

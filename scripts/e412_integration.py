@@ -134,7 +134,8 @@ def partial(case,chosen,limit=540):
             # complete fact. Preserve action obligations and all fact IDs.
             allneeds={n["id"]:n for n in c["necessidades"]}
             required={f for i in ch["needs"] for f in allneeds[i]["fatos"]}
-            keep=[i for i in ch["needs"] if i in chosen and chosen[i]["kind"] in ("photo","video") and chosen[i].get("grau_evidencia")=="direta"]
+            # E413: a reviewed, proof-validated map is native evidence of a territorial fact.
+            keep=[i for i in ch["needs"] if i in chosen and (chosen[i]["kind"]=="atlas_map" or chosen[i]["kind"] in ("photo","video") and chosen[i].get("grau_evidencia")=="direta")]
             if not keep or {f for i in keep for f in allneeds[i]["fatos"]}!=required:continue
             motion=set(policy["motion_units"])
             if any(policy["review_units"].get(i) in motion for i in ch["needs"]) and not any(chosen[i]["kind"]=="video" for i in keep):continue
@@ -148,21 +149,25 @@ def partial(case,chosen,limit=540):
     c.pop("editorial_asset_first",None)
     return c,{i:chosen[i] for i in ids}
 
-def compile_render(review,out,*,recovery_candidates=()):
+def compile_render(review,out,*,recovery_candidates=(),atlas=None,complementos=None,indice=None,limite_parcial=540,render=True):
     from src.v4.formatos import ponte_cobertura_filme as P, filme_editorial as F
     from src.v4.formatos.plano_adaptativo_e405 import choose
     report=read(review/"revisao.json");case=report["case"]
-    _,c,chosen,gate,editorial=choose(report,case,P.preparar_cobertura)
+    # E413: maps, reviewed complements and finished expansions reach the SAME
+    # canonical planner; before, every territorial need was blocked here.
+    def preparar(r,c,**kw):return P.preparar_cobertura(r,c,atlas=atlas,complementos_revisados=complementos,expansoes=indice,**kw)
+    _,c,chosen,gate,editorial=choose(report,case,preparar)
     save(out/"strict-gate.json",gate);save(out/"editorial.json",editorial)
     from scripts.e412_recovery_tasks import recovery_tasks
-    save(out/"recovery-tasks.json",recovery_tasks(case,editorial,read(review/"strict-capacity.json")))
+    save(out/"recovery-tasks.json",{**recovery_tasks(case,editorial,read(review/"strict-capacity.json") if (review/"strict-capacity.json").is_file() else {}),
+        "expansion_requests":gate.get("pedidos_expansao",[])})
     full=bool(gate.get("pronto_para_tts") and c.get("chapters") and all(i in chosen for ch in c["chapters"] for i in ch["needs"]))
     if not full:
         # The canonical bridge still supplies the only eligible choices.
         # Partial proof can omit unresolved chapters, never claim the hook passed.
-        eligible,diagnostic=P.preparar_cobertura(report,case)
+        eligible,diagnostic=preparar(report,case)
         save(out/"partial-gate.json",diagnostic)
-        c,chosen=partial(case,eligible)
+        c,chosen=partial(case,eligible,limite_parcial)
     if not c.get("chapters"):
         print('E412 CANONICAL GAPS',json.dumps({'missing_core':editorial.get('missing_core_units'),'lacunas':gate.get('lacunas',[])},ensure_ascii=False,default=str)[:8000],flush=True)
         return {"status":"BLOCKED_NO_CANONICAL_REVIEWED_CHAPTER","publish":False,"coverage_credit":False}
@@ -182,11 +187,15 @@ def compile_render(review,out,*,recovery_candidates=()):
     F.preparar(plan,out,Path("motor4/remotion/public"),downloader=no_download,fragmento_misto=not full)
     props=read(out/"props.json")
     props["documentary_hide_closed_captions"]=True
+    from scripts.e413_master_bridge import attach_all
+    masters=attach_all(props,Path("motor4/remotion/public"))
+    if masters:save(out/"masters-e413.json",{"publish":False,"coverage_credit":False,"receipts":masters})
     if recovery_candidates:
         from scripts.e412_recovery_art_bridge import attach
         receipts=[attach(props,row["shot"],row["path"],Path("motor4/remotion/public"),row["sha256"],profile=row.get("profile","strict")) for row in recovery_candidates]
         save(out/"recovery-art-preview.json",{"publish":False,"coverage_credit":False,"receipts":receipts})
     save(out/"props.json",props)
+    if not render:return {"status":"PREPARED","publish":False,"duration_s":props["duracao"],"shots":len(props["shots"]),"full":full}
     # Exact canonical renderer, not the old integral-only diagnostic adapter.
     video=out/"candidate.mp4";n=round(props["duracao"]*30)
     subprocess.run(["npx","--no-install","remotion","render","remotion/src/index.ts","FilmeEditorial",str(video.resolve()),

@@ -37,6 +37,10 @@ def verify_weights(folder, manifest):
         if not p.is_relative_to(root) or digest(p)!=expected: raise ValueError("weight hash mismatch")
 
 def run_model(profile, config, output, prompt, frames=49, source=None, mask=None):
+    if profile=="ltx-video":
+        if mask is not None:raise ValueError("LTX_NOT_OUTPAINT")
+        from scripts.e412_ltx_runtime import run
+        return run(config,output,prompt,source=source,frames=frames)
     if config.get("authorized_local") is not True or config.get("incremental_cost_usd")!=0:
         raise RuntimeError("GPU_NOT_AUTHORIZED")
     repo=Path(config["repo"]).resolve(); weights=Path(config["weights"]).resolve()
@@ -85,7 +89,7 @@ def restore_png_frames(source_dir, generated_dir, output_dir):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
-    p.add_argument("profile",choices=["wan-vace-1.3b","wan-ti2v-5b"])
+    p.add_argument("profile",choices=["wan-vace-1.3b","wan-ti2v-5b","ltx-video"])
     p.add_argument("--config",required=True);p.add_argument("--output",required=True);p.add_argument("--prompt",required=True)
     p.add_argument("--frames",type=int,default=49);p.add_argument("--source");p.add_argument("--mask")
     a=p.parse_args()

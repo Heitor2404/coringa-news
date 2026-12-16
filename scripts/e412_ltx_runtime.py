@@ -28,7 +28,12 @@ def run(cfg,output,prompt,source=None,frames=33):
     py=Path(cfg["python"]).resolve()
     env={k:os.environ[k] for k in ("PATH","HOME","LANG","CUDA_VISIBLE_DEVICES","LD_LIBRARY_PATH","TMPDIR") if k in os.environ};env.update(HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1")
     subprocess.run([str(py),"-c","import torch; assert torch.cuda.is_available() and torch.cuda.get_device_properties(0).total_memory >= 12*1024**3"],env=env,check=True,timeout=30)
+    source=Path(source).resolve() if source else None
+    if source and not source.is_file():raise ValueError("LTX_SOURCE_MISSING")
     subprocess.run(command(py,repo,conf,output,prompt,source,frames),cwd=repo,env=env,check=True,timeout=1800)
     files=list(output.glob("*.mp4"))
     if len(files)!=1:raise ValueError("LTX_OUTPUT")
-    return {"status":"ILLUSTRATIVE_PENDING_REVIEW","sha256":digest(files[0]),"source_sha256":digest(source) if source else None,"profile":PROFILE,"revision":REVISION,"publish":False,"coverage_credit":False}
+    from scripts.visual_recovery_mp4 import probe
+    w,h,fps,n=probe(files[0])
+    if (w,h,fps,n)!=(448,768,16,frames):raise ValueError("LTX_OUTPUT_CONTRACT")
+    return {"status":"ILLUSTRATIVE_PENDING_REVIEW","path":str(files[0]),"dimensions":[w,h],"frames":n,"fps":16,"sha256":digest(files[0]),"source_sha256":digest(source) if source else None,"profile":PROFILE,"revision":REVISION,"publish":False,"coverage_credit":False}

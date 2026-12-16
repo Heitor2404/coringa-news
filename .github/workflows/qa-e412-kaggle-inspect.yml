@@ -1,4 +1,4 @@
-name: E412 - inspect existing Kaggle GPU smoke
+name: E412 - verify CUDA boot on existing Kaggle kernel
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -48,6 +48,13 @@ jobs:
                       modules=re.findall(r"No module named ['\"]([a-zA-Z0-9_.-]+)['\"]|cannot import name ['\"]([a-zA-Z0-9_.-]+)['\"]|No matching distribution found for ([a-zA-Z0-9_.=<>-]+)",msg)
                       flags=[name for name,pattern in {"CUDA":r"cuda","OOM":r"out of memory","NETWORK":r"connection|internet|resolve|timeout","DEPENDENCY":r"module|import|distribution|dependency","VERSION":r"version|incompatible","PERMISSION":r"permission|forbidden","MODEL":r"model|snapshot|revision","NO_GPU":r"gpu|accelerator"}.items() if re.search(pattern,msg,re.I)]
                       print("KAGGLE_ERROR_CLASS",kind,flags,[v for group in modules for v in group if v])
+                  for line in raw.splitlines():
+                      if "CORINGA_GPU_BOOT" in line:
+                          m=re.search(r"CORINGA_GPU_BOOT\s+(\{[^{}]+\})",line)
+                          if m:
+                              try:
+                                  boot=json.loads(m.group(1)); print("KAGGLE_CUDA_BOOT",json.dumps({k:boot.get(k) for k in ("cuda_available","cuda_count","torch","torch_cuda","nvidia_smi_available","nvidia_smi_exit")}))
+                              except ValueError: pass
                   print("KAGGLE_LOG_BYTES",p.stat().st_size)
               print("KAGGLE_OUTPUT_DOWNLOADED")
           PY

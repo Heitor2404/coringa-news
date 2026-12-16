@@ -95,19 +95,49 @@ def kernel_state(text):
     raise RuntimeError("KERNEL_STATUS_UNKNOWN")
 
 def resolve_existing(username,query=cli):
-    # The original submission used different title and id; discover actual slug,
-    # never enumerate other notebooks into logs or guess arbitrary matches.
+    # Search is title-based and may omit private notebooks. First inspect the
+    # authenticated user's recent list without search, then exact title variants.
     allowed={SLUG,"coringa-voice-reference-t4"}
-    candidates=set()
-    for term in ("coringa-voice-reference-t4",SLUG):
-        raw=query("kernels","list","--mine","--search",term,"--csv")
-        for row in csv.DictReader(io.StringIO(raw)):
-            ref=(row.get("ref") or "").strip()
-            if "/" in ref:
+    titles={"coringa voice reference t4",SLUG}
+    candidates=set();diagnostics=[]
+    for args in (("--mine","--page-size","100","--csv"),
+                 ("--mine","--search","Coringa voice reference T4","--csv"),
+                 ("--mine","--search",SLUG,"--csv")):
+        raw=query("kernels","list",*args)
+        reader=csv.DictReader(io.StringIO(raw.strip().lstrip("\ufeff")))
+        rows=list(reader)
+        keys=[k for k in (reader.fieldnames or []) if k and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_ ]{0,40}",k)]
+        diagnostics.append({"rows":len(rows),"columns":keys})
+        for row in rows:
+            fields={str(k).strip().lower():str(v or "").strip() for k,v in row.items() if k is not None}
+            ref=fields.get("ref") or fields.get("id") or fields.get("kernelref") or ""
+            title=fields.get("title","").lower()
+            if re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+",ref):
                 who,slug=ref.split("/",1)
-                if who.lower()==username.lower() and slug.lower() in allowed:candidates.add(ref)
-    if len(candidates)!=1:raise RuntimeError("KERNEL_NOT_UNIQUELY_RESOLVED:"+str(len(candidates)))
-    return next(iter(candidates))
+                if who.lower()==username.lower() and (slug.lower() in allowed or title in titles):candidates.add(ref)
+    print("VOXCPM_DISCOVERY_COUNTS",json.dumps(diagnostics),flush=True)
+    if len(candidates)>1:raise RuntimeError("KERNEL_NOT_UNIQUELY_RESOLVED:"+str(len(candidates)))
+    if candidates:return next(iter(candidates))
+    # Direct metadata retrieval is independent of list/search indexing. Check
+    # only the two exact known refs, plus one previously demonstrated control.
+    import tempfile
+    discovered=[]
+    with tempfile.TemporaryDirectory() as d:
+        for slug in sorted(allowed|{"coringa-vace-smoke"}):
+            folder=Path(d)/slug;folder.mkdir()
+            try:query("kernels","pull",username+"/"+slug,"-m","-p",str(folder))
+            except RuntimeError as exc:
+                print("VOXCPM_METADATA_PROBE",slug,str(exc) if re.fullmatch(r"KAGGLE_COMMAND_FAILED:[a-z]+:exit=\d+:[A-Z_,0-9]+",str(exc)) else type(exc).__name__,flush=True)
+                continue
+            metadata=folder/"kernel-metadata.json"
+            if not metadata.is_file():continue
+            m=json.loads(metadata.read_text())
+            if m.get("id","").lower()!= (username+"/"+slug).lower():continue
+            if m.get("is_private") not in (True,"true","True"):continue
+            print("VOXCPM_METADATA_FOUND",slug,flush=True)
+            if slug in allowed:discovered.append(username+"/"+slug)
+    if len(discovered)!=1:raise RuntimeError("KERNEL_NOT_UNIQUELY_RESOLVED:"+str(len(discovered)))
+    return discovered[0]
 
 def poll_existing(kernel,deadline,query=cli,clock=time.monotonic,sleep=time.sleep):
     # Read-only retries. A successful push may not be immediately visible.

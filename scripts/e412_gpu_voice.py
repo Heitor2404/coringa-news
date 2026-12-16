@@ -1,6 +1,6 @@
 """One bounded private GPU voice benchmark using the exact approved synthetic reference.
 No paid inference, no secrets embedded, no automatic duplicate submission."""
-import base64,gzip,hashlib,inspect,json,os,re,sys,time,wave
+import base64,csv,gzip,hashlib,inspect,io,json,os,re,sys,time,wave
 from pathlib import Path
 from urllib.request import Request,urlopen
 from scripts.submit_kaggle_vace_smoke import cli,owner,remaining_hours
@@ -75,14 +75,17 @@ def run(reference,root,out):
     if SLUG in cli("kernels","list","--mine","--search",SLUG,"--csv"):raise RuntimeError("KERNEL_EXISTS_COLLECT_ONLY")
     p=root/"notebook.ipynb";p.write_text(json.dumps(notebook(reference)))
     folder=root/"submission";prepare(username,folder,p)
-    meta=folder/"kernel-metadata.json";m=json.loads(meta.read_text());m.update(id=username+"/"+SLUG,title="Coringa voice reference T4");meta.write_text(json.dumps(m))
+    meta=folder/"kernel-metadata.json";m=json.loads(meta.read_text());m.update(id=username+"/"+SLUG,title=SLUG);meta.write_text(json.dumps(m))
     # Second guard as close to the submit as possible.
     if other_gpu_active():
         print("VOXCPM_GPU_DEFERRED_CLAUDE_ACTIVE",flush=True);return
     pushed=cli("kernels","push","-p",str(folder),"--timeout","1800","--accelerator","NvidiaTeslaT4")
     if "error" in pushed.lower() or "https://www.kaggle.com/code/" not in pushed:raise RuntimeError("PUSH_UNCONFIRMED_DO_NOT_RETRY")
     print("VOXCPM_GPU_SUBMITTED_PRIVATE",flush=True)
-    collect(root,out,quota_before=quota)
+    # Kaggle may derive the slug from the title; bind the returned owner/slug.
+    urls=re.findall(r"https://www\.kaggle\.com/code/([A-Za-z0-9_-]+/[A-Za-z0-9_-]+)",pushed)
+    if len(set(urls))!=1 or not urls[0].lower().startswith(username.lower()+"/"):raise RuntimeError("PUSH_ACCEPTED_ID_UNCERTAIN_COLLECT_ONLY")
+    collect(root,out,quota_before=quota,kernel=urls[0])
 
 def kernel_state(text):
     m=re.search(r"KernelWorkerStatus\.([A-Z_]+)",text,re.I)
@@ -91,31 +94,51 @@ def kernel_state(text):
     if m:return m.group(1).upper()
     raise RuntimeError("KERNEL_STATUS_UNKNOWN")
 
+def resolve_existing(username,query=cli):
+    # The original submission used different title and id; discover actual slug,
+    # never enumerate other notebooks into logs or guess arbitrary matches.
+    allowed={SLUG,"coringa-voice-reference-t4"}
+    candidates=set()
+    for term in ("coringa-voice-reference-t4",SLUG):
+        raw=query("kernels","list","--mine","--search",term,"--csv")
+        for row in csv.DictReader(io.StringIO(raw)):
+            ref=(row.get("ref") or "").strip()
+            if "/" in ref:
+                who,slug=ref.split("/",1)
+                if who.lower()==username.lower() and slug.lower() in allowed:candidates.add(ref)
+    if len(candidates)!=1:raise RuntimeError("KERNEL_NOT_UNIQUELY_RESOLVED:"+str(len(candidates)))
+    return next(iter(candidates))
+
 def poll_existing(kernel,deadline,query=cli,clock=time.monotonic,sleep=time.sleep):
     # Read-only retries. A successful push may not be immediately visible.
+    unavailable=0
     while True:
-        try:state=kernel_state(query("kernels","status",kernel))
+        try:
+            state=kernel_state(query("kernels","status",kernel));unavailable=0
         except (RuntimeError,TimeoutError) as exc:
             reason=str(exc)
             if any(k in reason for k in ("AUTH_REQUIRED","HTTP_401","HTTP_403","CLI_ARGUMENT","DEPENDENCY")):raise
+            unavailable+=1
+            if unavailable>=3:raise RuntimeError("KERNEL_STATUS_UNAVAILABLE_AFTER_3_READS") from exc
             state="STATUS_TEMPORARILY_UNAVAILABLE"
         print("VOXCPM_GPU_STATUS",state,flush=True)
         if state in ("COMPLETE","ERROR","CANCELLED","CANCELED"):return state
         if clock()>=deadline:return "PENDING_COLLECT_ONLY"
         sleep(min(30,max(0,deadline-clock())))
 
-def collect(root,out,quota_before=None):
+def collect(root,out,quota_before=None,kernel=None):
     root,out=Path(root),Path(out)
     root.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
-    kernel=owner()+"/"+SLUG
     report=out/"collection.json"
     def record(**kw):
         report.write_text(json.dumps({"slug":SLUG,"mode":"COLLECT_ONLY","publish":False,"production_authorized":False,**kw},indent=2))
-    record(status="POLLING_EXISTING")
+    record(status="RESOLVING_EXISTING")
     try:
-        state=poll_existing(kernel,time.monotonic()+1100)
+        kernel=kernel or resolve_existing(owner())
+        record(status="POLLING_EXISTING",resolved_slug=kernel.split("/")[-1])
+        state=poll_existing(kernel,time.monotonic()+180)
         record(status=state)
-        if state=="PENDING_COLLECT_ONLY":return
+        if state=="PENDING_COLLECT_ONLY":raise RuntimeError("KERNEL_PENDING_COLLECT_ONLY")
         raw=root/"result";cli("kernels","output",kernel,"-p",str(raw))
         matches=list(raw.rglob("summary.json"))
         if len(matches)!=1:
@@ -130,7 +153,10 @@ def collect(root,out,quota_before=None):
         (out/"summary.json").write_text(json.dumps(s,indent=2))
         if state!="COMPLETE" or s.get("status")!="SYNTHESIS_COMPLETE_PENDING_ASR":raise RuntimeError("VOXCPM_GPU_"+str(s.get("error_class",state)))
     except Exception as exc:
-        if not report.exists():record(status="COLLECTION_ERROR",error_class=type(exc).__name__)
+        previous=json.loads(report.read_text())
+        previous.update(error_class=type(exc).__name__,collection_verified=False)
+        if isinstance(exc,RuntimeError) and re.fullmatch(r"[A-Z_]+(?::[0-9]+)?",str(exc)):previous["reason"]=str(exc)
+        report.write_text(json.dumps(previous,indent=2))
         raise
     import shutil
     base=matches[0].parent;wav=base/"voz.wav";receipt=json.loads((base/"voz.json").read_text())

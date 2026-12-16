@@ -1,4 +1,4 @@
-name: E412 - verify CUDA boot on existing Kaggle kernel
+name: E412 - read exact CUDA availability from failed Kaggle kernel
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -48,13 +48,28 @@ jobs:
                       modules=re.findall(r"No module named ['\"]([a-zA-Z0-9_.-]+)['\"]|cannot import name ['\"]([a-zA-Z0-9_.-]+)['\"]|No matching distribution found for ([a-zA-Z0-9_.=<>-]+)",msg)
                       flags=[name for name,pattern in {"CUDA":r"cuda","OOM":r"out of memory","NETWORK":r"connection|internet|resolve|timeout","DEPENDENCY":r"module|import|distribution|dependency","VERSION":r"version|incompatible","PERMISSION":r"permission|forbidden","MODEL":r"model|snapshot|revision","NO_GPU":r"gpu|accelerator"}.items() if re.search(pattern,msg,re.I)]
                       print("KAGGLE_ERROR_CLASS",kind,flags,[v for group in modules for v in group if v])
+                  # Kaggle logs may be JSON lines with escaped notebook output.
+                  pieces=[raw]
                   for line in raw.splitlines():
+                      try:
+                          value=json.loads(line)
+                          def strings(v):
+                              if isinstance(v,str): yield v
+                              elif isinstance(v,dict):
+                                  for child in v.values(): yield from strings(child)
+                              elif isinstance(v,list):
+                                  for child in v: yield from strings(child)
+                          pieces.extend(strings(value))
+                      except ValueError: pass
+                  for line in "\n".join(pieces).replace('\\"','"').splitlines():
                       if "CORINGA_GPU_BOOT" in line:
                           m=re.search(r"CORINGA_GPU_BOOT\s+(\{[^{}]+\})",line)
                           if m:
                               try:
                                   boot=json.loads(m.group(1)); print("KAGGLE_CUDA_BOOT",json.dumps({k:boot.get(k) for k in ("cuda_available","cuda_count","torch","torch_cuda","nvidia_smi_available","nvidia_smi_exit")}))
                               except ValueError: pass
+                  for key in ("KAGGLE_GPU_UNAVAILABLE_BEFORE_MODEL_LOAD","NO_CUDA","INSUFFICIENT_VRAM_FOR_PROFILE"):
+                      if key in raw: print("KAGGLE_BOOT_MARKER",key)
                   print("KAGGLE_LOG_BYTES",p.stat().st_size)
               print("KAGGLE_OUTPUT_DOWNLOADED")
           PY

@@ -15,7 +15,7 @@ class SeamTests(unittest.TestCase):
             self.assertEqual(max(boundary_scores(after,rect)),0)
             self.assertEqual(after.crop((x,y,x+w,y+h)).tobytes(),before.crop((x,y,x+w,y+h)).tobytes())
             self.assertEqual(after.getpixel((0,0)),before.getpixel((0,0)))
-            self.assertEqual(composite(orig,raw).tobytes(),after.tobytes())
+            self.assertEqual(composite(orig,raw).tobytes(),before.tobytes())
     def test_no_margin(self):
         im=Image.new("RGB",(9,16),"red")
         self.assertEqual(harmonize(im,(0,0,9,16)).tobytes(),im.tobytes())

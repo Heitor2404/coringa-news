@@ -148,7 +148,7 @@ def partial(case,chosen,limit=540):
     c.pop("editorial_asset_first",None)
     return c,{i:chosen[i] for i in ids}
 
-def compile_render(review,out):
+def compile_render(review,out,*,recovery_candidates=()):
     from src.v4.formatos import ponte_cobertura_filme as P, filme_editorial as F
     from src.v4.formatos.plano_adaptativo_e405 import choose
     report=read(review/"revisao.json");case=report["case"]
@@ -182,6 +182,10 @@ def compile_render(review,out):
     F.preparar(plan,out,Path("motor4/remotion/public"),downloader=no_download,fragmento_misto=not full)
     props=read(out/"props.json")
     props["documentary_hide_closed_captions"]=True
+    if recovery_candidates:
+        from scripts.e412_recovery_art_bridge import attach
+        receipts=[attach(props,row["shot"],row["path"],Path("motor4/remotion/public"),row["sha256"]) for row in recovery_candidates]
+        save(out/"recovery-art-preview.json",{"publish":False,"coverage_credit":False,"receipts":receipts})
     save(out/"props.json",props)
     # Exact canonical renderer, not the old integral-only diagnostic adapter.
     video=out/"candidate.mp4";n=round(props["duracao"]*30)

@@ -78,11 +78,27 @@ PY
 ffmpeg -v error -y -i "$root/filme.mp4" -vf "fps=1/4,scale=216:384,tile=5x5" -frames:v 1 "$root/contato.jpg"
 # P19: every decoded frame checked locally (black, frozen, duration, cuts) before AI sampling.
 python -m scripts.qa_deterministico_e405 "$root"
-python -m scripts.qa_pixels_finais_e405 "$root"
-## The canonical CLI emits verificado=true only after successful persistence.
 
 # E414: inspect the actual full-size rendered MP4, not the pre-render manifest.
 # An aesthetic diagnostic cannot replace the factual/technical gates above.
 if [[ "${CORINGA_INTEGRAL_FULL_HD:-0}" == 1 ]]; then
   python -m scripts.e414_inspetor_tela "$root/filme.mp4" "$root/props.json" "$root/qa-tela-e414.json"
+fi
+
+# Never mark a render approved when semantic review is unavailable. This mode
+# is only for a private technical candidate, with no new vision consumption.
+if [[ "${CORINGA_E414_DEFER_PIXEL_REVIEW:-0}" == 1 ]]; then
+  python - <<'PY'
+import hashlib,json
+from pathlib import Path
+root=Path('stage_documental/e254')
+p=json.loads((root/'props.json').read_text());q=json.loads((root/'qa.json').read_text())
+assert p.get('private_review_only') is True and p.get('preview') is True and q.get('publish') is False
+report={'status':'PENDING_AUTHORIZED_SEMANTIC_REVIEW','publish':False,'video_sha256':q['video_sha256'],'props_sha256':q['props_sha256'],'human_approval':'PENDING'}
+path=root/'qa-pixels-finais.json';path.write_text(json.dumps(report,indent=2))
+q.update(pixel_review_status='PENDING',pixel_review_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+(root/'qa.json').write_text(json.dumps(q,indent=2))
+PY
+else
+  python -m scripts.qa_pixels_finais_e405 "$root"
 fi

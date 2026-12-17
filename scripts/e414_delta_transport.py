@@ -162,7 +162,7 @@ def main():
         _,_,ref,root,tag,plan_sha,text_sha=sys.argv
         submit(ref,root,tag=tag,plan_sha=plan_sha,text_sha=text_sha);return
     if len(sys.argv)==5 and sys.argv[1]=='collect':
-        result=collect_remote(*sys.argv[2:]);print(json.dumps(result),flush=True);return
+        result=collect_remote(*sys.argv[2:]);A.write(Path(sys.argv[3])/"collection-status.json",result);print(json.dumps(result),flush=True);return
     ref,root=sys.argv[1:];root=Path(root)
     req,old,archive,delta=load_inputs(root)
     result=package(ref,req,delta,root)

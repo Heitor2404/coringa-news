@@ -225,14 +225,19 @@ def restore_voice(out):
         raise ValueError("E412_FULL_VOICE_ARCHIVE_BINDING")
     print("E412_FULL_ARCHIVED_VOICE_VERIFIED",flush=True)
 
-def resume_postvoice(voice_dir):
+def resume_postvoice(voice_dir, *, archived_request=None):
     """Rebuild the same authenticated selection once and consume the exact
     measured GPU take. Never call TTS or silently substitute another plan."""
     import shutil,wave
     from src.voz_voxcpm_e412 import import_verified_gpu_voice
     from scripts import qa_documentario_integral_e254 as E
-    restore_request()
-    original=read(PLAN)
+    if archived_request is None:
+        restore_request()
+        original=read(PLAN)
+    else:
+        original=read(archived_request)
+        if original.get('publish') is not False or original.get('case')!=CASE or original.get('source_run')!=SOURCE_RUN or sha_bytes(original['text'].encode())!=original.get('text_sha256'):
+            raise ValueError('E414_POSTVOICE_ARCHIVE_BINDING')
     voice_dir=Path(voice_dir)
     with wave.open(str(voice_dir/"voz.wav"),"rb") as f:
         dur=f.getnframes()/f.getframerate()

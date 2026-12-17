@@ -22,9 +22,15 @@ def other_gpu_active():
         rows=json.load(f)["workflow_runs"]
     return any(x["status"]!="completed" and ("wan" in x["name"].lower() or "kaggle" in x["name"].lower()) for x in rows)
 
-def notebook(reference, text=TEXT):
+def notebook(reference, text=TEXT, *, delta_rows=None):
     if not isinstance(text,str) or not text.strip() or len(text.split())>360:raise ValueError('VOXCPM_NOTEBOOK_TEXT')
-    S.split_script(text)
+    chunks=S.split_script(text)
+    if delta_rows is not None:
+        if not isinstance(delta_rows,list) or not delta_rows:raise ValueError("VOXCPM_DELTA_EMPTY")
+        from scripts.e414_voice_delta import key
+        expected={key(t):t for t in chunks}
+        if any(not isinstance(r,dict) or r.get("key") not in expected or r.get("text")!=expected[r["key"]] for r in delta_rows):raise ValueError("VOXCPM_DELTA_SCOPE")
+        if len({r["key"] for r in delta_rows})!=len(delta_rows):raise ValueError("VOXCPM_DELTA_DUPLICATE")
     S.verify_reference(reference)
     encoded=base64.b64encode(gzip.compress(Path(reference).read_bytes(),mtime=0)).decode()
     # Assemble from the exact already tested loader and synthesis functions.
@@ -33,6 +39,7 @@ def notebook(reference, text=TEXT):
     for fn in (V.model_inventory,V.load_model,S.verify_reference,S.split_script,S.synthesize):code+=inspect.getsource(fn)+"\n"
     code+="TEXT="+repr(text)+"\n"
     code+="ENCODED="+repr(encoded)+"\n"
+    code+="DELTA_ROWS="+repr(delta_rows)+"\n"
     code+=r'''
 out=Path("/kaggle/working/coringa-voice-t4");out.mkdir(exist_ok=False)
 row={"status":"STARTED","reference_sha256":REFERENCE_SHA,"production_authorized":False,"publish":False,"coverage_credit":False}
@@ -49,9 +56,23 @@ try:
     t=time.monotonic();model=load_model(out/"inventory.json",device="cuda");torch.cuda.synchronize()
     row["load_s"]=time.monotonic()-t
     torch.cuda.reset_peak_memory_stats();t=time.monotonic()
-    r=synthesize(TEXT,out/"voz.wav",ref,model=model,device="cuda")
-    torch.cuda.synchronize()
-    row.update(status="SYNTHESIS_COMPLETE_PENDING_ASR",inference_s=sum(x["inference_s"] for x in r["chunks"]),synthesis_wall_s=time.monotonic()-t,duration_s=r["duration_s"],audio_sha256=r["audio_sha256"],peak_gpu_allocated_bytes=torch.cuda.max_memory_allocated(),revision=REVISION,rtf=sum(x["inference_s"] for x in r["chunks"])/r["duration_s"])
+    if DELTA_ROWS is None:
+        r=synthesize(TEXT,out/"voz.wav",ref,model=model,device="cuda")
+        torch.cuda.synchronize()
+        row.update(status="SYNTHESIS_COMPLETE_PENDING_ASR",inference_s=sum(x["inference_s"] for x in r["chunks"]),synthesis_wall_s=time.monotonic()-t,duration_s=r["duration_s"],audio_sha256=r["audio_sha256"],peak_gpu_allocated_bytes=torch.cuda.max_memory_allocated(),revision=REVISION,rtf=sum(x["inference_s"] for x in r["chunks"])/r["duration_s"])
+    else:
+        generated=out/"generated";generated.mkdir()
+        completed=[]
+        for item in DELTA_ROWS:
+            dest=generated/item["key"];dest.mkdir()
+            r=synthesize(item["text"],dest/"voz.wav",ref,model=model,device="cuda")
+            torch.cuda.synchronize()
+            if len(r["chunks"])!=1:raise ValueError("DELTA_CHUNK_SPLIT")
+            receipt={"status":"SYNTHESIS_COMPLETE_PENDING_ASR","publish":False,"production_authorized":False,"revision":REVISION,"reference_sha256":REFERENCE_SHA,"audio_sha256":r["audio_sha256"],"duration_s":r["duration_s"]}
+            (dest/"summary.json").write_text(json.dumps(receipt))
+            completed.append(item["key"])
+            row.update(completed_keys=completed);save()
+        row.update(status="DELTA_COMPLETE_PENDING_ASSEMBLY",completed_keys=completed,revision=REVISION,synthesis_wall_s=time.monotonic()-t,peak_gpu_allocated_bytes=torch.cuda.max_memory_allocated())
     save()
 except Exception as exc:
     row.update(status="FAILED",error_class=type(exc).__name__);save();raise

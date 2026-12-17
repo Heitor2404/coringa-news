@@ -1,0 +1,39 @@
+name: E414 - private incremental GPU package CPU verification
+on:
+  push:
+    branches: [chatgpt-e414-integracao-20261217]
+    paths: ['.github/workflows/qa-e414-delta-package.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install pytest
+      - run: |
+          python -m compileall -q scripts/e414_delta_transport.py scripts/e412_gpu_voice.py scripts/e412_full_documentary.py
+          python -m pytest -q tests/test_e414_voice_delta.py tests/test_e414_voice_assembly.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e412-voxcpm2-cpu
+          run-id: 49894769499
+          github-token: ${{ github.token }}
+          path: stage_documental/reference
+      - name: Verify exact archived plan and compile only the missing chunks (no GPU)
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          REF=$(python -c 'from pathlib import Path; from hashlib import sha256; from src.voz_voxcpm_e412 import REFERENCE_SHA; a=[p for p in Path("stage_documental/reference").rglob("*.wav") if sha256(p.read_bytes()).hexdigest()==REFERENCE_SHA]; assert len(a)==1; print(a[0])')
+          python -m scripts.e414_delta_transport "$REF" stage_documental/e414-delta-package
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e414-delta-package-status
+          path: stage_documental/e414-delta-package/status.json
+          retention-days: 7

@@ -104,17 +104,18 @@ def variant_verdict(before,after,before_errors,after_errors):
     and never mistake a rendered alternative for a corrected scene.
     Inputs are paired pixel measures of the same interval and the same inspector.
     """
-    keys=('empty','off_center')
+    keys=('empty','off_center')+ (('side_empty',) if 'side_empty' in before or 'side_empty' in after else ())
     if any(type(d.get(k)) not in (int,float) or not math.isfinite(d[k]) or not 0<=d[k]<=1
            for d in (before,after) for k in keys):
         raise ValueError('E420_INVALID_METRICS')
     gain=round(before['empty']-after['empty'],4)
     center_gain=round(before['off_center']-after['off_center'],4)
+    side_gain=round(before.get('side_empty',0)-after.get('side_empty',0),4)
     new_errors=sorted(set(after_errors)-set(before_errors))
-    regress=bool(new_errors or gain<-.01 or center_gain<-.01)
-    improved=not regress and (gain>=.02 or center_gain>=.02 or (bool(before_errors) and not after_errors))
-    return {'pixel_gain':gain,'center_gain':center_gain,'new_errors':new_errors,
-            'improved':improved,'technical_pass':not regress and not after_errors,
+    regress=bool(new_errors or gain<-.01 or center_gain<-.01 or side_gain<-.01)
+    improved=not regress and (gain>=.02 or center_gain>=.02 or side_gain>=.02 or (bool(before_errors) and not after_errors))
+    return {'pixel_gain':gain,'center_gain':center_gain,'side_gain':side_gain,'new_errors':new_errors,
+            'improved':improved,'technical_pass':improved and not after_errors,
             'status':('REJECTED_REGRESSION' if regress else
                       'TECHNICAL_PASS_PENDING_SEMANTIC' if not after_errors and improved else
                       'PARTIAL_IMPROVEMENT_REPLAN' if improved else 'NO_MATERIAL_GAIN_REPLAN')}

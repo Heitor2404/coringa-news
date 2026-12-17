@@ -191,7 +191,7 @@ def plano_entrada_geografica(plano, *, roi_destino, bases, rotulo, lonlat,
     if len(roi_destino)!=4 or not all(math.isfinite(v) for v in roi_destino):
         raise ValueError('D-ENTRADA-ROI')
     o,s,l,n=roi_destino
-    if not (-180<=o<l<=180 and -85<=s<n<=85 and o<=lonlat[0]<=l and s<=lonlat[1]<=n):
+    if not ((-180<=o<l<=180 or (0<o<l<=300 and l-o<180)) and -85<=s<n<=85 and o<=lonlat[0]<=l and s<=lonlat[1]<=n):
         raise ValueError('D-ENTRADA-ROI')
     if not bases or not rotulo.strip() or len(plano.get('beats',[]))!=1:
         raise ValueError('D-ENTRADA-DADOS')

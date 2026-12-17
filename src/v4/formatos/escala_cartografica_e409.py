@@ -50,7 +50,7 @@ def detalhe(m):
                                'roi':roi,'min_final_zoom':12.,'max_tile_zoom':14,
                                'scope':'EDITORIAL_VIEWPORT_NOT_FACILITY_BOUNDARY','visual_approval':'PENDING'}}
 
-APROX_ROI,APROX_DELTA,APROX_MIN=.45,2.6,1.2
+APROX_ROI,APROX_DELTA,APROX_MIN,APROX_MAX=.45,2.6,1.2,4.5
 def aproximar(m):
     """E414: o mapa abre na região revisada e CHEGA ao ponto nomeado.
 
@@ -60,7 +60,7 @@ def aproximar(m):
     q=m['atlas'];o,s,l,n=q['roi'];x,y=q['lonlat']
     if m.get('objective')!='localizacao' or m.get('facility_detail') or m.get('require_whole_region') is True:return m
     if max(l-o,n-s)>30 and 'em relacao' in norm(m.get('mostrar','')):return m
-    w,h=max(APROX_MIN,(l-o)*APROX_ROI),max(APROX_MIN,(n-s)*APROX_ROI)
+    w,h=(min(APROX_MAX,max(APROX_MIN,v*APROX_ROI)) for v in (l-o,n-s))
     if w>=l-o or h>=n-s:return m
     a=min(max(x-w/2,o),l-w);b=min(max(y-h/2,s),n-h)
     roi=[a,b,a+w,b+h];pino=[x,y]

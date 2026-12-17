@@ -63,3 +63,30 @@ jobs:
           s=stage_documental/e413/saida; for f in candidate.mp4 contact.jpg consolidado.json pedido-expansao.json strict-gate.json editorial.json inspecao-tela.json props.json; do [ -f $s/$f ] && cp $s/$f out/; done; cp stage_documental/e413/entrada/revisao.json out/ 2>/dev/null || true
           [ -d stage_atlas/e413-cache ] && cp -r stage_atlas/e413-cache out/mapas; tail -c 100000 out/log.txt > out/l; mv out/l out/log.txt
           bash scripts/entregar_resultado_wan.sh out 'e414-${{ matrix.id }}'
+  # Hidreletrica: so o preflight canonico (sem voz, sem GPU, sem visao) com a tela vertical nova.
+  hidro-preflight:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env: {CORINGA_E405_CANONICAL: '1', CORINGA_SEM_COTA_DOCUMENTAL: '1', REMOTION_CHROME: /usr/bin/google-chrome, CORINGA_CHROME: /usr/bin/google-chrome, REMOTION_DISABLE_TELEMETRY: '1'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - run: |
+          npm ci --prefix motor4 --no-audit --no-fund
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest opencv-python-headless
+          bash scripts/preparar_ffmpeg_ci.sh
+      - name: Preflight
+        env: {GH_TOKEN: '${{ secrets.COFRE_TOKEN }}'}
+        run: |
+          set -o pipefail; mkdir -p out; python -m scripts.e412_full_documentary prepare 2>&1 | tail -c 60000 > out/log.txt || true
+          cp stage_documental/e412-full/status.json out/ 2>/dev/null || true
+          for n in integral.json plano-adaptativo-e405.json revisao.json; do f=$(find . -path ./motor4 -prune -o -name $n -newer out -print -o -name $n -print | grep -v "^./motor4" | head -1); [ -n "$f" ] && cp "$f" out/; done; true
+      - name: Entrega cifrada
+        if: always()
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: bash scripts/entregar_resultado_wan.sh out e414-hidro

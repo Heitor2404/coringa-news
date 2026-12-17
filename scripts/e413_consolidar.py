@@ -67,7 +67,7 @@ def mapas(report,*,transporte=None,produtor=None):
     if not report['case'].get('atlas_reviews'):return {},[]
     def com_cache(n,m,root,op):
         # mapa com base regional (rede) vale sempre; o localizador sem rede só serve enquanto ele não existe
-        chaves=[hashlib.sha256(json.dumps([m,n['mostrar'],n['fatos'],v],sort_keys=True,ensure_ascii=False).encode()).hexdigest()[:24] for v in (('e414-aproxima-v1',) if transporte else ('e414-aproxima-v1','e413-v1'))]
+        chaves=[hashlib.sha256(json.dumps([m,n['mostrar'],n['fatos'],v],sort_keys=True,ensure_ascii=False).encode()).hexdigest()[:24] for v in (('e414-aproxima-v2',) if transporte else ('e414-aproxima-v2','e413-v1'))]
         d=next((CACHE/k for k in chaves if (CACHE/k/'mapa.mp4').is_file()),CACHE/chaves[-1])
         base={'necessidade_id':n['id'],'fatos':n['fatos'],'mostrar':n['mostrar'],'origem':'CURADORIA_GEOGRAFICA_VERIFICADA','local_source':str(d/'mapa.mp4'),'atlas_proof':str(d/'comprovante_atlas.json')}
         if (d/'mapa.mp4').is_file() and (d/'comprovante_atlas.json').is_file():

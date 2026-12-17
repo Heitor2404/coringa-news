@@ -103,6 +103,12 @@ def divisoria(path,sha):
     n=a.shape[1];i0,i1=int(n*.15),int(n*.85);f=(a.std(0)[i0:i1]<6)&(np.abs(a-np.roll(a,6,1)).mean(0)[i0:i1]>18)
     xs=np.where(f)[0];_MOS[sha]=float((xs.mean()+i0)/n) if len(xs) and np.ptp(xs)<n*.03 else None;return _MOS[sha]
 
+def datas_diptico(c):
+    """Anos declarados na descrição da própria fonte ("left 2014 and right 2000"); nunca deduzidos."""
+    t=_norm(' '.join(str(c.get(k) or '') for k in ('descricao','descricao_integral','titulo')))
+    m=re.search(r'\bleft\b\D{0,24}((?:19|20)\d\d)\D{0,40}\bright\b\D{0,24}((?:19|20)\d\d)',t)
+    return [m.group(1),m.group(2)] if m and m.group(1)!=m.group(2) else None
+
 def planejar(entry,*,janela=None,span=None,rapido=False):
     """Decisão de tela para uma opção já aprovada pelos portões canônicos.
     ``janela``: centro [cx,cy] escolhido por verificação semântica (opcional).
@@ -125,6 +131,12 @@ def planejar(entry,*,janela=None,span=None,rapido=False):
                 pw=(r-l)*w;s=max(W/pw,(H/2)/h)
                 if s>ESC_MAX:break
                 ps.append({'rect':[0,i*H//2,W,(i+1)*H//2],'camera':[[0,round((l+r)/2,5),.5,round(s,5)],[round(span,3),round((l+r)/2,5),.5,round(s*1.03,5)]],'limites':[round(l,5),round(r,5)]})
+            anos=datas_diptico(c)
+            if len(ps)==2 and anos:      # comparação no tempo: ordem cronológica e a data de cada lado
+                for p,ano in zip(ps,anos):p['data']=ano
+                if int(anos[0])>int(anos[1]):
+                    ps.reverse()
+                    for i,p in enumerate(ps):p['rect']=[0,i*H//2,W,(i+1)*H//2]
             if len(ps)==2:return fim('EMPILHADO',[[0,.5,.5,contem]],paineis=ps,preenchimento=1.)
     vw,vh=min(1.,W/(w*esc)),min(1.,H/(h*esc))
     cheio=preenchimento([0,0,0,esc],w,h)>=.92

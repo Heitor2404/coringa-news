@@ -676,6 +676,18 @@ def redecidir_por_politica(necessidade,candidato):
     """Return a copy of a photo candidate re-decided by the current policy, or
     the candidate itself. Same receipt, same need and wording, zero calls."""
     d=candidato.get('decisao') or {};q=candidato.get('revisao') or {}
+    # E414: a janela de vídeo rebaixada SÓ pela forma da resposta é relida com a mesma
+    # revisão, mesmos bytes e mesma necessidade; nenhuma chamada e nenhuma prova nova.
+    if candidato.get('tipo')=='video' and d.get('recusa_literal')=='FORMATO_CORRESPONDENCIA_ACAO_INVALIDO':
+        sha=(candidato.get('aquisicao') or {}).get('sha256')
+        for j in candidato.get('janelas') or []:
+            pk=j.get('pacote') or {};qa=pk.get('revisao_assistida') or {}
+            if pk.get('revisao_id')!=d.get('revisao_id') or qa.get('revisao_id')!=d.get('revisao_id') or pk.get('sha256_origem')!=sha or pk.get('necessidade')!=necessidade.get('mostrar'):continue
+            try:fresh=decidir(necessidade,candidato,qa,tipo='video')
+            except (KeyError,TypeError,ValueError,AttributeError):return candidato
+            if fresh.get('estado')=='PERTINENTE_PRIVADO' and fresh.get('grau_evidencia')=='direta' and fresh.get('revisao_id')==d.get('revisao_id'):
+                return {**candidato,'decisao':{**fresh,'redecidida_por':'E414-FORMA-DA-RESPOSTA','decisao_anterior':d.get('motivo')}}
+        return candidato
     if (candidato.get('tipo')!='foto' or d.get('estado')!='INSUFICIENTE' or d.get('motivo') not in RECUSAS_DE_POLITICA
             or q.get('mostrar')!=necessidade.get('mostrar') or q.get('necessidade_id')!=necessidade.get('id')
             or d.get('necessidade_id')!=necessidade.get('id')):

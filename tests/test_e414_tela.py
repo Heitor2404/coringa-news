@@ -78,3 +78,9 @@ def test_inspetor_pega_vazio_e_desvio_de_centro_nos_pixels(tmp_path):
 def test_resposta_explicita_do_revisor_nao_cai_por_forma_e_resposta_fraca_continua_fora(x,esperado):
     from src.v4.formatos import especificidade_movimento_e331 as M
     assert M.avaliar({'correspondencia_acao':x})['estado']==esperado
+
+def test_diptico_com_datas_da_fonte_vai_em_ordem_cronologica(tmp_path):
+    a=np.random.default_rng(0).integers(60,200,(1200,2400,3),np.uint8);a[:,1192:1212]=5;Image.fromarray(a).save(tmp_path/'d.png')
+    e=foto(wh=(2400,1200),local_source=str(tmp_path/'d.png'),descricao='(Aral Sea: left 2014 and right 2000, 1960 extent black line)');e['candidate']['aquisicao']['sha256']='e'*64
+    ps=T.planejar(e)['paineis'];assert [p['data'] for p in ps]==['2000','2014'] and [p['rect'][1] for p in ps]==[0,960] and ps[0]['limites'][0]>.5
+    assert T.datas_diptico({'descricao':'Aral Sea in 2014'}) is None

@@ -146,7 +146,7 @@ def verify_portrait(dest,c,proof):
     import numpy as np
     from scripts.media_contract_e418 import verify
     from src.v4.formatos import fiscal_progressao as FP
-    report=json.loads(proof.read_text())
+    report=proof if isinstance(proof,dict) else json.loads(Path(proof).read_text())
     actual=verify(dest,168)
     if (c!=candidate(c['mode']) or report['sha256']!=c['sha256'] or report['mode']!=c['mode']
         or report['media']['video_sha256']!=actual['video_sha256'] or report['coverage_credit'] is not False
@@ -162,4 +162,37 @@ def verify_portrait(dest,c,proof):
     motion=FP.diagnosticar_nativo(dest,168/30)
     if motion.get('status')=='REVISAR_CENA_QUASE_ESTATICA':raise ValueError('E432_STATIC')
     return {'sha256':actual['video_sha256'],'media':actual,'motion':motion,'publish':False,
-            'source_sha256':c['sha256'],'layout':'FULL_FRAME_VECTOR','coverage_credit':False}
+            'source_sha256':c['sha256'],'layout':'FULL_FRAME_VECTOR','coverage_credit':False,'vector_receipt':report}
+
+# Full-frame vectors are a distinct source class, not old native graphics
+# or padded clips. A proof identifies its actual source, renderer and bytes.
+def vector_binding(entry):
+    ext=entry.get('external_origin') or {}
+    proof=entry.get('vector_receipt')
+    if not isinstance(proof,dict):raise ValueError('E437_VECTOR_RECEIPT')
+    mode=proof.get('mode')
+    if mode not in (1,2):raise ValueError('E437_VECTOR_MODE')
+    c=candidate(mode)
+    media=proof.get('media') or {}
+    if (entry.get('clean_layout')!='E402_REFERENCE_NATIVE_PRIVATE'
+        or entry.get('external_source_rect_1080') is not None
+        or ext.get('original_sha256')!=c['sha256'] or ext.get('url')!=c['url']
+        or ext.get('page')!=c['pagina'] or entry.get('source')!=c['pagina']
+        or ext.get('author')!=c['autor_integral'] or ext.get('license')!=c['licenca']
+        or ext.get('license_url')!=c['licenca_url'] or ext.get('rights_status')!='PENDING_INDIVIDUAL_AUDIT'
+        or proof.get('sha256')!=c['sha256'] or proof.get('author')!=c['autor_integral']
+        or proof.get('page')!=c['pagina'] or proof.get('source')!=c['url']
+        or proof.get('license')!=c['licenca_url']
+        or proof.get('publish') is not False or proof.get('coverage_credit') is not False
+        or proof.get('human_approval')!='PENDING' or proof.get('semantic_approval')!='PENDING'
+        or proof.get('animation')!='direction_only'
+        or media.get('video_sha256')!=entry.get('reference_sha256')
+        or media.get('frames')!=entry.get('frames') or media.get('frames')!=168
+        or media.get('width')!=1080 or media.get('height')!=1920 or media.get('fps')!=30
+        or media.get('pts_contiguous') is not True or media.get('audio_streams')!=0):
+        raise ValueError('E437_VECTOR_BINDING')
+    return c
+
+def revalidate_vector(video,entry):
+    c=vector_binding(entry)
+    return verify_portrait(video,c,entry['vector_receipt'])

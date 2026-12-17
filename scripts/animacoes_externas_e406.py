@@ -227,7 +227,12 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
             key='external_e406_'+digest[:24]
             entry={'status':'CANDIDATO','reference_sha256':digest,'reference_run':run,'frames':frames,'fps':30,'dimensions':[1080,1920],'clean_layout':'E402_EXPANDED_TAIWAN_PRIVATE','source':c['pagina'],'credit':'Ilustração · '+c['autor_integral']+' · '+c['licenca']+' · '+('GitHub' if github else 'Wikimedia Commons'),'allowed_actions':[n['mostrar']],'routing_actions':[n['mostrar']],
                    'external_origin':{'original_sha256':transfer['sha256'],'page':c['pagina'],'url':c['url'],'author':c['autor_integral'],'license':c['licenca'],'license_url':c.get('licenca_url'),'adaptation':'Enquadramento integral no palco Taiwan, áudio removido, 30 fps','rights_status':'PENDING_INDIVIDUAL_AUDIT'}}
-            if vector:entry['external_origin']['adaptation']='Adaptação vertical de SVG com cores e percurso da água em movimento, sem textos da fonte. Esquema sem escala.'
+            if vector:
+                entry['external_origin']['adaptation']='Adaptação vertical de SVG com cores e percurso da água em movimento, sem textos da fonte. Esquema sem escala.'
+                entry['clean_layout']='E402_REFERENCE_NATIVE_PRIVATE'
+                entry['vector_receipt']=q['vector_receipt']
+                from scripts.e432_animar import vector_binding
+                vector_binding(entry)
             if github:entry['external_origin']['github_rights']=rights
             rect=q.get('external_source_rect_1080')
             if rect is not None:entry['external_source_rect_1080']=rect

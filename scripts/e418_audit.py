@@ -12,6 +12,10 @@ FIXED_SHA='e2a293acb1ba1e54fa84982ef8ccc82aef9628efae28f1bdbeee54642a5ca023'
 
 def run(root):
     root=Path(root);root.mkdir(parents=True,exist_ok=False)
+    report={'publish':False,'art_approval':False,'status':'RESTORING_EXACT_ARCHIVES','cost_usd':0}
+    def save():
+        (root/'status.json').write_text(json.dumps(report,indent=2));print('E418_REAL_AUDIT',json.dumps(report),flush=True)
+    save()
     c=LeituraExata();m=c.get('/repos/'+C.REPO)
     if m.get('private') is not True or m.get('id')!=1454059520:raise ValueError('E418_PRIVATE_VAULT')
     def restore(tag,n,d):
@@ -21,6 +25,16 @@ def run(root):
     prior=json.loads(s.read_text())
     if (M.digest(p),M.digest(a),M.digest(b))!=(PROPS_SHA,VIDEO_SHA,FIXED_SHA) or prior.get('publish') is not False or prior.get('approved') is not False or prior.get('candidate_sha256')!=FIXED_SHA:raise ValueError('E418_ARCHIVE_BINDING')
     props=json.loads(p.read_text());frames=M.timeline(props['shots'],props['duracao'])[-1][2]
-    report={'publish':False,'art_approval':False,'status':'REAL_ARCHIVED_MEDIA_CONTRACT_PASS','cost_usd':0,'original':M.verify(a,frames,strict_sar=False),'candidate':M.verify(b,frames),'remaining_art_errors':prior['remaining_errors']}
-    (root/'status.json').write_text(json.dumps(report,indent=2));print('E418_REAL_AUDIT',json.dumps(report),flush=True)
+    report.update(status='VERIFYING_ORIGINAL',remaining_art_errors=prior['remaining_errors']);save()
+    try:
+        # Historical input is assessed independently of the current encoder.
+        # It still must have all frames and correct timing; incompatible pixel
+        # formats are disclosed as legacy, never accepted for final output.
+        report['original']=M.verify(a,frames,strict_sar=False,archive_only=True)
+        report['status']='VERIFYING_CANDIDATE';save()
+        report['candidate']=M.verify(b,frames)
+        report['status']='REAL_ARCHIVED_MEDIA_CONTRACT_PASS' if report['original']['status']=='PASS' else 'REAL_TIMELINE_PASS_LEGACY_ORIGINAL_CANDIDATE_FORMAT_PASS'
+        save()
+    except Exception as exc:
+        report.update(status='MEDIA_CONTRACT_FAILED',error=str(exc));save();raise
 if __name__=='__main__':run(sys.argv[1])

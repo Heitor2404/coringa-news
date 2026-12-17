@@ -47,7 +47,7 @@ def run(root):
     write(root/'props.json',props)
     save(status='RENDERING_SILENT_VISUAL_ONLY',plan_sha256=PLAN_SHA,text_sha256=TEXT_SHA,shots=len(props['shots']),duration_s=props['duracao'],capacity_s=ctx['gate']['capacidade_s'])
     video=root/'filme.mp4'
-    subprocess.run(['npx','--no-install','remotion','render','remotion/src/index.ts','FilmeEditorial',str(video.resolve()),'--props='+str((root/'props.json').resolve()),'--codec=h264','--crf=21','--concurrency=2','--public-dir=remotion/public','--log=error'],cwd='motor4',check=True,timeout=2700)
+    subprocess.run(['npx','--no-install','remotion','render','remotion/src/index.ts','FilmeEditorial',str(video.resolve()),'--props='+str((root/'props.json').resolve()),'--codec=h264','--pixel-format=yuv420p','--crf=21','--concurrency=2','--public-dir=remotion/public','--log=error'],cwd='motor4',check=True,timeout=2700)
     verify_video(video,props['duracao'])
     bind={'video_sha256':sha(video),'props_sha256':sha(root/'props.json')}
     screen=I.inspecionar(props,video);screen.update(bind);write(root/'qa-tela-e414.json',screen)

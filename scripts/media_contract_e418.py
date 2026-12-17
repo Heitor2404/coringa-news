@@ -7,6 +7,9 @@ from pathlib import Path
 
 FPS=30
 NORMALIZE='setsar=1,format=yuv420p'
+# FFprobe calls full-range 8-bit 4:2:0 yuvj420p on some H.264 encoders.
+# This is the same chroma sampling and bit depth, not a timing or size error.
+PIXEL_FORMATS=frozenset(('yuv420p','yuvj420p'))
 
 def binaries():
     out={}
@@ -40,7 +43,7 @@ def concat_tail(labels):
 def digest(p):
     with Path(p).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 
-def verify(video,frames,*,width=1080,height=1920,audio='forbid',strict_sar=True):
+def verify(video,frames,*,width=1080,height=1920,audio='forbid',strict_sar=True,archive_only=False):
     """Check actual decoded frames and presentation times, not container estimates.
     Allow unspecified SAR only for preexisting renderers where display is square;
     a known nonsquare ratio is never accepted.
@@ -52,8 +55,13 @@ def verify(video,frames,*,width=1080,height=1920,audio='forbid',strict_sar=True)
     vs=[x for x in q['streams'] if x['codec_type']=='video' and not x.get('disposition',{}).get('attached_pic')]
     ac=sum(x['codec_type']=='audio' for x in q['streams'])
     if len(vs)!=1 or (audio=='require' and ac!=1) or (audio=='forbid' and ac):raise ValueError('E418_STREAM_CONTRACT')
-    v=vs[0];sar=v.get('sample_aspect_ratio')
-    if (v['width'],v['height'])!=(width,height) or Fraction(v['avg_frame_rate'])!=FPS or v.get('pix_fmt')!='yuv420p':raise ValueError('E418_FORMAT_CONTRACT')
+    v=vs[0];sar=v.get('sample_aspect_ratio');pixel=v.get('pix_fmt');color_range=v.get('color_range')
+    metadata={k:v.get(k) for k in ('width','height','avg_frame_rate','pix_fmt','color_range','sample_aspect_ratio','display_aspect_ratio','time_base','codec_name')}
+    if (v['width'],v['height'])!=(width,height) or Fraction(v['avg_frame_rate'])!=FPS:
+        raise ValueError('E418_FORMAT_CONTRACT:'+json.dumps(metadata,sort_keys=True))
+    compatible=pixel in PIXEL_FORMATS
+    if not compatible and (not archive_only or not isinstance(pixel,str) or pixel in ('','unknown','none')):
+        raise ValueError('E418_FORMAT_CONTRACT:'+json.dumps(metadata,sort_keys=True))
     if sar!='1:1' and (strict_sar or sar not in (None,'N/A','0:1')):raise ValueError('E418_SAR_CONTRACT')
     if sar!='1:1' and v.get('display_aspect_ratio') not in (None,'N/A',f'{Fraction(width,height).numerator}:{Fraction(width,height).denominator}'):raise ValueError('E418_DAR_CONTRACT')
     decoded=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_frames','-show_entries','frame=best_effort_timestamp','-of','json',str(vpath)],timeout=600))['frames']
@@ -65,11 +73,13 @@ def verify(video,frames,*,width=1080,height=1920,audio='forbid',strict_sar=True)
         if (prev is not None and pts<=prev) or abs(pts*tb-Fraction(i,FPS))>tb:raise ValueError(f'E418_PTS_DISCONTINUITY:{i}')
         prev=pts
     if abs(float(q['format']['duration'])-frames/FPS)>(.15 if ac else .1):raise ValueError('E418_DURATION_CONTRACT')
-    return {'schema':'coringa.media.frame-contract.v1','publish':False,'status':'PASS','video_sha256':digest(vpath),
+    return {'schema':'coringa.media.frame-contract.v1','publish':False,'status':'PASS' if compatible else 'PASS_TEMPORAL_ONLY_LEGACY_FORMAT','video_sha256':digest(vpath),
+            'format_status':'COMPATIBLE_8BIT_420' if compatible else 'LEGACY_NOT_CANONICAL','pixel_format':pixel,'color_range':color_range,'archive_only':archive_only,
             'frames':frames,'fps':FPS,'width':width,'height':height,'sar':sar,'audio_streams':ac,'pts_contiguous':True,
             'duration_s':frames/FPS,'time_base':str(tb)}
 
 def encode_atomic(command,temporary,destination,frames,*,timeout=1500,**kw):
+    if kw.get('archive_only'):raise ValueError('E418_ARCHIVE_ONLY_NOT_AN_ENCODER_CONTRACT')
     tmp,dest=Path(temporary),Path(destination)
     if tmp.parent.resolve()!=dest.parent.resolve() or tmp.resolve()==dest.resolve() or tmp.exists() or dest.exists():raise ValueError('E418_ATOMIC_PATH')
     if str(command[-1])!=str(tmp):raise ValueError('E418_ATOMIC_COMMAND')

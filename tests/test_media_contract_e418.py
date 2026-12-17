@@ -51,3 +51,23 @@ def test_exact_frame_order_across_cut_boundaries(tmp_path):
         return [l.split(',')[-1].strip() for l in x.splitlines() if l and not l.startswith('#')]
     assert len(hashes(p))==9 and hashes(p)==hashes(out)
     assert M.verify(out,9)['pts_contiguous']
+
+def test_full_range_420_is_not_a_format_failure(film,tmp_path):
+    out=tmp_path/'full-range.mp4'
+    subprocess.run(['ffmpeg','-v','error','-i',str(film),'-vf','scale=in_range=tv:out_range=pc,format=yuv420p','-color_range','pc','-an','-c:v','libx264','-preset','ultrafast',str(out)],check=True,timeout=45)
+    receipt=M.verify(out,8)
+    assert receipt['pixel_format'] in M.PIXEL_FORMATS and receipt['color_range']=='pc'
+    assert receipt['status']=='PASS' and receipt['frames']==8 and receipt['pts_contiguous']
+
+def test_legacy_archive_format_never_becomes_output_permission(film,tmp_path):
+    out=tmp_path/'legacy444.mp4'
+    subprocess.run(['ffmpeg','-v','error','-i',str(film),'-vf','format=yuv444p','-an','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv444p',str(out)],check=True,timeout=45)
+    with pytest.raises(ValueError,match='E418_FORMAT_CONTRACT.*yuv444p'):M.verify(out,8)
+    receipt=M.verify(out,8,archive_only=True)
+    assert receipt['status']=='PASS_TEMPORAL_ONLY_LEGACY_FORMAT' and receipt['format_status']=='LEGACY_NOT_CANONICAL'
+    assert receipt['frames']==8 and receipt['pts_contiguous']
+    with pytest.raises(ValueError,match='FRAME_COUNT'):M.verify(out,7,archive_only=True)
+    tmp=tmp_path/'copy.part.mp4';dest=tmp_path/'copy.mp4'
+    with pytest.raises(ValueError,match='ARCHIVE_ONLY_NOT_AN_ENCODER_CONTRACT'):
+        M.encode_atomic(['ffmpeg','-v','error','-i',str(out),'-c','copy',str(tmp)],tmp,dest,8,archive_only=True)
+    assert not tmp.exists() and not dest.exists()

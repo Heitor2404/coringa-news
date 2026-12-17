@@ -130,7 +130,8 @@ def run(root):
     shots=p['shots'];targets=[s for s in shots if s['id'] in bad]
     if not targets or len(targets)!=len(bad):raise ValueError('E417_TARGET_IDS')
     frame_count=MC.timeline(shots,p['duracao'])[-1][2]
-    verify_video(src/'filme.mp4',p['duracao'])
+    source_receipt=MC.verify(src/'filme.mp4',frame_count,strict_sar=False,archive_only=True)
+    write(root/'source-media-contract.json',source_receipt)
     base=raw_metrics(src/'filme.mp4',p)
     env=envelopes(src/'filme.mp4',targets);fixes={};rows=[]
     for s in targets:

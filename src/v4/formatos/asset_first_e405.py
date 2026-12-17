@@ -764,6 +764,11 @@ def choose(report,case,prepare,*,minimum=60,allow_alternative=True):
     """
     from . import roteiro_elastico_e406 as RL
     RL.validar(case)
+    # E426: a vetoed proof leaves the options before any angle is measured.
+    from src.v4.veto_semantico_e426 import tem_veto,limpar
+    if tem_veto(report):
+        import copy
+        report=copy.deepcopy(report);limpar(report)
     # E406: every independently approved window becomes an optional shot slot
     # of its own registered need (capacity from evidence, not from the brief).
     if (case.get('editorial_asset_first') or {}).get('slots_por_evidencia') is not False:

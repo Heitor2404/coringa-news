@@ -23,6 +23,9 @@ def motivo(need,c):
     for j in c.get('juizos_locais') or ():
         if j.get('sha256')==sha and j.get('classe')=='recusa' and j.get('homologado') is True and _n(j.get('pedido'))==_n(need.get('mostrar')):return 'juízo local: '+str(j.get('motivo'))
     return None
+def tem_veto(report):
+    tri={n['id']:n for n in report.get('triagem') or []}
+    return any((c.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO' and motivo(tri[r['necessidade_id']],c) for r in report.get('cobertura') or [] if r['necessidade_id'] in tri for q in r.get('rodadas') or [] for c in q['pesquisa']['candidatos'])
 def limpar(report):
     """Retira do relatório toda aprovação hoje vetada e refaz a seleção. Devolve o que caiu."""
     tri={n['id']:n for n in report['triagem']};caiu=[]
@@ -45,4 +48,10 @@ def limpar(report):
         if sel and not any([c.get('fonte'),c.get('source_id') or c.get('url')]==list(sel) for c in vivos):
             r.pop('selecionado');r['estado']='LACUNA_PENDENTE'
             if vivos:r.update(selecionado=[vivos[0]['fonte'],vivos[0].get('source_id') or vivos[0]['url']],estado='CANDIDATO_PRIVADO_REVISADO')
+    if caiu:opcoes(report)
     return caiu
+def opcoes(report):
+    """Opções do planejador refeitas pelo próprio diretor canônico, a partir do que continua aprovado."""
+    if (report.get('asset_first') or {}).get('authority')=='DIRETOR_E405':
+        from src.v4.formatos import asset_first_e405 as AF
+        report['asset_first']=AF.director_portfolio(report['case'],report['triagem'],report['cobertura'])

@@ -1,0 +1,20 @@
+name: E432 - licensed diagram intake
+on:
+  push:
+    branches: [chatgpt-e414-integracao-20261217]
+    paths: ['.github/workflows/qa-e432-vetores.yml']
+permissions:
+  contents: read
+jobs:
+  diagrams:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: python3 -m scripts.e432_vetores
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e432-fontes
+          path: stage_atlas/e432/
+          retention-days: 7

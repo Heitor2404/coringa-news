@@ -60,6 +60,8 @@ def precisa_mapa_amplo(m):
 
 def produzir_mapa(n,m,root,op,transporte):
     from scripts import entregas_integral_e405 as E
+    from src.v4.formatos.geometria_registrada_e426 import match
+    if match(n,m):return E.map_render(n,m,root,None)
     from src.v4.formatos.escala_cartografica_e409 import aproximar
     if not precisa_mapa_amplo(aproximar(m) if transporte else m) and transporte is None:raise ValueError('E413-MAPA-SEM-REDE')
     return E.map_render(n,m,root,transporte() if transporte else None)
@@ -71,7 +73,7 @@ def mapas(report,*,transporte=None,produtor=None):
     if not report['case'].get('atlas_reviews'):return {},[]
     def com_cache(n,m,root,op):
         # mapa com base regional (rede) vale sempre; o localizador sem rede só serve enquanto ele não existe
-        chaves=[hashlib.sha256(json.dumps([m,n['mostrar'],n['fatos'],v],sort_keys=True,ensure_ascii=False).encode()).hexdigest()[:24] for v in (('e425-relation-arrival-v1',))]
+        chaves=[hashlib.sha256(json.dumps([m,n['mostrar'],n['fatos'],v],sort_keys=True,ensure_ascii=False).encode()).hexdigest()[:24] for v in (('e426-verified-geometric-lesson-v1',))]
         d=next((CACHE/k for k in chaves if (CACHE/k/'mapa.mp4').is_file()),CACHE/chaves[-1])
         base={'necessidade_id':n['id'],'fatos':n['fatos'],'mostrar':n['mostrar'],'origem':'CURADORIA_GEOGRAFICA_VERIFICADA','local_source':str(d/'mapa.mp4'),'atlas_proof':str(d/'comprovante_atlas.json')}
         if (d/'mapa.mp4').is_file() and (d/'comprovante_atlas.json').is_file():

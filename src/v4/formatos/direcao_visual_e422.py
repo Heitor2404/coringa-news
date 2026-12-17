@@ -10,6 +10,8 @@ def map_intent(text):
         return 'RELATION'
     if re.search(r'\b(percurso|trajeto|curso|contorno|extensao|tracado|flow|course|route|outline)\b',t) and re.search(r'\b(rio|rios|canal|canais|river|rivers|channel|canal|montanha|cordilheira|mountain)\b',t):
         return 'GEOMETRY'
+    if re.search(r'\b(rio|rios|river|rivers|canal|canais|channel)\b',t) and re.search(r'\b(chegando|desaguando|desagua|desaguam|confluencia|mouth|flows into|flowing into)\b',t):
+        return 'GEOMETRY'
     if re.search(r'\b(relevo|altitude|elevacao|terrain|elevation)\b',t):
         return 'RELIEF'
     return 'LOCATE'

@@ -1,0 +1,20 @@
+{
+  "schema": "coringa.geometria.registrada.v1",
+  "entries": [
+    {
+      "key": "aral-rivers",
+      "case": "mar_de_aral",
+      "need": "n3_1",
+      "facts": [
+        "f3"
+      ],
+      "show": "Localizar os rios Amu Dária e Sir Dária chegando ao Mar de Aral",
+      "geometry_sha256": "ae3825d17dd564ecb93ab4326997666b9b09c5ce81ed1a3493b1c927b67c3df1",
+      "names": [
+        "Amu Dária",
+        "Sir Dária"
+      ],
+      "scope": "historical geographic context, not current discharge"
+    }
+  ]
+}

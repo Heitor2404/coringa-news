@@ -19,8 +19,10 @@ def vista_tecnica(need,c):
 def elegivel(entry):
     n=entry.get('need') or {};c=entry['candidate'];a=c['aquisicao']
     if entry.get('kind')!='video' or n.get('necessidade')!='registro' or n.get('papel_visual') in ('comparacao','mecanismo'):return False
-    if set(re.findall('[a-z]+',_norm(str(n.get('mostrar') or '').split('|')[0])))&set(VETO):return False
-    return a['width']/a['height']>1.15 and min(a['width'],a['height'])>=480 and not vista_tecnica(n,c)
+    if c.get('protect_source_text') is True or c.get('original_graphic') is True or (entry.get('framing') or {}).get('modo')=='fonte_integral' or entry.get('progressao'):return False
+    label=' '.join((str(n.get('mostrar') or '').split('|')[0],str(c.get('titulo') or ''),str(c.get('categories') or '')))
+    if set(re.findall('[a-z]+',_norm(label)))&set(VETO):return False
+    return a['width']/a['height']>(1080/1920)/.92 and min(a['width'],a['height'])>=480 and not vista_tecnica(n,c)
 
 def quadros(span):
     return max(5,4*math.ceil((math.ceil(span*FPS)-1)/4)+1)

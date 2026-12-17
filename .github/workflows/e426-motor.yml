@@ -44,7 +44,9 @@ jobs:
         run: |
           mkdir -p entrada out; jq -c '.[]' <<< '${{ toJSON(matrix.t.cofre) }}' | while read -r c; do
             t=$(jq -r .tag <<< "$c"); f=$(jq -r .arquivo <<< "$c"); d=$(jq -r .em <<< "$c"); a=
-            for p in 1 2 3 4 5 6 7 8 9; do a=$(gh api "repos/Heitor2404/coringa-cofre/releases?per_page=100&page=$p" --jq ".[]|select(.tag_name==\"$t\")|.assets[]|select(.name==\"$f\")|.id" | head -1); [ -n "$a" ] && break; done
+            # uma listagem só, reaproveitada por todos os pacotes da tarefa: o token do cofre é compartilhado
+            [ -s /tmp/rel.json ] || for p in 1 2 3; do gh api "repos/Heitor2404/coringa-cofre/releases?per_page=100&page=$p" > /tmp/rel-$p.json; jq -e 'length==100' /tmp/rel-$p.json >/dev/null || break; done; [ -s /tmp/rel.json ] || jq -s 'add' /tmp/rel-*.json > /tmp/rel.json
+            a=$(jq -r --arg t "$t" --arg f "$f" '.[]|select(.tag_name==$t)|.assets[]|select(.name==$f)|.id' /tmp/rel.json | head -1)
             gh api -H 'Accept: application/octet-stream' "repos/Heitor2404/coringa-cofre/releases/assets/$a" > /tmp/r.zip; mkdir -p "entrada/$d"; unzip -q -o /tmp/r.zip -d "entrada/$d"; done; find entrada -type f | wc -l
       - name: Executar
         env:

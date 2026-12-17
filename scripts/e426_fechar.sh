@@ -5,7 +5,7 @@ set -euo pipefail
 p=$1; run=$2; n=$3; base=$4; anim=${5:-}
 mkdir -p partes stage_documental out
 for i in $(seq 0 $((n-1))); do
-  t="review-e426-r4-$p-$i-$run-1"; a=
+  t="review-e426-r5-$p-$i-$run-1"; a=
   for pg in 1 2 3 4 5 6 7 8 9; do a=$(gh api "repos/Heitor2404/coringa-cofre/releases?per_page=100&page=$pg" --jq ".[]|select(.tag_name==\"$t\")|.assets[]|select(.name==\"estagio.zip\")|.id" | head -1); [ -n "$a" ] && break; done
   [ -n "$a" ] || { echo "E426-PARTE-AUSENTE $t"; continue; }
   gh api -H 'Accept: application/octet-stream' "repos/Heitor2404/coringa-cofre/releases/assets/$a" > /tmp/p.zip; mkdir -p "partes/$i"; unzip -q -o /tmp/p.zip -d "partes/$i"; rm /tmp/p.zip

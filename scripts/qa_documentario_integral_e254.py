@@ -221,10 +221,13 @@ def selecionar_preservando_voz(root):
     return ctx
 
 
-def main():
+def main(*,root=None,ctx=None,preserved_audio=None):
     import os
-    root=Path(sys.argv[1])
-    ctx=selecionar_preservando_voz(root)
+    root=Path(sys.argv[1]) if root is None else Path(root)
+    if preserved_audio is not None:
+        if ctx is None or os.getenv('CORINGA_E406_SEM_NOVA_VOZ')!='1':
+            raise ValueError('E412-EXTERNAL-VOICE-PRIVATE-REUSE-ONLY')
+    if ctx is None:ctx=selecionar_preservando_voz(root)
     if ctx is None:return
     report,case,chosen,gate,bridge=ctx['report'],ctx['case'],ctx['chosen'],ctx['gate'],ctx['bridge']
     vf_path=ctx['vf_path']
@@ -243,11 +246,14 @@ def main():
     cenas=[{'fala':ch['speech']} for ch in case['chapters']]
     preservada=root/'voz-preservada'/'narracao48k-raw.wav'
     cache_preservada=root/'voz-preservada'/'narracao-palavras-medidas.json'
+    if preserved_audio is not None:
+        preservada=Path(preserved_audio)
+        cache_preservada=preservada.parent/'narracao-palavras-medidas.json'
     # E409: a sentence-only cut of the same recording (made at selection,
     # byte-identical to its manifest) replaces it; the script is re-checked.
     from src.v4.formatos import corte_voz_e409 as CV
     corte=root/CV.PASTA/'narracao48k-raw.wav'
-    if corte.is_file() and preservada.is_file():
+    if preserved_audio is None and corte.is_file() and preservada.is_file():
         info=json.loads((root/CV.PASTA/'corte-e409.json').read_text())
         if info.get('origem_sha256')==CV._sha(preservada) and info.get('sha256')==CV._sha(corte) and info.get('tts') is False:
             preservada,cache_preservada=corte,root/CV.PASTA/'narracao-palavras-medidas.json'

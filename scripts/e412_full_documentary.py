@@ -149,6 +149,21 @@ def collect_voice(request_path,receipt_path,out):
     # The canonical post-voice stage independently enforces actual >=60s.
     return read(out/"verified"/"collection.json")
 
+def restore_request():
+    """Read the already archived exact plan; no restoration of source media."""
+    from scripts.qa_recuperar_cofre_e405 import LeituraExata,TransporteHistorico,C
+    from scripts.retomar_lancamento_e406 import localizar_por_tag
+    client=LeituraExata()
+    meta=client.get("/repos/"+C.REPO)
+    if meta.get("private") is not True or meta.get("id")!=1454059520:raise ValueError("E412_FULL_VAULT")
+    tag="review-e412-full-hydro-plan-49942200526-1"
+    t=TransporteHistorico(client,localizar_por_tag(client,tag,paginas=10),tag)
+    PLAN.parent.mkdir(parents=True,exist_ok=True)
+    t.baixar("request.json",PLAN)
+    req=read(PLAN)
+    if req.get("text_sha256")!="25b1ce62bd457c4028dfd885119b56a955220401377ef27e1370ed7cb2852b75" or req.get("plan_sha256")!="cd78cc689fb8a4d38bdad56f613e055e64f5a8734ddf8342c3bdaa828268e5c8" or sha_bytes(req["text"].encode())!=req["text_sha256"]:raise ValueError("E412_FULL_ARCHIVE_BINDING")
+    print("E412_FULL_ARCHIVED_PLAN_VERIFIED",flush=True)
+
 if __name__=="__main__":
     if sys.argv[1:]==["prepare"]:
         try:ready=prepare()
@@ -159,4 +174,5 @@ if __name__=="__main__":
             with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("ready="+str(ready).lower()+"\n")
     elif len(sys.argv)==3 and sys.argv[1]=="submit":submit(sys.argv[2])
     elif len(sys.argv)==5 and sys.argv[1]=="collect":collect_voice(*sys.argv[2:])
+    elif sys.argv[1:]==["restore-request"]:restore_request()
     else:raise SystemExit("E412_FULL_COMMAND")

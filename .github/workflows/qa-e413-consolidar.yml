@@ -105,4 +105,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - run: python3 -m pip install -q requests && python3 scripts/e415_sonda_svs.py 31277 https://svs.gsfc.nasa.gov/vis/a030000/a031200/a031277/hunga_tonga_three_geo_sats_1080p15.mp4
+      - run: python3 -m pip install -q requests && python3 scripts/e415_sonda_svs.py

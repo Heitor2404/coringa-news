@@ -1,15 +1,14 @@
-"""Sonda somente leitura da NASA SVS (sem IA, sem chave): mostra o que as rotas oficiais devolvem hoje."""
-import re,sys,requests
+"""Sonda somente leitura da NASA SVS (sem IA, sem chave): crédito e busca no endereço novo."""
+import json,re,requests
 UA={'User-Agent':'CoringaExplica/QA-Research/1.0'}
-def ver(u,n=0):
-    r=requests.get(u,headers={**UA,'Range':'bytes=0-1500000'},timeout=30,allow_redirects=False,stream=True)
-    print('\n##',r.status_code,u,r.headers.get('Content-Type'),r.headers.get('Content-Range') or r.headers.get('Content-Length'),'->',r.headers.get('Location'))
-    if r.status_code in (301,302,307,308) and n<3:return ver(requests.compat.urljoin(u,r.headers['Location']),n+1)
-    if 'video' in (r.headers.get('Content-Type') or ''):r.close();return
-    t=r.raw.read(1500000,decode_content=True).decode('utf8','replace')
-    for m in dict.fromkeys(re.findall(r'[^"\'\s<>]+?\.(?:mp4|webm)[^"\'\s<>]*',t)):print('  midia',m[:200])
-    for m in re.finditer(r'(?i)(please give credit|visualization credit|svs id|\bID:? ?\d{4,6}\b|canonical)',t):print('  texto',re.sub(r'\s+',' ',t[max(0,m.start()-60):m.end()+160]))
-i=sys.argv[1]
-for u in (f'https://svs.gsfc.nasa.gov/{i}/',f'https://svs.gsfc.nasa.gov/api/{i}/',f'https://svs.gsfc.nasa.gov/api/{i}',*sys.argv[2:]):
-    try:ver(u)
-    except Exception as e:print('ERRO',u,type(e).__name__,str(e)[:200])
+t=requests.get('https://science.nasa.gov/svs/gravity-waves-from-hunga-tonga-eruption/',headers=UA,timeout=30).text
+x=re.sub(r'\s+',' ',re.sub(r'<[^>]+>',' ',re.sub(r'(?s)<(script|style).*?</\1>',' ',t)))
+for m in re.finditer(r'(?i)credit|31277|goddard space flight',x):print('TXT',m.start(),x[max(0,m.start()-80):m.end()+160])
+for m in list(re.finditer(r'three_geo_sats_1080p15\.mp4',t))[:4]:print('HTML',re.sub(r'\s+',' ',t[max(0,m.start()-350):m.end()+250]))
+for u in ('https://science.nasa.gov/wp-json/','https://science.nasa.gov/wp-json/wp/v2/types','https://science.nasa.gov/wp-json/wp/v2/search?search=hunga+tonga&per_page=10','https://science.nasa.gov/svs/?s=hunga+tonga','https://science.nasa.gov/svs/?search=hunga+tonga'):
+    try:
+        r=requests.get(u,headers=UA,timeout=30);print('\nBUSCA',r.status_code,u,r.headers.get('Content-Type'),len(r.text))
+        if 'json' in (r.headers.get('Content-Type') or ''):
+            d=r.json();print('J',json.dumps(list(d) if isinstance(d,dict) and 'routes' not in d else [k for k in d.get('routes',{}) if re.search('svs|search|visual',k)] if isinstance(d,dict) else [{k:i.get(k) for k in('title','url','subtype')} for i in d],ensure_ascii=False)[:2500])
+        else:print('L',list(dict.fromkeys(re.findall(r'https://science\.nasa\.gov/svs/[a-z0-9-]+/',r.text)))[:15], re.findall(r'<form[^>]*>',r.text)[:4])
+    except Exception as e:print('ERRO',u,type(e).__name__,str(e)[:150])

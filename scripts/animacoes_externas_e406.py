@@ -10,6 +10,9 @@ from scripts.qa_pixels_finais_e405 import accounted_ask,extract,sha
 from scripts.complemento_autonomo_e405 import obligations,technical,RULES,ART_REVIEW_VERSION,write
 
 def licensed(c):
+    if c.get('fonte')=='github_animation':
+        from src.v4.formatos import github_animation_e423 as GH
+        return GH.licensed(c)
     from src.v3.biblioteca import classificar_licenca
     page=urlsplit(c.get('pagina') or '')
     u=urlsplit(c.get('url') or '')
@@ -158,6 +161,8 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
             original_dir=Path(root)/'animacoes-externas'/str(sid);original_dir.mkdir(parents=True,exist_ok=True)
             original=original_dir/'original.video';receipt_file=original_dir/'receipt.json'
             record={'source_id':sid,'page':c['pagina'],'status':'PENDENTE'};item['candidates'].append(record)
+            github=c.get('fonte')=='github_animation'
+            rights=None
             try:
                 if sid not in cache:
                     if original.is_file() and receipt_file.is_file():
@@ -165,11 +170,20 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
                         if old.get('candidate')!=c or old.get('transfer',{}).get('sha256')!=sha(original):raise ValueError('E406-EXTERNAL-ORIGINAL-SCOPE')
                         transfer=old['transfer']
                     else:
-                        transfer=t.get_file(c['url'],{'upload.wikimedia.org'},VIDEO_HARD_CAP,original)
-                        write(receipt_file,{'publish':False,'candidate':c,'transfer':transfer,'rights_status':'PENDING_INDIVIDUAL_AUDIT'})
+                        if github:
+                            from src.v4.formatos import github_animation_e423 as GH
+                            rights=GH.verify_license(c,t)
+                            transfer=t.get_file(c['url'],{'raw.githubusercontent.com'},min(VIDEO_HARD_CAP,c['github_asset']['size']),original)
+                            GH.verify_file(c,original)
+                        else:transfer=t.get_file(c['url'],{'upload.wikimedia.org'},VIDEO_HARD_CAP,original)
+                        write(receipt_file,{'publish':False,'candidate':c,'transfer':transfer,'rights_status':'PENDING_INDIVIDUAL_AUDIT','github_rights':rights})
                     if transfer['sha256']!=sha(original):raise ValueError('E406-EXTERNAL-ORIGINAL-HASH')
                     cache[sid]=(original,transfer)
                 original,transfer=cache[sid]
+                if github:
+                    from src.v4.formatos import github_animation_e423 as GH
+                    GH.verify_file(c,original)
+                    rights=GH.verify_license(c,t) if rights is None else rights
                 video=dest/'portrait.mp4'
                 duration,_=source_info(original)
             except (ValueError,RuntimeError,OSError,KeyError,StopIteration,subprocess.SubprocessError) as exc:
@@ -197,8 +211,9 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
             if digest in used:
                 record['status']='REPETICAO';continue
             key='external_e406_'+digest[:24]
-            entry={'status':'CANDIDATO','reference_sha256':digest,'reference_run':run,'frames':frames,'fps':30,'dimensions':[1080,1920],'clean_layout':'E402_EXPANDED_TAIWAN_PRIVATE','source':c['pagina'],'credit':'Ilustração · '+c['autor_integral']+' · '+c['licenca']+' · Wikimedia Commons','allowed_actions':[n['mostrar']],'routing_actions':[n['mostrar']],
+            entry={'status':'CANDIDATO','reference_sha256':digest,'reference_run':run,'frames':frames,'fps':30,'dimensions':[1080,1920],'clean_layout':'E402_EXPANDED_TAIWAN_PRIVATE','source':c['pagina'],'credit':'Ilustração · '+c['autor_integral']+' · '+c['licenca']+' · '+('GitHub' if github else 'Wikimedia Commons'),'allowed_actions':[n['mostrar']],'routing_actions':[n['mostrar']],
                    'external_origin':{'original_sha256':transfer['sha256'],'page':c['pagina'],'url':c['url'],'author':c['autor_integral'],'license':c['licenca'],'license_url':c.get('licenca_url'),'adaptation':'Enquadramento integral no palco Taiwan, áudio removido, 30 fps','rights_status':'PENDING_INDIVIDUAL_AUDIT'}}
+            if github:entry['external_origin']['github_rights']=rights
             rect=q.get('external_source_rect_1080')
             if rect is not None:entry['external_source_rect_1080']=rect
             if window is not None:

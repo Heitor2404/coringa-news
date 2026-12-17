@@ -211,7 +211,8 @@ def animation_leads(report,packets,search):
         if not queries:queries=[' '.join((n['sujeito'],n['mostrar']))[:120]]
         # Search terms are hypotheses, not semantic review. Two distinct initial
         # queries are a batch, not a cumulative quota or permission to synthesize.
-        leads={};attempted=[];error=None
+        from src.v4.formatos.github_animation_e423 import discover
+        leads={x['source_id']:x for x in discover(n)};attempted=[];error=None
         expanded=[]
         for base in queries[:2]:
             expanded.append(base if re.search(r'\banimation\b',base,re.I) else base+' animation')
@@ -233,7 +234,7 @@ def animation_leads(report,packets,search):
                 if lic['uso_comercial']!='sim' or not c['credito'] or 'autor desconhecido' in c['credito'].casefold() or c.get('restricoes'):continue
                 u=urlsplit(c['url']);master=urlsplit(c.get('url_master') or c['url'])
                 if any(x.scheme!='https' or x.hostname!='upload.wikimedia.org' or x.username or x.password or x.port not in (None,443) for x in (u,master)):continue
-                if lic['licenca'] not in ('CC0','domínio público','CC BY','CC BY-SA'):continue
+                if lic['licenca'] not in ('CC0','domínio público','CC BY'):continue
                 leads[c['source_id']]={**c,'natureza_preliminar':'REPRESENTACAO_DECLARADA',
                     'estado':'PISTA_ANIMACAO_NAO_INSPECIONADA','revisao_direitos':lic,
                     'exige_revisao_adaptacao':True,'literal_identity':False,'autor_integral':raw.get('autor_integral')}

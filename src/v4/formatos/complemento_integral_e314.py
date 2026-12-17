@@ -73,6 +73,15 @@ def validar(shot):
     entry=PA.POLICY['external_candidates'].get(p['renderer'],{})
     if str(p['renderer']).startswith('external_e406_'):
         ext=entry.get('external_origin') or {};review=r.get('art_review') or {}
+        if str(ext.get('url','')).startswith('https://raw.githubusercontent.com/'):
+            from . import github_animation_e423 as GH
+            rights=ext.get('github_rights') or {}
+            matches=[GH.candidate(x) for x in GH.entries() if GH.valid(x) and x['blob']==rights.get('asset_blob') and x['commit']==rights.get('commit')]
+            if (len(matches)!=1 or matches[0]['url']!=ext.get('url') or matches[0]['pagina']!=ext.get('page')
+                or matches[0]['licenca']!=ext.get('license') or matches[0]['autor_integral']!=ext.get('author')
+                or rights.get('commercial_allowed') is not True or rights.get('publish') is not False
+                or rights.get('scope')!='ASSET_SPECIFIC_DECLARATION' or rights.get('license_blob')!=matches[0]['github_asset']['license_blob']):
+                raise ValueError('E423-GITHUB-RIGHTS-BINDING')
         if (r.get('external_origin')!=ext or ext.get('page')!=p.get('source') or ext.get('rights_status')!='PENDING_INDIVIDUAL_AUDIT'
             or review.get('external_page')!=ext.get('page') or review.get('sha256')!=p.get('sha256') or review.get('need_id')!=shot['id'] or review.get('publish') is not False or review.get('status')!='PASS'
             or set(review.get('rules') or {})!={'fact','action','labels','composition','quality','conceptual'} or any(v!='PASS' for v in review['rules'].values())

@@ -322,7 +322,8 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
   });
   // Native documentary map: multi-point labels must not collide AFTER
   // applying safe areas. The isolated E409 locator proof exposed this defect.
-  const multiDoc=P.documentary_layout===true && S && rots.length>0 && rots.every(r=>r.estilo==='ponto');
+  // MapLibre has no meaningful projected point until its load event.
+  const multiDoc=!!map && P.documentary_layout===true && S && rots.length>0 && rots.every(r=>r.estilo==='ponto');
   const resolved=multiDoc?solveMapLabels(caixas.map((q,i)=>({...q,w:Math.max(q.w,rots[i].nome.length*30*.86+50)})),rots.map(r=>proj(r.lonlat)),S):null;
   if(multiDoc&&!resolved)throw Error('E409-ATLAS-MULTI-LABEL-NO-SAFE-LAYOUT');
   const pos=resolved??legacyPos;

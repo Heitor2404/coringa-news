@@ -1,0 +1,56 @@
+{
+  "schema": "coringa.github.asset.catalog.v1",
+  "assets": [
+    {
+      "repo": "Dan-Q/streaming-vs-downloading-animation",
+      "commit": "c00304992b95d868e32854132386e549070f8a47",
+      "path": "result/output.mp4",
+      "blob": "c35a44fc69519d8e19e2ef72f7ef0b459f7e3d82",
+      "size": 630258,
+      "license": "CC0-1.0",
+      "license_path": "README.md",
+      "license_blob": "9752ac5af4ea988c41a882f6025e51b9a7cc9ca7",
+      "license_clause": "the resulting video file are all released into the Public Domain or under a CC0",
+      "author": "Dan Q",
+      "terms": [
+        "streaming",
+        "downloading",
+        "download de video",
+        "transmissao de video"
+      ],
+      "scope": "Comparison of streaming vs downloading; not proof of protocol internals."
+    }
+  ],
+  "code_only": [
+    {
+      "repo": "myphysicslab/myphysicslab",
+      "license": "Apache-2.0",
+      "status": "CODE_ONLY_NO_ASSET_APPROVAL"
+    },
+    {
+      "repo": "paolodalprato/interactive-simulators",
+      "license": "MIT",
+      "status": "CODE_ONLY_NO_ASSET_APPROVAL"
+    },
+    {
+      "repo": "bouclem/OpenAnimateMyMaps",
+      "license": "MIT",
+      "status": "CODE_ONLY_NO_ASSET_OR_MAP_TILE_APPROVAL"
+    },
+    {
+      "repo": "SilentPhysicsAnimations/SilentPhysicsAnimations",
+      "license": "MIT",
+      "status": "CODE_ONLY_RELEASE_VIDEO_RIGHTS_NOT_CONFIRMED"
+    },
+    {
+      "repo": "OpenSimHub/OpenHPL",
+      "license": "MPL-2.0",
+      "status": "CODE_ONLY_NOT_READY_VIDEO"
+    },
+    {
+      "repo": "smohler/advflu",
+      "license": "CC0-1.0",
+      "status": "CODE_ONLY_NO_RENDER_APPROVAL"
+    }
+  ]
+}

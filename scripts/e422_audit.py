@@ -36,14 +36,16 @@ def run(root):
         dest=root/spec['id'];dest.mkdir()
         row={'id':spec['id'],'status':'PREPARING','publish':False}
         try:
-            ch,plan,receipt=M.plan(spec)
+            from src.v4.formatos import mapa_relacao_e415 as MR
+            points=spec['points'];destinations=[x for x in points[1:] if 'offshore' not in str(x.get('scope'))] or points[1:]
+            ch,plan,receipt=MR.planejar({**spec,'points':[points[0],destinations[0]]})
             if not ch.get('relation_context'):raise ValueError('E422-NO-VERIFIED-RELATION')
             old=G.MAP;G.MAP=dest
             try:clip,proof=G.mapclip(ch,M.SPAN,plano_resolvido=plan,documentary_layout=True)
             finally:G.MAP=old
             p=R.read(proof)
             if not p.get('relation_context') or p.get('video_sha256')!=B.sha256(clip):raise ValueError('E422-RELATION-PROOF')
-            row.update(status='PRIVATE_RELATION_CANDIDATE',video_sha256=p['video_sha256'],points=len(p['relation_context']['points']),frames=p['quadros_decodificados'])
+            row.update(camera=receipt['zoom'],status='PRIVATE_RELATION_CANDIDATE',video_sha256=p['video_sha256'],points=len(p['relation_context']['points']),frames=p['quadros_decodificados'])
         except Exception as exc:
             row.update(status='BLOCKED_REPLAN',reason=type(exc).__name__+':'+str(exc)[:300])
         result['maps'].append(row);save()

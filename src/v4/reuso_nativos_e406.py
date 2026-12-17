@@ -87,7 +87,10 @@ def ler(root):
     d = json.loads(p.read_text(encoding='utf8'))
     if d.get('schema') != SCHEMA or d.get('publicar') is not False:
         raise ValueError('E406-NATIVOS-REUTILIZAVEIS')
-    for x in d.get('itens') or []:
+    from src.v4.formatos import politica_animacao as PA
+    # Do not spend time validating or downloading a disallowed historical family.
+    d['itens']=[x for x in d.get('itens') or [] if not PA.quarantined(x['packet'].get('renderer'),x['packet'].get('sha256'))]
+    for x in d['itens']:
         if x.get('proof') is not None:
             validar_prova(x['proof'], x['packet'], x['packet']['local_source'])
         elif entrada_de_pacote(x['packet'], x['packet']['local_source'], x['entry']['reference_run']) != x['entry']:

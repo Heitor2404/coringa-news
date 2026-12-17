@@ -17,6 +17,13 @@ from tests.test_selecao_narrativa_e405 import _case, _report, _bridge, DESC
     ({'necessidade': 'registro', 'papel_visual': 'detalhe'}, 'A água do mar tem 35 gramas de sal por litro.', 'dado_quantitativo'),
     ({'necessidade': 'registro', 'papel_visual': 'detalhe'}, 'O vento faz com que a água suba.', 'relacao_causal'),
 ])
+
+@pytest.fixture
+def mecanica_nativa(monkeypatch):
+    """E426: exercita só a mecânica (contas, reuso, recusas). A política real segue em quarentena e é testada à parte."""
+    from src.v4.formatos import politica_animacao as PA
+    monkeypatch.setattr(PA,'native_generation_allowed',lambda:True);monkeypatch.setattr(PA,'quarantined',lambda *a,**k:False)
+
 def test_tipo_de_lacuna(need, texto, tipo):
     assert A.tipo_lacuna(need, texto) == tipo
 
@@ -69,7 +76,7 @@ def test_diretor_encaminha_necessidade_dinamica_esgotada_e_nao_busca_filmagem_pa
     assert all(snap[n['id']]['estado'] == 'LACUNA_PENDENTE' for n in exp), 'potencial nativo nunca é crédito'
 
 
-def test_proposta_repetida_nao_gasta_render_nem_revisao(tmp_path, monkeypatch):
+def test_proposta_repetida_nao_gasta_render_nem_revisao(tmp_path, monkeypatch,mecanica_nativa):
     from scripts import complemento_autonomo_e405 as CA
     c = _caso_mecanismo()
     tri = []

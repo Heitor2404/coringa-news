@@ -136,3 +136,7 @@ def test_limite_de_taxa_em_um_termo_nao_cancela_a_busca_de_animacoes():
         if q=='y' and n['a']<5:raise RuntimeError('HTTP 429')
         return [{'source_id':q,'pagina':q}]
     p,f=A(['x','y','z','z'],b,dormir=esp.append);assert [c['source_id'] for c in p]==['y','z'] and len(f)==1 and esp==[60,120,60]
+
+def test_quarentena_real_continua_fechada_para_geracao_e_reuso():
+    from src.v4.formatos import politica_animacao as PA
+    assert PA.native_generation_allowed() is False and PA.quarantined('native_e405_qualquer') and not PA.quarantined('external_e406_abc')

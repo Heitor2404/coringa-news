@@ -1,4 +1,4 @@
-name: E433.1 - verified diagram adaptation and private archive
+name: E434 - independent render inspection CPU only
 on:
   push:
     branches: [chatgpt-e414-integracao-20261217]
@@ -9,7 +9,7 @@ permissions:
 jobs:
   diagrams:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -17,46 +17,20 @@ jobs:
         with: {python-version: '3.13', cache: pip}
       - uses: actions/download-artifact@v4
         with:
-          name: e432-fontes
+          name: e432-revisao
           path: stage_atlas/e432
-          run-id: 50167506051
+          run-id: 50169036194
           github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: e430-geometria
-          path: stage_atlas/e426
-          run-id: 50167603909
-          github-token: ${{ github.token }}
+      - uses: actions/cache/restore@v4
+        with: {path: ~/vlm, key: e426-qwen3vl-4B-q4-b12015}
       - uses: ./.github/actions/setup-media-e418
       - run: |
           python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest jsonschema
-          python -m pytest -q tests/test_animacoes_externas_e406.py tests/test_diagramas_e432.py tests/test_e426_motor.py tests/test_render_e431.py tests/test_politica_animacao.py
-          python - <<'PY'
-          from scripts.e432_animar import candidate,adapt_vector
-          from pathlib import Path
-          for mode in (1,2):
-              c=candidate(mode)
-              root=Path('stage_atlas/e432')
-              original=root/c['url'].split('/')[-1]
-              dest=root/f'mode{mode}.mp4'
-              work=root/str(mode)
-              work.mkdir()
-              import shutil
-              shutil.copyfile(original,work/'original.video')
-              n,q=adapt_vector(work/'original.video',dest,c)
-              print('E432_PRIVATE',mode,n,q['sha256'])
-          PY
-      - name: Preserve verified regional map in the private vault
-        if: always() && hashFiles('stage_atlas/e426/aral-rivers/mapa.mp4') != ''
-        env:
-          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-        run: |
-          root=stage_atlas/e426/aral-rivers
-          bash scripts/arquivar_cofre_review.sh "review-e430-art-${GITHUB_RUN_ID}-1" "$root/mapa.mp4" "$root/comprovante_atlas.json" "$root/props_atlas_formato.json" "$root/entrega.json" "$root/contact.jpg"
+          bash scripts/e426_pesos.sh "$HOME/vlm" 4B
+          python -m scripts.e434_validar_vetores stage_atlas/e432 "$HOME/vlm"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: e432-revisao
-          path: |
-            stage_atlas/e432/mode*.mp4
-            stage_atlas/e432/*/portrait-*.json
+          name: e434-private-review
+          path: stage_atlas/e432/diagnostico.json
           retention-days: 7

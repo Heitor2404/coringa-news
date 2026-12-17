@@ -36,8 +36,14 @@ def quadros(video,t0,t1,n=8):
     raw=subprocess.check_output(['ffmpeg','-v','error','-ss',f'{t0+.02:.3f}','-t',f'{d-.04:.3f}','-i',str(video),'-vf',f'fps={fps:.5f},crop=iw:trunc(ih*1770/1920/2)*2:0:0,scale={W}:{H}:flags=area','-f','rawvideo','-pix_fmt','rgb24','pipe:1'],timeout=120)
     return np.frombuffer(raw,np.uint8)[:len(raw)//(W*H*3)*W*H*3].reshape(-1,H,W,3)
 
+def tela_ativa(shot):
+    # Mirror FilmeEditorial.telaAtiva; never compare pixels against a camera
+    # that the renderer intentionally bypassed for protected presentations.
+    from src.v4.formatos.art_e419 import CONFLICTS
+    return bool(shot.get('documentary_tela_e414')) and not any(shot.get(k) for k in CONFLICTS)
+
 def caixa(shot,t):
-    q=shot.get('documentary_tela_e414')
+    q=shot.get('documentary_tela_e414') if tela_ativa(shot) else None
     if not q or q.get('paineis') or shot.get('documentary_recovery_preview'):return (0.,1.)
     ks=q['camera'];s=ks[-1][3]
     for a,b in zip(ks,ks[1:]):
@@ -47,7 +53,7 @@ def caixa(shot,t):
 
 def planejado(shot):
     if shot.get('documentary_recovery_preview') or shot['type']=='atlas_map':return {'modo':'CHEIO','preenchimento':1.,'inteiro_s':0.}
-    t=shot.get('documentary_tela_e414')
+    t=shot.get('documentary_tela_e414') if tela_ativa(shot) else None
     if not t:return None
     if t.get('paineis'):return {'modo':t['modo'],'preenchimento':1.,'inteiro_s':0.}
     from src.v4.formatos import tela_e414 as T
@@ -74,7 +80,10 @@ def inspecionar(props,video=None):
     for s in shots:
         q=planejado(s);r={'id':s['id'],'tipo':s['type'],'plano':q};e=[]
         tela=s.get('documentary_tela_e414') or {}
-        protected=tela.get('natureza') in ('grafico','tecnica') and tela.get('modo')=='INTEGRAL'
+        conflict=bool(tela and not tela_ativa(s) and not s.get('documentary_recovery_preview'))
+        if conflict:r['autoridade']='APRESENTACAO_PROTEGIDA_NAO_E414'
+        elif tela_ativa(s):r['autoridade']='E414'
+        protected=tela.get('natureza') in ('grafico','tecnica') and tela.get('modo')=='INTEGRAL' and not conflict
         if protected:r['nota']='PRESERVACAO_DE_DADOS_INTEGRAIS'
         if video:
             idx=np.flatnonzero((times>=s['start'])&(times<s['end']))
@@ -101,7 +110,8 @@ def inspecionar(props,video=None):
             if not protected and any(a+b>.12 and abs(a-b)/2>DESVIO_MAX for a,b in raw):e.append('E414-DESCENTRADO')
         elif q and q['preenchimento']<1-VAZIO_MAX and not protected:e.append('E414-VAZIO-EVITAVEL')
         if q and q['modo']=='APROXIMACAO' and q['inteiro_s']>ABRE_MAX_S+.1:e.append('E414-QUADRO-PEQUENO-DEMORADO')
-        if q is None and s['type'] in ('photo','video'):e.append('E414-SEM-PLANO-DE-TELA')
+        if conflict and (e or not video):e.append('E420-AUTORIDADE-COMPOSICAO')
+        if q is None and s['type'] in ('photo','video') and not conflict:e.append('E414-SEM-PLANO-DE-TELA')
         r['erros']=sorted(set(e));rows.append(r)
     d=sum(s['end']-s['start'] for s in props['shots'])
     g=lambda k:round(sum((s['end']-s['start'])*k(r) for s,r in zip(props['shots'],rows))/d,3)

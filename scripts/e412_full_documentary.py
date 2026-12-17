@@ -164,6 +164,24 @@ def restore_request():
     if req.get("text_sha256")!="25b1ce62bd457c4028dfd885119b56a955220401377ef27e1370ed7cb2852b75" or req.get("plan_sha256")!="cd78cc689fb8a4d38bdad56f613e055e64f5a8734ddf8342c3bdaa828268e5c8" or sha_bytes(req["text"].encode())!=req["text_sha256"]:raise ValueError("E412_FULL_ARCHIVE_BINDING")
     print("E412_FULL_ARCHIVED_PLAN_VERIFIED",flush=True)
 
+def restore_voice(out):
+    """Restore the already generated take from its authenticated private release."""
+    from scripts.qa_recuperar_cofre_e405 import LeituraExata,TransporteHistorico,C
+    from scripts.retomar_lancamento_e406 import localizar_por_tag
+    client=LeituraExata()
+    meta=client.get("/repos/"+C.REPO)
+    if meta.get("private") is not True or meta.get("id")!=1454059520:raise ValueError("E412_FULL_VAULT")
+    tag="review-e412-full-hydro-voice-49952154232-1"
+    t=TransporteHistorico(client,localizar_por_tag(client,tag,paginas=10),tag)
+    out=Path(out);out.mkdir(parents=True,exist_ok=False)
+    for name in ("voz.wav","voz.json","summary.json","collection.json"):
+        t.baixar(name,out/name)
+    summary,receipt=read(out/"summary.json"),read(out/"voz.json")
+    expected="a71e81cc826914a175bb4d984ae7145985355dc3e84fca8a02edcc4828d1b3d8"
+    if sha_bytes((out/"voz.wav").read_bytes())!=expected or summary.get("audio_sha256")!=expected or receipt.get("audio_sha256")!=expected or receipt.get("text_sha256")!="25b1ce62bd457c4028dfd885119b56a955220401377ef27e1370ed7cb2852b75":
+        raise ValueError("E412_FULL_VOICE_ARCHIVE_BINDING")
+    print("E412_FULL_ARCHIVED_VOICE_VERIFIED",flush=True)
+
 def resume_postvoice(voice_dir):
     """Rebuild the same authenticated selection once and consume the exact
     measured GPU take. Never call TTS or silently substitute another plan."""
@@ -205,5 +223,6 @@ if __name__=="__main__":
     elif len(sys.argv)==3 and sys.argv[1]=="submit":submit(sys.argv[2])
     elif len(sys.argv)==5 and sys.argv[1]=="collect":collect_voice(*sys.argv[2:])
     elif sys.argv[1:]==["restore-request"]:restore_request()
+    elif len(sys.argv)==3 and sys.argv[1]=="restore-voice":restore_voice(sys.argv[2])
     elif len(sys.argv)==3 and sys.argv[1]=="resume-postvoice":resume_postvoice(sys.argv[2])
     else:raise SystemExit("E412_FULL_COMMAND")

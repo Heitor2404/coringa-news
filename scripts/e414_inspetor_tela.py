@@ -92,6 +92,8 @@ def inspecionar(props,video=None):
         q=planejado(s);r={'id':s['id'],'tipo':s['type'],'plano':q};e=[]
         tela=s.get('documentary_tela_e414') or {}
         conflict=bool(tela and not tela_ativa(s) and not s.get('documentary_recovery_preview'))
+        if tela_ativa(s) and tela.get('letreiro')=='CORTE_INEVITAVEL':
+            e.append('E428-LETREIRO-CORTADO')
         if conflict:r['autoridade']='APRESENTACAO_PROTEGIDA_NAO_E414'
         elif tela_ativa(s):r['autoridade']='E414'
         protected=tela.get('natureza') in ('grafico','tecnica') and tela.get('modo')=='INTEGRAL' and not conflict

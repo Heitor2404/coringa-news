@@ -54,6 +54,9 @@ def validar(pasta,*,canonical=False):
         d=json.loads(det.read_text())
         if d.get('video_sha256')!=sha(video) or d.get('status')!='PASS' or d.get('publish') is not False:raise ValueError('E405-DETERMINISTICO-VINCULO')
     if canonical:
+        from scripts.e415_delivery import gate
+        decision=gate(pasta)
+        if decision!='READY_PRIVATE_CANONICAL':raise ValueError('E428-'+decision)
         from scripts.qa_pixels_finais_e405 import validate as validate_pixels
         review=pasta/'qa-pixels-finais.json'
         if qa.get('pixel_review_status')!='PASS' or not review.is_file() or qa.get('pixel_review_sha256')!=sha(review):raise ValueError('E405-PIXEL-REVIEW-REQUIRED')

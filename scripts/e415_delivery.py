@@ -21,6 +21,18 @@ def gate(root):
     if s.get("publicar") is not False or s.get("video_sha256")!=video or s.get("props_sha256")!=props or q.get("screen_sha256")!=sha(screen):
         return "BLOCKED_SCREEN_BINDING"
     if s.get("aprovada") is not True:return "BLOCKED_SCREEN"
+    proof=root/'sincronia-final-e428.json'
+    if q.get('final_sync_status')!='PASS' or not proof.is_file() or sha(proof)!=q.get('final_sync_sha256'):
+        return 'BLOCKED_FINAL_SYNC'
+    sync=read(proof)
+    narration=root/'narracao.json'
+    if (sync.get('status')!='PASS' or sync.get('publish') is not False or sync.get('video_sha256')!=video
+        or not narration.is_file() or sync.get('narration_sha256')!=sha(narration)
+        or not sync.get('audio_sha256') or sync['audio_sha256']!=read(narration).get('audio_sha256')
+        or not 0<=sync.get('max_offset_ms',999)<=1000/30 or not sync.get('min_correlation',0)>=.85
+        or not sync.get('active_windows',0)>0):
+        return 'BLOCKED_FINAL_SYNC_BINDING'
+    if not p.get('shots'):return 'BLOCKED_EMPTY_FILM'
     from src.v4.formatos.politica_animacao import quarantined
     from src.v4.formatos.direcao_visual_e422 import sequence_findings
     for shot in p.get("shots",[]):

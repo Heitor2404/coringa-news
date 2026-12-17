@@ -12,7 +12,9 @@ def juizo(**k):return {'source_says_it_is':'x y','statement_needs':'x y','same_t
     ({},{'needed_object_visible':'no'},False,('recusa','OBJETO_PEDIDO_AUSENTE')),
     ({},{'same_thing':'source_does_not_say'},False,('contexto','SO_CONTEXTO_VERDADEIRO')),
     ({},{'needed_action_visible':'no'},True,('contexto','ACAO_NAO_VISIVEL')),
-    ({},{'verdict':'only_related_background'},False,('contexto','SO_CONTEXTO_VERDADEIRO'))])
+    ({},{'verdict':'only_related_background','needed_action_visible':'no'},False,('contexto','SO_CONTEXTO_VERDADEIRO')),
+    ({},{'verdict':'only_related_background'},False,('direta','OBJETO_IDENTIFICADO_E_VISIVEL')),
+    ({},{'verdict':'does_not_support'},False,('recusa','OBJETO_PEDIDO_AUSENTE'))])
 def test_quem_decide_e_o_codigo_e_a_duvida_nunca_vira_prova(cego,j,mov,esp):
     assert J.decidir({**CEGO,**cego},juizo(**j),movimento=mov)==esp
 
@@ -73,3 +75,12 @@ def test_recuperador_cria_necessidade_so_com_prova_dupla_e_nao_reusa_a_mesma_ima
     novos=[n for n in rep['triagem'] if n['id'].startswith('e426-')];assert len(novos)==1 and novos[0]['id'] in rep['case']['chapters'][0]['needs'] and rep['case']['editorial_asset_first']['review_units'][novos[0]['id']]=='f1:1'
     assert aq.baixou==1 and [l['unidade'] for l in s['lacunas']]==['f2:1'] and any(e['etapa']=='REPETIDO' for e in x.log)
     ret['v']='INSUFICIENTE';rep=_caso();x=R.Recuperador(rep,tmp_path,local=local,revisor=rev,aquisidor=Aq());x.rodar(rodadas=1);assert not [n for n in rep['triagem'] if n['id'].startswith('e426-')]
+
+def test_movimento_recebe_mudanca_medida_e_video_parado_nao_prova_acao():
+    import cv2,numpy as np
+    j=lambda v:cv2.imencode('.jpg',np.full((90,90,3),v,np.uint8))[1].tobytes();vistos=[]
+    def p(im,t,s):vistos.append(t);return CEGO if s is J.CEGO else juizo(needed_action_visible='yes')
+    n={'mostrar':'Mostrar a onda','sujeito':'S','evidencia_visual':'movimento'};r=J.Revisor(p,modelo='m')
+    assert r.julgar([j(10),j(60),j(200)],n,'f',{})['classe']=='direta' and '100%' in vistos[1] and 'moving video' in vistos[1]
+    assert r.julgar([j(10),j(10),j(10)],n,'f',{})['motivo']=='QUADROS_SEM_MUDANCA'
+    assert r.julgar([j(10)],n,'f',{})['classe']=='contexto'

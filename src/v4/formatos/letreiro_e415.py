@@ -97,3 +97,45 @@ def corrigir(plano,path,sha,t0,dur,nucleo=None):
         for i in cheias:ks[i]=[ks[i][0],round(min(max(ks[i][1],t[0]),t[1]),5),round(y,5),round(s,5)]
         return {**plano,'camera':ks,'letreiro':'PERCURSO_SEM_CORTE' if s==topo else 'FAIXA_FORA_DO_QUADRO'}
     return {**plano,'letreiro':'CORTE_INEVITAVEL'}
+
+
+def janela_renderizada(camera, dims, t):
+    """Same smoothstep, geometric zoom and edge clamping as telaE414.tsx."""
+    _,x,y,s = camera[-1]
+    for a,b in zip(camera,camera[1:]):
+        if t <= b[0]:
+            p = max(0., (t-a[0])/max(1e-6,b[0]-a[0]))
+            p = p*p*(3-2*p)
+            x,y = (a[k]+(b[k]-a[k])*p for k in (1,2))
+            s = a[3]*(b[3]/a[3])**p
+            break
+    w,h = min(1.,1080/(dims[0]*s)),min(1.,1920/(dims[1]*s))
+    left,top = min(max(0.,x-w/2),1-w),min(max(0.,y-h/2),1-h)
+    return [left,top,left+w,top+h]
+
+
+def validar_percurso(original, candidato, textos, regioes, duracao):
+    """Reject persistent clipping between poses and loss of previously visible evidence."""
+    import math
+    if not textos or original['modo'] not in ('COBERTURA','APROXIMACAO','PERCORRE','ACOMPANHA'):
+        return candidato
+    dims = original['dims']
+    def janela(plano,t):
+        return janela_renderizada(plano['camera'],dims,t)
+    def inteiro(b,j):
+        return all(x>=y-.00001 for x,y in zip(b[:2],j[:2])) and all(x<=y+.00001 for x,y in zip(b[2:],j[2:]))
+    def seguro(plano):
+        for t,b in regioes:
+            if inteiro(b,janela(original,t)) and not inteiro(b,janela(plano,t)):
+                return False
+        consecutive = 0
+        for i in range(math.ceil(30*duracao)):
+            consecutive = consecutive+1 if cortados(textos,janela(plano,i/30)) else 0
+            if consecutive >= 4:
+                return False
+        return True
+    if seguro(candidato) and candidato.get('letreiro')!='CORTE_INEVITAVEL':
+        return candidato
+    if candidato!=original and seguro(original):
+        return {**original,'letreiro':'PERCURSO_ORIGINAL_VERIFICADO'}
+    return {**original,'letreiro':'CORTE_INEVITAVEL'}

@@ -46,7 +46,7 @@ def test_cached_voice_does_not_load_model(tmp_path,monkeypatch):
 
 def test_delivery_fail_closed(tmp_path):
     (tmp_path/'filme.mp4').write_bytes(b'fixture')
-    (tmp_path/'props.json').write_text(json.dumps({'preview':True,'private_review_only':True}))
+    (tmp_path/'props.json').write_text(json.dumps({'preview':True,'private_review_only':True,'shots':[{'id':'x','type':'video'}]}))
     q={'publish':False,'video_sha256':D.sha(tmp_path/'filme.mp4'),'props_sha256':D.sha(tmp_path/'props.json'),'width':1080,'height':1920,'duration':65,'deterministic_status':'PASS','pixel_review_status':'PENDING','audio_status':'MEASURED_PASS'}
     qa=tmp_path/'qa.json';qa.write_text(json.dumps(q))
     assert D.gate(tmp_path)=='BLOCKED_PIXEL_REVIEW_STATUS'
@@ -54,5 +54,30 @@ def test_delivery_fail_closed(tmp_path):
     assert D.gate(tmp_path)=='BLOCKED_SCREEN_MISSING'
     s=tmp_path/'qa-tela-e414.json';s.write_text(json.dumps({'publicar':False,'video_sha256':q['video_sha256'],'props_sha256':q['props_sha256'],'aprovada':True}))
     q['screen_sha256']=D.sha(s);qa.write_text(json.dumps(q))
+    assert D.gate(tmp_path)=='BLOCKED_FINAL_SYNC'
+    n=tmp_path/'narracao.json';n.write_text(json.dumps({'audio_sha256':'a'*64}))
+    f=tmp_path/'sincronia-final-e428.json'
+    f.write_text(json.dumps(dict(status='PASS',publish=False,video_sha256=q['video_sha256'],audio_sha256='a'*64,
+        narration_sha256=D.sha(n),active_windows=64,min_correlation=.98,max_offset_ms=1)))
+    q.update(final_sync_status='PASS',final_sync_sha256=D.sha(f));qa.write_text(json.dumps(q))
     assert D.gate(tmp_path)=='READY_PRIVATE_CANONICAL'
+    n.write_text('{}');assert D.gate(tmp_path)=='BLOCKED_FINAL_SYNC_BINDING'
     s.write_text('{}');assert D.gate(tmp_path)=='BLOCKED_SCREEN_BINDING'
+
+def test_no_gpu_probe_for_cached_shots_or_local_finish(tmp_path,monkeypatch):
+    p=tmp_path/'src.mp4';p.write_bytes(b'fixture');e=entry(p)
+    store=W.J.Store(tmp_path/'store')
+    class Ready:
+        def buscar(self,*a):return True
+    def probe():pytest.fail('cache must not query GPU')
+    opts=dict(provider_factory=probe,allow_generation=True)
+    assert W.process({'a':e},store,index=Ready(),**opts)['ready']==1
+    assert W.process({},store,**opts)['new_attempts']==0
+    job=W.tasks({'a':e})[0]
+    (store.job(job['key'])/'raw.mp4').write_bytes(b'raw')
+    def finish(store,request,source,providers,master):
+        assert providers==[] and master
+        return {'master':{'sha256':'a'*64}}
+    monkeypatch.setattr(W.J,'fulfil',finish)
+    report=W.process({'a':e},store,**opts)
+    assert report['new_attempts']==0 and report['ready']==1

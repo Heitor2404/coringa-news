@@ -11,7 +11,7 @@ O veredito do modelo nunca amplia o que a fonte declara. Nada aqui aprova public
 """
 import hashlib,json,re
 SCHEMA='coringa.e426.juizo.v1'
-VERSAO='e426-v1'
+VERSAO='e426-v2'
 def _o(p):return {'type':'object','properties':p,'required':list(p),'additionalProperties':False}
 def _s(n):return {'type':'string','minLength':2,'maxLength':n}
 def _e(*v):return {'enum':list(v)}
@@ -26,6 +26,7 @@ P_JUIZO="""You are a strict documentary fact-checker. A narrator says a sentence
 
 NARRATOR SAYS (Portuguese): {fala}
 SHOT REQUESTED (Portuguese): {mostrar}
+WHAT IS ON SCREEN: {tempo}
 VIDEO TOPIC: {sujeito}
 
 WHAT THE SOURCE ITSELF DECLARES ABOUT THE FILE:
@@ -40,6 +41,7 @@ Rules:
 - Similar looks are not enough: a device with another purpose, a conventional plant for a special kind of plant, or another animal is a different_thing.
 - same_category_valid_example only when the sentence is general and this is a true example of it.
 - needed_object_visible: the specific object of the SHOT must be recognisable in the image(s), not assumed. Dark, blurred or cropped so it cannot be recognised = no.
+- Several images are moments of ONE moving video, not separate photographs: judge the change between them. Never object that they are static.
 - needed_action_visible: not_needed when sentence and shot describe a thing or a state. A satellite sequence, time-lapse or data visualization can show an action.
 - A real satellite image or a visualization of observed data is valid evidence about sky, ocean, temperature, area or change over time.
 - only_related_background = true subject of the video, but it does not show what is said.
@@ -51,6 +53,12 @@ def texto_fonte(c):
     d=' '.join(dict.fromkeys(str(c.get(k) or '') for k in('descricao_integral','descricao','source_title') if c.get(k)))
     return {'titulo':l(c.get('titulo'),220),'descricao':l(d,900),'categorias':l(c.get('categories') or c.get('categorias'),300)}
 
+def mudanca(imagens):
+    """Fração da cena que mudou entre o primeiro e o último quadro (medida, não opinião)."""
+    import cv2,numpy as np
+    q=[cv2.resize(cv2.imdecode(np.frombuffer(b,np.uint8),cv2.IMREAD_GRAYSCALE),(160,120),interpolation=cv2.INTER_AREA).astype(np.int16) for b in(imagens[0],imagens[-1])]
+    return float((np.abs(q[0]-q[1])>14).mean())
+
 def decidir(cego,j,*,movimento=False):
     """(classe, motivo). direta > contexto > recusa; só código decide."""
     if cego['readability']=='unclear' or cego['medium'] in('unclear','screen_text'):return 'recusa','IMAGEM_ILEGIVEL'
@@ -58,7 +66,10 @@ def decidir(cego,j,*,movimento=False):
     if j['viewer_would_be_misled']=='yes':return 'recusa','ESPECTADOR_SERIA_ENGANADO'
     if j['verdict']=='does_not_support' or j['needed_object_visible']=='no':return 'recusa','OBJETO_PEDIDO_AUSENTE'
     if movimento and j['needed_action_visible']=='no':return 'contexto','ACAO_NAO_VISIVEL'
-    if j['verdict']=='demonstrates' and j['needed_object_visible']=='yes' and j['same_thing'] in('same_thing','same_category_valid_example'):return 'direta','DEMONSTRA_A_FALA'
+    igual=j['same_thing'] in('same_thing','same_category_valid_example') and j['needed_object_visible']=='yes'
+    if igual and j['verdict']=='demonstrates':return 'direta','DEMONSTRA_A_FALA'
+    # quatro respostas concretas valem mais que o rótulo geral: mesma coisa, visível, sem engano, sem ação pendente
+    if igual and not movimento and j['needed_action_visible']=='not_needed':return 'direta','OBJETO_IDENTIFICADO_E_VISIVEL'
     return 'contexto','SO_CONTEXTO_VERDADEIRO'
 
 class Revisor:
@@ -71,10 +82,13 @@ class Revisor:
     def julgar(self,imagens,need,fala,candidato):
         f=texto_fonte(candidato);k=self.chave(imagens,need,fala,f)
         if k in self.cache:self.reusos+=1;return self.cache[k]
-        q=f'They are {len(imagens)} frames of one video, in time order.' if len(imagens)>1 else 'It is one still picture.'
+        mov=need.get('evidencia_visual')=='movimento'
+        q=f'They are {len(imagens)} frames of one moving video, in time order; say what changes from the first to the last.' if len(imagens)>1 else 'It is one still picture.'
+        tempo=f'one moving video, {len(imagens)} moments about 2 seconds apart; measured on the pixels, {mudanca(imagens):.0%} of the picture changes between the first and the last' if len(imagens)>1 else 'one still picture'
         cego=self.perguntar(imagens,P_CEGO.format(quadros=q),CEGO);self.chamadas+=1
-        j=self.perguntar(imagens,P_JUIZO.format(fala=fala,mostrar=str(need.get('mostrar')).split('| Frase factual')[0].strip(' |'),sujeito=need.get('sujeito') or '',cego=json.dumps(cego,ensure_ascii=False),**f),JUIZO);self.chamadas+=1
-        mov=need.get('evidencia_visual')=='movimento';c,m=decidir(cego,j,movimento=mov)
+        j=self.perguntar(imagens,P_JUIZO.format(fala=fala,mostrar=str(need.get('mostrar')).split('| Frase factual')[0].strip(' |'),sujeito=need.get('sujeito') or '',tempo=tempo,cego=json.dumps(cego,ensure_ascii=False),**f),JUIZO);self.chamadas+=1
+        c,m=decidir(cego,j,movimento=mov)
         if mov and len(imagens)<2 and c=='direta':c,m='contexto','FOTO_NAO_PROVA_MOVIMENTO'
+        if mov and c=='direta' and len(imagens)>1 and mudanca(imagens)<.004:c,m='contexto','QUADROS_SEM_MUDANCA'
         r={'schema':SCHEMA,'versao':VERSAO,'modelo':self.modelo,'classe':c,'motivo':m,'cego':cego,'juizo':j,'fonte':f,'imagens_sha256':[hashlib.sha256(i).hexdigest() for i in imagens],'publicar':False,'revisao_humana':'PENDENTE'}
         self.cache[k]=r;return r

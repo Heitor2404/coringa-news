@@ -89,3 +89,44 @@ def test_e420_expansion_generalized_but_never_protected():
     square['candidate']['protect_source_text']=True
     assert not X.elegivel(square)
     assert not X.elegivel(video(titulo='Comparação antes depois'))
+
+
+def test_e421_native_history_uses_exact_review_and_original_bytes_identity():
+    from scripts import e419_source_art as S
+    from src.v4.reuso_nativos_e406 import RULES
+    from copy import deepcopy
+    h='a'*64;renderer='native_e405_'+h[:24]
+    shot={'id':'n3_2','animation_proof':{'sha256':h,'renderer':renderer},'start':0,'end':3}
+    d={'publish':False,'packet':{'necessidade_id':'n3_2','sha256':h,'renderer':renderer,'acao':'acao','referencia':'https://example.org'},
+       'entry':{'reference_sha256':h,'status':'CANDIDATO','allowed_actions':['acao'],'frames':90},
+       'visual_review':{'publish':False,'status':'PASS','rules':dict.fromkeys(RULES,'PASS'),'sha256':h,'need_id':'n3_2'}}
+    p={'source':'https://example.org','frames':90,'graph':{'publish':False}}
+    assert S.native_binding(d,p,shot)
+    for bad in ('fact','labels','composition'):
+        q=deepcopy(d);q['visual_review']['rules'][bad]='FAIL'
+        assert not S.native_binding(q,p,shot)
+    assert not S.native_binding(d,{**p,'frames':89},shot)
+    assert not S.native_binding(d,p,{**shot,'id':'another'})
+    assert not S.native_binding(d,p,{**shot,'animation_proof':{'sha256':'b'*64,'renderer':renderer}})
+
+def test_e421_one_native_index_includes_older_and_exact_runs():
+    from scripts import e419_source_art as S
+    class C:
+        def get(self,p):
+            assert 'page=1' in p
+            def row(need,run,draft=True):return {'tag_name':f'review-e405-native-hidro-reversivel-{need}-{run}-1','draft':draft}
+            return [row('n3-2',S.RUN-1),row('n3-2',S.RUN),row('n3-2',S.RUN+1,False),row('other',S.RUN)]
+    rows=S.native_releases(C(),['n3_2'])['n3-2']
+    assert len(rows)==2 and str(S.RUN) in rows[0]['tag_name']
+
+def test_e421_real_photo_compositor_preserves_identity_and_rejects_overlays_with_other_authority():
+    from scripts import e419_source_art as S
+    props={'preview':True,'private_review_only':True,'documentary_media_preview':True,'documentary_hide_closed_captions':True}
+    shot={'id':'x','type':'photo','start':3.,'end':6.,'asset':'film_editorial/x.jpg','headline':'IDENTIDADE','documentary_opening_title':True}
+    p={'frames':90,'asset':shot['asset'],'tela':{'camera':[[0,.5,.5,1]]}}
+    result=S.canonical_photo_props(props,shot,p)
+    assert result['shots'][0]['headline']=='IDENTIDADE' and result['shots'][0]['documentary_opening_title']
+    assert result['shots'][0]['start']==0 and result['duracao']==3
+    assert shot['start']==3 and 'documentary_tela_e414' not in shot
+    with pytest.raises(ValueError):S.canonical_photo_props(props,{**shot,'documentary_static_reveal':{'label':'x'}},p)
+    with pytest.raises(ValueError):S.canonical_photo_props({**props,'scene_narration_asset':'voice.wav'},shot,p)

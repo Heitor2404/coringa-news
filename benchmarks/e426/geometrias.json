@@ -14,7 +14,12 @@
         "Amu Dária",
         "Sir Dária"
       ],
-      "scope": "historical geographic context, not current discharge"
+      "scope": "historical geographic context, not current discharge",
+      "archive": {
+        "tag": "review-e436-aral-geometry-50171604989-1",
+        "source_run": 50171604989,
+        "video_sha256": "9bd9d8875a00d30ee842ae3b62efb76fe4a41efbceb349e46ad6c7e221a1e3f9"
+      }
     }
   ]
 }

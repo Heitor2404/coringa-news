@@ -1,4 +1,4 @@
-name: E430.2 - high resolution regional geography and final sampling
+name: E435 - source-bound river destination and geographic proof
 on:
   push:
     branches: [chatgpt-e414-integracao-20261217]
@@ -72,6 +72,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e430-geometria
+          name: e435-geometria
           path: stage_atlas/e426/
           retention-days: 7

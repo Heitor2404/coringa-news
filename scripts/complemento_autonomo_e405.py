@@ -282,7 +282,10 @@ def revalidar_arte_reutilizada(report,packets,root,*,ask=accounted_ask):
         if art_review_current(p,n,unit,video):
             audit.append({'id':i,'status':'REUSO_ARTISTICO_ATUAL','sha256':p['sha256']});continue
         entry=PA.POLICY['external_candidates'][p['renderer']]
-        q=technical(video,entry['frames'])
+        if entry.get('vector_receipt') is not None:
+            from scripts.e432_animar import revalidate_vector
+            q=revalidate_vector(video,entry)
+        else:q=technical(video,entry['frames'])
         if str(p['renderer']).startswith('external_e406_'):
             from scripts.animacoes_externas_e406 import inspect
             review=inspect(n,unit,{'pagina':entry['external_origin']['page']},video,entry['frames'],ask)

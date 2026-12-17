@@ -23,6 +23,12 @@ def resolve(n,m,store):
     if not clip.is_file() or not proof.is_file():raise ValueError('E426-GEOMETRIA-NAO-DISPONIVEL')
     q=json.loads(proof.read_text())
     river=q.get('river_context') or {};pixels=q.get('river_pixel_proof') or {}
+    from .rio_documental_e409 import DESTINATION
+    target=q.get('destination_pixel_proof') or {}
+    if (river.get('destination')!=DESTINATION or target.get('source')!=DESTINATION
+        or target.get('video_sha256')!=q.get('video_sha256') or target.get('props_sha256')!=q.get('props_sha256')
+        or target.get('yellow_pixels',0)<12 or target.get('visible_at_s')!=4.6):
+        raise ValueError('E426-GEOMETRIA-RECIBO-DESTINO')
     if (river.get('source_sha256')!=r['geometry_sha256'] or river.get('names')!=r['names']
         or pixels.get('video_sha256')!=q.get('video_sha256') or pixels.get('props_sha256')!=q.get('props_sha256')
         or pixels.get('source_pixels',{}).get('pass') is not True
@@ -32,5 +38,6 @@ def resolve(n,m,store):
         raise ValueError('E426-GEOMETRIA-RECIBO')
     d={'necessidade_id':n['id'],'fatos':n['fatos'],'mostrar':n['mostrar'],'origem':'CURADORIA_GEOGRAFICA_VERIFICADA',
        'local_source':str(clip),'atlas_proof':str(proof),'expected_sha256':B.sha256(clip)}
-    if B.validar_comprovante(d):raise ValueError('E426-GEOMETRIA-COMPROVANTE')
+    errors=B.validar_comprovante(d)
+    if errors:raise ValueError('E426-GEOMETRIA-COMPROVANTE: '+str(errors)[:300])
     return d

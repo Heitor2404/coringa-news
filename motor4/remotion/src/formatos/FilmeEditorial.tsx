@@ -740,6 +740,11 @@ const originalCleanAnimationLayout:DocLayout&{safeTrialStatus:string}={mode:'STA
 const expandedCleanSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1360,905,1510],source:[66,1520,905,1580]};
 const expandedCleanLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:expandedCleanSlots,media:[0,450,1080,1350],protected:[[0,450,1080,1350]],roiStatus:'OBSERVED',subtitleFont:60,safeTrialStatus:'E402_EXPANDED_TAIWAN_PRIVATE'};
 const referenceNative=(shot:FilmShot)=>shot.animation_proof?.clean_layout==='E402_REFERENCE_NATIVE_PRIVATE';
+const fullFrameVector=(shot:FilmShot)=>{
+  if(!referenceNative(shot)||!shot.animation_proof?.renderer.startsWith('external_e406_'))return false;
+  const e=(animationPolicy.external_candidates as Record<string,{reference_sha256?:string;vector_receipt?:{media?:{video_sha256?:string};publish?:boolean;coverage_credit?:boolean}}>)[shot.animation_proof.renderer];
+  return e?.reference_sha256===shot.animation_proof.sha256&&e.vector_receipt?.media?.video_sha256===e.reference_sha256&&e.vector_receipt.publish===false&&e.vector_receipt.coverage_credit===false;
+};
 // E402: reuse Taiwan, never scale the native animation to make a text lane.
 // Lower fallback is only needed when the observed explanatory panel intersects the default caption.
 const referenceNativeSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1345,905,1495]};
@@ -1485,6 +1490,9 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
     return <SceneGraphE201 data={shot.scene_graph} t={now-shot.start} duration={duration} headline={shot.headline} source={shot.source_display||shot.source}/>;
   }
   if(shot.type==='animation_clip') {
+    // A verified portrait vector already uses the whole canvas. Interior
+    // shots must not gain a generic heading or a second source-text panel.
+    if(fullFrameVector(shot)&&!shot.documentary_opening_title)return <Body shot={shot} p={p} t={now-shot.start}/>;
     // Registered clean clips reserve the exact Taiwan lanes. Old rasterized clips remain untouched.
     if(cleanAnimation(shot))return <AbsoluteFill style={{background:'#000'}}>
       <Body shot={shot} p={p} t={now-shot.start}/>

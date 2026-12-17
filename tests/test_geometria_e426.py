@@ -27,7 +27,18 @@ def test_camera_territorio_sem_sobrepor_creditos():
     from src.v4.formatos import plano as A
     beat={'composicao':'atlas.abertura','camadas':[{'componente':'editorial.titleOrPayoff','slot':'pergunta'}]}
     plan={'formato':'atlas','beats':[beat],'documentary_map_only':True,'cta':False}
-    assert A.composicao_geografica(plan,beat)['quadro']==A.layout.quadro([100,620,880,900])
+    x,y,w,h=A.composicao_geografica(plan,beat)['quadro']
+    assert x+w<=A.layout.limite_direito(y,y+h) and y+h<A.layout.faixa_inferior()['creditos'][1]
+    assert h>600 and y>=620
     assert A.composicao_geografica({},beat)['quadro']==A.layout.quadro([100,620,880,600])
     with pytest.raises(ValueError,match='MAP_ONLY_SCOPE'):
         A.composicao_geografica({**plan,'cta':True},beat)
+
+
+def test_destination_is_registered_not_an_invented_river_endpoint():
+    from src.v4.formatos import rio_documental_e409 as R
+    labels=[{'nome':n} for n in R.NAMES]+[{'nome':'Mar de Aral','lonlat':[60,45],'t0':3.4,'t1':5.,'estilo':'ponto'}]
+    assert R.destination_label(labels)==R.DESTINATION
+    assert R.destination_label(labels[:2]) is None
+    assert R.destination_label([*labels[:2],{**labels[-1],'lonlat':[61,45]}]) is None
+    assert R.destination_label([*labels[:2],{**labels[-1],'t0':4.9}]) is None

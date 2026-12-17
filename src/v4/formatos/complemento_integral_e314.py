@@ -73,6 +73,9 @@ def validar(shot):
     entry=PA.POLICY['external_candidates'].get(p['renderer'],{})
     if str(p['renderer']).startswith('external_e406_'):
         ext=entry.get('external_origin') or {};review=r.get('art_review') or {}
+        if str(ext.get('url','')).endswith('.svg') or entry.get('vector_receipt') is not None:
+            from scripts.e432_animar import vector_binding
+            vector_binding(entry)
         if str(ext.get('url','')).startswith('https://raw.githubusercontent.com/'):
             from . import github_animation_e423 as GH
             rights=ext.get('github_rights') or {}

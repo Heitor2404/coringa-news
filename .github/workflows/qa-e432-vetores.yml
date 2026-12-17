@@ -1,0 +1,36 @@
+name: E434 - independent render inspection CPU only
+on:
+  push:
+    branches: [chatgpt-e414-integracao-20261217]
+    paths: ['.github/workflows/qa-e432-vetores.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagrams:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/download-artifact@v4
+        with:
+          name: e432-revisao
+          path: stage_atlas/e432
+          run-id: 50169036194
+          github-token: ${{ github.token }}
+      - uses: actions/cache/restore@v4
+        with: {path: ~/vlm, key: e426-qwen3vl-4B-q4-b12015}
+      - uses: ./.github/actions/setup-media-e418
+      - run: |
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest jsonschema
+          bash scripts/e426_pesos.sh "$HOME/vlm" 4B
+          python -m scripts.e434_validar_vetores stage_atlas/e432 "$HOME/vlm"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e434-private-review
+          path: stage_atlas/e432/diagnostico.json
+          retention-days: 7

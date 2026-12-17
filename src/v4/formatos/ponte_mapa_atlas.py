@@ -413,6 +413,14 @@ def validar_comprovante(media:dict) -> list[str]:
             or pixels.get("source_pixels",{}).get("pass") is not True or [x.get("name") for x in lines]!=river.get("names")
             or not lines or any(x.get("tested",0)<10 or x.get("ratio",0)<.65 for x in lines)):
             errors.append("E426-GEOMETRIA-PIXELS-NAO-VINCULADOS")
+    if (q.get('river_context') or {}).get('destination') or q.get('geographic_obligation',{}).get('show')=='Localizar os rios Amu Dária e Sir Dária chegando ao Mar de Aral':
+        from .rio_documental_e409 import DESTINATION
+        d=q.get('destination_pixel_proof') or {};pp=pr.parent/'props_atlas_formato.json'
+        if ((q.get('river_context') or {}).get('destination')!=DESTINATION or d.get('source')!=DESTINATION
+            or d.get('video_sha256')!=q.get('video_sha256') or d.get('props_sha256')!=q.get('props_sha256')
+            or d.get('yellow_pixels',0)<12 or d.get('visible_at_s')!=4.6
+            or not pp.is_file() or pp.is_symlink() or sha256(pp)!=q.get('props_sha256')):
+            errors.append('E436-GEOMETRIA-DESTINO-OU-PROPS-NAO-VINCULADOS')
     if not q.get("mapeamento",{}).get("rasters_ativos") or not q.get("quadros_reais"):
         errors.append("sem raster real e amostras de quadros auditadas")
     return errors

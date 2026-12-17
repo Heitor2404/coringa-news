@@ -95,7 +95,10 @@ class Revisor:
         if 'times' in f:
             if len(f['times'])!=len(imagens):raise ValueError('E431_FRAME_TIMES')
             tempo=tempo.replace('about 2 seconds apart',f"at seconds {f['times']}")
-        cego=self.perguntar(imagens,P_CEGO.format(quadros=q),CEGO);self.chamadas+=1
+        # os mesmos quadros servem a várias frases: a descrição cega é feita uma vez só
+        kc='cego:'+hashlib.sha256(json.dumps([VERSAO,self.modelo,q,[hashlib.sha256(i).hexdigest() for i in imagens]]).encode()).hexdigest()
+        if kc not in self.cache:self.cache[kc]=self.perguntar(imagens,P_CEGO.format(quadros=q),CEGO);self.chamadas+=1
+        cego=self.cache[kc]
         j=self.perguntar(imagens,P_JUIZO.format(fala=fala,mostrar=str(need.get('mostrar')).split('| Frase factual')[0].strip(' |'),sujeito=need.get('sujeito') or '',tempo=tempo,cego=json.dumps(cego,ensure_ascii=False),**f),JUIZO);self.chamadas+=1
         c,m=decidir(cego,j,movimento=mov)
         if mov and len(imagens)<2 and c=='direta':c,m='contexto','FOTO_NAO_PROVA_MOVIMENTO'

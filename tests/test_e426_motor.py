@@ -24,7 +24,7 @@ def test_primeira_pergunta_e_cega_e_juizo_nao_se_repete():
     r=J.Revisor(p,modelo='m');n={'mostrar':'Mostrar SEGREDO | Frase factual: SEGREDO','sujeito':'SEGREDO','evidencia_visual':'estatica'}
     a=r.julgar([b'i'],n,'SEGREDO fala',{'titulo':'t','descricao':'SEGREDO'});b=r.julgar([b'i'],n,'SEGREDO fala',{'titulo':'t','descricao':'SEGREDO'})
     assert 'SEGREDO' not in vistos[0] and 'SEGREDO' in vistos[1] and len(vistos)==2 and r.reusos==1 and a is b and a['publicar'] is False
-    r.julgar([b'i'],n,'outra fala',{'titulo':'t'});assert len(vistos)==4
+    r.julgar([b'i'],n,'outra fala',{'titulo':'t'});assert len(vistos)==3          # a descrição cega dos mesmos quadros é reusada
 
 def test_vetos_registrados_cobrem_as_tres_cenas_da_hidro_e_o_alcance_e_respeitado():
     v=json.loads(V.ARQ.read_text());q={x['necessidade']:x for x in v['vetos'] if x['pauta']=='hidro'};assert {'n6_1','n4_2','n2_2','n8_1','n5_3'}<=set(q)
@@ -112,3 +112,17 @@ def test_replanejamento_preserva_checkpoint_sem_reabilitar_prova():
         assert local['cobertura'][0]['estado']=='LACUNA_PENDENTE'
         assert 'selecionado' not in local['cobertura'][0]
         assert json.dumps(r,sort_keys=True)==original
+
+def test_animacao_externa_so_entra_com_janela_que_demonstra(monkeypatch,tmp_path):
+    from scripts import e426_animacao as A,animacoes_externas_e406 as AX,e426_homologar as H
+    import cv2,numpy as np
+    j=lambda v:cv2.imencode('.jpg',np.full((60,60,3),v,np.uint8))[1].tobytes();monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(AX,'source_info',lambda o:(12.,{}));monkeypatch.setattr(AX,'sha',lambda o:'h');monkeypatch.setattr(H,'quadros_de',lambda o,t,i,s=0:[j(int(i)),j(90),j(200)])
+    seq=[{'verdict':'only_related_background'},{'needed_action_visible':'yes'},{'same_thing':'different_thing'}];k=iter(seq)
+    r=J.Revisor(lambda im,t,s:CEGO if s is J.CEGO else juizo(**next(k)),modelo='m');n={'id':'n','mostrar':'m','sujeito':'s'}
+    w=A.escolher_janela('o',n,{'text':'f'},r,{'titulo':'t'});assert w['selected']['start']==3. and len(w['reviewed_windows'])==3 and w['publish'] is False
+    r=J.Revisor(lambda im,t,s:CEGO if s is J.CEGO else juizo(same_thing='different_thing'),modelo='m')
+    with pytest.raises(ValueError,match='NO-RELEVANT-WINDOW'):A.escolher_janela('o',n,{'text':'f'},r,{})
+def test_descricao_cega_e_reusada_entre_frases_mas_o_juizo_e_novo():
+    c=[];r=J.Revisor(lambda im,t,s:(c.append(s is J.CEGO),CEGO if s is J.CEGO else juizo())[1],modelo='m');n={'mostrar':'m','evidencia_visual':'estatica'}
+    r.julgar([b'i'],n,'a',{});r.julgar([b'i'],n,'b',{});assert c==[True,False,False]

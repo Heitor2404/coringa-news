@@ -28,7 +28,12 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: '3.13', cache: pip}
-      - run: bash scripts/preparar_ffmpeg_ci.sh && python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml pytest jsonschema opencv-python-headless
+      - run: bash scripts/preparar_ffmpeg_ci.sh && python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml pytest jsonschema opencv-python-headless onnxruntime tokenizers huggingface_hub
+      - if: matrix.t.node != ''
+        uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - if: matrix.t.node != ''
+        run: npm ci --prefix motor4 --no-audit --no-fund
       - if: matrix.t.modelo != ''
         uses: actions/cache@v4
         with: {path: ~/vlm, key: 'e426-qwen3vl-${{ matrix.t.modelo }}-q4-b12015'}
@@ -46,6 +51,10 @@ jobs:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          # só o comando único usa texto gratuito (cota já configurada); revisão visual nunca usa chave
+          GEMINI_API_KEY: ${{ matrix.t.texto && secrets.GEMINI_API_KEY || '' }}
+          GEMINI_API_KEY_2: ${{ matrix.t.texto && secrets.GEMINI_API_KEY_2 || '' }}
+          CORINGA_E405_CANONICAL: '1'
         run: |
           set -o pipefail; export VLM="$HOME/vlm"; bash -c '${{ matrix.t.comando }}' 2>&1 | tee out/log.txt
       - name: Arquivar no cofre

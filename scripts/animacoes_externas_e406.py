@@ -137,7 +137,7 @@ Decida também se um mecanismo complexo ganha clareza com foco numa peça durant
     focus=validate_proposals(proposed,samples) if isinstance(proposed,list) else validate_proposal(proposed,samples)
     return {'publish':False,'review_version':ART_REVIEW_VERSION,'sha256':sha(video),'need_id':n['id'],'fact':u['text'],'source':u['source'],'external_page':c['pagina'],'samples':samples,'focus':focus,'rules':{k:a[k] for k in RULES},'observation':a['observation'],'status':'PASS' if all(a[k]=='PASS' for k in RULES) else 'FAIL'}
 
-def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,reviewer=inspect,run=None):
+def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,reviewer=inspect,run=None,janela=None):
     from scripts.entregas_integral_e405 import animation_leads,commons_animation_search
     from src.v4.politica_aquisicao import VIDEO_HARD_CAP
     search_is_default=search is None
@@ -195,7 +195,7 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
                 record.update(status='ATIVO_INVALIDO_OU_INDISPONIVEL',reason=str(exc)[:180]);continue
             window=None
             if duration>8:
-                try:window=choose_reviewed_window(original,n,u,ask)
+                try:window=(janela or choose_reviewed_window)(original,n,u,ask)
                 except ValueError as exc:
                     # Only our explicit refusal/envelope may be treated as a
                     # candidate rejection. Provider failure must propagate.

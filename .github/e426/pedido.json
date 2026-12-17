@@ -1,48 +1,8 @@
 {
- "rodada": "v2-rec1",
+ "rodada": "v3-anim-cmd",
  "tarefas": [
   {
-   "rotulo": "v2-hidro-0",
-   "modelo": "4B",
-   "cofre": [],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros hidro gab && python -m scripts.e426_homologar rodar gab $VLM 0 2 out"
-  },
-  {
-   "rotulo": "v2-hidro-1",
-   "modelo": "4B",
-   "cofre": [],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros hidro gab && python -m scripts.e426_homologar rodar gab $VLM 1 2 out"
-  },
-  {
-   "rotulo": "v2-tonga-0",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e415-dirigida-r4-hunga-tonga-50131667587-1",
-     "arquivo": "dirigida-hunga_tonga_2022.zip",
-     "em": "tonga0"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros tonga gab && python -m scripts.e426_homologar rodar gab $VLM 0 2 out"
-  },
-  {
-   "rotulo": "v2-tonga-1",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e415-dirigida-r4-hunga-tonga-50131667587-1",
-     "arquivo": "dirigida-hunga_tonga_2022.zip",
-     "em": "tonga0"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros tonga gab && python -m scripts.e426_homologar rodar gab $VLM 1 2 out"
-  },
-  {
-   "rotulo": "v2-aral-0",
+   "rotulo": "v3-aral",
    "modelo": "4B",
    "cofre": [
     {
@@ -52,132 +12,43 @@
     }
    ],
    "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros aral gab && python -m scripts.e426_homologar rodar gab $VLM 0 2 out"
+   "comando": "python -m scripts.e426_homologar quadros aral gab && python -m scripts.e426_homologar rodar gab $VLM 0 1 out 49,54,42"
   },
   {
-   "rotulo": "v2-aral-1",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e409-claude-dirigida-r2-mar-de-aral-49446445020-1",
-     "arquivo": "dirigida-mar_de_aral.zip",
-     "em": "aral0"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros aral gab && python -m scripts.e426_homologar rodar gab $VLM 1 2 out"
-  },
-  {
-   "rotulo": "v2-corais-0",
+   "rotulo": "v3-corais",
    "modelo": "4B",
    "cofre": [
     {
      "tag": "review-e411-integrated-sources-49576173688-1",
      "arquivo": "e411-selected-private.zip",
-     "em": "corais0"
-    },
-    {
-     "tag": "review-e412-integrated-49634429732-1",
-     "arquivo": "e412-integrated.zip",
-     "em": "corais1"
+     "em": "c0"
     }
    ],
    "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros corais gab && python -m scripts.e426_homologar rodar gab $VLM 0 3 out"
+   "comando": "python -m scripts.e426_homologar quadros corais gab && python -m scripts.e426_homologar rodar gab $VLM 0 1 out 71,73"
   },
   {
-   "rotulo": "v2-corais-1",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e411-integrated-sources-49576173688-1",
-     "arquivo": "e411-selected-private.zip",
-     "em": "corais0"
-    },
-    {
-     "tag": "review-e412-integrated-49634429732-1",
-     "arquivo": "e412-integrated.zip",
-     "em": "corais1"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros corais gab && python -m scripts.e426_homologar rodar gab $VLM 1 3 out"
-  },
-  {
-   "rotulo": "v2-corais-2",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e411-integrated-sources-49576173688-1",
-     "arquivo": "e411-selected-private.zip",
-     "em": "corais0"
-    },
-    {
-     "tag": "review-e412-integrated-49634429732-1",
-     "arquivo": "e412-integrated.zip",
-     "em": "corais1"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros corais gab && python -m scripts.e426_homologar rodar gab $VLM 2 3 out"
-  },
-  {
-   "rotulo": "rec-tonga",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e415-dirigida-r4-hunga-tonga-50131667587-1",
-     "arquivo": "dirigida-hunga_tonga_2022.zip",
-     "em": "tonga0"
-    }
-   ],
-   "arquivar": "stage_documental/e426-tonga",
-   "comando": "python -m scripts.e426_recuperar tonga entrada stage_documental/e426-tonga 100"
-  },
-  {
-   "rotulo": "rec-aral",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e409-claude-dirigida-r2-mar-de-aral-49446445020-1",
-     "arquivo": "dirigida-mar_de_aral.zip",
-     "em": "aral0"
-    }
-   ],
-   "arquivar": "stage_documental/e426-aral",
-   "comando": "python -m scripts.e426_recuperar aral entrada stage_documental/e426-aral 100"
-  },
-  {
-   "rotulo": "rec-corais",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e411-integrated-sources-49576173688-1",
-     "arquivo": "e411-selected-private.zip",
-     "em": "corais0"
-    },
-    {
-     "tag": "review-e412-integrated-49634429732-1",
-     "arquivo": "e412-integrated.zip",
-     "em": "corais1"
-    }
-   ],
-   "arquivar": "stage_documental/e426-corais",
-   "comando": "python -m scripts.e426_recuperar corais entrada stage_documental/e426-corais 100"
-  },
-  {
-   "rotulo": "rec-hidro",
+   "rotulo": "v3-hidro",
    "modelo": "4B",
    "cofre": [],
-   "arquivar": "stage_documental/e426-hidro",
-   "comando": "python -m scripts.e426_recuperar hidro - stage_documental/e426-hidro 100"
+   "arquivar": "",
+   "comando": "python -m scripts.e426_homologar quadros hidro gab && python -m scripts.e426_homologar rodar gab $VLM 0 1 out 5,6,16,24,20,26"
   },
   {
-   "rotulo": "rec-tibete",
+   "rotulo": "anim-hidro",
    "modelo": "4B",
    "cofre": [],
-   "arquivar": "stage_documental/e426-tibete",
-   "comando": "python -m scripts.e426_recuperar tibete - stage_documental/e426-tibete 100"
+   "arquivar": "stage_documental/e426-anim-hidro",
+   "comando": "python -m scripts.e426_animacao hidro - stage_documental/e426-anim-hidro"
+  },
+  {
+   "rotulo": "comando-icebergs",
+   "modelo": "4B",
+   "node": "1",
+   "texto": "1",
+   "cofre": [],
+   "arquivar": "stage_documental/e426-cmd/estagio",
+   "comando": "python -m scripts.e426_documentario \"Quero um vídeo sobre icebergs\" stage_documental/e426-cmd 140; cp stage_documental/e426-cmd/*.json stage_documental/e426-cmd/e411/resultado.json stage_documental/e426-cmd/e411/redacao.json stage_documental/e426-cmd/previa/*.json stage_documental/e426-cmd/previa/candidate.mp4 out/ 2>/dev/null; true"
   }
  ]
 }

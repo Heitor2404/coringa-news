@@ -101,6 +101,9 @@ def executar(root,out,*,store=None,rede=False,render=True):
     atlas,audit=mapas(report,transporte=transporte);tempos['mapas_s']=round(time.time()-t0,1);t=time.time()
     estado=I.compile_render(out/'review',out,atlas=atlas,indice=Indice(store) if store else None,limite_parcial=2700,render=render);tempos['plano_e_render_s']=round(time.time()-t,1)
     gate=ler(out/'strict-gate.json')
+    if ler(out/'review'/'revisao.json')['case'].get('editorial_asset_first'):
+        from src.v4.formatos import fila_evidencia_e415 as FE
+        gravar(out/'fila-evidencia.json',FE.montar(ler(out/'review'/'revisao.json'),ler(out/'editorial.json'),limite=12))
     prioridade=sorted(gate.get('pedidos_expansao',[]),key=lambda p:-p.get('tela_vazia_s',0))
     pedidos={f"{report['case']['id'][:24]}-{p['need']}".replace('_','-'):p for p in prioridade}
     gravar(out/'pedido-expansao.json',pedidos)

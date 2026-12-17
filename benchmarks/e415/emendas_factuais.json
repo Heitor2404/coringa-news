@@ -7,9 +7,9 @@
     {
      "id": "f7",
      "motivo": "A página do energy.gov diz 1930; ASME, ASCE, a operadora FirstLight e o CLUI registram operação/conclusão em 1929 (Rocky River, New Milford, Connecticut). A frase passa ao dado específico e localizável.",
-     "descricao": "A tecnologia surgiu na Itália e na Suíça nos anos 1890. Nos Estados Unidos, a primeira usina reversível começou a operar em 1929, em Connecticut.",
+     "descricao": "A tecnologia surgiu na Itália e na Suíça nos anos 1890. A primeira usina reversível americana começou a operar em 1929.",
      "curadoria_documental": {
-      "texto_revisado": "A tecnologia surgiu na Itália e na Suíça nos anos 1890. Nos Estados Unidos, a primeira usina reversível começou a operar em 1929, em Connecticut.",
+      "texto_revisado": "A tecnologia surgiu na Itália e na Suíça nos anos 1890. A primeira usina reversível americana começou a operar em 1929.",
       "metodo": "Curadoria editorial (Claude, 2026-12-17) de páginas encontradas por busca; âncoras literais confirmadas em execução",
       "estado": "REVISADA",
       "fontes": [
@@ -85,7 +85,7 @@
       "require_clean_editorial": true,
       "delta": 1.2,
       "fonte_continua": true,
-      "duration_s": 5.5,
+      "duration_s": 4.6,
       "atlas": {
        "roi": [
         -79.5,

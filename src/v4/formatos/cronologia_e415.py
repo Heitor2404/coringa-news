@@ -59,5 +59,13 @@ def limitar(entry):
     if not src or not sha or type(w.get('source_in_seconds')) not in (int,float):return entry
     cap,m=limite(src,sha,float(w['source_in_seconds']),float(entry['cap']))
     if not m:return entry
-    if cap+1e-6<max(1.4,float(entry.get('min') or 0)):return None
+    piso=max(1.4,float(entry.get('min') or 0))
+    if cap+1e-6<piso:
+        # a mudança já foi OBSERVADA antes do reinício? Então basta ir até ela, não até o fim da janela.
+        pk=next((j['pacote'] for j in c.get('janelas') or [] if abs(float((j.get('pacote') or {}).get('inicio_s',-9))-float(w['source_in_seconds']))<1e-6),None)
+        ix=((pk or {}).get('revisao_assistida') or {}).get('resposta_observada',{}).get('indices_mudanca')
+        if not (isinstance(ix,list) and len(ix)==2 and all(type(i) is int and 0<=i<=2 for i in ix) and ix[0]<ix[1]):return None
+        visto=(0.,.5,.9)[ix[1]]*float(pk.get('duracao_s') or 0)+.1
+        if not 1.4<=max(1.4,visto)<=cap:return None
+        entry={**entry,'min':round(max(1.4,visto),3)}
     return {**entry,'cap':int(cap*30)/30,'cronologia':{'motivo':m,'cap_revisado_s':entry['cap'],'publicar':False}}

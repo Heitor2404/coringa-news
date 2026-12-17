@@ -81,3 +81,8 @@ def test_registro_de_emendas_e_valido():
     d=json.loads(EM.REGISTRO.read_text());assert d['publicar'] is False
     for c in d['casos'].values():
         for f in c.get('fatos') or []:assert f['curadoria_documental']['texto_revisado']==f['descricao'] and all(x['ancoras'] for x in f['curadoria_documental']['fontes'])
+
+def test_resposta_malformada_de_uma_fonte_nao_derruba_a_descoberta(tmp_path):
+    from src.v4 import descoberta_universal_e407 as U
+    p=U.Portfolio(tmp_path/'c.json');assert p.discover('estuary',lambda k,q:{}['message'],provider='ruim')==[] and p.errors[0]['error']=='KeyError'
+    ok=lambda k,q:[U.lead('https://a.org/x',k if k in('image','video') else 'web','estuary photo',provider='boa')];assert p.discover('estuary',ok,provider='boa')

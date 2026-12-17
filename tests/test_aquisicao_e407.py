@@ -128,7 +128,7 @@ def test_descoberta_universal_todas_as_licencas_sem_evidencia(tmp_path):
             if h == 'api.sketchfab.com':
                 return json.dumps({'results': [{'viewerUrl': 'https://sketchfab.com/3d-models/estuary-1', 'name': 'Estuary model', 'license': 'CC Attribution',
                                                 'thumbnails': {'images': [{'width': 256, 'url': 'https://media.sketchfab.com/t.jpg'}]}}]}).encode()
-            return json.dumps({}).encode()
+            return json.dumps({'message': {'items': []}, 'results': [], 'articles': [], 'data': []}).encode()
     t = T()
     leads, resumo = DU.descobrir('estuary', t, tmp_path / 'cache.json')
     kinds = {x['kind'] for x in leads}
@@ -138,7 +138,7 @@ def test_descoberta_universal_todas_as_licencas_sem_evidencia(tmp_path):
     assert resumo['web_universal']['brave'].startswith('NAO_CONFIGURADO')
     n = len(t.urls)
     DU.descobrir('estuary', t, tmp_path / 'cache.json')                    # persisted cache: no new request
-    assert len(t.urls) == n
+    assert len(t.urls) == n, t.urls[n:]
 
 
 def test_planejador_puro_nao_reavalia_sem_mudanca_de_aprovacoes():

@@ -60,7 +60,7 @@ jobs:
         if: always()
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
-          s=stage_documental/e413/saida; for f in candidate.mp4 contact.jpg consolidado.json pedido-expansao.json strict-gate.json editorial.json inspecao-tela.json props.json; do [ -f $s/$f ] && cp $s/$f out/; done; cp stage_documental/e413/entrada/revisao.json out/ 2>/dev/null || true
+          s=stage_documental/e413/saida; for f in candidate.mp4 contact.jpg consolidado.json pedido-expansao.json strict-gate.json editorial.json inspecao-tela.json props.json fila-evidencia.json emenda-e415.json; do [ -f $s/$f ] && cp $s/$f out/; done; cp stage_documental/e413/entrada/revisao.json out/ 2>/dev/null || true
           [ -d stage_atlas/e413-cache ] && cp -r stage_atlas/e413-cache out/mapas; tail -c 100000 out/log.txt > out/l; mv out/l out/log.txt
           bash scripts/entregar_resultado_wan.sh out 'e415-${{ matrix.id }}'
   # Hidreletrica: so o preflight canonico (sem voz, sem GPU, sem visao) com a tela vertical nova.

@@ -940,6 +940,7 @@ def plano(case,chosen,tempos,subdivisoes=None):
                   'subject':n['sujeito'],'headline':n['sujeito'],'lead':ch['title'] if i==ids[0] else '',
                   'source_display':credito_em_tela(c['credito']),'evidence':'representative','focus':[.5,.5],
                   'cues':[{'at':min(1.1,span*.45),'label':n['sujeito']}]}
+            if c.get('decisao',{}).get('visualizacao_de_dados') is True:shot['visualizacao_de_dados']=True
             if x['kind']=='photo':
                 if c.get('decisao',{}).get('representacao_documentada') is True:
                     shot.update(lead='Ilustração científica',representacao_documentada=True)

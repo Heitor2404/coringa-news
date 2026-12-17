@@ -72,6 +72,9 @@ def mapas(report,*,transporte=None,produtor=None):
     from src.v4.formatos import ponte_mapa_atlas as B
     if not report['case'].get('atlas_reviews'):return {},[]
     def com_cache(n,m,root,op):
+        # Registered geometry owns its whole authenticated package, including props.
+        from src.v4.formatos.geometria_registrada_e426 import match
+        if match(n,m):return (produtor or (lambda a,b,c,o:produzir_mapa(a,b,c,o,transporte)))(n,m,root,op)
         # mapa com base regional (rede) vale sempre; o localizador sem rede só serve enquanto ele não existe
         chaves=[hashlib.sha256(json.dumps([m,n['mostrar'],n['fatos'],v],sort_keys=True,ensure_ascii=False).encode()).hexdigest()[:24] for v in (('e435-verified-geometric-destination-v1',))]
         d=next((CACHE/k for k in chaves if (CACHE/k/'mapa.mp4').is_file()),CACHE/chaves[-1])

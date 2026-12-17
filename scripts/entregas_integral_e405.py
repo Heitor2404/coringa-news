@@ -39,9 +39,10 @@ def review_scope(n,m,case_id):
 
 def map_render(n,m,root,transport):
     # Exact registered geometry wins over a generic place marker.
-    from src.v4.formatos.geometria_registrada_e426 import match,resolve
+    from src.v4.formatos.geometria_registrada_e426 import match
     if match(n,m):
-        return resolve(n,m,os.getenv('CORINGA_GEOMETRY_STORE','stage_atlas/e426'))
+        from scripts.restaurar_geometria_e436 import recover
+        return recover(n,m,os.getenv('CORINGA_GEOMETRY_STORE','stage_atlas/e426'))
     # E413: country/ocean scale uses the registered offline locator route.
     from scripts.e413_consolidar import precisa_mapa_amplo,mapa_amplo
     from src.v4.formatos.escala_cartografica_e409 import aproximar

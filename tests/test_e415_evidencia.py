@@ -86,3 +86,14 @@ def test_resposta_malformada_de_uma_fonte_nao_derruba_a_descoberta(tmp_path):
     from src.v4 import descoberta_universal_e407 as U
     p=U.Portfolio(tmp_path/'c.json');assert p.discover('estuary',lambda k,q:{}['message'],provider='ruim')==[] and p.errors[0]['error']=='KeyError'
     ok=lambda k,q:[U.lead('https://a.org/x',k if k in('image','video') else 'web','estuary photo',provider='boa')];assert p.discover('estuary',ok,provider='boa')
+
+def test_fila_usa_acervo_nao_revisado_e_exige_autorizacao(monkeypatch):
+    from src.v4.formatos import fila_evidencia_e415 as F,asset_first_e405 as AF
+    monkeypatch.setattr(AF,'units',lambda c:{'f1:1':{'text':'a b c'},'f2:1':{'text':'d e'}});monkeypatch.setattr(F,'janelas',lambda c,**k:[1.0])
+    v=lambda t,s,**k:{'titulo':t,'tipo':'video','local_source':'x','aquisicao':{'sha256':s},'fonte':'commons_video','pagina':'https://a/'+s,**k}
+    r={'case':{'editorial_asset_first':{'core_units':['f2:1'],'review_units':{'n1':'f1:1','n2':'f2:1'},'subject_queries':['Hunga Tonga']}},
+       'triagem':[{'id':'n1','evidencia_visual':'movimento','consultas_en':['lightning plume satellite']},{'id':'n2','evidencia_visual':'movimento','consultas_en':['tsunami coast wave']}],
+       'cobertura':[{'necessidade_id':'n1','rodadas':[{'pesquisa':{'candidatos':[v('Tsunami wave reaches coast','a',decisao={'estado':'x'}),v('Lightning inside eruption plume','b')]}}]}]}
+    q=F.montar(r,{'reviewed_units':[]});assert [(f['unidade'],f['acao']) for f in q['fila']]==[('f2:1','REVISAR_ACERVO'),('f1:1','REVISAR_ACERVO')] and q['fila'][1]['acervo'][0]['sha256']=='b' and q['credito_cobertura'] is False
+    base={'limites':{'chamadas_visao':16},'casos':{'c':{'livro':'l','necessidades':{}}}};p=F.plano_dirigido(q,base,'c',1);assert list(p['casos']['c']['necessidades'])==['n2'] and p['limites']['chamadas_visao']==1
+    with pytest.raises(ValueError):F.plano_dirigido(q,base,'c',0)

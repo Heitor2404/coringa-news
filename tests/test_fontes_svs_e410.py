@@ -13,3 +13,13 @@ def test_svs_source_receipt():
     assert P.licenca_documental(c,{**a,'url_adquirida':'https://evil.example/file.mp4'}) is None
 def test_reject_unlinked_file():
     with pytest.raises(ValueError):S.parse(PAGE,HTML,'not-listed.mp4')
+
+def test_pagina_que_redireciona_para_http_e_lida_na_outra_forma_oficial():
+    class T:
+        vistos=[]
+        def get(self,u,hosts,lim,redirect_policy=None):
+            self.vistos.append(u);assert redirect_policy(u,PAGE.rstrip('/')) and not redirect_policy(u,'https://svs.gsfc.nasa.gov/99999/') and not redirect_policy(u,'https://outro.gov/30165/')
+            if u.endswith('/'):raise RuntimeError('REDIRECT_PENDENTE_301 http://svs.gsfc.nasa.gov/30165')
+            return ('<p>Please give credit for this item to: NASA/Goddard Space Flight Center</p><a href="'+URL+'">1920 x 1080 mp4 10 MB</a>').encode()
+    c={'tipo':'video','pagina':PAGE,'source_id':PAGE,'url':PAGE};v,h=S.choices(c,T())
+    assert T.vistos==[PAGE,PAGE.rstrip('/')] and v[0]['url']==URL and c['recibo_svs']['pagina']==PAGE

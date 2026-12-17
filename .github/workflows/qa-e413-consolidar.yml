@@ -7,12 +7,14 @@ permissions: {contents: write}
 env: {CAIXA_TETO_USD: '0', USAR_CLAUDE: '0'}
 jobs:
   consolidar:
-    if: github.run_attempt == 1
+    if: github.run_attempt == 1 && !contains(github.event.head_commit.message, '[so-hidro]')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      matrix: {id: [mar-de-aral, hunga-tonga]}
+      matrix:
+        # [so-tonga] na mensagem do commit: nao repete pauta nem preflight ja comprovados
+        id: ${{ contains(github.event.head_commit.message, '[so-tonga]') && fromJSON('["hunga-tonga"]') || fromJSON('["mar-de-aral","hunga-tonga"]') }}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -65,7 +67,7 @@ jobs:
           bash scripts/entregar_resultado_wan.sh out 'e415-${{ matrix.id }}'
   # Hidreletrica: so o preflight canonico (sem voz, sem GPU, sem visao) com a tela vertical nova.
   hidro-preflight:
-    if: github.run_attempt == 1
+    if: github.run_attempt == 1 && !contains(github.event.head_commit.message, '[so-tonga]')
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env: {CORINGA_E405_CANONICAL: '1', CORINGA_SEM_COTA_DOCUMENTAL: '1', REMOTION_CHROME: /usr/bin/google-chrome, CORINGA_CHROME: /usr/bin/google-chrome, REMOTION_DISABLE_TELEMETRY: '1'}

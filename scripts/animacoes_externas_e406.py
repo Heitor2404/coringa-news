@@ -10,6 +10,9 @@ from scripts.qa_pixels_finais_e405 import accounted_ask,extract,sha
 from scripts.complemento_autonomo_e405 import obligations,technical,RULES,ART_REVIEW_VERSION,write
 
 def licensed(c):
+    if c.get('fonte')=='commons_vector':
+        from scripts.e432_animar import candidate
+        return c.get('mode') in (1,2) and c==candidate(c['mode'])
     if c.get('fonte')=='github_animation':
         from src.v4.formatos import github_animation_e423 as GH
         return GH.licensed(c)
@@ -124,7 +127,7 @@ def inspect(n,u,c,video,frames,ask):
     times=[(frames-1)/30*f for f in (.03,.16,.30,.46,.62,.78,.96)]
     images=[extract(video,t) for t in times]
     prompt="""Fiscal independente de uma ANIMAÇÃO EXPLICATIVA EXTERNA, não filmagem. Veja os quadros reais em sequência.
-Reprove se não demonstra a afirmação e a ação completas, se falta a causa ou o efeito, se é apenas decorativa, se tem inglês ou rótulos ilegíveis, marca/legenda conflitante, área vazia evitável, geometria enganosa ou movimento insuficiente. Não aceite texto ou metadados como prova. O clipe integral não foi recortado: o compositor exibirá a seção Ilustração explicativa, marca Taiwan, créditos e legenda fora do palco. Não exija que a marca esteja incorporada ao clipe. A representação não pode ser confundida com registro literal nem sugerir fato, escala ou mecanismo não sustentado pela fonte factual. O material de origem deve ser pertinente à afirmação, não apenas ao tema. Responda exatamente JSON { "fact":"PASS|FAIL","action":"PASS|FAIL","labels":"PASS|FAIL","composition":"PASS|FAIL","quality":"PASS|FAIL","conceptual":"PASS|FAIL","observation":"descrição concreta dos objetos, movimento e relação demonstrada" }.\n"""+json.dumps({'need':n['mostrar'],'fact':u['text'],'factual_source':u['source'],'external_page':c['pagina']},ensure_ascii=False)
+Reprove se não demonstra a afirmação e a ação completas, se falta a causa ou o efeito, se é apenas decorativa, se tem inglês ou rótulos ilegíveis, marca/legenda conflitante, área vazia evitável, geometria enganosa ou movimento insuficiente. Não aceite texto ou metadados como prova. Avalie perda de contexto durante o enquadramento vertical. A marca Taiwan será composta depois, sem legenda contínua. Não exija que a marca esteja incorporada ao clipe. A representação não pode ser confundida com registro literal nem sugerir fato, escala ou mecanismo não sustentado pela fonte factual. O material de origem deve ser pertinente à afirmação, não apenas ao tema. Responda exatamente JSON { "fact":"PASS|FAIL","action":"PASS|FAIL","labels":"PASS|FAIL","composition":"PASS|FAIL","quality":"PASS|FAIL","conceptual":"PASS|FAIL","observation":"descrição concreta dos objetos, movimento e relação demonstrada" }.\n"""+json.dumps({'need':n['mostrar'],'fact':u['text'],'factual_source':u['source'],'external_page':c['pagina']},ensure_ascii=False)
     prompt+="""
 Decida também se um mecanismo complexo ganha clareza com foco numa peça durante a frase factual. Acrescente "focus":null se não houver benefício inequívoco, se houver corte de câmera, atribuição embutida que seria perdida, referente móvel sem região estável, ou se zoom prejudicar contexto. Caso contrário, "focus":{"anchor_phrase":["palavras","exatas","da","frase"],"anchor_word_index":1,"bbox":[0.1,0.3,0.2,0.4],"essential_bbox":[0.05,0.25,0.3,0.5],"mark":"pointer|ellipse","first_sample":0,"last_sample":3,"observation":"descrição da peça e região estável em todos os quadros consecutivos, de pelo menos 40 caracteres"}. Caixas normalizadas em relação ao quadro PORTRAIT inteiro recebido, incluindo margens; essential_bbox inclui todas as relações e atribuições que não podem ser cortadas. Índices 0–6 das amostras reais; mínimo três consecutivas. Seta aponta a peça, não inventa direção de fluxo. Não force foco em cenas simples. A frase de âncora deve ser trecho literal da afirmação. Se a mesma cena contém etapas distintas que realmente exigem atenção a peças diferentes, focus pode ser uma lista de até três objetos com o mesmo contrato, em ordem de fala. Cada peça deve ter sua própria âncora literal e região estável observada; não repetir a mesma peça ou sugerir setas de trajetória. Se não houver tempo para cada gesto ser lido, prefira um único foco.
 """
@@ -153,7 +156,9 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
     for lead in leads:
         i=lead['id'];n,u=eligible[i]
         item={'id':i,'discovery':lead['status'],'candidates':[]};audit.append(item)
-        for c in lead['candidatos']:
+        from scripts.e432_animar import discover,adapt_vector
+        for c in [*lead['candidatos'],*discover(n,u)]:
+            vector=c.get('fonte')=='commons_vector'
             if not licensed(c):
                 item['candidates'].append({'source_id':c.get('source_id'),'status':'DIREITOS_PENDENTES'});continue
             # Longer assets may yield a specifically inspected excerpt.
@@ -190,8 +195,11 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
                     if sid not in github_rights_cache:github_rights_cache[sid]=GH.verify_license(c,t)
                     rights=github_rights_cache[sid]
                 video=dest/'portrait.mp4'
-                duration,_=source_info(original)
-            except (ValueError,RuntimeError,OSError,KeyError,StopIteration,subprocess.SubprocessError) as exc:
+                if vector:
+                    if transfer['sha256']!=c['sha256']:raise ValueError('E432_ORIGINAL')
+                    duration=5.6
+                else:duration,_=source_info(original)
+            except (ValueError,RuntimeError,OSError,KeyError,StopIteration,subprocess.SubprocessError,ImportError) as exc:
                 record.update(status='ATIVO_INVALIDO_OU_INDISPONIVEL',reason=str(exc)[:180]);continue
             window=None
             if duration>8:
@@ -203,9 +211,10 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
                     record.update(status='JANELA_NAO_APROVADA',reason=str(exc)[:180]);continue
                 write(dest/f'external-window-{sid}.json',window)
             try:
-                frames,q=adapter(original,video,window=window) if window is not None else adapter(original,video)
+                if vector:frames,q=adapt_vector(original,video,c)
+                else:frames,q=adapter(original,video,window=window) if window is not None else adapter(original,video)
                 if q.get('sha256')!=sha(video):raise ValueError('E406-EXTERNAL-ADAPT-HASH')
-            except (ValueError,RuntimeError,OSError,KeyError,StopIteration,subprocess.SubprocessError) as exc:
+            except (ValueError,RuntimeError,OSError,KeyError,StopIteration,subprocess.SubprocessError,ImportError) as exc:
                 record.update(status='ATIVO_INVALIDO_OU_INDISPONIVEL',reason=str(exc)[:180]);continue
             # Provider failure is not rejection and must propagate.
             r=reviewer(n,u,c,video,frames,ask)
@@ -218,6 +227,7 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
             key='external_e406_'+digest[:24]
             entry={'status':'CANDIDATO','reference_sha256':digest,'reference_run':run,'frames':frames,'fps':30,'dimensions':[1080,1920],'clean_layout':'E402_EXPANDED_TAIWAN_PRIVATE','source':c['pagina'],'credit':'Ilustração · '+c['autor_integral']+' · '+c['licenca']+' · '+('GitHub' if github else 'Wikimedia Commons'),'allowed_actions':[n['mostrar']],'routing_actions':[n['mostrar']],
                    'external_origin':{'original_sha256':transfer['sha256'],'page':c['pagina'],'url':c['url'],'author':c['autor_integral'],'license':c['licenca'],'license_url':c.get('licenca_url'),'adaptation':'Enquadramento integral no palco Taiwan, áudio removido, 30 fps','rights_status':'PENDING_INDIVIDUAL_AUDIT'}}
+            if vector:entry['external_origin']['adaptation']='Adaptação vertical de SVG com cores e percurso da água em movimento, sem textos da fonte. Esquema sem escala.'
             if github:entry['external_origin']['github_rights']=rights
             rect=q.get('external_source_rect_1080')
             if rect is not None:entry['external_source_rect_1080']=rect

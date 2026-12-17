@@ -16,6 +16,21 @@ def linhas(**gen):
         i=(p.get('imageinfo') or [{}])[0];m=i.get('extmetadata') or {};x=lambda k:re.sub(r'\s+',' ',re.sub('<[^>]+>',' ',str((m.get(k) or {}).get('value') or ''))).strip()
         if i:o.append({'t':p['title'],'mime':i.get('mime'),'w':i.get('width'),'h':i.get('height'),'s':i.get('duration'),'mb':round((i.get('size') or 0)/1e6,1),'lic':x('LicenseShortName'),'autor':x('Artist')[:60],'desc':x('ImageDescription')[:220]})
     return o
+def do_tema(consultas,*,max_categorias=6,max_arquivos=400):
+    """Acervo de um tema QUALQUER: categorias cujo nome casa com o tema (em qualquer língua) + buscas. Só metadados."""
+    v={};cats=[]
+    for q in dict.fromkeys(consultas):
+        try:
+            for z in api(list='search',srsearch=q,srnamespace=14,srlimit=4)['query']['search']:
+                if z['title'] not in cats:cats.append(z['title'])
+            for x in linhas(generator='search',gsrsearch=q,gsrnamespace=6,gsrlimit=40):v[x['t']]=x
+        except RuntimeError as e:print('E426-ACERVO-FALHA',q,e,flush=True)
+    for c in cats[:max_categorias]:
+        try:
+            for x in linhas(generator='categorymembers',gcmtitle=c,gcmtype='file',gcmlimit=100):v.setdefault(x['t'],x)
+        except RuntimeError as e:print('E426-ACERVO-FALHA',c,e,flush=True)
+        if len(v)>=max_arquivos:break
+    return {'schema':'coringa.e426.acervo_tema.v1','publicar':False,'credito_cobertura':False,'categorias':cats[:max_categorias],'arquivos':list(v.values())}
 def rodar(ped,out):
     r={}
     for g,q in json.load(open(ped)).items():

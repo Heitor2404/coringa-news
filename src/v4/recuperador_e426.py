@@ -83,10 +83,23 @@ def semear(aq,candidatos):
         if not any(x['chave']==k for x in aq.ativos):aq.ativos.append({'chave':k,'candidato':c,'analise':{},'janelas':[],'termos':aq.pool[k]['termos'],'pista':aq.pool[k],'need':None});n+=1
     return n
 
+def utilizavel(x,movimento=False):
+    """Arquivo do acervo do tema: licença comercial, tipo que o motor decodifica e pixels para 1080x1920."""
+    from src.v3.biblioteca import classificar_licenca
+    m=str(x.get('mime') or '');vid='video' in m or 'ogg' in m;w,h=x.get('w') or 0,x.get('h') or 0
+    if classificar_licenca({'licenca':x.get('lic') or '','credito':(x.get('autor') or '')+' ('+(x.get('lic') or '')+')'})['uso_comercial']!='sim':return False
+    if vid:return (x.get('s') or 0)>=3 and min(w,h)>=700 and (x.get('mb') or 0)<=110
+    return not movimento and m in('image/jpeg','image/png','image/webp') and min(w,h)>=900 and max(w,h)/max(1,min(w,h))<=2.3
+
+def resolver_commons(tipo,titulo):
+    from src.v4 import acervo_v4 as A
+    return A.referencias_video_commons({'necessidade':'registro','evidencia_visual':'movimento','referencias_video_commons':[titulo]}) if tipo=='video' else A.referencias_fotos_commons({'necessidade':'registro','referencias_fotos_commons':[titulo]})
+
 class Recuperador:
-    def __init__(self,report,raiz,*,local,revisor,aquisidor,homologado=False,prazo_s=6000,relogio=time.monotonic,diario=None):
+    def __init__(self,report,raiz,*,local,revisor,aquisidor,homologado=False,prazo_s=6000,relogio=time.monotonic,diario=None,acervo=(),resolver=None):
         self.r,self.raiz,self.local,self.rev,self.aq=report,Path(raiz),local,revisor,aquisidor
         self.homologado=homologado;self.fim=relogio()+prazo_s;self.relogio=relogio;self.log=diario if diario is not None else []
+        self.acervo=[x for x in acervo if utilizavel(x)];self.resolver=resolver or resolver_commons
         self.tema=report['case'].get('tema') or '';self.vistos={(x['unidade'],x['sha256'],x.get('inicio'),x.get('tiro')) for x in self.log if x.get('sha256')}
         self.usos={h for v in provas(report).values() for _,h,_ in v}
     def nota(self,**k):self.log.append(k);print('E426',json.dumps(k,ensure_ascii=False,default=str)[:420],flush=True)
@@ -111,6 +124,25 @@ class Recuperador:
         out=[]
         for x in p:
             if 0<=x['id']<len(chaves) and 0<=x['shot']<len(tiros) and chaves[x['id']] not in [a for a,_ in out]:out.append((chaves[x['id']],tiros[x['shot']]))
+        return out
+    def do_acervo(self,l,tiros):
+        """Títulos do acervo do tema (qualquer língua) escolhidos pelo sentido, não por palavra igual."""
+        from src.v4.autonomia_e411.pesquisa import termos
+        alvo={t[:5] for t in termos(' '.join(q for x in tiros for q in x['queries_en']))}
+        def nota(x):tt={t[:5] for t in termos(x['t'])};td={t[:5] for t in termos(x.get('desc'))};return 2*len(alvo&tt)+len(alvo&td)
+        usados={str((c or {}).get('pagina') or '').rsplit('File:',1)[-1].replace('_',' ') for c in [p['c'] for p in self.aq.pool.values()] if (c or {}).get('pagina') in self.aq.tentados}
+        op=sorted((x for x in self.acervo if utilizavel(x,l['movimento']) and x['t'][5:] not in usados),key=lambda x:-nota(x))[:48]
+        if not op:return []
+        lista='\n'.join(f"{i}: {x['t'][5:][:95]} | {str(x.get('desc') or '')[:120]}" for i,x in enumerate(op));out=[]
+        for p in self.local([],P_ESCOLHA.format(fala=l['fala'],tema=self.tema,tiros=json.dumps([{'i':i,'shot':t['shot_pt'],'kind':t['kind']} for i,t in enumerate(tiros)],ensure_ascii=False),lista=lista),ESCOLHA,max_tokens=300)['picks']:
+            if not(0<=p['id']<len(op) and 0<=p['shot']<len(tiros)):continue
+            x=op[p['id']];vid=not str(x['mime']).startswith('image')
+            try:cs=self.resolver('video' if vid else 'foto',x['t'])
+            except Exception as e:self.nota(etapa='AQUISICAO',unidade=l['unidade'],titulo=x['t'],motivo='RESOLVER '+type(e).__name__+' '+str(e)[:80]);continue
+            for c in cs[:1]:
+                k=c.get('pagina') or c.get('url')
+                if not comercial(c) or k in [a for a,_ in out]:continue
+                self.aq.somar(c,self.aq.assunto_en);out.append((k,tiros[p['shot']]))
         return out
     def necessidade(self,l,tiro,n):
         k=l['unidade'];mov=tiro['kind']=='moving_footage' or l['movimento']
@@ -164,14 +196,17 @@ class Recuperador:
         if not tiros:return 0
         qs=list(dict.fromkeys(q for t in tiros for q in t['queries_en']))[:9]
         tipos=('video','foto') if not l['movimento'] else ('video',)
-        self.aq.buscar(qs,tipos);chaves=[]
+        # acervo do tema primeiro: metadados já em mãos, sem nova busca; a busca por palavra completa o que faltar
+        doac=self.do_acervo(l,tiros);chaves=[]
+        if len(doac)<2:self.aq.buscar(qs,tipos)
         for q in qs:chaves+= [k for k in self.aq.fila([q],l['movimento'])[:7] if k not in chaves]
         # acervo já baixado concorre primeiro: zero download, e o que sobrou de uma frase pode provar outra
         prontos=[a['chave'] for a in self.aq.ativos if a['candidato']['aquisicao']['sha256'] not in self.usos and (a['candidato']['tipo']=='video' or not l['movimento']) and self.aq.afinidade(a['termos'],qs+[self.aq.assunto_en])>=.5]
         chaves=list(dict.fromkeys(prontos[:10]+chaves));chaves=[k for k in chaves if comercial(self.aq.pool[k]['c'])][:26]
-        pk=self.escolher(l,tiros,chaves);self.nota(etapa='BUSCA',unidade=l['unidade'],tiros=[t['shot_pt'] for t in tiros],achados=len(chaves),escolhidos=[str(self.aq.pool[k]['c'].get('titulo'))[:60] for k,_ in pk])
+        pk=doac+[x for x in self.escolher(l,tiros,[k for k in chaves if k not in [a for a,_ in doac]]) ]
+        self.nota(acervo=len(doac),etapa='BUSCA',unidade=l['unidade'],tiros=[t['shot_pt'] for t in tiros],achados=len(chaves),escolhidos=[str(self.aq.pool[k]['c'].get('titulo'))[:60] for k,_ in pk])
         falta=l['falta_s'];ganho=0
-        for k,tiro in pk[:por_frase]:
+        for k,tiro in pk[:por_frase+2]:
             if falta<=.25 or self.relogio()>self.fim:break
             c=self.aq.pool[k]['c'];a=next((x for x in self.aq.ativos if x.get('chave')==k),None)
             if a is None:self.aq.adquirir([k],{'id':l['unidade'],'necessidade':'registro','mostrar':tiro['shot_pt'],'evidencia_visual':'estatica'});a=next((x for x in self.aq.ativos if x.get('chave')==k),None)

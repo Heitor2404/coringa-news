@@ -154,3 +154,11 @@ def test_partes_paralelas_se_juntam_sem_repetir_original_e_a_central_tem_prefere
         x.anexar(n,u,{'fonte':'commons','source_id':i,'pagina':i,'titulo':i,'aquisicao':{'sha256':sha},'decisao':{'estado':'PERTINENTE_PRIVADO'}});return r
     base=_caso();r,rec=R.juntar(base,[parte('f2:1','a'*64,'e426-x'),parte('f1:1','a'*64,'e426-y'),parte('f2:1','b'*64,'e426-z')])
     assert rec['juntadas']==2 and [x['unidade'] for x in rec['repetidas']]==['f2:1'] and {n['id'] for n in r['triagem']}=={'n1','n2','e426-y','e426-z'} and len(base['triagem'])==2 and not R.lacunas(r)
+
+def test_acervo_do_tema_escolhe_pelo_sentido_e_so_o_que_monetiza(tmp_path):
+    f=lambda t,**k:{'t':'File:'+t,'mime':'image/jpeg','w':3000,'h':2000,'lic':'CC0','autor':'Ana','desc':'',**k}
+    ac=[f('Pumpspeicherwerk Wendefurth Turbinenhalle.jpg',desc='Maschinenhalle'),f('NC.jpg',lic='CC BY-NC 4.0'),f('pequena.jpg',w=640,h=480),f('tira.jpg',w=9000,h=2000),f('curto.webm',mime='video/webm',s=2)]
+    assert [R.utilizavel(x) for x in ac]==[True,False,False,False,False] and not R.utilizavel(ac[0],True)
+    rep=_caso();aq=Aq();aq.pool={};som=[];aq.somar=lambda c,q:som.append(c) or aq.pool.__setitem__(c['pagina'],{'c':c})
+    x=R.Recuperador(rep,tmp_path,local=lambda im,t,s,max_tokens=0:{'picks':[{'id':0,'shot':0},{'id':9,'shot':0}]} if 'Wendefurth' in t and 'NC.jpg' not in t else {'picks':[]},revisor=None,aquisidor=aq,acervo=ac,resolver=lambda tp,t:[{'pagina':t,'titulo':t,'fonte':'commons','tipo':tp,'licenca':'CC0','credito':'Ana'}])
+    k=x.do_acervo({'unidade':'f1:1','fala':'f','movimento':False},[{'shot_pt':'Mostrar a casa de máquinas','kind':'still_photo','queries_en':['powerhouse','turbine hall']}]);assert len(k)==1 and 'Wendefurth' in k[0][0] and som[0]['tipo']=='foto'

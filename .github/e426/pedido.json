@@ -1,36 +1,36 @@
 {
- "rodada": "rec2",
+ "rodada": "rec3",
  "tarefas": [
   {
-   "rotulo": "r2-hidro-0",
+   "rotulo": "r3-hidro-0",
    "modelo": "4B",
    "cofre": [],
    "arquivar": "stage_documental/e426-hidro",
    "comando": "python -m scripts.e426_recuperar hidro - stage_documental/e426-hidro 75 0 4"
   },
   {
-   "rotulo": "r2-hidro-1",
+   "rotulo": "r3-hidro-1",
    "modelo": "4B",
    "cofre": [],
    "arquivar": "stage_documental/e426-hidro",
    "comando": "python -m scripts.e426_recuperar hidro - stage_documental/e426-hidro 75 1 4"
   },
   {
-   "rotulo": "r2-hidro-2",
+   "rotulo": "r3-hidro-2",
    "modelo": "4B",
    "cofre": [],
    "arquivar": "stage_documental/e426-hidro",
    "comando": "python -m scripts.e426_recuperar hidro - stage_documental/e426-hidro 75 2 4"
   },
   {
-   "rotulo": "r2-hidro-3",
+   "rotulo": "r3-hidro-3",
    "modelo": "4B",
    "cofre": [],
    "arquivar": "stage_documental/e426-hidro",
    "comando": "python -m scripts.e426_recuperar hidro - stage_documental/e426-hidro 75 3 4"
   },
   {
-   "rotulo": "r2-tonga-0",
+   "rotulo": "r3-tonga-0",
    "modelo": "4B",
    "cofre": [
     {
@@ -43,7 +43,7 @@
    "comando": "python -m scripts.e426_recuperar tonga entrada stage_documental/e426-tonga 75 0 3"
   },
   {
-   "rotulo": "r2-tonga-1",
+   "rotulo": "r3-tonga-1",
    "modelo": "4B",
    "cofre": [
     {
@@ -56,7 +56,7 @@
    "comando": "python -m scripts.e426_recuperar tonga entrada stage_documental/e426-tonga 75 1 3"
   },
   {
-   "rotulo": "r2-tonga-2",
+   "rotulo": "r3-tonga-2",
    "modelo": "4B",
    "cofre": [
     {
@@ -69,7 +69,7 @@
    "comando": "python -m scripts.e426_recuperar tonga entrada stage_documental/e426-tonga 75 2 3"
   },
   {
-   "rotulo": "r2-aral-0",
+   "rotulo": "r3-aral-0",
    "modelo": "4B",
    "cofre": [
     {
@@ -82,7 +82,7 @@
    "comando": "python -m scripts.e426_recuperar aral entrada stage_documental/e426-aral 75 0 3"
   },
   {
-   "rotulo": "r2-aral-1",
+   "rotulo": "r3-aral-1",
    "modelo": "4B",
    "cofre": [
     {
@@ -95,7 +95,7 @@
    "comando": "python -m scripts.e426_recuperar aral entrada stage_documental/e426-aral 75 1 3"
   },
   {
-   "rotulo": "r2-aral-2",
+   "rotulo": "r3-aral-2",
    "modelo": "4B",
    "cofre": [
     {
@@ -108,7 +108,7 @@
    "comando": "python -m scripts.e426_recuperar aral entrada stage_documental/e426-aral 75 2 3"
   },
   {
-   "rotulo": "r2-corais-0",
+   "rotulo": "r3-corais-0",
    "modelo": "4B",
    "cofre": [
     {
@@ -126,7 +126,7 @@
    "comando": "python -m scripts.e426_recuperar corais entrada stage_documental/e426-corais 75 0 4"
   },
   {
-   "rotulo": "r2-corais-1",
+   "rotulo": "r3-corais-1",
    "modelo": "4B",
    "cofre": [
     {
@@ -144,7 +144,7 @@
    "comando": "python -m scripts.e426_recuperar corais entrada stage_documental/e426-corais 75 1 4"
   },
   {
-   "rotulo": "r2-corais-2",
+   "rotulo": "r3-corais-2",
    "modelo": "4B",
    "cofre": [
     {
@@ -162,7 +162,7 @@
    "comando": "python -m scripts.e426_recuperar corais entrada stage_documental/e426-corais 75 2 4"
   },
   {
-   "rotulo": "r2-corais-3",
+   "rotulo": "r3-corais-3",
    "modelo": "4B",
    "cofre": [
     {
@@ -180,14 +180,14 @@
    "comando": "python -m scripts.e426_recuperar corais entrada stage_documental/e426-corais 75 3 4"
   },
   {
-   "rotulo": "r2-tibete-0",
+   "rotulo": "r3-tibete-0",
    "modelo": "4B",
    "cofre": [],
    "arquivar": "stage_documental/e426-tibete",
    "comando": "python -m scripts.e426_recuperar tibete - stage_documental/e426-tibete 75 0 2"
   },
   {
-   "rotulo": "r2-tibete-1",
+   "rotulo": "r3-tibete-1",
    "modelo": "4B",
    "cofre": [],
    "arquivar": "stage_documental/e426-tibete",

@@ -59,9 +59,15 @@ def recuperar(r,saida,assunto,prazo_s,*,pauta,cache=None,diario=None,sementes=()
     antes=R.lacunas(r,nativas);so=None if partes==1 else {x['unidade'] for x in antes[parte::partes]};aq=Aquisidor(saida,assunto,teto_bytes=2_500_000_000)
     n=R.semear(aq,[x['c'] for x in FE.acervo(r).values()]+list(sementes))
     print('E426-REVISOR',identidade(vlm),'homologado',homol,'vetos aplicados',len(caiu),'nativas',sorted(nativas),'acervo semeado',n,flush=True)
+    ac=Path('benchmarks/e426/acervo')/f'{pauta}.json'
+    if ac.is_file():tema=ler(ac)
+    else:
+        from scripts.e426_sonda import do_tema
+        p=r['case']['editorial_asset_first'];tema=do_tema([assunto,*(p.get('subject_queries') or [])[:3],*[q for n in r['triagem'] for q in ((n.get('pesquisa') or {}).get('consultas_en') or [])[:1]][:8]]);gravar(saida/'acervo-tema.json',tema)
+    print('E426-ACERVO-TEMA',len(tema['arquivos']),'utilizáveis',sum(R.utilizavel(x) for x in tema['arquivos']),flush=True)
     with Local(vlm,Path('out')/'servidor.log') as l:
         rev=Revisor(lambda im,t,s:l(im,t,s),modelo=identidade(vlm),cache=cache)
-        c=R.Recuperador(r,saida,local=l,revisor=rev,aquisidor=aq,homologado=homol,prazo_s=prazo_s,diario=diario)
+        c=R.Recuperador(r,saida,local=l,revisor=rev,aquisidor=aq,homologado=homol,prazo_s=prazo_s,diario=diario,acervo=tema['arquivos'])
         try:
             c.revalidar();res=c.rodar(nativas,so=so)
         finally:

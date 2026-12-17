@@ -4449,3 +4449,33 @@ Ressalva: o fundo residual agora é tom da própria imagem, não preto; por isso
 5. Hidrelétrica ainda não foi renderizada com a tela nova. Motor CUDA ainda sem teste em GPU.
 
 **Testes:** 866 em arquivos afetados: 863 passaram; 2 falhas já existiam na base 577968b e 1 é `cairosvg` ausente no ambiente local.
+
+## §E415-CL — 17/12/2026 — Hidrelétrica em 67 s, cronologia, enquadramento e aquisição (Claude)
+Ramo `claude-e415-evidencia-cronologia-20261217`, criado do E414 (que descende de 577968b). Sem merge; ramo do ChatGPT, main e NTC intactos. US$ 0, só CPU, nenhum envio ao Kaggle, nenhuma voz, nada publicado. Aprovação visual PENDENTE de Heitor.
+
+| Pauta | Antes | Agora | Falta |
+|---|---|---|---|
+| Hidrelétrica | 165 palavras, 63,5 s, f7:2 fora | 175 palavras, 67,3 s estimados, READY_FOR_APPROVED_VOICE, núcleo completo | f5:2 fora por tempo (fala 17 palavras, uma foto de 3,8 s) |
+| Mar de Aral | f4:1 sem prova | núcleo completo, prévia 40,1 s, capacidade 62,9 s, 120 de 156 palavras | f6:1, f10:1, f10:2, f11:1, f11:2 |
+| Hunga Tonga | 31,6 s | 42,1 s; f5:2 e f10:1 por mapa de relação | núcleo f8:1 |
+
+**ATENÇÃO ao integrar (ChatGPT):**
+1. O TEXTO DA HIDRO MUDOU DE NOVO: text_sha256 a6865bbec396…, 5 blocos. Narração já gerada para outro hash não serve a este plano.
+2. f7:2 agora diz "A primeira usina reversível americana começou a operar em 1929." O texto antigo dizia 1930. As fontes divergem; a decisão e as fontes estão em `benchmarks/e415/emendas_factuais.json`.
+3. Portões alterados, conferir no merge: pontuação por frase no plano global; `visualizacao_de_dados` aceita simulação só se a necessidade pede dado e a fonte é institucional (aviso em tela); todo `nasa_svs` exige recibo; folga de escala de 1,16 na tela.
+4. Prova fraca já existente no plano da hidro, NÃO alterada: n6_1 mostra rodas de oração movidas a água (a própria descrição da fonte diz isso) para "alternar geração e bombeamento"; n4_2 é um carneiro hidráulico e n2_2 é bombeamento de enchente em Berna. Trocar antes de aprovar o filme. f6:1 depende só de n6_1.
+5. Animações conceituais da hidro reprovam no inspetor (vazio ~45%): `e405-clean-graph-index.tsx` fixa o palco em top 450 / altura 900 e arranja tudo na horizontal. Correção: palco vertical e arranjo empilhado, com nova certificação dos ativos. Não mexi porque são pacotes certificados da sua trilha.
+
+**Implementado (vale para qualquer pauta):**
+- `cronologia_e415.py`: laço e inversão medidos por pixel; o plano para antes ou é recusado. Aral agora vai de 2014 a 2024 sem voltar. Entre planos diferentes a ordem ainda é a da fala (2024 → díptico 2000/2014).
+- `letreiro_e415.py`: texto gravado na fonte é preservado, sai por inteiro ou muda o percurso. `moldura_e415.py`: moldura de escaneio fica fora (1 detecção certa e nenhum falso positivo em 39 fotos locais). Tela única vence o realce estático simples.
+- `mapa_relacao_e415.py`, `emenda_factual_e415.py` + `e415_emendar_estagio.py` (ligado em `e412_full_documentary.prepare`), `e415_previa_integral.py` (filme integral mudo em CPU).
+- `fila_evidencia_e415.py`: lacuna → mídia já baixada e não revisada; `plano_dirigido` só existe com número de chamadas autorizado.
+- NASA SVS: a NASA migrou tudo para science.nasa.gov/svs e assets.science.nasa.gov e desligou a API de busca. Descoberta, leitura, download e validação migrados; identidade pelo ID declarado na página. O erro de redirecionamento agora mostra o destino.
+- Entrega cifrada: filme acima de 40 MB sai como cópia de revisão declarada, com o sha do master. Rodadas seletivas: `[so-tonga]` e `[so-hidro]` no commit.
+
+**Pendências:**
+1. Tonga n8_1: o vídeo oficial de três satélites foi adquirido no run 50131667587, mas o Gemini respondeu 503 e a 16ª chamada foi gasta. Livros de Tonga e Aral esgotados (16/16). Nova chamada só com autorização de Heitor. Fila pronta: Tonga 9 itens; Aral 2 do acervo e 4 que exigem fonte nova.
+2. Foto n2_1 da hidro tem 1024x768: não enche a tela sem perda; trocar por fonte maior.
+3. Prévia integral da hidro (run 50134812463): 85,3 s de capacidade visual para 67 s de fala, vazio 12,2% (era 14,4%), tela REPROVADA pelo inspetor em 5 de 19 cenas: as 4 animações e n2_1. O rotor n2_3 passou de 50% vazio para 0%. plan_sha256 do preflight c689c0ff7d68….
+**Memória:** ERR-126 a ERR-135.

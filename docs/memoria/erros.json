@@ -3403,6 +3403,147 @@
    "estado": "corrigido",
    "referencia": "§E415-CL",
    "verificavel": true
+  },
+  {
+   "id": "ERR-136",
+   "titulo": "Prova semanticamente errada aprovada pelo revisor remoto",
+   "sintoma": "Rodas de oração, carneiro hidráulico, bombeamento de enchente, usina convencional, molusco no lugar de coral.",
+   "causa_raiz": "O revisor via o pedido junto com a imagem e confirmava; o texto da própria fonte não era confrontado.",
+   "arquivos": [
+    "src/v4/revisor_local_e426.py",
+    "src/v4/veto_semantico_e426.py"
+   ],
+   "correcao": "Descrição cega, confronto com a fonte, terceira opinião pela imagem; decisão em código; veto por SHA com alcance.",
+   "testes": [
+    "tests/test_e426_motor.py::test_quem_decide_e_o_codigo_e_a_duvida_nunca_vira_prova",
+    "tests/test_e426_motor.py::test_vetos_registrados_cobrem_as_tres_cenas_da_hidro_e_o_alcance_e_respeitado",
+    "tests/test_e426_motor.py::test_interior_de_navio_nao_vira_leito_seco_terceira_opiniao_cega"
+   ],
+   "gravidade": "alta",
+   "tags": [
+    "semantica",
+    "evidencia"
+   ],
+   "data": "2026-12-17",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "§E426-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-137",
+   "titulo": "Prova reprovada voltava por checkpoint",
+   "sintoma": "Material vetado reaparecia ao replanejar.",
+   "causa_raiz": "Decisão antiga era lida do estágio sem veto.",
+   "arquivos": [
+    "src/v4/veto_semantico_e426.py",
+    "src/v4/formatos/asset_first_e405.py"
+   ],
+   "correcao": "Veto aplicado antes de medir qualquer ângulo, em cópia, com opções refeitas pelo diretor.",
+   "testes": [
+    "tests/test_e426_motor.py::test_prova_vetada_nao_volta_de_checkpoint_antigo_nem_por_janela",
+    "tests/test_e426_motor.py::test_replanejamento_preserva_checkpoint_sem_reabilitar_prova"
+   ],
+   "gravidade": "alta",
+   "tags": [
+    "cache",
+    "evidencia"
+   ],
+   "data": "2026-12-17",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "§E426-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-138",
+   "titulo": "Modelo inventava planos que nenhuma fonte tem",
+   "sintoma": "Imagem certa do planalto recusada porque o pedido era um cargueiro sobre o Himalaia.",
+   "causa_raiz": "O planejador local criava cena, data e marca que a frase não cita.",
+   "arquivos": [
+    "src/v4/recuperador_e426.py"
+   ],
+   "correcao": "O modelo só nomeia a coisa citada; pedidos e consultas da pauta vêm antes.",
+   "testes": [
+    "tests/test_e426_motor.py::test_pedido_da_pauta_vem_antes_e_o_modelo_so_nomeia_a_coisa"
+   ],
+   "gravidade": "alta",
+   "tags": [
+    "planejamento",
+    "aquisicao"
+   ],
+   "data": "2026-12-17",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "§E426-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-139",
+   "titulo": "Limite de taxa em um termo cancelava a busca de todas as frases",
+   "sintoma": "Animação existente nunca era encontrada.",
+   "causa_raiz": "Um erro transitório marcava a busca inteira como bloqueada.",
+   "arquivos": [
+    "scripts/e426_animacao.py"
+   ],
+   "correcao": "Acervo por tema, espera e nova tentativa por termo.",
+   "testes": [
+    "tests/test_e426_motor.py::test_limite_de_taxa_em_um_termo_nao_cancela_a_busca_de_animacoes"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "aquisicao"
+   ],
+   "data": "2026-12-17",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "§E426-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-140",
+   "titulo": "Vídeo julgado como fotos paradas",
+   "sintoma": "Sequências de satélite corretas eram recusadas por não mostrar movimento.",
+   "causa_raiz": "O revisor não sabia que os quadros eram do mesmo vídeo.",
+   "arquivos": [
+    "src/v4/revisor_local_e426.py"
+   ],
+   "correcao": "Mudança medida em pixels informada ao juízo; vídeo sem mudança não prova ação.",
+   "testes": [
+    "tests/test_e426_motor.py::test_movimento_recebe_mudanca_medida_e_video_parado_nao_prova_acao"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "semantica",
+    "movimento"
+   ],
+   "data": "2026-12-17",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "§E426-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-141",
+   "titulo": "Licença incompatível só aparecia depois do download",
+   "sintoma": "Banda gasta com material não comercial.",
+   "causa_raiz": "A licença era conferida após adquirir.",
+   "arquivos": [
+    "src/v4/recuperador_e426.py"
+   ],
+   "correcao": "NC, ND, indefinida e autor desconhecido caem antes do download.",
+   "testes": [
+    "tests/test_e426_motor.py::test_licenca_incompativel_com_monetizacao_cai_antes_do_download"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-17",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "§E426-CL",
+   "verificavel": true
   }
  ]
 }

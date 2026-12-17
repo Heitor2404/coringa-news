@@ -13,7 +13,7 @@ def run(source,store):
     r=json.loads(REGISTRY.read_text())['entries'][0]
     root=Path(store);out=root/r['key'];out.mkdir(parents=True,exist_ok=False)
     g,groups=RD.geometry(Path(source),Path('motor4/formatos/dados/mundo.topo.json'))
-    pts=[p for v in groups.values() for p in v]
+    pts=[p for v in groups.values() for p in v]+[RD.DESTINATION['lonlat']]
     bounds=[min(p[0] for p in pts)-.6,min(p[1] for p in pts)-.6,max(p[0] for p in pts)+.6,max(p[1] for p in pts)+.6]
     from scripts.regional_e430 import regional
     span=5.;spec={'raster':regional(bounds,'stage_atlas/ne2/source.tif')}
@@ -33,6 +33,9 @@ def run(source,store):
         target=(60.8,41.5) if i==0 else (66.5,43.5)
         q=min(groups[name],key=lambda v:(v[0]-target[0])**2+(v[1]-target[1])**2)
         p['rotulos'].append({'nome':name,'lonlat':q[:2],'t0':1.1+i*1.5,'t1':span,'estilo':'ponto'})
+    # The source geometry is not a route to an invented shoreline. Show the
+    # independently registered historical lake location as a separate pin.
+    p['rotulos'].append({'nome':RD.DESTINATION['name'],'lonlat':RD.DESTINATION['lonlat'],'t0':3.4,'t1':span,'estilo':'ponto'})
     prep=B.preparar(p,0,span,out,G.PUBLIC,documentary_layout=True,river_context=source)
     clip=out/'mapa.mp4'
     subprocess.run(['npx','--no-install','remotion','render','remotion/src/index.ts','Formato',str(clip.resolve()),
@@ -51,6 +54,14 @@ def run(source,store):
             if actual[y-7:y+8,x-7:x+8].any():matched+=1
         lines.append({'name':name,'tested':tested,'matched':matched,'ratio':matched/max(1,tested)})
     if int(actual.sum())<int(before.sum())+400:raise ValueError('E426-RIVER-NO-REVEAL')
+    import numpy as np
+    x,y=map(round,A.projetar(cam,*RD.DESTINATION['lonlat']))
+    if not (24<x<1056 and 24<y<1896):raise ValueError('E435-DESTINATION-OFFSCREEN')
+    rgb=np.asarray(frame(clip,4.6),dtype=np.int16)[y-16:y+17,x-16:x+17]
+    yellow=(rgb[:,:,0]>200)&(rgb[:,:,1]>130)&(rgb[:,:,2]<120)&(rgb[:,:,0]-rgb[:,:,2]>100)
+    count=int(yellow.sum())
+    if count<12:raise ValueError('E435-DESTINATION-PIXELS')
+    prep['destination_pixel_proof']={'source':RD.DESTINATION,'visible_at_s':4.6,'position':[x,y],'yellow_pixels':count,'video_sha256':B.sha256(clip),'props_sha256':prep['props_sha256']}
     prep['river_pixel_proof']={'video_sha256':B.sha256(clip),'props_sha256':prep['props_sha256'],'source_pixels':pixels,'line_pixels':lines,'roi_width_px':[projected[0],projected[-1]]}
     prep['geographic_obligation']={k:r[k] for k in ('case','need','facts','show')}
     proof=B.confirmar(prep,clip,out)

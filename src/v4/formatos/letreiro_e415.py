@@ -75,28 +75,25 @@ def corrigir(plano,path,sha,t0,dur,nucleo=None):
         if ok:
             for j in cheias:ks[j][1:]=[round(x,5),round(y,5),round(s,5)]
             return {**plano,'camera':ks,'letreiro':'PRESERVADO_OU_FORA'}
-    # janela que anda: encurta o percurso até o trecho em que nenhum letreiro é cortado
-    vw=min(1.,1080/(w*topo));livres=[x/200 for x in range(201) if vw/2<=x/200<=1-vw/2 and not cortados(bs,janela([0,x/200,ks[cheias[0]][2],topo]))]
-    trechos=[]
-    for x in livres:
-        if trechos and x-trechos[-1][1]<=.0051:trechos[-1][1]=x
-        else:trechos.append([x,x])
-    alvo=(nucleo[0]+nucleo[2])/2 if nucleo else ks[cheias[-1]][1];lo,hi=min(ks[i][1] for i in cheias),max(ks[i][1] for i in cheias)
-    uteis=[t for t in trechos if min(t[1],hi)-max(t[0],lo)>=(.35*(hi-lo) if plano['modo']=='PERCORRE' else -.02) and t[0]-vw/2<=alvo<=t[1]+vw/2]
-    if uteis:
-        t=max(uteis,key=lambda t:min(t[1],hi)-max(t[0],lo))
-        for i in cheias:ks[i][1]=round(min(max(ks[i][1],t[0]),t[1]),5)
-        return {**plano,'camera':ks,'letreiro':'PERCURSO_SEM_CORTE'}
-    ks=[list(k) for k in plano['camera']]
-    # janela que anda: só tirar a faixa inteira de cima/baixo resolve em todos os instantes
-    for z in (1.04,1.07,1.1,1.13,1.16):
+    # janela que anda: menor corte de faixa (cima/baixo) e maior trecho do percurso sem letreiro cortado
+    lo,hi=min(ks[i][1] for i in cheias),max(ks[i][1] for i in cheias);alvo=(nucleo[0]+nucleo[2])/2 if nucleo else ks[cheias[-1]][1];melhor=None
+    for z in (1.,1.04,1.07,1.1,1.13,1.16):
         s=topo*z
-        if s>2.06:break
-        vh=min(1.,1920/(h*s))
-        for y in (vh/2,.5,1-vh/2):
-            novo=[[k[0],min(max(k[1],540/(w*s)),1-540/(w*s)),y,s] if i in cheias else k for i,k in enumerate(ks)]
-            # posições intermediárias também contam
-            meio=[[0,a[1]+(b[1]-a[1])*u,y,s] for a,b in zip([novo[i] for i in cheias],[novo[i] for i in cheias][1:]) for u in (0,.25,.5,.75,1)] or [novo[cheias[0]]]
-            if not any(cortados(bs,janela(k)) for k in meio):
-                return {**plano,'camera':[[round(v,5) for v in k] for k in novo],'letreiro':'FORA_DO_QUADRO'}
+        if z>1 and s>2.06:break
+        vw,vh=min(1.,1080/(w*s)),min(1.,1920/(h*s))
+        for y in sorted({ks[cheias[0]][2]} if z==1 else {vh/2,.5,1-vh/2}):
+            trechos=[]
+            for x in (v/200 for v in range(201)):
+                if not vw/2-1e-6<=x<=1-vw/2+1e-6 or cortados(bs,janela([0,x,y,s])):continue
+                if trechos and x-trechos[-1][1]<=.0051:trechos[-1][1]=x
+                else:trechos.append([x,x])
+            for t in trechos:
+                sobra=min(t[1],hi)-max(t[0],lo)
+                if sobra<(.35*(hi-lo) if plano['modo']=='PERCORRE' else (hi-lo)*.5-.02) or not t[0]-vw/2<=alvo<=t[1]+vw/2:continue
+                v=sobra-1.2*(z-1)*max(.2,hi-lo)
+                if melhor is None or v>melhor[0]:melhor=(v,t,y,s)
+    if melhor:
+        _,t,y,s=melhor
+        for i in cheias:ks[i]=[ks[i][0],round(min(max(ks[i][1],t[0]),t[1]),5),round(y,5),round(s,5)]
+        return {**plano,'camera':ks,'letreiro':'PERCURSO_SEM_CORTE' if s==topo else 'FAIXA_FORA_DO_QUADRO'}
     return {**plano,'letreiro':'CORTE_INEVITAVEL'}

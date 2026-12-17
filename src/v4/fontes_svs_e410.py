@@ -40,9 +40,13 @@ def parse(page,raw,filename=None):
 def choices(c,t):
     page=c['pagina']
     if c.get('tipo')!='video' or c.get('source_id')!=page or c.get('url')!=page:raise ValueError('E410-SVS-BINDING')
-    # E415: o site passou a redirecionar /ID/ para /ID. Só a mesma página oficial é aceita.
+    # E415: o site responde /ID/ ou /ID conforme a época; a identidade continua sendo a página /ID/.
     mesma=lambda o,d:exact(d) and urlsplit(d).path.rstrip('/')==urlsplit(page).path.rstrip('/')
-    raw=t.get(page,{HOST},2_000_000,redirect_policy=mesma)
+    raw=None
+    for u in (page,page.rstrip('/')):
+        try:raw=t.get(u,{HOST},2_000_000,redirect_policy=mesma);break
+        except Exception as e:
+            if u!=page or 'REDIRECT' not in str(e):raise
     rec=parse(page,raw,c.get('filename'))
     c.update(recibo_svs=rec,credito=CREDIT,licenca='REVIEW_PENDING',direitos='DECLARACAO_INDIVIDUAL_PENDENTE_AUDITORIA')
     return rec['variantes'],{HOST}

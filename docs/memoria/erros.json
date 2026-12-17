@@ -3166,6 +3166,196 @@
    "estado": "corrigido",
    "referencia": "§E414-CL",
    "verificavel": true
+  },
+  {
+   "id": "ERR-126",
+   "titulo": "Foto única de uma frase virava reserva de outra",
+   "sintoma": "Frase do núcleo da hidrelétrica (f5:2) ficava sem prova embora houvesse foto revisada dela.",
+   "causa_raiz": "O plano global pontuava quantidade de imagens, não de frases distintas com prova.",
+   "arquivos": [
+    "src/v4/planejador_global_e405.py"
+   ],
+   "correcao": "Pontuação por frase com evidência vem antes de imagem sobressalente; frase do núcleo conta uma vez.",
+   "testes": [
+    "tests/test_e415_evidencia.py::test_foto_unica_de_uma_frase_vence_foto_reserva_de_outra",
+    "tests/test_e415_evidencia.py::test_nucleo_continua_na_frente_de_frase_opcional"
+   ],
+   "gravidade": "alta",
+   "tags": [
+    "planejamento",
+    "evidencia"
+   ],
+   "data": "2026-12-17",
+   "versao": "E415",
+   "estado": "corrigido",
+   "referencia": "§E415-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-127",
+   "titulo": "Vídeo voltava ao início no meio do plano",
+   "sintoma": "Mar de Aral ia de 2024 para 2012 no mesmo plano.",
+   "causa_raiz": "O trecho atravessava o laço do arquivo original; nada media reinício.",
+   "arquivos": [
+    "src/v4/formatos/cronologia_e415.py",
+    "src/v4/formatos/ponte_cobertura_filme.py"
+   ],
+   "correcao": "Reinício e inversão medidos por pixel; o plano para antes ou é recusado.",
+   "testes": [
+    "tests/test_e415_evidencia.py::test_laco_e_detectado_e_o_plano_para_antes",
+    "tests/test_e415_evidencia.py::test_cena_que_avanca_ou_fica_parada_nao_e_reinicio",
+    "tests/test_e415_evidencia.py::test_vai_e_volta_e_inversao"
+   ],
+   "gravidade": "alta",
+   "tags": [
+    "cronologia"
+   ],
+   "data": "2026-12-17",
+   "versao": "E415",
+   "estado": "corrigido",
+   "referencia": "§E415-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-128",
+   "titulo": "Letreiro gravado na fonte saía cortado",
+   "sintoma": "Data e nome do satélite do Tonga apareciam pela metade.",
+   "causa_raiz": "O enquadramento vertical não sabia que havia texto dentro da imagem.",
+   "arquivos": [
+    "src/v4/formatos/letreiro_e415.py",
+    "src/v4/formatos/tela_e414.py"
+   ],
+   "correcao": "Texto gravado é achado; o quadro o preserva, tira a faixa inteira ou muda o percurso.",
+   "testes": [
+    "tests/test_e415_evidencia.py::test_letreiro_nao_sai_cortado",
+    "tests/test_e415_evidencia.py::test_letreiro_fixo_e_achado_e_textura_comum_nao"
+   ],
+   "gravidade": "alta",
+   "tags": [
+    "enquadramento"
+   ],
+   "data": "2026-12-17",
+   "versao": "E415",
+   "estado": "corrigido",
+   "referencia": "§E415-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-129",
+   "titulo": "Frase que liga dois lugares ficava sem mapa",
+   "sintoma": "Frases do tipo A até B eram puladas, deixando a cobertura curta.",
+   "causa_raiz": "O mapa exigia um único destino.",
+   "arquivos": [
+    "src/v4/formatos/mapa_relacao_e415.py",
+    "scripts/e413_consolidar.py"
+   ],
+   "correcao": "Mapa abre com os dois lugares e chega ao destino.",
+   "testes": [
+    "tests/test_e415_evidencia.py::test_mapa_de_relacao_mostra_os_dois_lugares_e_para_no_destino"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "mapa",
+    "cobertura"
+   ],
+   "data": "2026-12-17",
+   "versao": "E415",
+   "estado": "corrigido",
+   "referencia": "§E415-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-130",
+   "titulo": "Fato errado no roteiro não tinha emenda rastreável",
+   "sintoma": "Hidrelétrica dizia 1930; as fontes da própria usina indicam 1929.",
+   "causa_raiz": "Não havia caminho para trocar uma frase mantendo as demais provas.",
+   "arquivos": [
+    "src/v4/formatos/emenda_factual_e415.py",
+    "scripts/e415_emendar_estagio.py"
+   ],
+   "correcao": "Emenda com fonte e conflito registrados; só a prova da frase trocada é descartada.",
+   "testes": [
+    "tests/test_e415_evidencia.py::test_emenda_troca_a_frase_descarta_so_a_prova_antiga_e_liga_o_mapa",
+    "tests/test_e415_evidencia.py::test_registro_de_emendas_e_valido"
+   ],
+   "gravidade": "alta",
+   "tags": [
+    "fato",
+    "roteiro"
+   ],
+   "data": "2026-12-17",
+   "versao": "E415",
+   "estado": "corrigido",
+   "referencia": "§E415-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-131",
+   "titulo": "Resposta malformada de uma fonte derrubava a descoberta",
+   "sintoma": "Uma fonte com resposta inesperada encerrava a busca de todas.",
+   "causa_raiz": "Erro de formato não era isolado por fonte.",
+   "arquivos": [
+    "src/v4/descoberta_universal_e407.py"
+   ],
+   "correcao": "Fonte com defeito é registrada e as outras continuam.",
+   "testes": [
+    "tests/test_e415_evidencia.py::test_resposta_malformada_de_uma_fonte_nao_derruba_a_descoberta"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "aquisicao"
+   ],
+   "data": "2026-12-17",
+   "versao": "E415",
+   "estado": "corrigido",
+   "referencia": "§E415-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-132",
+   "titulo": "Acervo já baixado não era aproveitado nas lacunas",
+   "sintoma": "Lacuna pedia busca nova com material não revisado em disco.",
+   "causa_raiz": "Nenhuma fila ligava frase sem prova a mídia não revisada.",
+   "arquivos": [
+    "src/v4/formatos/fila_evidencia_e415.py"
+   ],
+   "correcao": "Fila por frase, núcleo primeiro; plano executável só com número de chamadas autorizado.",
+   "testes": [
+    "tests/test_e415_evidencia.py::test_fila_usa_acervo_nao_revisado_e_exige_autorizacao"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "acervo",
+    "autonomia"
+   ],
+   "data": "2026-12-17",
+   "versao": "E415",
+   "estado": "corrigido",
+   "referencia": "§E415-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-133",
+   "titulo": "Página da NASA SVS parava em redirecionamento 301",
+   "sintoma": "Revisão dirigida do Tonga falhava antes de baixar o vídeo.",
+   "causa_raiz": "A página é servida com ou sem barra final e o leitor aceitava uma forma só.",
+   "arquivos": [
+    "src/v4/fontes_svs_e410.py",
+    "src/v4/aquisicao_documental.py"
+   ],
+   "correcao": "Tenta a outra forma oficial da mesma página; o erro agora mostra o destino.",
+   "testes": [
+    "tests/test_fontes_svs_e410.py::test_pagina_que_redireciona_para_http_e_lida_na_outra_forma_oficial"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "aquisicao"
+   ],
+   "data": "2026-12-17",
+   "versao": "E415",
+   "estado": "corrigido",
+   "referencia": "§E415-CL",
+   "verificavel": true
   }
  ]
 }

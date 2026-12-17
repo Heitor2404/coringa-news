@@ -69,3 +69,15 @@ def montar(report,editorial,*,limite=6):
         if f['unidade'] in vistos:continue
         vistos.add(f['unidade']);out.append(f)
     return {'schema':'coringa.e415.fila.v1','publicar':False,'credito_cobertura':False,'chamadas_previstas':sum(len(f['acervo'][:1]) for f in out[:limite]),'fila':out[:limite]}
+
+def plano_dirigido(fila,base,caso,chamadas):
+    """Fila -> plano de revisão dirigida já limitado ao número de chamadas AUTORIZADO.
+    Recusa zero: sem autorização não existe plano executável."""
+    import copy
+    if type(chamadas) is not int or chamadas<1:raise ValueError('E415-FILA-SEM-AUTORIZACAO')
+    p=copy.deepcopy(base);c=p['casos'][caso];nec={}
+    for f in fila['fila']:
+        if len(nec)>=chamadas:break
+        if f['acervo']:nec[f['necessidade']]={'candidatos':[{'inicios':a['inicios'],'candidato':a['candidato']} for a in f['acervo'][:1]]}
+    p['limites']={**p['limites'],'chamadas_visao':chamadas};p['casos']={caso:{**{k:v for k,v in c.items() if k!='descoberta'},'necessidades':nec}}
+    p['nota']='Plano gerado pela fila E415 a partir do acervo já baixado; executar só dentro da autorização registrada.';return p

@@ -90,8 +90,8 @@ def prepare(*,return_context=False):
                 with tempfile.TemporaryDirectory() as tmp:
                     temp=Path(tmp)
                     pr=read(t.baixar("proof.json",temp/"proof.json"))
-                    p=pr["packet"];n=needs[need]
-                    if p.get("necessidade_id")!=need or p.get("fatos")!=n["fatos"] or p.get("acao")!=n["mostrar"] or p.get("lacuna")!=n.get("lacuna"):raise ValueError("NATIVE_SCOPE_DIVERGENCE")
+                    p=pr["packet"];need_row=needs[need]
+                    if p.get("necessidade_id")!=need or p.get("fatos")!=need_row["fatos"] or p.get("acao")!=need_row["mostrar"] or p.get("lacuna")!=need_row.get("lacuna"):raise ValueError("NATIVE_SCOPE_DIVERGENCE")
                     clip=Path(p["local_source"])
                     if clip.is_absolute() or ".." in clip.parts or not clip.as_posix().startswith("stage_documental/e254/complementos-autonomos/"):raise ValueError("NATIVE_PATH")
                     tmpclip=t.baixar("portrait.mp4",temp/"portrait.mp4")
@@ -145,7 +145,7 @@ def prepare(*,return_context=False):
     write(PLAN,{"publish":False,"case":CASE,"source_run":SOURCE_RUN,"plan_sha256":ident,
                 "text":text,"text_sha256":sha_bytes(text.encode()),"voice_profile":"CORINGA_VOXCPM2_PTBR_V1","chapters":case["chapters"]})
     status(status="READY_FOR_APPROVED_VOICE",**common,plan_sha256=ident,text_sha256=sha_bytes(text.encode()),
-           words=len(text.split()),chunks=len(chunks),estimated_s=round(len(text.split())/(70/26.58),2))
+           words=len(text.split()),chunks=len(chunks),estimated_s=round(len(text.split())/(154/55.28),2))
     return ctx if return_context else True
 
 def submit(reference):

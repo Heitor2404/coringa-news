@@ -43,8 +43,14 @@ if(process.env.CORINGA_E408_PREFLIGHT==='1'){
   if(check.status!==0||check.error)throw Error('E408-PREFLIGHT-VISUAL-REPROVADO');
   // Isolated geometry-only proof does not authorize an editorial pass or a movie.
   if(process.env.CORINGA_E408_PREFLIGHT_ONLY==='1')process.exit(0);
-  const editorial=spawnSync('python',['-m','scripts.qa_preflight_visual_e408',root],{cwd:resolve('..'),stdio:'inherit'});
-  if(editorial.status!==0||editorial.error)throw Error('E408-PREFLIGHT-EDITORIAL-REPROVADO');
+  if(process.env.CORINGA_E415_PRIVATE_DIAGNOSTIC==='1'){
+    if(process.env.CORINGA_E414_DEFER_PIXEL_REVIEW!=='1'||!inputProps.private_review_only||!inputProps.preview)throw Error('E415-DIAGNOSTIC-SCOPE');
+    // Explicitly private technical proof only. No semantic PASS is fabricated.
+    writeFileSync(resolve(root,'e408-preflight-editorial.json'),JSON.stringify({schema:'coringa.preflight.editorial.e408.v1',publish:false,status:'PENDING_AUTHORIZED_SEMANTIC_REVIEW',human_approval:'PENDING',scenes:[]},null,2));
+  }else{
+    const editorial=spawnSync('python',['-m','scripts.qa_preflight_visual_e408',root],{cwd:resolve('..'),stdio:'inherit'});
+    if(editorial.status!==0||editorial.error)throw Error('E408-PREFLIGHT-EDITORIAL-REPROVADO');
+  }
   rows.clear();details.clear();charts.clear();contexts.clear();
   composition=await selectComposition({serveUrl,id:'FilmeEditorial',inputProps,browserExecutable});
 }

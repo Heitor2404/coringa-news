@@ -1,0 +1,81 @@
+name: E416 - exact hydro real-source Full HD silent proof
+on:
+  push:
+    branches: [chatgpt-e414-integracao-20261217]
+    paths: ['.github/workflows/qa-e416-hydro-visual.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cofre-unico
+  cancel-in-progress: false
+jobs:
+  real-proof:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    env:
+      CAIXA_TETO_USD: '0'
+      USAR_CLAUDE: '0'
+      CORINGA_E405_CANONICAL: '1'
+      CORINGA_SEM_COTA_DOCUMENTAL: '1'
+      CORINGA_E412_RECUPERAR_NATIVOS: '1'
+      CORINGA_E406_SEM_NOVA_VOZ: '1'
+      CORINGA_E415_WAN_FREE: '0'
+      REMOTION_CHROME: /usr/bin/google-chrome
+      CORINGA_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - run: |
+          npm ci --prefix motor4 --no-audit --no-fund
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
+          bash scripts/preparar_ffmpeg_ci.sh
+          python -m compileall -q scripts/e416_hydro_visual.py
+          bash -n scripts/render_integral_e254.sh
+          node --check motor4/scripts/qa_clean_compositor_e4022.mjs
+      - name: Real archived visual portfolio, zero new voice or inference
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.e416_hydro_visual run stage_documental/e416-hydro
+      - name: Archive actual private video and diagnostics
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          root=stage_documental/e416-hydro
+          files=()
+          for f in status.json filme.mp4 props.json plano.json qa-tela-e414.json qa-deterministico.json contact.jpg; do
+            [[ ! -s "$root/$f" ]] || files+=("$root/$f")
+          done
+          (( ${#files[@]} == 0 )) || bash scripts/arquivar_cofre_review.sh "review-e416-hydro-visual-${GITHUB_RUN_ID}-1" "${files[@]}"
+      - name: Send labeled silent private preview only if technical gates pass
+        if: success()
+        env:
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          root=stage_documental/e416-hydro
+          if jq -e '.status=="SILENT_PRIVATE_REVIEW_READY"' "$root/status.json" >/dev/null; then
+            python -m scripts.e416_hydro_visual deliver "$root"
+          fi
+      - name: Archive confirmed private delivery receipt
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: |
+          f=stage_documental/e416-hydro/delivery.json
+          if [[ -s "$f" ]]; then bash scripts/arquivar_cofre_review.sh "review-e416-hydro-delivery-${GITHUB_RUN_ID}-1" "$f"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e416-hydro-status
+          path: |
+            stage_documental/e416-hydro/status.json
+            stage_documental/e416-hydro/delivery.json
+          retention-days: 7

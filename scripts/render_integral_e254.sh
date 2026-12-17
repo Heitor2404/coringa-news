@@ -14,6 +14,10 @@ ready=$(jq -r 'if .publicar == false then (.pronto_para_render_privado == true) 
 if [[ "$ready" != true ]]; then echo "E254 sem filme: consultar integral.json"; exit 0; fi
 jq -e '.ok == true' "$root/sincronia-medida.json" >/dev/null
 jq -e '.documentary_contract_version == "coringa.aderencia.e405.v1"' "$root/props.json" >/dev/null
+if [[ "${CORINGA_E414_DEFER_PIXEL_REVIEW:-0}" == 1 ]]; then
+  jq -e '.private_review_only == true and .preview == true' "$root/props.json" >/dev/null
+  export CORINGA_E415_PRIVATE_DIAGNOSTIC=1
+fi
 (cd motor4 && CORINGA_E408_PREFLIGHT=1 node scripts/qa_clean_compositor_e4022.mjs ../"$root" filme.mp4 "$scale")
 python - <<'PY'
 import json

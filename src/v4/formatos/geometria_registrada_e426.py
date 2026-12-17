@@ -38,5 +38,6 @@ def resolve(n,m,store):
         raise ValueError('E426-GEOMETRIA-RECIBO')
     d={'necessidade_id':n['id'],'fatos':n['fatos'],'mostrar':n['mostrar'],'origem':'CURADORIA_GEOGRAFICA_VERIFICADA',
        'local_source':str(clip),'atlas_proof':str(proof),'expected_sha256':B.sha256(clip)}
-    if B.validar_comprovante(d):raise ValueError('E426-GEOMETRIA-COMPROVANTE')
+    errors=B.validar_comprovante(d)
+    if errors:raise ValueError('E426-GEOMETRIA-COMPROVANTE: '+str(errors)[:300])
     return d

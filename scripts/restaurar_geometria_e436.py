@@ -39,7 +39,9 @@ def recover(n,m,store,*,open_archive=transport):
     t=open_archive(r['archive']['tag'])
     if any(not t.existe(k) for k in FILES):raise ValueError('E436_ARCHIVE_INCOMPLETE')
     with tempfile.TemporaryDirectory(prefix='.restore-',dir=root) as tmp:
-        stage=Path(tmp);d=stage/r['key'];d.mkdir()
+        # Python 3.12+ returns absolute mkdtemp paths even for relative dir.
+        # The canonical bridge deliberately rejects absolute staging paths.
+        stage=Path(os.path.relpath(tmp));d=stage/r['key'];d.mkdir()
         for k in FILES:t.baixar(k,d/k)
         verify_registered(n,m,stage)
         os.rename(d,dest)

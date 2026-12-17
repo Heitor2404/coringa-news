@@ -15,9 +15,19 @@ def run(source,store):
     g,groups=RD.geometry(Path(source),Path('motor4/formatos/dados/mundo.topo.json'))
     pts=[p for v in groups.values() for p in v]
     bounds=[min(p[0] for p in pts)-.6,min(p[1] for p in pts)-.6,max(p[0] for p in pts)+.6,max(p[1] for p in pts)+.6]
-    span=5.;spec={'raster':'ne2_mundo'}
+    from scripts.regional_e430 import regional
+    span=5.;spec={'raster':regional(bounds,'stage_atlas/ne2/source.tif')}
     ch={'title':'Rios do Mar de Aral','atlas':{'label':'Mar de Aral','lonlat':[60,45],'raster':spec['raster'],'roi':bounds}}
     p=G.mapplan(ch,span);p['rotulos']=[]
+    p['beats'][0]['movimento']='aproxima'
+    p['palco']=A.palco_dos_beats(p)
+    projected=[]
+    for i in range(round(span*30)):
+        camera=A.camera_em(p['palco'],i/30)
+        box=A.roi_tela(camera,bounds)
+        projected.append(box['w'])
+    print('E430_ROI',projected[0],projected[-1],p['palco'],flush=True)
+    if projected[-1]<600 or projected[-1]<=projected[0]:raise ValueError('E430_SMALL_REFERENT')
     for i,name in enumerate(r['names']):
         target=(60.8,41.5) if i==0 else (66.5,43.5)
         q=min(groups[name],key=lambda v:(v[0]-target[0])**2+(v[1]-target[1])**2)
@@ -40,7 +50,7 @@ def run(source,store):
             if actual[y-7:y+8,x-7:x+8].any():matched+=1
         lines.append({'name':name,'tested':tested,'matched':matched,'ratio':matched/max(1,tested)})
     if int(actual.sum())<int(before.sum())+400:raise ValueError('E426-RIVER-NO-REVEAL')
-    prep['river_pixel_proof']={'video_sha256':B.sha256(clip),'props_sha256':prep['props_sha256'],'source_pixels':pixels,'line_pixels':lines}
+    prep['river_pixel_proof']={'video_sha256':B.sha256(clip),'props_sha256':prep['props_sha256'],'source_pixels':pixels,'line_pixels':lines,'roi_width_px':[projected[0],projected[-1]]}
     prep['geographic_obligation']={k:r[k] for k in ('case','need','facts','show')}
     proof=B.confirmar(prep,clip,out)
     n={'necessidade':'territorio','id':r['need'],'fatos':r['facts'],'mostrar':r['show']}

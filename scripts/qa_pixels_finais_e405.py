@@ -146,7 +146,9 @@ def main():
     qa=json.loads((root/'qa.json').read_text());p=json.loads(props.read_text());plan=json.loads((root/'plano.json').read_text())
     try:
         if qa.get('video_sha256')!=sha(video) or qa.get('props_sha256')!=sha(props):raise ValueError('E405-PIXEL-HASH')
-        r=assess(p,plan,video,accounted_ask)
+        from scripts.amostras_finais_e429 import extract_many
+        samples=extract_many(video,[t for s in p['shots'] for t in sample_times(s)])
+        r=assess(p,plan,video,accounted_ask,frame=lambda _,t:samples[t])
     except Exception as exc:r={'schema':SCHEMA,'publish':False,'status':'FAIL','reason':type(exc).__name__,'human_approval':'PENDING','scenes':[]}
     r.update(video_sha256=sha(video),props_sha256=sha(props))
     out.write_text(json.dumps(r,ensure_ascii=False,indent=2));qa.update(pixel_review_status=r['status'],pixel_review_sha256=sha(out))

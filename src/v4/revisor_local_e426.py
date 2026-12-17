@@ -11,7 +11,7 @@ O veredito do modelo nunca amplia o que a fonte declara. Nada aqui aprova public
 """
 import hashlib,json,re
 SCHEMA='coringa.e426.juizo.v1'
-VERSAO='e426-v3'
+VERSAO='e426-v2'
 def _o(p):return {'type':'object','properties':p,'required':list(p),'additionalProperties':False}
 def _s(n):return {'type':'string','minLength':2,'maxLength':n}
 def _e(*v):return {'enum':list(v)}
@@ -25,11 +25,24 @@ CONFERE=_o({'fills_most_of_the_picture':_s(120),'requested_thing':_s(120),'reque
 P_CONFERE="""Look only at the picture. No caption is available and none may be assumed.
 Requested shot (Portuguese): "{mostrar}"
 1) fills_most_of_the_picture: what occupies most of the picture. 2) requested_thing: the physical thing the shot asks to see, in English. 3) Is that requested thing itself what the picture mainly shows, recognisable by any viewer? If the picture mainly shows something else that merely stands on it, near it or belongs to the same place, answer no."""
+# --- segunda via: perguntas mínimas e independentes (imagem sem texto; texto sem imagem)
+FONTE=_o({'file_is':_s(140),'shot_asks_for':_s(140),'relation':_e('is_that_thing','is_an_example_of_that_kind','is_something_else','cannot_tell')})
+P_FONTE="""Compare two texts. No picture.
+FILE title: {titulo}
+FILE description: {descricao}
+FILE categories: {categorias}
+SHOT asked (Portuguese), for a film about "{sujeito}": "{mostrar}"
+1) file_is: what thing, place or event the file shows, with its purpose. 2) shot_asks_for: the thing, place or event the shot asks to see. 3) relation. is_that_thing: the same specific thing, place or event. is_an_example_of_that_kind: the shot asks for a kind of thing and the file is truly one of that kind AND fits the film's subject and region. is_something_else: another device or purpose, another species, another place or event, a conventional plant when a special type is asked, or only something located near or on it. A ship is not a canal, a seabed or a port. Be strict."""
+ENGANO=_o({'file_place_date':_s(100),'sentence_place_date':_s(100),'conflict':_e('none','different_place','different_event','different_kind_of_thing','picture_of_wrong_year')})
+P_ENGANO="""Compare two texts. No picture.
+FILE: {titulo} | {descricao}
+SENTENCE spoken while it is shown (Portuguese): "{fala}"
+Would showing this file during the sentence make the viewer believe something false about WHAT or WHERE the picture is? A recent picture of the same place or kind of thing is no conflict. picture_of_wrong_year only if the sentence describes how something looked in a specific year and the file is from another year. Otherwise choose none."""
 P_CEGO="""Look at the image(s). {quadros} Describe only what is physically visible. Do not guess a place, date or purpose. Name the main object concretely (what kind of thing it is). If it is dark, blurred or abstract, say so in readability."""
-P_JUIZO="""You are a strict documentary picture editor. These image(s) are on screen while a narrator speaks. Decide whether the file really is the SHOT REQUESTED and whether it is honest to use it there.
+P_JUIZO="""You are a strict documentary fact-checker. A narrator says a sentence while these image(s) are on screen. Decide whether the image(s) honestly show it.
 
+NARRATOR SAYS (Portuguese): {fala}
 SHOT REQUESTED (Portuguese): {mostrar}
-NARRATOR SAYS MEANWHILE (Portuguese): {fala}
 WHAT IS ON SCREEN: {tempo}
 VIDEO TOPIC: {sujeito}
 
@@ -41,14 +54,14 @@ categories: {categorias}
 YOUR OWN EARLIER DESCRIPTION, made without knowing the request: {cego}
 
 Rules:
-- same_thing compares the SOURCE DECLARATION with the SHOT REQUESTED, not with the whole story told by the narrator. The source outranks appearance: if it says this is another device, species, place or event than the shot asks for, answer different_thing. Similar looks are not enough: a device with another purpose, a conventional plant for a special kind of plant, or another animal is a different_thing.
-- same_category_valid_example: the shot asks for a kind of thing and this is a true example of that kind, in the right region or context.
-- needed_object_visible: the object of the shot must be recognisable in the image(s), not assumed. Dark, blurred, tiny or cropped so it cannot be recognised = no.
+- The source declaration outranks appearance. If the source says it is another device, species, place, date or event than the sentence is about, answer different_thing.
+- Similar looks are not enough: a device with another purpose, a conventional plant for a special kind of plant, or another animal is a different_thing.
+- same_category_valid_example only when the sentence is general and this is a true example of it.
+- needed_object_visible: the specific object of the SHOT must be recognisable in the image(s), not assumed. Dark, blurred or cropped so it cannot be recognised = no.
 - Several images are moments of ONE moving video, not separate photographs: judge the change between them. Never object that they are static.
-- needed_action_visible: not_needed when the shot asks for a thing or a state. A satellite sequence, time-lapse or data visualization can show an action.
+- needed_action_visible: not_needed when sentence and shot describe a thing or a state. A satellite sequence, time-lapse or data visualization can show an action.
 - A real satellite image or a visualization of observed data is valid evidence about sky, ocean, temperature, area or change over time.
-- The narrator tells the causes, dates and numbers; the picture does not have to prove them. viewer_would_be_misled = yes only if the viewer would take this for a different specific place, event, date or object than it is, or for an action that it is not.
-- only_related_background = true subject of the video, but it is not the shot requested.
+- only_related_background = true subject of the video, but it does not show what is said.
 - problem: write the strongest objection a viewer could raise, or "none"."""
 
 def texto_fonte(c):
@@ -105,6 +118,12 @@ class Revisor:
         if mov and c=='direta' and len(imagens)>1 and mudanca(imagens)<.004:c,m='contexto','QUADROS_SEM_MUDANCA'
         r={'schema':SCHEMA,'versao':VERSAO,'modelo':self.modelo,'classe':c,'motivo':m,'cego':cego,'juizo':j,'fonte':f,'imagens_sha256':[hashlib.sha256(i).hexdigest() for i in imagens],'publicar':False,'revisao_humana':'PENDENTE'}
         self.cache[k]=r;return self.conferir(r,need,imagens)
+    def simples(self,imagens,need,fala,f):
+        """Só vale se as três respostas, dadas sem que uma veja a matéria da outra, concordarem."""
+        m=str(need.get('mostrar')).split('| Frase factual')[0].strip(' |')
+        a=self.perguntar(imagens,P_CONFERE.format(mostrar=m),CONFERE);b=self.perguntar([],P_FONTE.format(mostrar=m,sujeito=need.get('sujeito') or '',**f),FONTE);c=self.perguntar([],P_ENGANO.format(fala=fala,titulo=f['titulo'],descricao=f['descricao']),ENGANO);self.chamadas+=3
+        ok=a['requested_thing_is_what_the_picture_shows']=='yes' and b['relation'] in('is_that_thing','is_an_example_of_that_kind') and c['conflict']=='none'
+        return {'imagem':a,'texto':b,'engano':c,'aceita':ok}
     def conferir(self,r,need,imagens):
         """Aceite sem o "demonstra" do modelo precisa de terceira opinião, dada à imagem SEM o texto da fonte."""
         if r['motivo']!='OBJETO_IDENTIFICADO_E_VISIVEL':return r

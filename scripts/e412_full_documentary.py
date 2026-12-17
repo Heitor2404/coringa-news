@@ -54,8 +54,11 @@ def prepare(*,return_context=False):
     if op.get("case_id")!=CASE or op.get("publish") is not False:raise ValueError("E412_FULL_SOURCE_SCOPE")
     brief=alinhar_brief(client,stage,SOURCE_COMMIT)
     ent=read(stage/"entregas_verificadas.json")
+    from src.v4.formatos import politica_animacao as PA
     registered=[];rejected=[];kept=[]
     for p in ent.get("complementos_revisados") or []:
+        if PA.quarantined(p.get("renderer"),p.get("sha256")):
+            rejected.append({"need":p.get("necessidade_id"),"reason":"E422-QUARENTENA-ARTISTICA","sha256":p.get("sha256")});continue
         if not str(p.get("renderer","")).startswith("native_e405_"):
             kept.append(p);continue
         try:
@@ -71,7 +74,7 @@ def prepare(*,return_context=False):
     # Archived native proofs outside the final checkpoint's selected delivery
     # list are still candidates for their EXACT current obligation. Retrieve
     # only the three known missing units, never the entire release history.
-    if os.getenv("CORINGA_E412_RECUPERAR_NATIVOS")=="1":
+    if os.getenv("CORINGA_E412_RECUPERAR_NATIVOS")=="1" and PA.native_generation_allowed():
         from scripts.qa_recuperar_cofre_e405 import TransporteHistorico
         from scripts.retomar_lancamento_e406 import localizar_por_tag
         from src.v4.formatos import narrativa_evidencia_e406 as NE

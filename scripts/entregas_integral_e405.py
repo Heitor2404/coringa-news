@@ -351,6 +351,7 @@ def main():
         reuso=NR.ler(root)
         reutilizados=NR.registrar(reuso) if reuso else []
         for p in [*reutilizados,*previous.get('complementos_revisados',[])]:
+            if PA.quarantined(p.get('renderer'),p.get('sha256')):continue
             i=p.get('necessidade_id')
             if i in packets or i not in needs or rows[i].get('bloqueio_factual'):continue
             try:E.entrega(needs[i],rows[i],p,canonical=True)
@@ -362,14 +363,17 @@ def main():
         audit['reuso_registrado_autonomo']=registered_audit
         # Preserved-material comparison remains strictly without external
         # acquisition. Normal production uses the existing acquisition ledger.
-        if '--preservado' not in sys.argv[2:] and not (root/'retomada-integral.json').is_file():
+        if '--preservado' not in sys.argv[2:]:
             from scripts.animacoes_externas_e406 import reserved
             packets,external_audit=reserved(report,packets,root,op)
             audit['animacoes_externas']=external_audit
         else:audit['animacoes_externas']={'status':'SEM_REDE_REPLAY'}
         deliveries['complementos_revisados']=list(packets.values())
-        added,native_audit=produce(report,packets,root)
-        deliveries['complementos_revisados'].extend(added.values());audit['complementos_autonomos']=native_audit
+        if PA.native_generation_allowed():
+            added,native_audit=produce(report,packets,root)
+            deliveries['complementos_revisados'].extend(added.values());audit['complementos_autonomos']=native_audit
+        else:
+            audit['complementos_autonomos']={'status':'E422_EXTERNAL_FIRST_NO_LEGACY_FALLBACK','publish':False}
     (root/'roteamento-entregas.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2))
     target.write_text(json.dumps(deliveries,ensure_ascii=False,indent=2))
 if __name__=='__main__':main()

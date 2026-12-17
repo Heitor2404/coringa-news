@@ -71,6 +71,7 @@ def registrar(reutilizaveis):
     base = json.loads(pol.read_text(encoding='utf8'))
     out = []
     for x in (reutilizaveis or {}).get('itens') or []:
+        if PA.quarantined(x['packet'].get('renderer'),x['packet'].get('sha256')):continue
         PA.POLICY['external_candidates'][x['packet']['renderer']] = x['entry']
         base['external_candidates'][x['packet']['renderer']] = x['entry']
         out.append(x['packet'])

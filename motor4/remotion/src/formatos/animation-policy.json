@@ -369,5 +369,24 @@
     "Registros reais primeiro; animação complementa funcionamento ou ação não demonstrada por mídia adequada, após busca ou impossibilidade justificada.",
     "Ausência de asset não autoriza desenho ruim. Replanejar com mídia real/contexto identificado ou declarar lacuna.",
     "Candidato não equivale a aprovado. Sem publicação automática."
-  ]
+  ],
+  "editorial_quarantine": {
+    "schema": "coringa.art.quarantine.v1",
+    "blocked_renderer_prefixes": [
+      "native_e405_"
+    ],
+    "native_generation": "DISABLED_UNTIL_NEW_HUMAN_CERTIFICATION",
+    "reason": "E416/E419/E420/E421: legacy native scene graphs failed portrait composition; user requests existing animations, no fallback to rejected family",
+    "evidence_runs": [
+      50114010067,
+      50137013572,
+      50139451726
+    ],
+    "blocked_sha256": [
+      "25acac47c72b143df26a6a7f8d5c71af1618b23c143f71ddc3d84d51027f4c0c",
+      "74fa3df410fec117573e530ad8522b47fe2fdd5f575980570f73902d48c8b52c",
+      "b262fa2acf9ace68c71b65a62c8d0ff9fc27ee82297f7498e4d1fc92ed00c119"
+    ],
+    "publish": false
+  }
 }

@@ -322,7 +322,7 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
   });
   // Native documentary map: multi-point labels must not collide AFTER
   // applying safe areas. The isolated E409 locator proof exposed this defect.
-  const multiDoc=P.documentary_layout===true && S && rots.length>1 && rots.every(r=>r.estilo==='ponto');
+  const multiDoc=P.documentary_layout===true && S && rots.length>0 && rots.every(r=>r.estilo==='ponto');
   const resolved=multiDoc?solveMapLabels(caixas.map((q,i)=>({...q,w:Math.max(q.w,rots[i].nome.length*30*.86+50)})),rots.map(r=>proj(r.lonlat)),S):null;
   if(multiDoc&&!resolved)throw Error('E409-ATLAS-MULTI-LABEL-NO-SAFE-LAYOUT');
   const pos=resolved??legacyPos;
@@ -389,7 +389,7 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
       {rots.map((r, i) => {
         const v = vis(t, r.t0, r.t1), p = proj(r.lonlat), q = pos[i];
         if (r.estilo === 'ponto') return (<React.Fragment key={i}>
-          {multiDoc && <svg width={panel?W:vw} height={panel?H:vh} style={{position:'absolute',inset:0,opacity:v,pointerEvents:'none'}}><line x1={p.x} y1={p.y} x2={Math.max(q.x,Math.min(q.x+q.w,p.x))} y2={Math.max(q.y,Math.min(q.y+q.h,p.y))} stroke='#F4D16D' strokeWidth={2.8}/></svg>}
+          {P.documentary_layout===true && Math.hypot(p.x-Math.max(q.x,Math.min(q.x+q.w,p.x)),p.y-Math.max(q.y,Math.min(q.y+q.h,p.y)))>18 && <svg width={panel?W:vw} height={panel?H:vh} style={{position:'absolute',inset:0,opacity:v,pointerEvents:'none'}}><line x1={p.x} y1={p.y} x2={Math.max(q.x,Math.min(q.x+q.w,p.x))} y2={Math.max(q.y,Math.min(q.y+q.h,p.y))} stroke='#F4D16D' strokeWidth={2.0} strokeOpacity={.85}/></svg>}
           <div style={{ position: 'absolute', left: p.x - 12, top: p.y - 12, width: 24, height: 24, borderRadius: 12, background: P.tokens.cores.destaque,
             border: '4px solid #0B0F17', boxShadow: '0 0 0 3px #fff, 0 4px 14px rgba(0,0,0,.6)', opacity: v, transform: `scale(${.5 + .5 * v})` }} />
           <div data-rotulo="ponto" style={{ position: 'absolute', left: q.x, top: q.y, opacity: v, padding: '7px 16px', background: '#0B0F17',

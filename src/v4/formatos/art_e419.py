@@ -85,7 +85,10 @@ def recovery(shot,errors):
     errors=set(errors)
     if not errors:return 'KEEP_VERIFIED'
     if shot.get('documentary_recovery_preview'):return 'REVIEW_EXISTING_GENERATION'
-    if shot.get('type')=='animation_clip':return 'RECOMPOSE_NATIVE_GRAPH_NEW_REVIEW'
+    if shot.get('type')=='animation_clip':
+        from .politica_animacao import quarantined
+        p=shot.get('animation_proof') or {}
+        return 'ACQUIRE_REVIEWED_EXISTING_ANIMATION' if quarantined(p.get('renderer'),p.get('sha256')) else 'REVIEW_EXTERNAL_ANIMATION_OR_REPLACE'
     if shot.get('type')=='atlas_map':return 'RECOMPOSE_FACTUAL_MAP'
     tela=shot.get('documentary_tela_e414') or {}
     if tela.get('natureza') in ('grafico','tecnica') or shot.get('graphic_original'):return 'PRESERVE_FACTUAL_CONTENT_REPLAN'

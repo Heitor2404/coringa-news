@@ -7,6 +7,14 @@ ROOT=Path(__file__).resolve().parents[3]
 POLICY=json.loads((ROOT/'motor4/remotion/src/formatos/animation-policy.json').read_text(encoding='utf8'))
 LEGACY=POLICY['legacy_mode']
 
+def quarantined(renderer,sha256=None):
+    q=POLICY['editorial_quarantine']
+    return (any(str(renderer or '').startswith(prefix) for prefix in q['blocked_renderer_prefixes'])
+            or (sha256 is not None and sha256 in q['blocked_sha256']))
+
+def native_generation_allowed():
+    return POLICY['editorial_quarantine']['native_generation']=='HUMAN_CERTIFIED'
+
 def chave(shot):
     tipo=shot.get('type')
     if tipo=='mechanism':
@@ -44,6 +52,8 @@ def avaliar(shots, *, modo=None, privado=False, preview=True):
         if s.get('type')=='animation_clip':
             p=s.get('animation_proof') or {}
             e=POLICY['external_candidates'].get(p.get('renderer'),{})
+            if quarantined(p.get('renderer'),p.get('sha256')) and modo!=LEGACY:
+                bloqueios.append({'codigo':'E422-QUARENTENA-ARTISTICA','cena':s.get('id'),'motivo':'ativo ou familia reprovada; buscar animacao externa revisada'})
             if (e.get('status')!='CANDIDATO' or not e.get('reference_sha256')
                 or (e.get('allowed_actions') is not None and p.get('acao') not in e['allowed_actions'])
                 or p.get('sha256')!=e.get('reference_sha256') or p.get('run')!=e.get('reference_run')
@@ -81,6 +91,7 @@ def exigir_acao_canonica(renderer,acao):
     Older laboratory clips remain isolated; never infer scope from a valid SHA.
     """
     entry=POLICY['external_candidates'].get(renderer,{})
+    if quarantined(renderer,entry.get('reference_sha256')):raise ValueError('E422-QUARENTENA-ARTISTICA')
     allowed=entry.get('allowed_actions')
     routing=entry.get('routing_actions',allowed or [])
     if (entry.get('status')!='CANDIDATO' or entry.get('clean_layout') not in ('E402_CLEAN_TAIWAN_PRIVATE','E402_EXPANDED_TAIWAN_PRIVATE','E402_REFERENCE_NATIVE_PRIVATE') or

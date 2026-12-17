@@ -1660,6 +1660,11 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
   const frame=useCurrentFrame(),fps=useVideoConfig().fps,t=frame/fps;
   // E211: check actual resolved renderer on every input, including cached or manually authored props.
   const legacyQA=animation_policy_mode===animationPolicy.legacy_mode;
+  const quarantine=animationPolicy.editorial_quarantine;
+  if(!legacyQA)for(const s of shots.filter(s=>s.type==='animation_clip')){
+    const proof=s.animation_proof;
+    if(quarantine.blocked_renderer_prefixes.some(prefix=>proof?.renderer?.startsWith(prefix))||quarantine.blocked_sha256.includes(proof?.sha256||''))throw Error('E422-QUARENTENA-ARTISTICA '+s.id);
+  }
   if(documentary_contract_version!==undefined){
     if(documentary_contract_version!=='coringa.aderencia.e405.v1'||!preview||!private_review_only||legacyQA||reference_style_preview||portrait_experiment)throw Error('E405-CANONICAL-SCOPE');
     for(const s of shots){

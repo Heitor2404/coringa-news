@@ -1,0 +1,36 @@
+"""Servidor local do revisor E426 (llama.cpp fixado, sem chave herdada, só localhost)."""
+import base64,hashlib,json,os,subprocess,time,urllib.request
+from pathlib import Path
+PORTA=18766
+class Local:
+    def __init__(self,pasta,log,*,ctx=8192,timeout=600):
+        self.p=Path(pasta).resolve();self.log=Path(log);self.ctx=ctx;self.timeout=timeout;self.tempos=[]
+        self.op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    def __enter__(self):
+        b=self.p/'llama-b12015'/'llama-server';self.log.parent.mkdir(parents=True,exist_ok=True);self.f=self.log.open('wb')
+        env={k:os.environ[k] for k in('PATH','HOME','LANG','TMPDIR') if k in os.environ};env['LD_LIBRARY_PATH']=str(b.parent)
+        self.proc=subprocess.Popen([str(b),'-m',str(self.p/'model.gguf'),'--mmproj',str(self.p/'mmproj.gguf'),'--host','127.0.0.1','--port',str(PORTA),'-ngl','0','-c',str(self.ctx),'-np','1','-t',str(os.cpu_count() or 4)],env=env,stdout=self.f,stderr=subprocess.STDOUT)
+        fim=time.monotonic()+240
+        while time.monotonic()<fim:
+            if self.proc.poll() is not None:raise RuntimeError('E426-LOCAL-SAIU')
+            try:
+                if self.op.open(f'http://127.0.0.1:{PORTA}/health',timeout=2).status==200:return self
+            except OSError:pass
+            time.sleep(1)
+        raise TimeoutError('E426-LOCAL-INICIO')
+    def __exit__(self,*a):
+        self.proc.terminate()
+        try:self.proc.wait(10)
+        except subprocess.TimeoutExpired:self.proc.kill()
+        self.f.close()
+    def __call__(self,imagens,texto,schema,*,max_tokens=420):
+        # imagens primeiro: a segunda pergunta reaproveita o prefixo já processado
+        c=[{'type':'image_url','image_url':{'url':'data:image/jpeg;base64,'+base64.b64encode(i).decode()}} for i in imagens]+[{'type':'text','text':texto}]
+        b={'messages':[{'role':'user','content':c}],'temperature':0,'seed':42,'max_tokens':max_tokens,'cache_prompt':True,'response_format':{'type':'json_object','schema':schema}}
+        t=time.monotonic();r=self.op.open(urllib.request.Request(f'http://127.0.0.1:{PORTA}/v1/chat/completions',json.dumps(b).encode(),{'Content-Type':'application/json'}),timeout=self.timeout);d=json.loads(r.read())
+        self.tempos.append(round(time.monotonic()-t,1))
+        if d['choices'][0].get('finish_reason')=='length':raise ValueError('E426-LOCAL-TRUNCADO')
+        return json.loads(d['choices'][0]['message']['content'])
+def identidade(pasta):
+    h=lambda p:hashlib.file_digest(open(p,'rb'),'sha256').hexdigest()
+    return h(Path(pasta)/'model.gguf')[:16]+'/'+h(Path(pasta)/'mmproj.gguf')[:16]

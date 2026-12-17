@@ -92,6 +92,10 @@ def executar(root,out,*,store=None,rede=False,render=True):
     from scripts import e412_integration as I
     from src.v4.formatos.expansao_e413 import Indice
     out=Path(out);out.mkdir(parents=True,exist_ok=True);t0=time.time();tempos={};report=religar(root,out/'review')
+    from src.v4.formatos import emenda_factual_e415 as EM
+    em=EM.ler(report['case']['id'])
+    if em:      # E415: aqui só mapas; frase trocada exige a porta factual do estágio canônico
+        report,_,rec=EM.aplicar(report,{'mapas':em.get('mapas') or []});gravar(out/'review'/'revisao.json',report);gravar(out/'emenda-e415.json',rec)
     transporte=None
     if rede:
         from src.v4.aquisicao_documental import Transporte
@@ -99,6 +103,9 @@ def executar(root,out,*,store=None,rede=False,render=True):
     atlas,audit=mapas(report,transporte=transporte);tempos['mapas_s']=round(time.time()-t0,1);t=time.time()
     estado=I.compile_render(out/'review',out,atlas=atlas,indice=Indice(store) if store else None,limite_parcial=2700,render=render);tempos['plano_e_render_s']=round(time.time()-t,1)
     gate=ler(out/'strict-gate.json')
+    if ler(out/'review'/'revisao.json')['case'].get('editorial_asset_first'):
+        from src.v4.formatos import fila_evidencia_e415 as FE
+        gravar(out/'fila-evidencia.json',FE.montar(ler(out/'review'/'revisao.json'),ler(out/'editorial.json'),limite=12))
     prioridade=sorted(gate.get('pedidos_expansao',[]),key=lambda p:-p.get('tela_vazia_s',0))
     pedidos={f"{report['case']['id'][:24]}-{p['need']}".replace('_','-'):p for p in prioridade}
     gravar(out/'pedido-expansao.json',pedidos)

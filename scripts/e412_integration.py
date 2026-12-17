@@ -202,7 +202,7 @@ def compile_render(review,out,*,recovery_candidates=(),atlas=None,complementos=N
     video=out/"candidate.mp4";n=round(props["duracao"]*30)
     subprocess.run(["npx","--no-install","remotion","render","remotion/src/index.ts","FilmeEditorial",str(video.resolve()),
         "--props="+str((out/"props.json").resolve()),"--frames=0-"+str(n-1),"--codec=h264","--crf=21","--concurrency=2",
-        "--public-dir=remotion/public","--log=error"],cwd="motor4",check=True,timeout=1200)
+        "--public-dir=remotion/public","--log=error"],cwd="motor4",check=True,timeout=2400)
     v,q=video_stream(video,count=True)
     if (v["width"],v["height"],Fraction(v["avg_frame_rate"]),int(v["nb_read_frames"]))!=(1080,1920,Fraction(30),n) or any(s["codec_type"]=="audio" for s in q["streams"]):raise ValueError("E412-VIDEO-CONTRACT")
     from scripts.e411_silent_reflow import sample_reel

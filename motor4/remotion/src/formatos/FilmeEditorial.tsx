@@ -26,6 +26,7 @@ import {AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, staticFile, useCurre
 export type Cue = {at: number; label: string; kind?: 'callout' | 'fact'; x?: number; y?: number; action?: 'closed' | 'water_enter' | 'rise' | 'equalize' | 'release' | 'enter' | 'seal' | 'valves' | 'open' | 'exit'};
 export type FilmShot = {
   documentary_silent_integral_e411?:true; // silent diagnostic only, preserve full source and credits
+  visualizacao_de_dados?:boolean;
   documentary_tela_e414?:Tela; // E414 single vertical screen authority for real media
   documentary_surface_e410?:Surface; // verified contained source crop, not an event animation
   documentary_art_direction?:'E407_UNIFIED_PRIVATE';
@@ -1057,7 +1058,7 @@ const Body: React.FC<{shot: FilmShot;p:number;t:number;portrait?:boolean;mediaFi
         style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'contain'}}/>
     </Sequence></AbsoluteFill>;
   }
-  if(telaAtiva(shot)&&mediaFirst)return <TelaE414 tela={shot.documentary_tela_e414!} asset={shot.asset||''} video={shot.type==='video'}
+  if(telaAtiva(shot)&&mediaFirst)return <TelaE414 aviso={shot.visualizacao_de_dados?'Visualização de dados de satélite':undefined} tela={shot.documentary_tela_e414!} asset={shot.asset||''} video={shot.type==='video'}
     start={shot.start} end={shot.end} sourceIn={shot.source_in_seconds||0} t={t}/>;
   const docLayout=mediaFirst&&realMedia(shot)?documentaryLayout(shot):undefined;
   if(docLayout?.centeredStage){

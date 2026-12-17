@@ -22,7 +22,7 @@ const place=(c:Cam,dims:[number,number],pw:number,ph:number)=>{
   const w=dims[0]*c[3],h=dims[1]*c[3];
   return {width:w,height:h,left:w<=pw?(pw-w)/2:Math.min(0,Math.max(pw-w,pw/2-c[1]*w)),top:h<=ph?(ph-h)/2:Math.min(0,Math.max(ph-h,ph/2-c[2]*h))};
 };
-export const TelaE414:React.FC<{tela:Tela;asset:string;video:boolean;start:number;end:number;sourceIn:number;t:number}>=({tela,asset,video,start,end,sourceIn,t})=>{
+export const TelaE414:React.FC<{aviso?:string;tela:Tela;asset:string;video:boolean;start:number;end:number;sourceIn:number;t:number}>=({aviso,tela,asset,video,start,end,sourceIn,t})=>{
   const painel=(rect:number[],cam:Cam[],key:number,data?:string)=>{
     const [x,y,r,b]=rect,c=camAt(cam,t),st:React.CSSProperties={position:'absolute',maxWidth:'none',...place(c,tela.dims,r-x,b-y)};
     return <div key={key} data-tela-e414={tela.modo} style={{position:'absolute',left:x,top:y,width:r-x,height:b-y,overflow:'hidden'}}>
@@ -33,6 +33,7 @@ export const TelaE414:React.FC<{tela:Tela;asset:string;video:boolean;start:numbe
   const f=tela.fundo||['#0B1420','#05090F'];
   const corpo=<AbsoluteFill style={{background:`linear-gradient(180deg,${f[0]} 0%,${f[1]} 100%)`}}>
     {tela.paineis?tela.paineis.map((p,i)=>painel(p.rect,p.camera,i,/^(19|20)\d\d$/.test(p.data||'')?p.data:undefined)):painel([0,0,W,H],tela.camera,0)}
+    {aviso&&<div style={{position:'absolute',left:64,top:1500,fontFamily:'Inter,Arial,sans-serif',fontSize:30,fontWeight:700,color:'white',textShadow:'0 2px 6px #000,0 0 2px #000'}}>{aviso}</div>}
   </AbsoluteFill>;
   return video?<Sequence from={Math.round(start*30)} durationInFrames={Math.ceil((end-start)*30)}>{corpo}</Sequence>:corpo;
 };

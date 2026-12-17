@@ -20,12 +20,13 @@ def test_fonte_oficial_e_exemplo_independente_do_catalogo_anterior():
     N.validar_origem(x)
     assert x['provedor']=='nasa_svs'
     assert x['aprovacao_editorial'] is False
-    assert x['expected_sha256'] is None
+    # o catálogo já foi medido e travado: exige hash válido, não mais ausência dele
+    assert len(x['expected_sha256'])==64 and set(x['expected_sha256'])<=set('0123456789abcdef')
     assert 'curiosity' in x['id']
 
 
 def test_arquivo_so_e_verificado_apos_bytes_serem_lidos(tmp_path):
-    x=item()
+    x=item();x['expected_sha256']=None      # caso: fonte ainda sem hash publicado
     data=b'a'*250000
     proof=N.baixar(x,tmp_path/'original.mp4',fetch=lambda url:data)
     assert proof['sha256']==hashlib.sha256(data).hexdigest()

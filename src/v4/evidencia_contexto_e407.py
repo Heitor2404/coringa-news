@@ -86,7 +86,7 @@ def procedencia_ponto_de_vista(n: dict, candidato: dict) -> bool:
     pov = ponto_de_vista(n)
     if not pov:
         return True
-    txt = ' '.join(str(candidato.get(k) or '') for k in ('titulo', 'descricao', 'pagina', 'source_title')).casefold()
+    txt = ' '.join(str(candidato.get(k) or '') for k in ('titulo', 'descricao', 'descricao_integral', 'categories', 'pagina', 'source_title')).casefold()
     tem = lambda termos: any(re.search(r'(?<!\w)' + re.escape(t.casefold()) + r'(?!\w)', txt) for t in termos)
     # optional place provenance: footage of ANOTHER mountain range never
     # illustrates the named one (run 48529278057: Alps clip for the Himalaya)
@@ -151,7 +151,7 @@ def referente_na_procedencia(n: dict, candidato: dict) -> bool:
     termos = termos_referente(n)
     if not termos:
         return False
-    txt = ' '.join(str(candidato.get(k) or '') for k in ('titulo', 'descricao', 'pagina', 'source_title')).casefold()
+    txt = ' '.join(str(candidato.get(k) or '') for k in ('titulo', 'descricao', 'descricao_integral', 'categories', 'pagina', 'source_title')).casefold()
     return any(re.search(r'(?<!\w)' + re.escape(t.casefold()) + r'(?!\w)', txt) for t in termos)
 
 

@@ -1,0 +1,164 @@
+"""E426 — recuperação universal de prova visual, sem cota paga e sem texto por pauta.
+
+Para cada frase sem prova: (1) um modelo local propõe registros que a câmera ou um satélite PODEM mostrar,
+(2) as rotas abertas já existentes buscam, com licença comercial comprovável, (3) a triagem por metadados
+escolhe o que vale baixar, (4) o revisor local julga os quadros e (5) a revisão CANÔNICA, com os mesmos
+validadores do motor, precisa concordar. Só então a frase ganha uma necessidade nova e a prova entra no
+relatório que o planejador já consome. Nada é aprovado por metadado; nada reprovado é repetido.
+"""
+import copy,hashlib,json,re,time
+from pathlib import Path
+from src.v4 import veto_semantico_e426 as VETO
+OPCOES={'type':'object','properties':{'shots':{'type':'array','minItems':2,'maxItems':4,'items':{'type':'object','properties':{
+    'shot_pt':{'type':'string','minLength':12,'maxLength':150},'kind':{'enum':['moving_footage','still_photo','satellite_or_data_image']},
+    'queries_en':{'type':'array','minItems':2,'maxItems':3,'items':{'type':'string','minLength':4,'maxLength':60}}},'required':['shot_pt','kind','queries_en'],'additionalProperties':False}}},'required':['shots'],'additionalProperties':False}
+ESCOLHA={'type':'object','properties':{'picks':{'type':'array','maxItems':5,'items':{'type':'object','properties':{'id':{'type':'integer'},'shot':{'type':'integer'}},'required':['id','shot'],'additionalProperties':False}}},'required':['picks'],'additionalProperties':False}
+P_OPCOES="""You plan shots for a factual documentary that may only use REAL existing footage, photos, satellite images or published data images.
+TOPIC: {tema}
+SENTENCE (Portuguese) that the narrator says: {fala}
+Already tried without success: {falhou}
+Propose 2 to 4 different shots that would honestly show this sentence. Rules: one concrete, recognisable subject each, named specifically (place, species, machine, plant, event); something that museums, agencies or Wikimedia Commons really have; no invented scene, no generic stock mood, no animation to be made. If the sentence is about temperature, spread or change over years, a satellite or data image is a valid shot. shot_pt: one Portuguese sentence starting with "Mostrar". queries_en: short search terms (2 to 5 words) as a file title would be written, using proper names; one may be in the local language of the place."""
+P_ESCOLHA="""SENTENCE (Portuguese): {fala}
+TOPIC: {tema}
+WANTED SHOTS: {tiros}
+FILES FOUND (title | description):
+{lista}
+Pick up to 5 files whose own title/description says they show one of the wanted shots. Same kind of thing only: reject files about another device, species, place or event, and reject logos, documents and portraits. Return their id and the index of the shot. Return an empty list if none fits."""
+
+def segundos(texto):return len(re.findall(r'\w+',texto))/2.6
+
+def falas(case):
+    from src.v4.formatos import asset_first_e405 as AF
+    return {k:v['text'] for k,v in AF.units(case).items()}
+
+def de_unidade(case):
+    p=case['editorial_asset_first'];return {**(p.get('complement_units') or {}),**(p.get('review_units') or {})}
+
+def provas(report):
+    """{unidade: [(segundos, sha, janela)]} do que está aprovado e não vetado."""
+    un=de_unidade(report['case']);out={}
+    for r in report['cobertura']:
+        k=un.get(r['necessidade_id'])
+        for q in r.get('rodadas') or []:
+            for c in q['pesquisa']['candidatos']:
+                if (c.get('decisao') or {}).get('estado')!='PERTINENTE_PRIVADO':continue
+                js=[j for j in c.get('janelas') or [] if (j.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO']
+                for j in js or [None]:out.setdefault(k,[]).append((float((j or {}).get('pacote',{}).get('duracao_s') or 3.8),(c.get('aquisicao') or {}).get('sha256'),(j or {}).get('pacote',{}).get('inicio_s')))
+    return out
+
+def lacunas(report,nativas=()):
+    """Frases que ainda não têm imagem bastante, núcleo primeiro. Mapa conferido conta como nativo."""
+    t=falas(report['case']);p=report['case']['editorial_asset_first'];pv=provas(report);usados=set();out=[]
+    for k in t:
+        cap=0.
+        for s,h,j in pv.get(k,[]):
+            if (h,j) in usados:continue
+            usados.add((h,j));cap+=s
+        if k in nativas:cap+=4.6
+        falta=segundos(t[k])-cap
+        if falta>.25:out.append({'unidade':k,'fala':t[k],'falta_s':round(falta,1),'sem_prova':cap==0,'nucleo':k in p['core_units'],'movimento':k in p['motion_units']})
+    return sorted(out,key=lambda x:(not x['nucleo'],not x['sem_prova'],-x['falta_s']))
+
+def comercial(c):
+    """Licença comercial comprovável ANTES do download; indefinida, NC, ND e autor desconhecido ficam de fora."""
+    from src.v3.biblioteca import classificar_licenca
+    if c.get('fonte') in ('nasa_svs','nasa','nasa_video','usgs_pagina','nps_gallery','noaa_pagina','pexels_video','pixabay_video'):return True   # recibo próprio obrigatório na aquisição
+    if c.get('fonte')=='archive_video':return c.get('licenca_url') is None or 'publicdomain' in str(c['licenca_url']) or re.search(r'/licenses/by(-sa)?/',str(c['licenca_url'])) is not None
+    if re.search(r'\b(unknown|anonymous|desconhecido)\b',str(c.get('credito') or ''),re.I) and 'domain' not in str(c.get('licenca') or '').lower():return False
+    return classificar_licenca({'licenca':c.get('licenca') or '','credito':c.get('credito') or ''})['uso_comercial']=='sim'
+
+class Recuperador:
+    def __init__(self,report,raiz,*,local,revisor,aquisidor,homologado=False,prazo_s=6000,relogio=time.monotonic,diario=None):
+        self.r,self.raiz,self.local,self.rev,self.aq=report,Path(raiz),local,revisor,aquisidor
+        self.homologado=homologado;self.fim=relogio()+prazo_s;self.relogio=relogio;self.log=diario if diario is not None else []
+        self.tema=report['case'].get('tema') or '';self.vistos={(x['unidade'],x['sha256'],x.get('inicio')) for x in self.log if x.get('sha256')}
+        self.usos={h for v in provas(report).values() for _,h,_ in v}
+    def nota(self,**k):self.log.append(k);print('E426',json.dumps(k,ensure_ascii=False,default=str)[:420],flush=True)
+    def opcoes(self,l,falhou):
+        o=self.local([],P_OPCOES.format(tema=self.tema,fala=l['fala'],falhou='; '.join(falhou) or 'nothing yet'),OPCOES,max_tokens=700)['shots']
+        if l['movimento']:o=sorted(o,key=lambda x:x['kind']!='moving_footage')
+        return o
+    def escolher(self,l,tiros,chaves):
+        if not chaves:return []
+        lista='\n'.join(f"{i}: {str(self.aq.pool[k]['c'].get('titulo'))[:110]} | {re.sub('<[^>]+>',' ',str(self.aq.pool[k]['c'].get('descricao') or ''))[:170]}" for i,k in enumerate(chaves))
+        p=self.local([],P_ESCOLHA.format(fala=l['fala'],tema=self.tema,tiros=json.dumps([{'i':i,'shot':t['shot_pt'],'kind':t['kind']} for i,t in enumerate(tiros)],ensure_ascii=False),lista=lista),ESCOLHA,max_tokens=300)['picks']
+        out=[]
+        for x in p:
+            if 0<=x['id']<len(chaves) and 0<=x['shot']<len(tiros) and chaves[x['id']] not in [a for a,_ in out]:out.append((chaves[x['id']],tiros[x['shot']]))
+        return out
+    def necessidade(self,l,tiro,n):
+        k=l['unidade'];mov=tiro['kind']=='moving_footage' or l['movimento']
+        same=next((x for x in self.r['triagem'] if x['fatos']==[k.split(':')[0]] and x.get('sujeito')),{})
+        i='e426-'+k.replace(':','-')+'-'+hashlib.sha256((tiro['shot_pt']+str(n)).encode()).hexdigest()[:6]
+        return {'id':i,'necessidade':'registro','fatos':[k.split(':')[0]],'sujeito':same.get('sujeito') or self.tema,'mostrar':tiro['shot_pt'].rstrip('. ')+' | Frase factual: '+l['fala']+' | Exigir evidência direta.',
+            'evidencia_visual':'movimento' if mov else 'estatica','papel_visual':'acao' if mov else 'contexto','exigir_evidencia_direta':True,'exigir_legibilidade':True,'preferir_imersao_vertical':True,
+            'pesquisa':{'consultas_en':tiro['queries_en'],'consultas':[],'consultas_precisas':[]}}
+    def anexar(self,need,unidade,c):
+        from src.v4.formatos import asset_first_e405 as AF
+        r=self.r;AF._anexar(r['case'],r['triagem'],[need]);r['case']['editorial_asset_first'].setdefault('review_units',{})[need['id']]=unidade
+        r['cobertura'].append({'necessidade_id':need['id'],'fatos':need['fatos'],'estado':'CANDIDATO_PRIVADO_REVISADO','publicar':False,'pronto_para_render':False,'tentativas':1,
+            'rodadas':[{'rodada':1,'pesquisa':{'id':need['id'],'buscas':[],'candidatos':[c]},'cobertura':{'tentativas':1,'trilha':[]}}],'selecionado':[c['fonte'],c.get('source_id') or c['url']]})
+        if r.get('asset_first'):r['asset_first']['options'].append({'id':need['id'],'unit':unidade,'page':c.get('pagina')})
+    def provar(self,l,tiro,c,meta,f,inicio,n):
+        """Juízo local + revisão canônica. Devolve (estado, motivo, candidato, necessidade)."""
+        from scripts.e426_homologar import quadros_de
+        need=self.necessidade(l,tiro,n);c=copy.deepcopy(c);c.update(aquisicao=meta,local_source=str(f))
+        v=VETO.motivo(need,c)
+        if v:return 'VETADO',v,None,None
+        fr=quadros_de(f,c['tipo'],inicio or 0)
+        if not fr:return 'SEM_QUADRO','',None,None
+        if c['tipo']=='foto' and need['evidencia_visual']=='movimento':need.update(evidencia_visual='estatica',papel_visual='contexto')
+        j=self.rev.julgar(fr,need,l['fala'],c);c.setdefault('juizos_locais',[]).append({'sha256':meta['sha256'],'inicio_s':inicio,'pedido':need['mostrar'],'classe':j['classe'],'motivo':j['motivo'],'modelo':j['modelo'],'versao':j['versao'],'homologado':self.homologado,'cego':j['cego'],'juizo':j['juizo']})
+        if j['classe']!='direta':return 'RECUSADO_LOCAL',j['motivo']+' | '+str(j['juizo'].get('problem'))[:120],None,None
+        c=self.canonica(need,c,inicio);d=c.get('decisao') or {}
+        if d.get('estado')!='PERTINENTE_PRIVADO':return 'RECUSADO_CANONICO',d.get('motivo'),None,None
+        return 'PROVADO',d.get('grau_evidencia'),c,need
+    def canonica(self,need,c,inicio):
+        from scripts.e412_local_lab import inspect
+        from scripts.e412_local_schema import response_schema
+        def ask(prompt,imagens):
+            return self.local(list(imagens),prompt+'\nResponda exclusivamente no formato JSON imposto. Frases curtas e concretas. Use null se incerto.',response_schema(prompt,len(imagens)),max_tokens=1600)
+        j=c.get('juizos_locais');r=inspect(need,{k:v for k,v in c.items() if k!='juizos_locais'},inicio,ask);r['juizos_locais']=j;r['revisor']='local_e426';return r
+    def rodar(self,nativas=(),rodadas=3,por_frase=4):
+        from src.v4.formatos import fila_evidencia_e415 as FE
+        falhou={}
+        for rodada in range(rodadas):
+            ls=lacunas(self.r,nativas);ganhou=0
+            self.nota(etapa='LACUNAS',rodada=rodada,total=len(ls),nucleo=[x['unidade'] for x in ls if x['nucleo']],falta_s=round(sum(x['falta_s'] for x in ls),1))
+            if not ls:break
+            for l in ls:
+                if self.relogio()>self.fim:self.nota(etapa='PRAZO');return self.resumo()
+                try:ganhou+=self.frase(l,falhou.setdefault(l['unidade'],[]),por_frase,FE)
+                except Exception as e:self.nota(etapa='FALHA',unidade=l['unidade'],motivo=type(e).__name__+':'+str(e)[:200])
+            if not ganhou and rodada:break
+        return self.resumo()
+    def frase(self,l,falhou,por_frase,FE):
+        tiros=self.opcoes(l,falhou);qs=[q for t in tiros for q in t['queries_en']]
+        tipos=('video','foto') if not l['movimento'] else ('video',)
+        self.aq.buscar(qs,tipos);chaves=[]
+        for q in qs:chaves+= [k for k in self.aq.fila([q],l['movimento'])[:7] if k not in chaves]
+        chaves=[k for k in chaves if comercial(self.aq.pool[k]['c'])][:26]
+        pk=self.escolher(l,tiros,chaves);self.nota(etapa='BUSCA',unidade=l['unidade'],tiros=[t['shot_pt'] for t in tiros],achados=len(chaves),escolhidos=[str(self.aq.pool[k]['c'].get('titulo'))[:60] for k,_ in pk])
+        falta=l['falta_s'];ganho=0
+        for k,tiro in pk[:por_frase]:
+            if falta<=.25 or self.relogio()>self.fim:break
+            c=self.aq.pool[k]['c'];a=next((x for x in self.aq.ativos if x.get('chave')==k),None)
+            if a is None:self.aq.adquirir([k],{'id':l['unidade'],'necessidade':'registro','mostrar':tiro['shot_pt'],'evidencia_visual':'estatica'});a=next((x for x in self.aq.ativos if x.get('chave')==k),None)
+            if a is None:self.nota(etapa='AQUISICAO',unidade=l['unidade'],titulo=c.get('titulo'),motivo=(self.aq.tentados.get(k) or {}).get('motivo'));continue
+            c=a['candidato'];meta,f=c['aquisicao'],c['local_source']
+            if meta['sha256'] in self.usos:self.nota(etapa='REPETIDO',unidade=l['unidade'],titulo=c.get('titulo'));continue
+            ini=[None] if c['tipo']=='foto' else (FE.janelas({'aquisicao':meta,'local_source':str(f)},maximo=3) or [])
+            for n,t in enumerate(ini):
+                if (l['unidade'],meta['sha256'],t) in self.vistos:continue
+                self.vistos.add((l['unidade'],meta['sha256'],t))
+                try:e,m,cc,need=self.provar(l,tiro,c,meta,f,t,n)
+                except Exception as x:e,m,cc,need='FALHA_REVISAO',type(x).__name__+':'+str(x)[:160],None,None
+                self.nota(etapa='REVISAO',unidade=l['unidade'],titulo=str(c.get('titulo'))[:80],pagina=c.get('pagina'),sha256=meta['sha256'],inicio=t,estado=e,motivo=m,tiro=tiro['shot_pt'])
+                if e=='PROVADO':
+                    self.anexar(need,l['unidade'],cc);self.usos.add(meta['sha256']);falta-=3.8;ganho+=1
+                    if falta<=.25:break
+                elif e=='RECUSADO_LOCAL' and c['tipo']!='foto' and 'FONTE_DECLARA' in m:break
+        if not ganho:falhou.extend(t['shot_pt'] for t in tiros)
+        return ganho
+    def resumo(self):
+        ls=lacunas(self.r);return {'publicar':False,'lacunas':ls,'provados':sum(x.get('estado')=='PROVADO' for x in self.log),'revisados':sum(x.get('etapa')=='REVISAO' for x in self.log),'cont':dict(self.aq.cont),'juizos_reusados':self.rev.reusos}

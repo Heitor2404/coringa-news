@@ -42,6 +42,7 @@ def licenca_documental(c,a):
     # license alone is insufficient for an unfamiliar documentary host.
     from urllib.parse import urlsplit
     host=urlsplit(str(c.get('pagina') or '')).hostname
+    if c.get('fonte')=='nasa_svs' and not F.recibo_documental_valido(asset):return None
     if (c.get('fonte')=='figshare' or (c.get('recibo_restaurado') or {}).get('fonte')=='figshare' or host in ('images.nasa.gov','svs.gsfc.nasa.gov','archive.org','npgallery.nps.gov') or c.get('fonte')=='usgs_pagina' or (c.get('recibo_restaurado') or {}).get('fonte')=='usgs_pagina') and not F.recibo_documental_valido(asset):return None
     if lic not in F.LICENCAS and not (receipt and F.recibo_documental_valido(asset)):return None
     if not asset['page'] or not asset['credit']:return None
@@ -599,6 +600,8 @@ def necessidades_com_referentes(report,case):
 
 def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60,orcamento_capitulos=None,metas_capitulos=None,auditoria=None,expansoes=None):
     if report.get('publish') is not False:raise ValueError('E254-PRIVADO')
+    from src.v4.veto_semantico_e426 import limpar
+    limpar(report)          # E426: prova reprovada não volta por cache, memória ou checkpoint antigo
     tri=necessidades_com_referentes(report,case)
     rows={r['necessidade_id']:r for r in report['cobertura']}
     if len(tri)!=len(report['triagem']) or len(rows)!=len(report['cobertura']) or not set(rows)<=set(tri):
@@ -708,6 +711,12 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
                 rejeicoes.setdefault(i,[]).append({'source_id':c.get('source_id'),'sha256':(c.get('aquisicao') or {}).get('sha256'),'reasons':extra});continue
             if extra['sha'] in hashes:
                 rejeicoes.setdefault(i,[]).append({'source_id':c.get('source_id'),'reasons':[{'id':i,'motivo':'REPETICAO'}]});continue
+            # E415: um plano nunca atravessa o reinício/inversão do laço da fonte.
+            from . import cronologia_e415 as CR
+            curto=CR.limitar(entry)
+            if curto is None:
+                rejeicoes.setdefault(i,[]).append({'source_id':c.get('source_id'),'sha256':extra['sha'],'reasons':[{'id':i,'motivo':'E415-REINICIO-CRONOLOGICO'}]});continue
+            entry=curto
             if case.get('editorial_asset_first') and case.get('cinema_visual_preselection',True):
                 # E414: espaço vazio evitável dispara a expansão sozinho; enquanto o
                 # master não existe, a câmera virtual resolve e o pedido fica na fila.
@@ -750,6 +759,10 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
             m['min']=max(m['min'],math.ceil(segunda*30+1)/30)
             if m['min']>m['cap']:return False
             m['entry']={**m['entry'],'progressao':prog,'min':m['min'],'framing':enquadramento_mesclado(m['componentes_opcoes'],m['reserva']['range'][0],m['cap'])}
+            from . import cronologia_e415 as CR
+            curto=CR.limitar({**m['entry'],'cap':m['cap'],'min':m['min'],'window':m['reserva'].get('_w') or m['entry'].get('window')})
+            if curto is None:return False
+            if curto['cap']<m['cap']:m['cap']=curto['cap'];m['entry']={**m['entry'],'cronologia':curto['cronologia']}
             if case.get('editorial_asset_first') and case.get('cinema_visual_preselection',True) and ocupacao_cinematografica(m['entry'])<.45:return False
             return True
         opcoes[i]=mesclar_janelas_continuas(i,opcoes[i],admissivel)
@@ -804,8 +817,21 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
     _core=set(_pol.get('core_units') or [])
     _unid={**(_pol.get('review_units') or {}),**(_pol.get('complement_units') or {})}
     def _nucleo(i):
-        return bool(_core) and _unid.get(slot_base(tri[i],i)) in _core
-    needs_pg={i:{'central':not tri[i].get('opcional'),'nucleo':_nucleo(i),'depende_de':[d for d in tri[i].get('depende_de') or [] if d in tri],'capitulo':capitulo_de.get(i),'afirmacao':afirmacao_de.get(i)} for i in pendentes}
+        k=_unid.get(slot_base(tri[i],i))
+        if not _core or k not in _core:return None
+        return k+':apoio' if k in set(_pol.get('motion_units') or []) and tri[i].get('evidencia_visual')!='movimento' else k
+    # E415: the sentence each option proves. A sentence already proven by a
+    # validated native resource, or an action sentence offered only a still,
+    # gains nothing here and cannot outrank another sentence's only picture.
+    _opt={x['id']:x['unit'] for x in ((report.get('asset_first') or {}).get('options') or [])}
+    _mot=set(_pol.get('motion_units') or [])
+    def _unidade(i):
+        b=slot_base(tri[i],i);return _opt.get(b) or _opt.get(i) or _unid.get(b)
+    _provadas={_unidade(i) for i in chosen}
+    def _unidade_nova(i):
+        k=_unidade(i)
+        return None if k is None or k in _provadas or (k in _mot and tri[i].get('evidencia_visual')!='movimento') else k
+    needs_pg={i:{'unidade':_unidade_nova(i),'central':not tri[i].get('opcional'),'nucleo':_nucleo(i),'depende_de':[d for d in tri[i].get('depende_de') or [] if d in tri],'capitulo':capitulo_de.get(i),'afirmacao':afirmacao_de.get(i)} for i in pendentes}
     metas_restantes={k:max(0.0,v-sum(x['cap'] for i,x in chosen.items() if (afirmacao_de.get(i) if isinstance(k,tuple) else capitulo_de.get(i))==k)) for k,v in (metas_capitulos or {}).items()}
     escolha,global_audit=PG.resolver(needs_pg,opcoes,conflito,validar,minimo_s=max(0.0,minimo_s-sum(x['cap'] for x in chosen.values())),orcamento_capitulos=orcamento_capitulos,metas_capitulos=metas_restantes)
     global_audit['cobertas_no_plano']=len(escolha);global_audit['necessidades_planejadas']=len(opcoes)
@@ -860,6 +886,7 @@ def credito_em_tela(credito):
     or invent attribution. Full credit and source page remain in media.
     """
     if not isinstance(credito,str):return credito
+    import html;credito=html.unescape(credito)      # catálogo entrega '&amp;' literal; o autor é o mesmo
     if credito.endswith((', Wikimedia Commons',', via Wikimedia Commons')) and ' — ' in credito:
         title,author=credito.rsplit(' — ',1)
         if title.strip() and author.strip():return author
@@ -917,6 +944,7 @@ def plano(case,chosen,tempos,subdivisoes=None):
                   'subject':n['sujeito'],'headline':n['sujeito'],'lead':ch['title'] if i==ids[0] else '',
                   'source_display':credito_em_tela(c['credito']),'evidence':'representative','focus':[.5,.5],
                   'cues':[{'at':min(1.1,span*.45),'label':n['sujeito']}]}
+            if c.get('decisao',{}).get('visualizacao_de_dados') is True:shot['visualizacao_de_dados']=True
             if x['kind']=='photo':
                 if c.get('decisao',{}).get('representacao_documentada') is True:
                     shot.update(lead='Ilustração científica',representacao_documentada=True)

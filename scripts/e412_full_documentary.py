@@ -123,6 +123,10 @@ def prepare(*,return_context=False):
         print("E412_LEGACY_METADATA_MIGRATED",json.dumps(receipt),flush=True)
     if os.getenv("CORINGA_E412_RECUPERAR_NATIVOS")!="1":os.environ["CORINGA_E412_MEDIR_PROXIMO_MINIMO"]="1"
     else:os.environ.pop("CORINGA_E412_MEDIR_PROXIMO_MINIMO",None)
+    # E415: registered factual/territorial amendments, through the same factual and ATLAS gates.
+    from scripts.e415_emendar_estagio import emendar
+    from src.v4.aquisicao_documental import Transporte
+    emendar(stage,transporte=lambda:Transporte(max_bytes=128_000_000,max_http=180,max_wait=30,max_elapsed=480))
     ctx=E.pre_voz(stage)
     gate=read(stage/"integral.json")
     editorial=read(stage/"plano-adaptativo-e405.json") if (stage/"plano-adaptativo-e405.json").is_file() else {}

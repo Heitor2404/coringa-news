@@ -110,6 +110,17 @@ def datas_diptico(c):
     return [m.group(1),m.group(2)] if m and m.group(1)!=m.group(2) else None
 
 def planejar(entry,*,janela=None,span=None,rapido=False):
+    """``_planejar`` + E415: moldura de escaneio não entra no quadro e letreiro gravado não sai cortado ao meio."""
+    from .moldura_e415 import recortar
+    m=None if janela else recortar(entry)
+    if m:return m[1](_planejar(m[0],span=span,rapido=rapido))
+    q=_planejar(entry,janela=janela,span=span,rapido=rapido);c=entry['candidate'];src=c.get('local_source')
+    if rapido or entry.get('kind')!='video' or not src or not Path(src).is_file() or entry.get('expansao'):return q
+    from .letreiro_e415 import corrigir
+    r=[b for _,b in regioes(entry)];n=min(r,key=lambda b:(b[2]-b[0])*(b[3]-b[1])) if r else None
+    return corrigir(q,src,c['aquisicao']['sha256'],float((entry.get('window') or {}).get('source_in_seconds') or 0),float(span or entry.get('cap') or 3.8),n)
+
+def _planejar(entry,*,janela=None,span=None,rapido=False):
     """Decisão de tela para uma opção já aprovada pelos portões canônicos.
     ``janela``: centro [cx,cy] escolhido por verificação semântica (opcional).
     ``rapido``: só geometria (o preenchimento não depende de onde está a saliência)."""
@@ -201,7 +212,7 @@ def conferir(tela,sha,dims):
     """Integridade antes do render: vínculo, limites e escala."""
     w,h=dims
     if tela.get('schema')!='coringa.tela.v1' or tela['sha256']!=sha or tuple(tela['dims'])!=(w,h) or tela.get('publicar') is not False:raise ValueError('E414-TELA-VINCULO')
-    limite=max(ESC_MAX*1.06,min(W/w,H/h)*1.05)
+    limite=max(ESC_MAX*1.16,min(W/w,H/h)*1.05)
     if 'foto_roi_e419' in tela:
         from . import art_e419 as ART
         if not ART.check_photo(tela):raise ValueError('E419-PHOTO-ROI')

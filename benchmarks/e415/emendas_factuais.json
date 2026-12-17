@@ -1,0 +1,159 @@
+{
+ "schema": "coringa.e415.emendas.v1",
+ "publicar": false,
+ "casos": {
+  "hidro_reversivel": {
+   "fatos": [
+    {
+     "id": "f7",
+     "motivo": "A página do energy.gov diz 1930; ASME, ASCE, a operadora FirstLight e o CLUI registram operação/conclusão em 1929 (Rocky River, New Milford, Connecticut). A frase passa ao dado específico e localizável.",
+     "descricao": "A tecnologia surgiu na Itália e na Suíça nos anos 1890. A primeira usina reversível americana começou a operar em 1929.",
+     "curadoria_documental": {
+      "texto_revisado": "A tecnologia surgiu na Itália e na Suíça nos anos 1890. A primeira usina reversível americana começou a operar em 1929.",
+      "metodo": "Curadoria editorial (Claude, 2026-12-17) de páginas encontradas por busca; âncoras literais confirmadas em execução",
+      "estado": "REVISADA",
+      "fontes": [
+       {
+        "url": "https://www.energy.gov/cmei/water/old-pumped-storage-hydropower",
+        "ancoras": [
+         "first known use cases of PSH were found in Italy and Switzerland in the 1890s"
+        ],
+        "frases": [
+         1
+        ]
+       },
+       {
+        "url": "https://firstlight.energy/?p=354",
+        "ancoras": [
+         "very first pumped hydro storage station in the United States",
+         "Completed in 1929"
+        ],
+        "frases": [
+         2
+        ],
+        "alternativas": [
+         {
+          "url": "https://clui.org/pumped-storage-facilities-usa/rocky-river",
+          "ancoras": [
+           "first pumped storage hydroelectric project built in the USA",
+           "opened in 1929"
+          ]
+         },
+         {
+          "url": "https://www.asme.org/about-asme/engineering-history/landmarks/56-rocky-river-pumped-storage-hydroelectric-plant",
+          "ancoras": [
+           "pioneered the use of pumped storage in the United States",
+           "First operated in 1929"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "mapas": [
+    {
+     "unidade": "f7:2",
+     "necessidade": {
+      "id": "e415-f7-2",
+      "fatos": [
+       "f7"
+      ],
+      "sujeito": "Primeira usina reversível dos Estados Unidos",
+      "mostrar": "Localizar a usina Rocky River, em Connecticut, nos Estados Unidos",
+      "necessidade": "territorio",
+      "evidencia_visual": "contexto",
+      "papel_visual": "localizacao",
+      "preferencia_midia": "adequada_ao_fato",
+      "objetivo_geografico": "localizacao"
+     },
+     "atlas_review": {
+      "need_id": "e415-f7-2",
+      "id": "rocky_river_e415",
+      "fatos": [
+       "f7"
+      ],
+      "mostrar": "Localizar a usina Rocky River, em Connecticut, nos Estados Unidos",
+      "title": "Rocky River · 1929",
+      "fonte_localizacao": "https://www.asce.org/about-civil-engineering/history-and-heritage/historic-landmarks/rocky-river-pumped-storage-hydraulic-plant",
+      "fonte_regiao": "https://firstlight.energy/?p=354",
+      "scope": "Viewport editorial do nordeste dos Estados Unidos até a usina Rocky River, em New Milford; marcador nas coordenadas publicadas pela ASCE. Não é limite oficial.",
+      "objective": "localizacao",
+      "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+      "publish": false,
+      "require_clean_editorial": true,
+      "delta": 1.2,
+      "fonte_continua": true,
+      "duration_s": 4.6,
+      "atlas": {
+       "roi": [
+        -79.5,
+        38.5,
+        -68.5,
+        45.0
+       ],
+       "lonlat": [
+        -73.437,
+        41.5805
+       ],
+       "label": "Rocky River, 1929"
+      }
+     }
+    }
+   ]
+  },
+  "mar_de_aral": {
+   "mapas": [
+    {
+     "unidade": "f4:1",
+     "necessidade": {
+      "id": "e415-f4-1",
+      "fatos": [
+       "f4"
+      ],
+      "sujeito": "Canal de Karakum",
+      "mostrar": "Localizar o canal de Karakum, que tira água do Amu Dária para irrigar o deserto",
+      "necessidade": "territorio",
+      "evidencia_visual": "contexto",
+      "papel_visual": "localizacao",
+      "preferencia_midia": "adequada_ao_fato",
+      "objetivo_geografico": "localizacao"
+     },
+     "atlas_review": {
+      "need_id": "e415-f4-1",
+      "id": "karakum_e415",
+      "fatos": [
+       "f4"
+      ],
+      "mostrar": "Localizar o canal de Karakum, que tira água do Amu Dária para irrigar o deserto",
+      "title": "Canal de Karakum",
+      "fonte_localizacao": "https://en.wikipedia.org/wiki/Karakum_Canal",
+      "fonte_regiao": "https://science.nasa.gov/earth/earth-observatory/hanhowuz-reservoir-turkmenistan-83940/",
+      "scope": "Viewport editorial da bacia do Amu Dária até o início do canal de Karakum; marcador na coordenada inicial publicada. Mostra o LUGAR do desvio e as terras irrigadas em imagem atual de satélite; não é filmagem dos anos 1960.",
+      "objective": "localizacao",
+      "origin": "INSPECAO_ASSISTIDA_PRIVADA",
+      "publish": false,
+      "require_clean_editorial": true,
+      "delta": 1.2,
+      "fonte_continua": true,
+      "duration_s": 5.5,
+      "atlas": {
+       "roi": [
+        58.0,
+        34.5,
+        69.5,
+        41.5
+       ],
+       "lonlat": [
+        65.70694,
+        37.57306
+       ],
+       "label": "Canal de Karakum"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

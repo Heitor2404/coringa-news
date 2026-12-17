@@ -1,0 +1,75 @@
+import copy,json
+import pytest
+from src.v4 import revisor_local_e426 as J,veto_semantico_e426 as V,recuperador_e426 as R
+CEGO={'medium':'photo_or_video','main_subject':'metal boxes with cylinders over a creek','visible_action':'water runs','readability':'clear'}
+def juizo(**k):return {'source_says_it_is':'x y','statement_needs':'x y','same_thing':'same_thing','needed_object_visible':'yes','needed_action_visible':'not_needed','problem':'none','viewer_would_be_misled':'no','verdict':'demonstrates',**k}
+
+@pytest.mark.parametrize('cego,j,mov,esp',[
+    ({},{},False,('direta','DEMONSTRA_A_FALA')),
+    ({},{'same_thing':'different_thing'},False,('recusa','FONTE_DECLARA_OUTRA_COISA')),           # rodas de oração, carneiro hidráulico
+    ({'readability':'unclear'},{},False,('recusa','IMAGEM_ILEGIVEL')),                             # válvula que era um borrão
+    ({},{'viewer_would_be_misled':'yes'},False,('recusa','ESPECTADOR_SERIA_ENGANADO')),
+    ({},{'needed_object_visible':'no'},False,('recusa','OBJETO_PEDIDO_AUSENTE')),
+    ({},{'same_thing':'source_does_not_say'},False,('contexto','SO_CONTEXTO_VERDADEIRO')),
+    ({},{'needed_action_visible':'no'},True,('contexto','ACAO_NAO_VISIVEL')),
+    ({},{'verdict':'only_related_background'},False,('contexto','SO_CONTEXTO_VERDADEIRO'))])
+def test_quem_decide_e_o_codigo_e_a_duvida_nunca_vira_prova(cego,j,mov,esp):
+    assert J.decidir({**CEGO,**cego},juizo(**j),movimento=mov)==esp
+
+def test_primeira_pergunta_e_cega_e_juizo_nao_se_repete():
+    vistos=[]
+    def p(im,t,s):vistos.append(t);return CEGO if s is J.CEGO else juizo()
+    r=J.Revisor(p,modelo='m');n={'mostrar':'Mostrar SEGREDO | Frase factual: SEGREDO','sujeito':'SEGREDO','evidencia_visual':'estatica'}
+    a=r.julgar([b'i'],n,'SEGREDO fala',{'titulo':'t','descricao':'SEGREDO'});b=r.julgar([b'i'],n,'SEGREDO fala',{'titulo':'t','descricao':'SEGREDO'})
+    assert 'SEGREDO' not in vistos[0] and 'SEGREDO' in vistos[1] and len(vistos)==2 and r.reusos==1 and a is b and a['publicar'] is False
+    r.julgar([b'i'],n,'outra fala',{'titulo':'t'});assert len(vistos)==4
+
+def test_vetos_registrados_cobrem_as_tres_cenas_da_hidro_e_o_alcance_e_respeitado():
+    v=json.loads(V.ARQ.read_text());q={x['necessidade']:x for x in v['vetos'] if x['pauta']=='hidro'};assert {'n6_1','n4_2','n2_2','n8_1','n5_3'}<=set(q)
+    for i in('n6_1','n4_2','n2_2'):
+        x=q[i];assert x['alcance']=='sujeito' and V.motivo({'sujeito':x['sujeito'],'mostrar':'qualquer outro pedido'},{'aquisicao':{'sha256':x['sha256']}})
+        assert V.motivo({'sujeito':'Outra pauta sobre budismo','mostrar':x['pedido']},{'aquisicao':{'sha256':x['sha256']}}) is None
+    x=q['n5_3'];assert V.motivo({'sujeito':x['sujeito'],'mostrar':'outro pedido'},{'aquisicao':{'sha256':x['sha256']}}) is None
+
+def _rel(sha,sel=True):
+    d={'estado':'PERTINENTE_PRIVADO','necessidade_id':'n','revisao_id':'r','publicar':False}
+    c={'fonte':'commons','source_id':1,'titulo':'a','aquisicao':{'sha256':sha},'decisao':d,'selecao_janela':{'x':1},'janelas':[{'decisao':dict(d)}]}
+    x=next(v for v in json.loads(V.ARQ.read_text())['vetos'] if v['necessidade']=='n6_1')
+    return {'triagem':[{'id':'n','sujeito':x['sujeito'],'mostrar':x['pedido']}],'cobertura':[{'necessidade_id':'n','estado':'CANDIDATO_PRIVADO_REVISADO','selecionado':['commons',1],'rodadas':[{'pesquisa':{'candidatos':[c]}}]}]},x
+def test_prova_vetada_nao_volta_de_checkpoint_antigo_nem_por_janela():
+    _,x=_rel('0'*64);r,_=_rel(x['sha256']);assert len(V.limpar(r))==1
+    c=r['cobertura'][0]['rodadas'][0]['pesquisa']['candidatos'][0];assert c['decisao']['estado']=='INSUFICIENTE' and c['janelas'][0]['decisao']['estado']=='INSUFICIENTE' and 'selecao_janela' not in c and 'selecionado' not in r['cobertura'][0] and r['cobertura'][0]['estado']=='LACUNA_PENDENTE'
+    assert V.limpar(r)==[];r,_=_rel('1'*64);assert V.limpar(r)==[] and r['cobertura'][0]['selecionado']
+def test_decisao_canonica_respeita_o_veto_antes_de_qualquer_revisao():
+    from src.v4.formatos import revisao_documental as RD
+    _,x=_rel('0'*64);d=RD.decidir({'id':'n','sujeito':x['sujeito'],'mostrar':x['pedido']},{'aquisicao':{'sha256':x['sha256']}},{},tipo='video');assert d['estado']=='INSUFICIENTE' and d['motivo']=='E426-PROVA-SEMANTICA-REPROVADA'
+def test_juizo_local_so_veta_depois_de_homologado_e_so_o_mesmo_pedido():
+    c={'aquisicao':{'sha256':'a'*64},'juizos_locais':[{'sha256':'a'*64,'classe':'recusa','motivo':'X','pedido':'Mostrar A | Frase factual: b','homologado':False}]}
+    n={'sujeito':'s','mostrar':'Mostrar A'};assert V.motivo(n,c) is None;c['juizos_locais'][0]['homologado']=True;assert V.motivo(n,c) and V.motivo({**n,'mostrar':'Mostrar B'},c) is None
+
+@pytest.mark.parametrize('c,ok',[({'fonte':'commons','licenca':'CC BY 4.0','credito':'Ana (CC BY 4.0)'},1),({'fonte':'commons','licenca':'CC BY-NC 4.0','credito':'Ana'},0),({'fonte':'commons','licenca':'CC BY-ND 4.0','credito':'Ana'},0),
+    ({'fonte':'openverse','licenca':'','credito':'Ana'},0),({'fonte':'commons','licenca':'CC BY 4.0','credito':'Autor desconhecido (CC BY 4.0)'},0),({'fonte':'archive_video','licenca_url':'https://creativecommons.org/licenses/by-nc/4.0/'},0),({'fonte':'archive_video','licenca_url':'https://creativecommons.org/publicdomain/mark/1.0/'},1)])
+def test_licenca_incompativel_com_monetizacao_cai_antes_do_download(c,ok):assert R.comercial(c) is bool(ok)
+
+def _caso():
+    f=lambda i,t:{'id':i,'descricao':t,'fonte':'https://a.b'}
+    c={'id':'x','tema':'Tema','fatos':[f('f1','Uma frase curta aqui.'),f('f2','Outra frase curta aqui.')],'necessidades':[{'id':'n1','fatos':['f1'],'sujeito':'S','mostrar':'m'},{'id':'n2','fatos':['f2'],'sujeito':'S','mostrar':'m'}],
+       'chapters':[{'speech':'Uma frase curta aqui.','needs':['n1']},{'speech':'Outra frase curta aqui.','needs':['n2']}],'editorial_asset_first':{'schema':'coringa.asset_first.v1','core_units':['f1:1'],'motion_units':[],'review_units':{'n1':'f1:1','n2':'f2:1'},'complement_units':{},'subject_queries':['tema']}}
+    return {'publish':False,'case':c,'triagem':copy.deepcopy(c['necessidades']),'cobertura':[{'necessidade_id':'n1'},{'necessidade_id':'n2'}]}
+class Aq:
+    def __init__(s):s.pool={'p':{'c':{'titulo':'Usina','tipo':'foto','fonte':'commons','source_id':9,'pagina':'p','licenca':'CC0','credito':'Ana'}}};s.ativos=[];s.tentados={};s.cont={};s.baixou=0
+    def buscar(s,q,t):pass
+    def fila(s,q,m):return ['p']
+    def adquirir(s,k,n):s.baixou+=1;s.ativos.append({'chave':'p','candidato':{**s.pool['p']['c'],'aquisicao':{'sha256':'a'*64},'local_source':'x'}})
+def test_recuperador_cria_necessidade_so_com_prova_dupla_e_nao_reusa_a_mesma_imagem(monkeypatch,tmp_path):
+    from scripts import e426_homologar as H
+    monkeypatch.setattr(H,'quadros_de',lambda *a,**k:[b'q'])
+    tiro={'shot_pt':'Mostrar a usina identificada','kind':'still_photo','queries_en':['a b','c d']}
+    def local(im,t,s,max_tokens=0):return {'shots':[tiro,tiro]} if s is R.OPCOES else {'picks':[{'id':0,'shot':0},{'id':7,'shot':0}]}
+    rep=_caso();aq=Aq();ret={'v':'PERTINENTE_PRIVADO'}
+    rev=J.Revisor(lambda im,t,s:CEGO if s is J.CEGO else juizo(),modelo='m')
+    monkeypatch.setattr(R.Recuperador,'canonica',lambda s,n,c,i:{**c,'decisao':{'estado':ret['v'],'necessidade_id':n['id'],'motivo':'M','grau_evidencia':'direta'}})
+    x=R.Recuperador(rep,tmp_path,local=local,revisor=rev,aquisidor=aq);s=x.rodar(rodadas=2)
+    novos=[n for n in rep['triagem'] if n['id'].startswith('e426-')];assert len(novos)==1 and novos[0]['id'] in rep['case']['chapters'][0]['needs'] and rep['case']['editorial_asset_first']['review_units'][novos[0]['id']]=='f1:1'
+    assert aq.baixou==1 and [l['unidade'] for l in s['lacunas']]==['f2:1'] and any(e['etapa']=='REPETIDO' for e in x.log)
+    ret['v']='INSUFICIENTE';rep=_caso();x=R.Recuperador(rep,tmp_path,local=local,revisor=rev,aquisidor=Aq());x.rodar(rodadas=1);assert not [n for n in rep['triagem'] if n['id'].startswith('e426-')]

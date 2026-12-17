@@ -129,7 +129,6 @@ def discover(need,unit):
 
 def adapt_vector(original,dest,c):
     import shutil
-    from scripts.complemento_autonomo_e405 import technical
     from scripts.media_contract_e418 import digest
     if c!=candidate(c['mode']) or digest(original)!=c['sha256']:raise ValueError('E432_ORIGINAL')
     cache=original.parent/('portrait-'+digest(__file__)[:16]+'.mp4')
@@ -137,6 +136,30 @@ def adapt_vector(original,dest,c):
     if not (cache.is_file() and proof.is_file() and json.loads(proof.read_text())['media']['video_sha256']==digest(cache)):
         render(original,cache,c['mode'])
     shutil.copyfile(cache,dest)
-    q=technical(dest,168)
+    q=verify_portrait(dest,c,proof)
     if q['sha256']!=json.loads(proof.read_text())['media']['video_sha256']:raise ValueError('E432_RENDER_BINDING')
     return 168,q
+
+
+def verify_portrait(dest,c,proof):
+    """An inspected full-frame drawing has different geometry from a black-padded clip."""
+    import numpy as np
+    from scripts.media_contract_e418 import verify
+    from src.v4.formatos import fiscal_progressao as FP
+    report=json.loads(proof.read_text())
+    actual=verify(dest,168)
+    if (c!=candidate(c['mode']) or report['sha256']!=c['sha256'] or report['mode']!=c['mode']
+        or report['media']['video_sha256']!=actual['video_sha256'] or report['coverage_credit'] is not False
+        or report['publish'] is not False):raise ValueError('E432_PORTRAIT_SOURCE')
+    raw=subprocess.check_output(['ffmpeg','-v','error','-xerror','-i',str(dest),'-vf','scale=270:480,format=rgb24','-f','rawvideo','-'],timeout=90)
+    a=np.frombuffer(raw,np.uint8).reshape(168,480,270,3)
+    lit=a.max(axis=3)>38
+    if min(float(lit[:,i:j].mean(axis=(1,2)).min()) for i,j in [(0,110),(114,336),(340,480)])<.95:
+        raise ValueError('E432_EMPTY_OR_BARS')
+    stage=a[:,114:336].astype(np.int16)
+    if float((np.abs(np.diff(stage,axis=0)).max(axis=3)>15).any(axis=0).mean())<.01:
+        raise ValueError('E432_NO_MOVEMENT')
+    motion=FP.diagnosticar_nativo(dest,168/30)
+    if motion.get('status')=='REVISAR_CENA_QUASE_ESTATICA':raise ValueError('E432_STATIC')
+    return {'sha256':actual['video_sha256'],'media':actual,'motion':motion,'publish':False,
+            'source_sha256':c['sha256'],'layout':'FULL_FRAME_VECTOR','coverage_credit':False}

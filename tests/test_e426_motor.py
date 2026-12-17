@@ -24,7 +24,7 @@ def test_primeira_pergunta_e_cega_e_juizo_nao_se_repete():
     r=J.Revisor(p,modelo='m');n={'mostrar':'Mostrar SEGREDO | Frase factual: SEGREDO','sujeito':'SEGREDO','evidencia_visual':'estatica'}
     a=r.julgar([b'i'],n,'SEGREDO fala',{'titulo':'t','descricao':'SEGREDO'});b=r.julgar([b'i'],n,'SEGREDO fala',{'titulo':'t','descricao':'SEGREDO'})
     assert 'SEGREDO' not in vistos[0] and 'SEGREDO' in vistos[1] and len(vistos)==2 and r.reusos==1 and a is b and a['publicar'] is False
-    r.julgar([b'i'],n,'outra fala',{'titulo':'t'});assert len(vistos)==4
+    r.julgar([b'i'],n,'outra fala',{'titulo':'t'});assert len(vistos)==3          # a descrição cega dos mesmos quadros é reusada
 
 def test_vetos_registrados_cobrem_as_tres_cenas_da_hidro_e_o_alcance_e_respeitado():
     v=json.loads(V.ARQ.read_text());q={x['necessidade']:x for x in v['vetos'] if x['pauta']=='hidro'};assert {'n6_1','n4_2','n2_2','n8_1','n5_3'}<=set(q)
@@ -59,10 +59,11 @@ def _caso():
        'chapters':[{'speech':'Uma frase curta aqui.','needs':['n1']},{'speech':'Outra frase curta aqui.','needs':['n2']}],'editorial_asset_first':{'schema':'coringa.asset_first.v1','core_units':['f1:1'],'motion_units':[],'review_units':{'n1':'f1:1','n2':'f2:1'},'complement_units':{},'subject_queries':['tema']}}
     return {'publish':False,'case':c,'triagem':copy.deepcopy(c['necessidades']),'cobertura':[{'necessidade_id':'n1'},{'necessidade_id':'n2'}]}
 class Aq:
-    def __init__(s):s.pool={'p':{'c':{'titulo':'Usina','tipo':'foto','fonte':'commons','source_id':9,'pagina':'p','licenca':'CC0','credito':'Ana'}}};s.ativos=[];s.tentados={};s.cont={};s.baixou=0
+    def __init__(s):s.pool={'p':{'c':{'titulo':'Usina','tipo':'foto','fonte':'commons','source_id':9,'pagina':'p','licenca':'CC0','credito':'Ana'}}};s.ativos=[];s.assunto_en='usina';s.tentados={};s.cont={};s.baixou=0
     def buscar(s,q,t):pass
     def fila(s,q,m):return ['p']
-    def adquirir(s,k,n):s.baixou+=1;s.ativos.append({'chave':'p','candidato':{**s.pool['p']['c'],'aquisicao':{'sha256':'a'*64},'local_source':'x'}})
+    def afinidade(s,t,q):return 0.
+    def adquirir(s,k,n):s.baixou+=1;s.ativos.append({'chave':'p','candidato':{**s.pool['p']['c'],'aquisicao':{'sha256':'a'*64},'local_source':'x'},'termos':set()})
 def test_recuperador_cria_necessidade_so_com_prova_dupla_e_nao_reusa_a_mesma_imagem(monkeypatch,tmp_path):
     from scripts import e426_homologar as H
     monkeypatch.setattr(H,'quadros_de',lambda *a,**k:[b'q'])
@@ -85,6 +86,22 @@ def test_movimento_recebe_mudanca_medida_e_video_parado_nao_prova_acao():
     assert r.julgar([j(10),j(10),j(10)],n,'f',{})['motivo']=='QUADROS_SEM_MUDANCA'
     assert r.julgar([j(10)],n,'f',{})['classe']=='contexto'
 
+def test_um_comando_so_libera_com_nucleo_provado_e_sessenta_segundos_de_fala():
+    from scripts.e426_documentario import estado_final as E
+    g={'pronto_para_tts':True};assert E({'speech_words':160,'missing_core_units':[]},g)['estado']=='PRONTO_PARA_VOZ_APROVADA'
+    assert E({'speech_words':150,'missing_core_units':[]},g)['estado']=='BLOQUEADO' and E({'speech_words':200,'missing_core_units':['f1:1']},g)['faltas']==['NUCLEO:f1:1'] and E({'speech_words':200},{'motivo':'X'})['faltas']==['X']
+def test_acervo_baixado_entra_sem_download_e_sem_decisao_antiga(tmp_path):
+    from src.v4.autonomia_e411.aquisicao import Aquisidor
+    f=tmp_path/'a.jpg';f.write_bytes(b'x');aq=Aquisidor(tmp_path/'s','Aral Sea');c={'titulo':'Aral Sea port','tipo':'foto','fonte':'commons','pagina':'p','licenca':'CC0','credito':'Ana','aquisicao':{'sha256':'a'*64},'local_source':str(f),'decisao':{'estado':'INSUFICIENTE'},'revisao':{}}
+    assert R.semear(aq,[c,c,{**c,'pagina':'q','licenca':'CC BY-NC 4.0'},{**c,'pagina':'z','local_source':'nada'}])==1 and 'decisao' not in aq.ativos[0]['candidato'] and aq.afinidade(aq.ativos[0]['termos'],['Aral Sea port'])==1.
+
+def test_interior_de_navio_nao_vira_leito_seco_terceira_opiniao_cega():
+    n={'mostrar':'Mostrar o leito seco','sujeito':'S','evidencia_visual':'estatica'};resp={'v':'no'}
+    def p(im,t,s):
+        if s is J.CONFERE:assert not im;return {'description_names':'ship','requested_thing':'seabed','same_visible_thing':resp['v']}
+        return CEGO if s is J.CEGO else juizo(verdict='only_related_background')
+    r=J.Revisor(p,modelo='m');assert r.julgar([b'i'],n,'f',{})['motivo']=='DESCRICAO_CEGA_NAO_NOMEIA_O_PEDIDO' and r.julgar([b'i'],n,'f',{})['classe']=='contexto' and r.chamadas==3
+    resp['v']='yes';assert J.Revisor(p,modelo='m').julgar([b'i'],n,'f',{})['classe']=='direta'
 
 def test_replanejamento_preserva_checkpoint_sem_reabilitar_prova():
     _,x=_rel('0'*64)
@@ -95,3 +112,17 @@ def test_replanejamento_preserva_checkpoint_sem_reabilitar_prova():
         assert local['cobertura'][0]['estado']=='LACUNA_PENDENTE'
         assert 'selecionado' not in local['cobertura'][0]
         assert json.dumps(r,sort_keys=True)==original
+
+def test_animacao_externa_so_entra_com_janela_que_demonstra(monkeypatch,tmp_path):
+    from scripts import e426_animacao as A,animacoes_externas_e406 as AX,e426_homologar as H
+    import cv2,numpy as np
+    j=lambda v:cv2.imencode('.jpg',np.full((60,60,3),v,np.uint8))[1].tobytes();monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(AX,'source_info',lambda o:(12.,{}));monkeypatch.setattr(AX,'sha',lambda o:'h');monkeypatch.setattr(H,'quadros_de',lambda o,t,i,s=0:[j(int(i)),j(90),j(200)])
+    seq=[{'verdict':'only_related_background'},{'needed_action_visible':'yes'},{'same_thing':'different_thing'}];k=iter(seq)
+    r=J.Revisor(lambda im,t,s:CEGO if s is J.CEGO else juizo(**next(k)),modelo='m');n={'id':'n','mostrar':'m','sujeito':'s'}
+    w=A.escolher_janela('o',n,{'text':'f'},r,{'titulo':'t'});assert w['selected']['start']==3. and len(w['reviewed_windows'])==3 and w['publish'] is False
+    r=J.Revisor(lambda im,t,s:CEGO if s is J.CEGO else juizo(same_thing='different_thing'),modelo='m')
+    with pytest.raises(ValueError,match='NO-RELEVANT-WINDOW'):A.escolher_janela('o',n,{'text':'f'},r,{})
+def test_descricao_cega_e_reusada_entre_frases_mas_o_juizo_e_novo():
+    c=[];r=J.Revisor(lambda im,t,s:(c.append(s is J.CEGO),CEGO if s is J.CEGO else juizo())[1],modelo='m');n={'mostrar':'m','evidencia_visual':'estatica'}
+    r.julgar([b'i'],n,'a',{});r.julgar([b'i'],n,'b',{});assert c==[True,False,False]

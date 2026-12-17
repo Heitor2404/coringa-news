@@ -82,8 +82,8 @@ export function worldToScreen(c:CamKey,x:number,y:number):[number,number]{
  * graph mask remains authoritative. Reserved footer/header are untouched.
  * The estimate is conservative geometry, not a pixel or factual approval.
  */
-export function cleanStageFit(data:SceneDataV2,frames:number,portrait=false){
-  if(!Number.isInteger(frames)||frames<1||frames>240)throw Error('E406-ART-FRAMES');
+export function cleanStageFit(data:SceneDataV2,frames:number,portrait=false,from=0,until=frames){
+  if(!Number.isInteger(frames)||frames<1||frames>240||!Number.isInteger(from)||!Number.isInteger(until)||from<0||until>frames||from>=until)throw Error('E406-ART-FRAMES');
   const target=portrait?[24,92,1056,1578] as const:[36,475,1044,1280] as const;
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   const include=(l:number,t:number,r:number,b:number)=>{
@@ -91,7 +91,7 @@ export function cleanStageFit(data:SceneDataV2,frames:number,portrait=false){
     if(r<=l||b<=t)return;
     x0=Math.min(x0,l);y0=Math.min(y0,t);x1=Math.max(x1,r);y1=Math.max(y1,b);
   };
-  for(let f=0;f<frames;f++){
+  for(let f=from;f<until;f++){
     const t=f/30,cam=cameraAt(data.camera,t);
     for(const a of data.actors){
       const k=stateAtV2(a,t);
@@ -118,4 +118,33 @@ export function cleanStageFit(data:SceneDataV2,frames:number,portrait=false){
   const x=(target[0]+target[2]-scale*(x0+x1))/2;
   const y=(target[1]+target[3]-scale*(y0+y1))/2;
   return {scale,x,y,bounds:[x0,y0,x1,y1],target};
+}
+
+/** E421: overlapping temporal envelopes. Interpolation of two affine fits
+ * preserves every visible actor/label that lies in both envelopes, without
+ * changing the graph's factual geometry, sequence or mask. Only for the
+ * private portrait candidate. Fall back to the complete clip envelope when
+ * a sub-window contains no visible actors. */
+export function portraitStageKeys(data:SceneDataV2,frames:number){
+  const global=cleanStageFit(data,frames,true);
+  const step=45;
+  const anchors=[0];
+  for(let f=step;f<frames-1;f+=step)anchors.push(f);
+  if(frames>1)anchors.push(frames-1);
+  return anchors.map((f,i)=>{
+    const start=anchors[Math.max(0,i-1)],end=anchors[Math.min(anchors.length-1,i+1)]+1;
+    try{return {frame:f,...cleanStageFit(data,frames,true,start,end)};}
+    catch(e){if(!(e instanceof Error)||e.message!=='E406-ART-NO-VISIBLE-STAGE')throw e;return {frame:f,...global};}
+  });
+}
+export function portraitStageAt(keys:ReturnType<typeof portraitStageKeys>,frame:number){
+  if(keys.length===0)throw Error('E421-ART-KEYS');
+  for(let i=1;i<keys.length;i++){
+    const a=keys[i-1],b=keys[i];
+    if(frame<=b.frame){
+      const q=Math.max(0,Math.min(1,(frame-a.frame)/(b.frame-a.frame))),p=q*q*(3-2*q);
+      return {scale:a.scale+(b.scale-a.scale)*p,x:a.x+(b.x-a.x)*p,y:a.y+(b.y-a.y)*p};
+    }
+  }
+  return keys[keys.length-1];
 }

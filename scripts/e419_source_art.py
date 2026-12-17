@@ -212,12 +212,13 @@ def run(root):
                 f,contract=render(kind,p,folder)
                 local=variant_shot(shot,p,kind)
                 check=I.inspecionar({'shots':[local]},f)
-                R.write(folder/'variant-screen.json',check)
                 result=check['cenas'][0]
                 if shot['type']=='animation_clip':
                     from src.v4.reuso_nativos_e406 import exigir_movimento
                     try:exigir_movimento(f,p['frames'])
                     except ValueError:result['erros'].append('E421-MOVIMENTO-NAO-COMPROVADO')
+                check['aprovada']=not result['erros']
+                R.write(folder/'variant-screen.json',check)
                 after=metrics(result)
                 verdict=A.variant_verdict(row['before'],after,row['errors'],result['erros'])
                 row.update(after=after,after_errors=result['erros'],media=contract,**verdict)

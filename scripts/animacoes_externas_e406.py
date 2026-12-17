@@ -140,7 +140,7 @@ Decida também se um mecanismo complexo ganha clareza com foco numa peça durant
     focus=validate_proposals(proposed,samples) if isinstance(proposed,list) else validate_proposal(proposed,samples)
     return {'publish':False,'review_version':ART_REVIEW_VERSION,'sha256':sha(video),'need_id':n['id'],'fact':u['text'],'source':u['source'],'external_page':c['pagina'],'samples':samples,'focus':focus,'rules':{k:a[k] for k in RULES},'observation':a['observation'],'status':'PASS' if all(a[k]=='PASS' for k in RULES) else 'FAIL'}
 
-def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,reviewer=inspect,run=None,janela=None):
+def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,reviewer=inspect,run=None,janela=None,vector_recover=None):
     from scripts.entregas_integral_e405 import animation_leads,commons_animation_search
     from src.v4.politica_aquisicao import VIDEO_HARD_CAP
     search_is_default=search is None
@@ -150,14 +150,18 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
     if not eligible:return result,{'status':'SEM_LACUNAS','routes':[]}
     limited={**report,'triagem':[n for n in report['triagem'] if n['id'] in eligible]}
     leads=animation_leads(limited,result,search)
-    cache={};github_rights_cache={}
+    cache={};github_rights_cache={};vector_cache={}
     rows={r['necessidade_id']:r for r in report['cobertura']}
     run=int(run or os.environ['GITHUB_RUN_ID'])
     for lead in leads:
         i=lead['id'];n,u=eligible[i]
         item={'id':i,'discovery':lead['status'],'candidates':[]};audit.append(item)
         from scripts.e432_animar import discover,adapt_vector
-        for c in [*lead['candidatos'],*discover(n,u)]:
+        # Authenticated existing vector is cheaper than downloading a new lead.
+        # It is still only a candidate and must pass review of the exact fact.
+        known=discover(n,u)
+        candidates=[*known,*lead['candidatos']] if vector_recover is not None else [*lead['candidatos'],*known]
+        for c in candidates:
             vector=c.get('fonte')=='commons_vector'
             if not licensed(c):
                 item['candidates'].append({'source_id':c.get('source_id'),'status':'DIREITOS_PENDENTES'});continue
@@ -172,8 +176,22 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
             record={'source_id':sid,'page':c['pagina'],'status':'PENDENTE'};item['candidates'].append(record)
             github=c.get('fonte')=='github_animation'
             rights=None
+            archived=None
             try:
-                if sid not in cache:
+                if vector and vector_recover is not None:
+                    if sid not in vector_cache:
+                        vector_cache[sid]=vector_recover(c,original_dir)
+                    archived=vector_cache[sid]
+                    original,rendered,q=archived
+                    transfer={'sha256':sha(original),'bytes':original.stat().st_size,
+                              'origin':'PRIVATE_VECTOR_ARCHIVE'}
+                    if transfer['sha256']!=c['sha256'] or sha(rendered)!=q['sha256']:
+                        raise ValueError('E438_ARCHIVE_BINDING')
+                    write(receipt_file,{'publish':False,'candidate':c,'transfer':transfer,
+                         'rights_status':'PENDING_INDIVIDUAL_AUDIT','github_rights':None,
+                         'archive_tag':'review-e437-vector-assets-50169036194-1'})
+                    record['reuse']='PRIVATE_VECTOR_ARCHIVE'
+                elif sid not in cache:
                     if original.is_file() and receipt_file.is_file():
                         old=json.loads(receipt_file.read_text())
                         if old.get('candidate')!=c or old.get('transfer',{}).get('sha256')!=sha(original):raise ValueError('E406-EXTERNAL-ORIGINAL-SCOPE')
@@ -188,7 +206,7 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
                         write(receipt_file,{'publish':False,'candidate':c,'transfer':transfer,'rights_status':'PENDING_INDIVIDUAL_AUDIT','github_rights':rights})
                     if transfer['sha256']!=sha(original):raise ValueError('E406-EXTERNAL-ORIGINAL-HASH')
                     cache[sid]=(original,transfer)
-                original,transfer=cache[sid]
+                if archived is None:original,transfer=cache[sid]
                 if github:
                     from src.v4.formatos import github_animation_e423 as GH
                     GH.verify_file(c,original)
@@ -211,7 +229,11 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
                     record.update(status='JANELA_NAO_APROVADA',reason=str(exc)[:180]);continue
                 write(dest/f'external-window-{sid}.json',window)
             try:
-                if vector:frames,q=adapt_vector(original,video,c)
+                if archived is not None:
+                    import shutil
+                    shutil.copyfile(rendered,video)
+                    frames=168
+                elif vector:frames,q=adapt_vector(original,video,c)
                 else:frames,q=adapter(original,video,window=window) if window is not None else adapter(original,video)
                 if q.get('sha256')!=sha(video):raise ValueError('E406-EXTERNAL-ADAPT-HASH')
             except (ValueError,RuntimeError,OSError,KeyError,StopIteration,subprocess.SubprocessError,ImportError) as exc:
@@ -283,7 +305,9 @@ def reserved(report,packets,root,op):
     if os.getenv('CORINGA_E405_RECUPERACAO')=='r1':attempt+='-r1'
     R.ident(attempt)
     def work(t):
-        try:return select(scoped,packets,root,t)
+        try:
+            from scripts.e437_vector_bundle import recover
+            return select(scoped,packets,root,t,vector_recover=recover)
         finally:write(root/'medicao-animacoes-externas.json',{'publish':False,'scope':scope,'attempt':attempt,'actual_bytes':t.bytes,'http':t.http})
     try:return run_reserved(store,attempt,None,work,transport_factory=lambda max_bytes:Transporte(max_http=float('inf'),max_bytes=max_bytes,max_wait=30,max_elapsed=480))
     finally:

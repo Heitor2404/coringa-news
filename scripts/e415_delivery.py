@@ -21,6 +21,12 @@ def gate(root):
     if s.get("publicar") is not False or s.get("video_sha256")!=video or s.get("props_sha256")!=props or q.get("screen_sha256")!=sha(screen):
         return "BLOCKED_SCREEN_BINDING"
     if s.get("aprovada") is not True:return "BLOCKED_SCREEN"
+    from src.v4.formatos.politica_animacao import quarantined
+    from src.v4.formatos.direcao_visual_e422 import sequence_findings
+    for shot in p.get("shots",[]):
+        a=shot.get("animation_proof") or {}
+        if shot.get("type")=="animation_clip" and quarantined(a.get("renderer"),a.get("sha256")):return "BLOCKED_ART_QUARANTINE"
+    if sequence_findings(p.get("shots",[])):return "BLOCKED_MAP_DIRECTION"
     return "READY_PRIVATE_CANONICAL"
 
 def deliver(root,title):

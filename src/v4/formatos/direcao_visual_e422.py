@@ -76,3 +76,22 @@ def relation_overlap(plan,receipt):
     overlaps=[max(0.,min(source['t1'],labels[n]['t1'])-max(source['t0'],labels[n]['t0'])) for n in names[1:]]
     if any(x<1.1-1e-6 for x in overlaps):raise ValueError('E424-RELATION-NO-SIMULTANEOUS-LABELS')
     return overlaps
+
+def arrival_event(plan):
+    """One real visual event for a verified point-to-point camera, not a
+    generic exception to the informational progression rule."""
+    from . import plano as A
+    a=plan.get('e425_arrival')
+    if not isinstance(a,dict) or plan.get('formato')!='atlas' or len(plan.get('palco') or [])!=1:return None
+    labels={r.get('nome'):r for r in plan.get('rotulos') or []}
+    if set(labels)!={a.get('origin'),a.get('nome')} or len(labels)!=2:return None
+    origin=labels[a['origin']];dest=labels[a['nome']]
+    t=a.get('t');span=plan['duracao']
+    if (type(t) not in (float,int) or not .4*span<=t<=.75*span or t<origin['t1'] or span-t<1.0
+        or dest['lonlat']!=a.get('lonlat') or not dest['t0']<=t<dest['t1']
+        or min(origin['t1'],dest['t1'])-max(origin['t0'],dest['t0'])<1.1-1e-6):return None
+    b=A.camera_em(plan['palco'],0);cam=A.camera_em(plan['palco'],t)
+    if cam['zoom']-b['zoom']<.5:return None
+    x,y=A.projetar(cam,*dest['lonlat'])
+    if not (80<=x<=1000 and 160<=y<=1710):return None
+    return t

@@ -791,6 +791,10 @@ def eventos(plano: dict) -> list[float]:
     """instantes em que surge informação NOVA no conteúdo (nunca legenda/marca)"""
     ev = [k['t'] for k in plano.get('palco') or []]
     ev += [x['t0'] for x in plano.get('destaques') or []] + [x['t0'] for x in plano.get('rotulos') or []]
+    if plano.get('e425_arrival'):
+        from .direcao_visual_e422 import arrival_event
+        t=arrival_event(plano)
+        if t is not None:ev.append(t)
     for r in plano.get('rotas') or []:
         if r.get('marcos_progresso'):
             ev += [m['t'] for m in r['marcos_progresso'] if isinstance(m,dict) and isinstance(m.get('t'),(int,float))]

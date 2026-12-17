@@ -44,6 +44,7 @@ export type FormatoProps = {
   neo_global_style?: boolean;
   neo_route_overview?: boolean;
   neo_benchmark?: boolean; // private native viewport; not a production preset
+  e425_arrival?: {nome:string;lonlat:[number,number];t:number;origin:string};
   e422_relation?: {names:string[]}; // verified named endpoints; geographic relationship, not a measured route
   e409_river_reveals?: {nome:string; t0:number; t1:number}[]; // observed named geometry, private documentary context
   e409_wide_panel?: {box:[number,number,number,number]}; // private proof only; never a canonical clip receipt

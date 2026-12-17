@@ -230,6 +230,10 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
         from .direcao_visual_e422 import bind_relation,relation_overlap
         relation_overlap(atlas,relation_context)
         bind_relation(props,relation_context)
+        if atlas.get('e425_arrival'):
+            from .direcao_visual_e422 import arrival_event
+            if arrival_event(atlas) is None:raise ValueError('E425-ARRIVAL-NOT-VERIFIED')
+            props['e425_arrival']=atlas['e425_arrival']
     jwrite(pasta/"props_atlas_formato.json",props)
     k={"schema":1,"renderer":"ATLAS/Formato/PalcoMapa/MapLibre",
        "palco_original":"Formato","atlas_sha256":hashlib.sha256(json.dumps(atlas,sort_keys=True).encode()).hexdigest(),
@@ -237,7 +241,7 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
        "inicio_s":start,"duracao_s":dur,
        "frame_inicio":int(round(start*30)),"frame_fim_inclusivo":int(round((start+dur)*30))-1,
        "quadro_alvo":[1080,1920],"fps":30,
-       "mapeamento":proof,"river_context":river_receipt,"relation_context":relation_context,"raster_tiles":tiles_receipt,"documentary_layout":bool(documentary_layout),
+       "mapeamento":proof,"river_context":river_receipt,"relation_context":relation_context,"arrival_context":props.get("e425_arrival"),"raster_tiles":tiles_receipt,"documentary_layout":bool(documentary_layout),
        "editorial_title_baked":False if documentary_layout else None,
        "facility_clean_layout":props.get("facility_clean_layout") is True,
        "facility_locator_receipt":locator_receipt,

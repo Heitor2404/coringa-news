@@ -25,9 +25,8 @@ def planejar(spec,*,span=5.0):
                 roi=[d['lon']-1.5,d['lat']-1,d['lon']+1.5,d['lat']+1];k['roi']=roi;q['beats'][0]['roi']=roi
                 k['camera']={'foco':[d['lon'],d['lat']],'ancora':[ax,ay],'zoom':zi};k['movimento']='aproxima';k['dur_camera']=0
                 k['dur_deriva']=span*CHEGA;k['deriva']=(zf-zi)/k['dur_deriva'];k['zoom_teto']=zf
-                q['rotulos']=[{'nome':o['name'],'lonlat':[o['lon'],o['lat']],'t0':.35,'t1':span*.36,'estilo':'ponto'},{'nome':d['name'],'lonlat':[d['lon'],d['lat']],'t0':.35,'t1':span,'estilo':'ponto'}]
+                q['rotulos']=[{'nome':o['name'],'lonlat':[o['lon'],o['lat']],'t0':.35,'t1':span*.46,'estilo':'ponto'},{'nome':d['name'],'lonlat':[d['lon'],d['lat']],'t0':.55,'t1':span,'estilo':'ponto'}]
                 try:
-                    prova=B.verificar_plano(q,0,span)
                     # o nome da origem sai junto com ela; precisa ficar legível por 1,1 s no mínimo
                     r0=q['rotulos'][0];fora=next((j/30 for j in range(int(span*30)) if not(60<=(xy:=A.projetar(A.camera_em(q['palco'],j/30),*r0['lonlat']))[0]<=1020 and 140<=xy[1]<=1780)),span)
                     r0['t1']=round(min(r0['t1'],fora-.05),3)
@@ -38,7 +37,12 @@ def planejar(spec,*,span=5.0):
                         for r in q['rotulos']:
                             px,py=A.projetar(c,*r['lonlat'])
                             if r['t0']<=j/30<=r['t1'] and not(48<=px<=1032 and 120<=py<=1800):raise ValueError('E415-RELACAO-PONTO-FORA')
-                    from .direcao_visual_e422 import relation_context
+                    # The destination focus becomes visible AFTER the initial relationship.
+                    # This is a real change in the rendered map, not an artificial timestamp.
+                    q['e425_arrival']={'nome':d['name'],'lonlat':[d['lon'],d['lat']], 't':span*.56,'origin':o['name']}
+                    from .direcao_visual_e422 import relation_context,arrival_event
+                    if arrival_event(q) is None:raise ValueError('E425-ARRIVAL-NOT-VISIBLE')
+                    prova=B.verificar_plano(q,0,span)
                     relation=relation_context([o,d])
                     if relation is None:raise ValueError('E423-RELACAO-RECIBO')
                     ch={**ch,'relation_context':relation}

@@ -49,6 +49,8 @@ def process(chosen,store,providers=(),*,max_new=1,allow_generation=False):
         else:status="QUEUED_NO_NEW_GPU"
         if status in ("CACHE_MASTER_READY","MASTER_READY"):report["ready"]+=1
         report["rows"].append({**public,"status":status})
+    report["pending"]=[x for x in report["rows"] if x["status"] not in ("CACHE_MASTER_READY","MASTER_READY")]
+    report["replan_required"]=bool(report["pending"])
     return report
 
 def from_environment(chosen):

@@ -401,6 +401,15 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
           <text x={W/2} y={Math.max(80,Math.min(1620,(S?.base??1660)-34))} fill="#F5F2EB" textAnchor="middle" fontSize={18} fontWeight={700} stroke="#102030" strokeWidth={3} paintOrder="stroke">RELAÇÃO GEOGRÁFICA · NÃO TRAJETO</text>
         </svg>;
       })()}
+      {P.documentary_layout===true && map && P.e425_arrival && t>=P.e425_arrival.t && (() => {
+        const a=P.e425_arrival, p=proj(a.lonlat);
+        if(![p.x,p.y].every(Number.isFinite)||p.x<40||p.y<40||p.x>vw-40||p.y>vh-40)return null;
+        const v=Math.max(0,Math.min(1,(t-a.t)/.3));
+        return <svg width={vw} height={vh} data-e425-arrival="verified-coordinate" style={{position:'absolute',inset:0,pointerEvents:'none',opacity:v}}>
+          <circle cx={p.x} cy={p.y} r={32+10*(1-v)} fill="none" stroke="#101820" strokeWidth={5}/>
+          <circle cx={p.x} cy={p.y} r={32+10*(1-v)} fill="none" stroke="#F4D16D" strokeWidth={2.6}/>
+        </svg>;
+      })()}
       {rots.map((r, i) => {
         const v = vis(t, r.t0, r.t1), p = proj(r.lonlat), q = pos[i];
         if (r.estilo === 'ponto') return (<React.Fragment key={i}>

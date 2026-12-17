@@ -68,8 +68,43 @@ def prepare(*,return_context=False):
             kept.append(p)
         except (ValueError,OSError,KeyError) as e:
             rejected.append({"need":p.get("necessidade_id"),"reason":str(e)[:180]})
+    # Archived native proofs outside the final checkpoint's selected delivery
+    # list are still candidates for their EXACT current obligation. Retrieve
+    # only the three known missing units, never the entire release history.
+    if os.getenv("CORINGA_E412_RECUPERAR_NATIVOS")=="1":
+        from scripts.qa_recuperar_cofre_e405 import TransporteHistorico
+        from scripts.retomar_lancamento_e406 import localizar_por_tag
+        from src.v4.formatos import narrativa_evidencia_e406 as NE
+        missing={"dyn-exp-f7-2","dyn-exp-f9-1","n5_2"}
+        derived=NE.aplicar_derivados(read(stage/"revisao.json"),NE.migrar_consultas_derivadas_legadas(read(stage/"revisao.json"),NE.ler_derivados(stage))[0])
+        needs={x["id"]:x for x in derived["triagem"]}
+        existing={x["packet"]["necessidade_id"] for x in registered}
+        for need in sorted(missing-existing):
+            if need not in needs:continue
+            tag=f"review-e405-native-hidro-reversivel-{need.replace('_','-')}-{SOURCE_RUN}-1"
+            try:
+                rel=localizar_por_tag(client,tag,paginas=10)
+                t=TransporteHistorico(client,rel,tag)
+                if not t.existe("proof.json") or not t.existe("portrait.mp4"):raise ValueError("NO_APPROVED_NATIVE_PROOF")
+                import tempfile
+                with tempfile.TemporaryDirectory() as tmp:
+                    temp=Path(tmp)
+                    pr=read(t.baixar("proof.json",temp/"proof.json"))
+                    p=pr["packet"];n=needs[need]
+                    if p.get("necessidade_id")!=need or p.get("fatos")!=n["fatos"] or p.get("acao")!=n["mostrar"] or p.get("lacuna")!=n.get("lacuna"):raise ValueError("NATIVE_SCOPE_DIVERGENCE")
+                    clip=Path(p["local_source"])
+                    if clip.is_absolute() or ".." in clip.parts or not clip.as_posix().startswith("stage_documental/e254/complementos-autonomos/"):raise ValueError("NATIVE_PATH")
+                    tmpclip=t.baixar("portrait.mp4",temp/"portrait.mp4")
+                    entry=NR.validar_prova(pr,p,tmpclip)
+                    if clip.exists() and sha_bytes(clip.read_bytes())!=p["sha256"]:raise ValueError("NATIVE_EXISTING_CONFLICT")
+                    clip.parent.mkdir(parents=True,exist_ok=True)
+                    if not clip.exists():clip.write_bytes(tmpclip.read_bytes())
+                    registered.append({"packet":p,"entry":entry,"proof":pr})
+                    kept=[q for q in kept if q.get("necessidade_id")!=need]+[p]
+            except (ValueError,KeyError,OSError,RuntimeError) as exc:
+                rejected.append({"need":need,"reason":str(exc)[:180]})
     NR.registrar({"itens":registered})
-    if "complementos_revisados" in ent:
+    if "complementos_revisados" in ent or registered:
         ent["complementos_revisados"]=kept;write(stage/"entregas_verificadas.json",ent)
     os.environ.update(CORINGA_E405_CANONICAL="1",CORINGA_SEM_COTA_DOCUMENTAL="1",CAIXA_TETO_USD="0",USAR_CLAUDE="0")
     from src.v4.formatos import narrativa_evidencia_e406 as NE

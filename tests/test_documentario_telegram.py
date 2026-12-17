@@ -2,6 +2,20 @@ import hashlib,json
 import pytest
 from scripts import documentario_telegram as D
 
+@pytest.fixture(autouse=True)
+def isolated_delivery_ledger(monkeypatch):
+    # Telegram is mocked in this module; the durable state machine still
+    # runs against a real temporary local ledger, never the owner's vault.
+    monkeypatch.delenv('CORINGA_ORCAMENTO_TOKEN',raising=False)
+    monkeypatch.setenv('CORINGA_CI_OFFLINE','1')
+
+def test_production_ci_requires_vault_token(tmp_path,monkeypatch):
+    from src.v4 import entrega_estado_e405 as EE
+    monkeypatch.setenv('GITHUB_ACTIONS','true')
+    monkeypatch.delenv('CORINGA_CI_OFFLINE',raising=False)
+    with pytest.raises(EE.EntregaBloqueada,match='E405-ENTREGA-LIVRO-SEM-TOKEN'):
+        EE.armazem(tmp_path,'test')
+
 def fixture(tmp_path):
     v=tmp_path/'filme.mp4';v.write_bytes(b'fixture only')
     p=tmp_path/'props.json';p.write_text(json.dumps({'private_review_only':True,'preview':True,'duracao':75,'shots':[{'id':'x','type':'video'}]}))

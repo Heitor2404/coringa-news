@@ -44,8 +44,10 @@ def run(root):
             try:clip,proof=G.mapclip(ch,M.SPAN,plano_resolvido=plan,documentary_layout=True)
             finally:G.MAP=old
             p=R.read(proof)
-            if not p.get('relation_context') or p.get('video_sha256')!=B.sha256(clip):raise ValueError('E422-RELATION-PROOF')
-            row.update(camera=receipt['zoom'],status='PRIVATE_RELATION_CANDIDATE',video_sha256=p['video_sha256'],points=len(p['relation_context']['points']),frames=p['quadros_decodificados'])
+            if not p.get('relation_context') or not p.get('arrival_context') or p.get('video_sha256')!=B.sha256(clip):raise ValueError('E422-RELATION-PROOF')
+            import subprocess
+            subprocess.run(['ffmpeg','-v','error','-y','-i',str(clip),'-vf','fps=2,scale=270:480,tile=5x2','-frames:v','1',str(dest/'contact.jpg')],check=True,timeout=60)
+            row.update(arrival=p['arrival_context'],camera=receipt['zoom'],status='PRIVATE_RELATION_CANDIDATE',video_sha256=p['video_sha256'],points=len(p['relation_context']['points']),frames=p['quadros_decodificados'])
         except Exception as exc:
             row.update(status='BLOCKED_REPLAN',reason=type(exc).__name__+':'+str(exc)[:300])
         result['maps'].append(row);save()
@@ -55,7 +57,8 @@ def run(root):
     from scripts.animacoes_externas_e406 import source_info
     transport=Transporte(max_http=6,max_bytes=5_000_000,max_wait=5,max_elapsed=120)
     result['github_assets']=[]
-    for entry in GH.entries():
+    import os
+    for entry in ([] if os.getenv('CORINGA_E425_SKIP_VERIFIED_GITHUB')=='1' else GH.entries()):
         row={'repo':entry['repo'],'status':'PENDING','publish':False}
         try:
             candidate=GH.candidate(entry);rights=GH.verify_license(candidate,transport)
@@ -70,6 +73,6 @@ def run(root):
             row.update(status='BLOCKED',reason=str(exc)[:240])
         result['github_assets'].append(row);save()
     result['github_http']=transport.http;result['github_bytes']=transport.bytes
-    result['status']='PRIVATE_E423_AUDIT_COMPLETE';save()
+    result['status']='PRIVATE_E425_AUDIT_COMPLETE';save()
 
 if __name__=='__main__':run(sys.argv[1])

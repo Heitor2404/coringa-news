@@ -31,6 +31,13 @@ def run(root):
         # Review contact sheet, no fabricated excerpt or generation.
         sheet=root/'tva-contact.jpg'
         subprocess.run(['ffmpeg','-v','error','-y','-i',str(original),'-an','-vf','fps=1/4,scale=312:176,tile=4x4','-frames:v','1',str(sheet)],check=True,timeout=90)
+        from src.v4.formatos.janelas_animacao_e425 import scan
+        nominations=scan(original,duration) or []
+        for i,row in enumerate(nominations):
+            dest=root/f'tva-window-{i+1}.mp4'
+            subprocess.run(['ffmpeg','-v','error','-xerror','-y','-ss',str(row['start']),'-i',str(original),'-t',str(row['duration']),'-map','0:v:0','-an','-vf','fps=30,setsar=1,format=yuv420p','-c:v','libx264','-crf','21',str(dest)],check=True,timeout=90)
+            row.update(file=dest.name,sha256=hashlib.sha256(dest.read_bytes()).hexdigest(),status='SOURCE_WINDOW_PENDING_REVIEW')
+        (root/'windows.json').write_text(json.dumps({'publish':False,'coverage_credit':False,'original_sha256':tr['sha256'],'windows':nominations},indent=2))
         status['assets'].append({'title':TITLE,'page':info['descriptionurl'],'source_id':page['pageid'],'original_sha256':tr['sha256'],'sha1':h,'bytes':tr['bytes'],'duration_s':duration,'dimensions':[v['width'],v['height']],'rights':midia._txt(meta,'LicenseShortName'),'scope':'CONVENTIONAL_GENERATION_ONLY_NOT_PUMPING','status':'SOURCE_BYTES_VERIFIED_PENDING_PIXEL_REVIEW','art_approval':False})
     except (ValueError,RuntimeError,OSError,KeyError,StopIteration,subprocess.SubprocessError) as exc:
         status['assets'].append({'title':TITLE,'status':'BLOCKED','reason':str(exc)[:240]})

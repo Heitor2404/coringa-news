@@ -57,6 +57,9 @@ def choose_reviewed_window(original,n,u,ask,*,frame=extract):
     count=min(5,max(2,math.ceil(duration/6)))
     length=6.
     starts=sorted({math.floor((duration-length)*i/(count-1)*30)/30 for i in range(count)})
+    from src.v4.formatos.janelas_animacao_e425 import scan
+    proposals=scan(original,duration)
+    if proposals:starts=[x['start'] for x in proposals]
     windows=[];images=[]
     for i,start in enumerate(starts):
         times=[round(start+length*f,6) for f in (.12,.50,.88)]

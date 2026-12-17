@@ -2942,6 +2942,130 @@
       "estado": "corrigido",
       "referencia": "fechamento etapa 1 macrobloco 1 (§737)",
       "verificavel": true
+    },
+    {
+      "id": "ERR-117",
+      "titulo": "Emenda visível no outpainting",
+      "sintoma": "Linha de tom entre o original e a área gerada (reprovada por Heitor, §§960-964).",
+      "causa_raiz": "Pixels originais colados sobre a saída do modelo, que tem outro tom e textura na fronteira.",
+      "arquivos": [
+        "scripts/visual_recovery_jobs.py",
+        "scripts/visual_recovery_harmonize.py"
+      ],
+      "correcao": "Máscara entra 80 px no original e o Wan refaz a fronteira; rampa só dentro do original.",
+      "testes": [
+        "tests/test_visual_recovery_finishing.py::test_fronteira_regenerada_sem_colagem"
+      ],
+      "gravidade": "media",
+      "tags": [
+        "wan",
+        "recuperacao"
+      ],
+      "data": "2026-12-16",
+      "versao": "E412",
+      "estado": "corrigido",
+      "referencia": "§972-CL",
+      "verificavel": true
+    },
+    {
+      "id": "ERR-118",
+      "titulo": "Salto de contraste no início da foto animada",
+      "sintoma": "Primeiro quadro igual à foto e os seguintes com contraste muito maior.",
+      "causa_raiz": "FastWan destilado salta da foto para a versão dele nos primeiros quadros.",
+      "arquivos": [
+        "scripts/visual_recovery_jobs.py",
+        "scripts/visual_recovery_harmonize.py"
+      ],
+      "correcao": "Descarta 4 quadros e casa a luminância com a foto por curva única.",
+      "testes": [
+        "tests/test_visual_recovery_finishing.py::test_tom_da_foto_e_salto_inicial"
+      ],
+      "gravidade": "media",
+      "tags": [
+        "wan",
+        "recuperacao"
+      ],
+      "data": "2026-12-16",
+      "versao": "E412",
+      "estado": "corrigido",
+      "referencia": "§972-CL",
+      "verificavel": true
+    },
+    {
+      "id": "ERR-119",
+      "titulo": "Foto com prova aprovada descartada por área",
+      "sintoma": "Corais 3,8 s, Aral 30,9 s: fotos horizontais revisadas recusadas com 28-37% da tela.",
+      "causa_raiz": "O piso de 45% só conhecia recorte que contém a ROI ou superfície divisível.",
+      "arquivos": [
+        "src/v4/formatos/travessia_e413.py",
+        "src/v4/formatos/ponte_cobertura_filme.py"
+      ],
+      "correcao": "Travessia: a câmera percorre toda a ROI no palco quadrado; veto a comparação, dado e díptico.",
+      "testes": [
+        "tests/test_e413_estrutura.py::test_travessia_mostra_toda_a_evidencia_e_respeita_velocidade",
+        "tests/test_e413_estrutura.py::test_travessia_veta_diptico"
+      ],
+      "gravidade": "alta",
+      "tags": [
+        "cobertura",
+        "enquadramento"
+      ],
+      "data": "2026-12-16",
+      "versao": "E413",
+      "estado": "corrigido",
+      "referencia": "§978-CL",
+      "verificavel": true
+    },
+    {
+      "id": "ERR-120",
+      "titulo": "Mapas revisados não chegavam ao planejador no fluxo integrado",
+      "sintoma": "ATLAS_SEM_VINCULO_GEOGRAFICO em toda necessidade territorial; área ampla parava em GEO-ESCALA.",
+      "causa_raiz": "compile_render chamava o planejador sem entregas; a recusa multiescala não tinha rota alternativa.",
+      "arquivos": [
+        "scripts/e413_consolidar.py",
+        "scripts/e412_integration.py",
+        "scripts/entregas_integral_e405.py"
+      ],
+      "correcao": "Entregas com cache por conteúdo injetadas no planejador; localizador offline para área ampla.",
+      "testes": [
+        "tests/test_e413_estrutura.py::test_mapa_revisado_chega_ao_planejador_com_cache",
+        "tests/test_e413_estrutura.py::test_area_ampla_vira_rota_em_vez_de_bloqueio"
+      ],
+      "gravidade": "alta",
+      "tags": [
+        "cobertura",
+        "enquadramento"
+      ],
+      "data": "2026-12-16",
+      "versao": "E413",
+      "estado": "corrigido",
+      "referencia": "§978-CL",
+      "verificavel": true
+    },
+    {
+      "id": "ERR-121",
+      "titulo": "Vídeo técnico horizontal descartado por área",
+      "sintoma": "Satélite e timelapse aprovados fora do filme.",
+      "causa_raiz": "Sem apresentação que preserve o quadro inteiro e ocupe a tela; expandir com IA inventaria geografia.",
+      "arquivos": [
+        "src/v4/formatos/palco_duplo_e413.py",
+        "motor4/remotion/src/formatos/dualStageE413.ts"
+      ],
+      "correcao": "Palco duplo: quadro inteiro e detalhe revisado em sincronia; expansão vetada em vista técnica.",
+      "testes": [
+        "tests/test_e413_estrutura.py::test_palco_duplo_mantem_quadro_inteiro_e_exige_regiao",
+        "tests/test_e413_estrutura.py::test_expansao_nunca_inventa_geografia"
+      ],
+      "gravidade": "alta",
+      "tags": [
+        "cobertura",
+        "enquadramento"
+      ],
+      "data": "2026-12-16",
+      "versao": "E413",
+      "estado": "corrigido",
+      "referencia": "§978-CL",
+      "verificavel": true
     }
   ]
 }

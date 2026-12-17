@@ -1,0 +1,21 @@
+{
+ "revision": "8cdedc4550e7b383acb7bd98ca5dc51391be7533",
+ "license": "MIT",
+ "builds": {
+  "cpu-avx2": {
+   "url": "https://raw.githubusercontent.com/Heitor2404/coringa-news/3916288b71973a1ff00ff71191d0bfd868b68b6c/sd-cli.xz",
+   "sha256": "e5d94aa6d9851053bbfa0b31b3d5b9e2ecb8857d5aa2d4aacb57dbbf75ef9250",
+   "xz_sha256": "368cf11e952036ef87814952a35457555af71d4f876b9b7fa9171ea58738cc19"
+  },
+  "cpu-avx512": {
+   "url": "https://raw.githubusercontent.com/Heitor2404/coringa-news/111c2ee135ff4e49f38d9851dee6bfecddb474ae/sd-cli.xz",
+   "sha256": "b427d5f8323d5266668490635117df9a3a28970134d5fa19fa5bd34682ed7da1",
+   "xz_sha256": "32944520f3d1dc75a31dd919981079ca2b57d850aa863286cd1d4191a544f1e9"
+  },
+  "cuda13-sm75": {
+   "url": "https://raw.githubusercontent.com/Heitor2404/coringa-news/d658da6fdbfd99ad4381e7381e2b0d44b1654506/sd-cli.xz",
+   "sha256": "22ce05504a82b35def0499ca94ad13e1debe38722d75076e8dddb212957c1b2f",
+   "xz_sha256": "26c2b9f727038f6d5ee7f653eca2bb83fdf69039a648d35b15cdbed881e9192a"
+  }
+ }
+}

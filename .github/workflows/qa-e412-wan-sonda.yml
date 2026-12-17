@@ -1,0 +1,32 @@
+name: E412 - sonda Wan gratuita (fontes, pesos e capacidade)
+on:
+  push:
+    branches: [claude-e412-gpu-gratuita-20261216]
+    paths: ['.github/workflows/qa-e412-wan-sonda.yml']
+permissions: {contents: write}
+jobs:
+  sonda:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: bash scripts/preparar_ffmpeg_ci.sh
+      - name: Capacidade e pesos
+        run: |
+          mkdir -p out; { lscpu | grep -E 'Model name|^CPU\(s\)|Flags' | sed -E 's/Flags.*(avx2).*/\1/'; lscpu | grep -oE 'avx512[a-z_]*|amx[a-z_]*' | sort -u | tr '\n' ' '; free -g; df -h / /mnt; } | tee out/host.txt
+          for r in Wan-AI/Wan2.1-VACE-1.3B-diffusers worstcoder/rcm-Wan FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers city96/umt5-xxl-encoder-gguf Comfy-Org/Wan_2.2_ComfyUI_Repackaged; do
+            curl -fsS "https://huggingface.co/api/models/$r?blobs=true" | jq -r '"# \(.id) \(.sha) \(.cardData.license // "?") gated=\(.gated)", (.siblings[]|select(.size>50000000)|"\(.rfilename) \(.size) \(.lfs.sha256 // "-")")' || echo "FALHA $r"
+          done | tee out/pesos.txt
+      - name: Fontes em dominio publico
+        run: |
+          UA='CoringaExplica/1.0 (https://github.com/Heitor2404/coringa-news)'
+          curl -fsSL -A "$UA" -o v.mp4 https://oceanexplorer.noaa.gov/wp-content/uploads/2012/09/072121-highseas-1920x1080-1.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_type,width,height,avg_frame_rate -of csv=p=0 v.mp4 | tee out/v.txt; sha256sum v.mp4 | tee -a out/v.txt
+          ffmpeg -v error -i v.mp4 -vf "fps=1/2,scale=240:-1,tile=8x12" -frames:v 1 out/v.jpg
+          curl -fsS -A "$UA" -G https://commons.wikimedia.org/w/api.php --data-urlencode 'titles=File:MSH80 eruption mount st helens 05-18-80-dramatic-edit.jpg' --data 'action=query&prop=imageinfo&iiprop=url|size|sha1|extmetadata&format=json' | jq '.query.pages[].imageinfo[0]|{url,width,height,sha1,lic:.extmetadata.LicenseShortName.value,autor:.extmetadata.Artist.value}' | tee out/foto.json
+          curl -fsSL -A "$UA" -o f.jpg "$(jq -r .url out/foto.json)"; sha256sum f.jpg | tee -a out/v.txt; curl -fsS 'https://huggingface.co/api/models/QuantStack/Wan2.2-TI2V-5B-GGUF?blobs=true' | jq -r '.sha,(.siblings[]|select(.rfilename|test("VAE"))|.rfilename+" "+.lfs.sha256)' | tee -a out/v.txt; ffmpeg -v error -i f.jpg -vf scale=-1:900 out/f.jpg
+      - name: Entrega cifrada
+        if: always()
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: bash scripts/entregar_resultado_wan.sh out sonda

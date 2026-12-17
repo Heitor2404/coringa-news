@@ -1,0 +1,11 @@
+{
+  "rodada": "e414-r1",
+  "mar-de-aral": {
+    "tag": "review-e409-claude-dirigida-r2-mar-de-aral-49446445020-1",
+    "arquivo": "dirigida-mar_de_aral.zip"
+  },
+  "hunga-tonga": {
+    "tag": "review-e409-claude-dirigida-r2-hunga-tonga-2022-49446445020-1",
+    "arquivo": "dirigida-hunga_tonga_2022.zip"
+  }
+}

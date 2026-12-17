@@ -1276,6 +1276,14 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
             need=next((n for n in plano.get('necessidades_direcao',[]) if n['id']==c['id']),{})
             label=O.validar(c,plano['media'][c['asset']],medias[c['asset']]['sha256'],need)
             if label:x['documentary_observed_label']=label
+        tela=x.pop('tela_e414',None)
+        if tela is not None:
+            if not (privado and c['type'] in ('photo','video')):raise ValueError('E414-TELA-PRIVADO')
+            from . import tela_e414 as TE
+            real=medias[c['asset']]
+            q=TE.conferir(tela,real['sha256'],(real['width'],real['height']))
+            tom=TE.fundo(Path(public_root)/real['asset'],c['type']=='video',float(c.get('source_in_seconds') or 0))
+            x['documentary_tela_e414']={**q,**({'fundo':tom} if tom else {})}
         if c['type']=='video':
             from src.v4.formatos.tempo_natural import validar_janela_origem
             motivo=validar_janela_origem(c,medias[c['asset']]['duration_s'])
@@ -1344,7 +1352,7 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
             crop=propor_recorte_foto(c,plano['media'][c['asset']],(medias[c['asset']]['width'],medias[c['asset']]['height']))
             if crop:
                 x['photo_crop_preview']=crop
-                if crop.get('surface_roi') and crop['height']==1080:
+                if crop.get('surface_roi') and crop['height']==1080 and not x.get('documentary_tela_e414'):
                     x['documentary_surface_e410']={'roi':crop['surface_roi'],'sha256':crop['surface_sha256'],'position':crop['position'],'height':1080}
             detail=detalhe_fotografico(c,plano['media'][c['asset']],medias[c['asset']]['sha256'])
             if detail:x['documentary_detail_roi']=detail

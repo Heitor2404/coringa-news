@@ -1,0 +1,79 @@
+"""E414 — inspetor automático do uso da tela: espaço vazio evitável e mau posicionamento.
+
+Duas leituras que precisam concordar:
+  PLANO   geometria decidida (tela_e414) -> preenchimento e centro de cada instante;
+  PIXELS  quadros do MP4 -> faixas quase pretas em qualquer lugar, e tudo o que fica fora da imagem.
+Céu liso DENTRO da imagem é conteúdo; preto dentro dela é borda da fonte ou falha de carga. 1080x1920 no arquivo
+não conta como aproveitamento. Reprovação técnica automática; aprovação artística é humana.
+  python -m scripts.e414_inspetor_tela video.mp4 props.json [saida.json]
+"""
+import json,subprocess,sys
+from pathlib import Path
+import numpy as np
+
+W,H=90,160
+UTIL=1770/1920      # sem a faixa técnica da prévia privada
+VAZIO_MAX=.15      # média do plano inteiro
+ABRE_MAX_S=1.4     # quadro inteiro de abertura: só um instante
+DESVIO_MAX=.06     # conteúdo fora do centro, em fração da altura
+
+def faixas(f,caixa=(0.,1.)):
+    """(topo, base) de linhas vazias. ``caixa``: onde a geometria diz que a imagem está (frações da altura)."""
+    f=f.astype(np.int16);escura=(f.max(2)<=18).mean(1)>=.97;y=(np.arange(H)+.5)/H*UTIL
+    fora=(y<caixa[0])|(y>caixa[1])
+    v=escura|fora;topo=next((i for i in range(H) if not v[i]),H);base=next((i for i in range(H) if not v[H-1-i]),H)
+    return (topo/H,base/H) if topo<H else (.5,.5)
+
+def quadros(video,t0,t1,n=8):
+    d=t1-t0;fps=n/d
+    raw=subprocess.check_output(['ffmpeg','-v','error','-ss',f'{t0+.02:.3f}','-t',f'{d-.04:.3f}','-i',str(video),'-vf',f'fps={fps:.5f},crop=iw:ih-150:0:0,scale={W}:{H}:flags=area','-f','rawvideo','-pix_fmt','rgb24','pipe:1'],timeout=120)
+    return np.frombuffer(raw,np.uint8)[:len(raw)//(W*H*3)*W*H*3].reshape(-1,H,W,3)
+
+def caixa(shot,t):
+    q=shot.get('documentary_tela_e414')
+    if not q or q.get('paineis') or shot.get('documentary_recovery_preview'):return (0.,1.)
+    ks=q['camera'];s=ks[-1][3]
+    for a,b in zip(ks,ks[1:]):
+        if t<=b[0]:
+            p=max(0.,(t-a[0])/max(1e-6,b[0]-a[0]));p=p*p*(3-2*p);s=a[3]*(b[3]/a[3])**p;break
+    h=min(1.,q['dims'][1]*s/1920);return ((1-h)/2,(1+h)/2)
+
+def planejado(shot):
+    if shot.get('documentary_recovery_preview') or shot['type']=='atlas_map':return {'modo':'CHEIO','preenchimento':1.,'inteiro_s':0.}
+    t=shot.get('documentary_tela_e414')
+    if not t:return None
+    if t.get('paineis'):return {'modo':t['modo'],'preenchimento':1.,'inteiro_s':0.}
+    from src.v4.formatos import tela_e414 as T
+    span=shot['end']-shot['start'];w,h=t['dims'];ks=t['camera'];falta=0.
+    for a,b in zip(ks,ks[1:]):
+        if T.preenchimento(a,w,h)<.92:falta+=(min(b[0],span)-a[0])*(1. if T.preenchimento(b,w,h)<.92 else .7)
+    return {'modo':t['modo'],'preenchimento':round(T.media_preenchimento(ks,w,h,span),3),'inteiro_s':round(max(0.,falta),2)}
+
+def inspecionar(props,video=None):
+    rows=[]
+    for s in props['shots']:
+        q=planejado(s);r={'id':s['id'],'tipo':s['type'],'plano':q};e=[]
+        if video:
+            qs=quadros(video,s['start'],s['end']);d=s['end']-s['start'];fs=[faixas(f,caixa(s,(i+.5)*d/len(qs))) for i,f in enumerate(qs)]
+            vaz=[a+b for a,b in fs];cheio=bool(q and q['preenchimento']>=.98)
+            r['pixels']={'vazio_medio':round(float(np.mean(vaz)),3),'vazio_final':round(vaz[-1],3),'desvio_centro':round(max(abs(a-b)/2 for a,b in fs),3)}
+            if not cheio:
+                if np.mean(vaz)>VAZIO_MAX:e.append('E414-VAZIO-EVITAVEL')
+                if any(a+b>.12 and abs(a-b)/2>DESVIO_MAX for a,b in fs):e.append('E414-DESCENTRADO')
+            elif np.mean(vaz)>.35:e.append('E414-PIXELS-DESMENTEM-PLANO')
+            elif max(vaz)>.12:r['nota']='FAIXA_PRETA_NA_PROPRIA_FONTE'
+        elif q and q['preenchimento']<1-VAZIO_MAX:e.append('E414-VAZIO-EVITAVEL')
+        if q and q['modo']=='APROXIMACAO' and q['inteiro_s']>ABRE_MAX_S+.1:e.append('E414-QUADRO-PEQUENO-DEMORADO')
+        if q is None and s['type'] in ('photo','video'):e.append('E414-SEM-PLANO-DE-TELA')
+        r['erros']=sorted(set(e));rows.append(r)
+    d=sum(s['end']-s['start'] for s in props['shots'])
+    g=lambda k:round(sum((s['end']-s['start'])*k(r) for s,r in zip(props['shots'],rows))/d,3)
+    return {'schema':'coringa.inspecao_tela.v1','publicar':False,'aprovada':not any(r['erros'] for r in rows),
+            'preenchimento_planejado':g(lambda r:(r['plano'] or {}).get('preenchimento',0.)),**({'vazio_medido':g(lambda r:r['pixels']['vazio_medio'])} if video else {}),
+            'cenas':rows,'aprovacao_visual':'PENDENTE_HUMANA'}
+
+if __name__=='__main__':
+    r=inspecionar(json.loads(Path(sys.argv[2]).read_text()),sys.argv[1])
+    if len(sys.argv)>3:Path(sys.argv[3]).write_text(json.dumps(r,ensure_ascii=False,indent=1))
+    print(json.dumps({k:v for k,v in r.items() if k!='cenas'},ensure_ascii=False))
+    for x in r['cenas']:print(x['id'],x['plano'],x.get('pixels'),x['erros'],x.get('nota',''))

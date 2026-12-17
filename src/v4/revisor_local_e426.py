@@ -21,10 +21,10 @@ JUIZO=_o({'source_says_it_is':_s(160),'statement_needs':_s(160),
     'same_thing':_e('same_thing','same_category_valid_example','different_thing','source_does_not_say'),
     'needed_object_visible':_e('yes','partly','no'),'needed_action_visible':_e('yes','no','not_needed'),
     'problem':_s(180),'viewer_would_be_misled':_e('yes','no'),'verdict':_e('demonstrates','only_related_background','does_not_support')})
-CONFERE=_o({'description_names':_s(120),'requested_thing':_s(120),'same_visible_thing':_e('yes','no')})
-P_CONFERE="""A person who did not know the request described a picture as: "{visto}".
-The shot requested is (Portuguese): "{mostrar}"
-Is the main thing in the description the very thing the shot asks to show? A ship is not a seabed; a building is not a river; a bleached coral is a coral skeleton; a lake with a dam is a reservoir. Answer yes only if the description, alone, already names that thing or an obvious synonym."""
+CONFERE=_o({'fills_most_of_the_picture':_s(120),'requested_thing':_s(120),'requested_thing_is_what_the_picture_shows':_e('yes','no')})
+P_CONFERE="""Look only at the picture. No caption is available and none may be assumed.
+Requested shot (Portuguese): "{mostrar}"
+1) fills_most_of_the_picture: what occupies most of the picture. 2) requested_thing: the physical thing the shot asks to see, in English. 3) Is that requested thing itself what the picture mainly shows, recognisable by any viewer? If the picture mainly shows something else that merely stands on it, near it or belongs to the same place, answer no."""
 P_CEGO="""Look at the image(s). {quadros} Describe only what is physically visible. Do not guess a place, date or purpose. Name the main object concretely (what kind of thing it is). If it is dark, blurred or abstract, say so in readability."""
 P_JUIZO="""You are a strict documentary fact-checker. A narrator says a sentence while these image(s) are on screen. Decide whether the image(s) honestly show it.
 
@@ -88,7 +88,7 @@ class Revisor:
         if need.get('render_sample_times') is not None:
             f['times']=list(need['render_sample_times'])
         k=self.chave(imagens,need,fala,f)
-        if k in self.cache:self.reusos+=1;return self.conferir(self.cache[k],need)
+        if k in self.cache:self.reusos+=1;return self.conferir(self.cache[k],need,imagens)
         mov=need.get('evidencia_visual')=='movimento'
         q=f'They are {len(imagens)} frames of one moving video, in time order; say what changes from the first to the last.' if len(imagens)>1 else 'It is one still picture.'
         tempo=f'one moving video, {len(imagens)} moments about 2 seconds apart; measured on the pixels, {mudanca(imagens):.0%} of the picture changes between the first and the last' if len(imagens)>1 else 'one still picture'
@@ -104,11 +104,11 @@ class Revisor:
         if mov and len(imagens)<2 and c=='direta':c,m='contexto','FOTO_NAO_PROVA_MOVIMENTO'
         if mov and c=='direta' and len(imagens)>1 and mudanca(imagens)<.004:c,m='contexto','QUADROS_SEM_MUDANCA'
         r={'schema':SCHEMA,'versao':VERSAO,'modelo':self.modelo,'classe':c,'motivo':m,'cego':cego,'juizo':j,'fonte':f,'imagens_sha256':[hashlib.sha256(i).hexdigest() for i in imagens],'publicar':False,'revisao_humana':'PENDENTE'}
-        self.cache[k]=r;return self.conferir(r,need)
-    def conferir(self,r,need):
-        """Aceite sem o "demonstra" do modelo precisa de terceira opinião: a descrição cega, sozinha, já nomeia o que se pediu?"""
+        self.cache[k]=r;return self.conferir(r,need,imagens)
+    def conferir(self,r,need,imagens):
+        """Aceite sem o "demonstra" do modelo precisa de terceira opinião, dada à imagem SEM o texto da fonte."""
         if r['motivo']!='OBJETO_IDENTIFICADO_E_VISIVEL':return r
-        if 'confere' not in r:
-            r['confere']=self.perguntar([],P_CONFERE.format(visto=r['cego']['main_subject'],mostrar=str(need.get('mostrar')).split('| Frase factual')[0].strip(' |')),CONFERE);self.chamadas+=1
-        if r['confere']['same_visible_thing']!='yes':r['classe'],r['motivo']='contexto','DESCRICAO_CEGA_NAO_NOMEIA_O_PEDIDO'
+        if 'requested_thing_is_what_the_picture_shows' not in (r.get('confere') or {}):
+            r['confere']=self.perguntar(imagens,P_CONFERE.format(mostrar=str(need.get('mostrar')).split('| Frase factual')[0].strip(' |')),CONFERE);self.chamadas+=1
+        if r['confere']['requested_thing_is_what_the_picture_shows']!='yes':r['classe'],r['motivo']='contexto','IMAGEM_SOZINHA_NAO_MOSTRA_O_PEDIDO'
         return r

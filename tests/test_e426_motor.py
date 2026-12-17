@@ -98,9 +98,9 @@ def test_acervo_baixado_entra_sem_download_e_sem_decisao_antiga(tmp_path):
 def test_interior_de_navio_nao_vira_leito_seco_terceira_opiniao_cega():
     n={'mostrar':'Mostrar o leito seco','sujeito':'S','evidencia_visual':'estatica'};resp={'v':'no'}
     def p(im,t,s):
-        if s is J.CONFERE:assert not im;return {'description_names':'ship','requested_thing':'seabed','same_visible_thing':resp['v']}
+        if s is J.CONFERE:assert im and 'FONTE-X' not in t;return {'fills_most_of_the_picture':'ship','requested_thing':'seabed','requested_thing_is_what_the_picture_shows':resp['v']}
         return CEGO if s is J.CEGO else juizo(verdict='only_related_background')
-    r=J.Revisor(p,modelo='m');assert r.julgar([b'i'],n,'f',{})['motivo']=='DESCRICAO_CEGA_NAO_NOMEIA_O_PEDIDO' and r.julgar([b'i'],n,'f',{})['classe']=='contexto' and r.chamadas==3
+    r=J.Revisor(p,modelo='m');assert r.julgar([b'i'],n,'f',{'titulo':'FONTE-X'})['motivo']=='IMAGEM_SOZINHA_NAO_MOSTRA_O_PEDIDO' and r.julgar([b'i'],n,'f',{'titulo':'FONTE-X'})['classe']=='contexto' and r.chamadas==3
     resp['v']='yes';assert J.Revisor(p,modelo='m').julgar([b'i'],n,'f',{})['classe']=='direta'
 
 def test_replanejamento_preserva_checkpoint_sem_reabilitar_prova():

@@ -97,3 +97,7 @@ def test_fila_usa_acervo_nao_revisado_e_exige_autorizacao(monkeypatch):
     q=F.montar(r,{'reviewed_units':[]});assert [(f['unidade'],f['acao']) for f in q['fila']]==[('f2:1','REVISAR_ACERVO'),('f1:1','REVISAR_ACERVO')] and q['fila'][1]['acervo'][0]['sha256']=='b' and q['credito_cobertura'] is False
     base={'limites':{'chamadas_visao':16},'casos':{'c':{'livro':'l','necessidades':{}}}};p=F.plano_dirigido(q,base,'c',1);assert list(p['casos']['c']['necessidades'])==['n2'] and p['limites']['chamadas_visao']==1
     with pytest.raises(ValueError):F.plano_dirigido(q,base,'c',0)
+
+def test_credito_em_tela_nao_mostra_codigo_html():
+    from src.v4.formatos.ponte_cobertura_filme import credito_em_tela as C
+    assert C('Aral — CSU/CIRA &amp; NOAA (Public domain), Wikimedia Commons')=='CSU/CIRA & NOAA (Public domain), Wikimedia Commons'

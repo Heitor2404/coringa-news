@@ -883,6 +883,7 @@ def credito_em_tela(credito):
     or invent attribution. Full credit and source page remain in media.
     """
     if not isinstance(credito,str):return credito
+    import html;credito=html.unescape(credito)      # catálogo entrega '&amp;' literal; o autor é o mesmo
     if credito.endswith((', Wikimedia Commons',', via Wikimedia Commons')) and ' — ' in credito:
         title,author=credito.rsplit(' — ',1)
         if title.strip() and author.strip():return author

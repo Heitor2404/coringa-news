@@ -7,7 +7,7 @@ permissions: {contents: write}
 env: {CAIXA_TETO_USD: '0', USAR_CLAUDE: '0'}
 jobs:
   consolidar:
-    if: github.run_attempt == 1 && !contains(github.event.head_commit.message, '[so-hidro]')
+    if: github.run_attempt == 1 && !contains(github.event.head_commit.message, '[so-hidro]') && !contains(github.event.head_commit.message, '[so-sonda]')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -67,7 +67,7 @@ jobs:
           bash scripts/entregar_resultado_wan.sh out 'e415-${{ matrix.id }}'
   # Hidreletrica: so o preflight canonico (sem voz, sem GPU, sem visao) com a tela vertical nova.
   hidro-preflight:
-    if: github.run_attempt == 1 && !contains(github.event.head_commit.message, '[so-tonga]')
+    if: github.run_attempt == 1 && !contains(github.event.head_commit.message, '[so-tonga]') && !contains(github.event.head_commit.message, '[so-sonda]')
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env: {CORINGA_E405_CANONICAL: '1', CORINGA_SEM_COTA_DOCUMENTAL: '1', REMOTION_CHROME: /usr/bin/google-chrome, CORINGA_CHROME: /usr/bin/google-chrome, REMOTION_DISABLE_TELEMETRY: '1'}
@@ -98,3 +98,11 @@ jobs:
         if: always()
         env: {GH_TOKEN: '${{ github.token }}'}
         run: bash scripts/entregar_resultado_wan.sh out e415-hidro
+  sonda-fonte:
+    if: contains(github.event.head_commit.message, '[so-sonda]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: python3 -m pip install -q requests && python3 scripts/e415_sonda_svs.py 31277 https://svs.gsfc.nasa.gov/vis/a030000/a031200/a031277/hunga_tonga_three_geo_sats_1080p15.mp4

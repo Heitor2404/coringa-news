@@ -140,7 +140,7 @@ Decida também se um mecanismo complexo ganha clareza com foco numa peça durant
     focus=validate_proposals(proposed,samples) if isinstance(proposed,list) else validate_proposal(proposed,samples)
     return {'publish':False,'review_version':ART_REVIEW_VERSION,'sha256':sha(video),'need_id':n['id'],'fact':u['text'],'source':u['source'],'external_page':c['pagina'],'samples':samples,'focus':focus,'rules':{k:a[k] for k in RULES},'observation':a['observation'],'status':'PASS' if all(a[k]=='PASS' for k in RULES) else 'FAIL'}
 
-def candidate_leads(limited,result,eligible,search,animation_leads,*,use_archive):
+def candidate_leads(limited,result,eligible,search,animation_leads,*,use_archive,archive_only=False):
     """Evaluate archived candidates before expensive external discovery.
     A rejected archive leaves the original metered fallback intact.
     The result dictionary is intentionally shared with the consuming loop.
@@ -154,19 +154,20 @@ def candidate_leads(limited,result,eligible,search,animation_leads,*,use_archive
                 yield {'id':i,'status':'REVISAR_ACERVO_AUTENTICADO','candidatos':known}
         limited={**limited,'triagem':[n for n in limited['triagem'] if n['id'] not in result]}
         if not limited['triagem']:return
-    yield from animation_leads(limited,result,search)
+    if not archive_only:yield from animation_leads(limited,result,search)
 
-def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,reviewer=inspect,run=None,janela=None,vector_recover=None):
+def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,reviewer=inspect,run=None,janela=None,vector_recover=None,archive_only=False):
     from scripts.entregas_integral_e405 import animation_leads,commons_animation_search
     from src.v4.politica_aquisicao import VIDEO_HARD_CAP
-    search_is_default=search is None
+    if archive_only and vector_recover is None:raise ValueError('E440_ARCHIVE_ONLY_REQUIRES_RECOVERY')
+    search_is_default=search is None and not archive_only
     search=search or (lambda q:commons_animation_search(q,transport=t))
     result=dict(packets);audit=[];entries={};used={p.get('sha256') for p in packets.values()}
     eligible={n['id']:(n,u) for n,u,_ in obligations(report,result)}
     if not eligible:return result,{'status':'SEM_LACUNAS','routes':[]}
     limited={**report,'triagem':[n for n in report['triagem'] if n['id'] in eligible]}
     leads=candidate_leads(limited,result,eligible,search,animation_leads,
-                          use_archive=vector_recover is not None)
+                          use_archive=vector_recover is not None,archive_only=archive_only)
     cache={};github_rights_cache={};vector_cache={};routes={}
     rows={r['necessidade_id']:r for r in report['cobertura']}
     run=int(run or os.environ['GITHUB_RUN_ID'])

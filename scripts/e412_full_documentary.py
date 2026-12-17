@@ -37,7 +37,7 @@ def plan_identity(case,chosen):
                      "evidence":sha_bytes(json.dumps(x,sort_keys=True,ensure_ascii=False,default=str).encode())})
     return sha_bytes(json.dumps({"case":case["id"],"chapters":case["chapters"],"shots":rows},sort_keys=True,ensure_ascii=False,default=str).encode())
 
-def prepare(*,return_context=False):
+def prepare(*,return_context=False,review_existing=None):
     from scripts.qa_recuperar_cofre_e405 import LeituraExata,C
     from scripts.replay_planejamento_e406 import restaurar
     from scripts.integral_preservado_e406 import alinhar_brief
@@ -127,6 +127,7 @@ def prepare(*,return_context=False):
     from scripts.e415_emendar_estagio import emendar
     from src.v4.aquisicao_documental import Transporte
     emendar(stage,transporte=lambda:Transporte(max_bytes=128_000_000,max_http=180,max_wait=30,max_elapsed=480))
+    if review_existing is not None:review_existing(stage)
     ctx=E.pre_voz(stage)
     gate=read(stage/"integral.json")
     editorial=read(stage/"plano-adaptativo-e405.json") if (stage/"plano-adaptativo-e405.json").is_file() else {}

@@ -46,3 +46,11 @@ def limpar(report):
             r.pop('selecionado');r['estado']='LACUNA_PENDENTE'
             if vivos:r.update(selecionado=[vivos[0]['fonte'],vivos[0].get('source_id') or vivos[0]['url']],estado='CANDIDATO_PRIVADO_REVISADO')
     return caiu
+
+
+def para_planejamento(report):
+    """Never rewrite a checkpoint shared by the allocator and its retries."""
+    from copy import deepcopy
+    local = {**report, 'cobertura': deepcopy(report['cobertura'])}
+    limpar(local)
+    return local

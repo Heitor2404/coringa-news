@@ -84,3 +84,14 @@ def test_movimento_recebe_mudanca_medida_e_video_parado_nao_prova_acao():
     assert r.julgar([j(10),j(60),j(200)],n,'f',{})['classe']=='direta' and '100%' in vistos[1] and 'moving video' in vistos[1]
     assert r.julgar([j(10),j(10),j(10)],n,'f',{})['motivo']=='QUADROS_SEM_MUDANCA'
     assert r.julgar([j(10)],n,'f',{})['classe']=='contexto'
+
+
+def test_replanejamento_preserva_checkpoint_sem_reabilitar_prova():
+    _,x=_rel('0'*64)
+    r,_=_rel(x['sha256'])
+    original=json.dumps(r,sort_keys=True)
+    for _ in range(2):
+        local=V.para_planejamento(r)
+        assert local['cobertura'][0]['estado']=='LACUNA_PENDENTE'
+        assert 'selecionado' not in local['cobertura'][0]
+        assert json.dumps(r,sort_keys=True)==original

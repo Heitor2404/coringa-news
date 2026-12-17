@@ -35,3 +35,57 @@ def test_gpu_coordination_all_branches():
     from scripts.e412_gpu_voice import gpu_workflow_active
     assert gpu_workflow_active([{'id':2,'status':'queued','name':'Wan GPU','head_branch':'claude-new'}],1)
     assert not gpu_workflow_active([{'id':1,'status':'in_progress','name':'GPU'},{'id':2,'status':'completed','name':'Wan GPU'},{'id':3,'status':'in_progress','name':'CPU media audit'}],1)
+
+
+def test_e420_rejects_worse_center_even_with_less_empty():
+    before={'empty':.443,'off_center':.109,'side_empty':.0}
+    after={'empty':.361,'off_center':.1244,'side_empty':.0}
+    r=A.variant_verdict(before,after,['empty','center'],['empty','center'])
+    assert r['status']=='REJECTED_REGRESSION' and not r['improved']
+
+def test_e420_checks_remaining_errors_and_lateral_regression():
+    before={'empty':.4,'off_center':.12,'side_empty':.05}
+    partial={'empty':.22,'off_center':.06,'side_empty':.05}
+    assert A.variant_verdict(before,partial,['empty','center'],['empty'])['status']=='PARTIAL_IMPROVEMENT_REPLAN'
+    clean={'empty':.03,'off_center':.01,'side_empty':.03}
+    assert A.variant_verdict(before,clean,['empty','center'],[])['technical_pass']
+    assert not A.variant_verdict(before,{**clean,'side_empty':.20},['empty'],[])['technical_pass']
+    assert A.variant_verdict(before,clean,['empty'],['new'])['status']=='REJECTED_REGRESSION'
+
+def test_e420_measures_side_padding_and_uses_correct_authority():
+    import numpy as np
+    from scripts import e414_inspetor_tela as I
+    f=np.full((I.H,I.W,3),120,np.uint8);f[:,:18]=0
+    assert I.laterais(f)==(.2,0.)
+    shot={'id':'a','type':'photo','start':0,'end':3,
+          'documentary_tela_e414':{'modo':'COBERTURA','dims':[1080,1920],'camera':[[0,.5,.5,1.]]},
+          'documentary_reported_fact':{'title':'factual'}}
+    assert not I.tela_ativa(shot)
+    assert I.planejado(shot) is None
+    assert I.caixa(shot,1)==(0.,1.)
+    assert I.inspecionar({'shots':[shot]})['cenas'][0]['erros']==['E420-AUTORIDADE-COMPOSICAO']
+
+def test_e420_camera_hold_is_counted():
+    from scripts import e414_inspetor_tela as I
+    shot={'id':'a','type':'photo','start':0,'end':3,
+          'documentary_tela_e414':{'modo':'APROXIMACAO','dims':[1920,1080],'camera':[[0,.5,.5,.6],[.5,.5,.5,.6]]}}
+    assert I.planejado(shot)['inteiro_s']==3.
+
+def test_e420_maps_preserve_small_relations_and_edge_pins():
+    from src.v4.formatos.escala_cartografica_e409 import aproximar
+    from tests.test_e413_estrutura import _mapa
+    m=_mapa([55.,40.,65.,49.],[59.6,45.],'Mar de Aral')
+    related={**m,'mostrar':'Mostrar a relação entre o lago e a cidade'}
+    assert aproximar(related) is related
+    edge=_mapa([55.,40.,65.,49.],[55.02,40.02],'Local')
+    assert aproximar(edge) is edge
+
+def test_e420_expansion_generalized_but_never_protected():
+    from src.v4.formatos import expansao_e413 as X
+    from tests.test_e413_estrutura import video
+    square=video(wh=(1080,1080))
+    assert X.elegivel(square)
+    assert not X.elegivel(video(wh=(1080,1920)))
+    square['candidate']['protect_source_text']=True
+    assert not X.elegivel(square)
+    assert not X.elegivel(video(titulo='Comparação antes depois'))

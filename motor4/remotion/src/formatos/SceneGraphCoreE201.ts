@@ -82,9 +82,9 @@ export function worldToScreen(c:CamKey,x:number,y:number):[number,number]{
  * graph mask remains authoritative. Reserved footer/header are untouched.
  * The estimate is conservative geometry, not a pixel or factual approval.
  */
-export function cleanStageFit(data:SceneDataV2,frames:number){
+export function cleanStageFit(data:SceneDataV2,frames:number,portrait=false){
   if(!Number.isInteger(frames)||frames<1||frames>240)throw Error('E406-ART-FRAMES');
-  const target=[36,475,1044,1280] as const;
+  const target=portrait?[36,180,1044,1510] as const:[36,475,1044,1280] as const;
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   const include=(l:number,t:number,r:number,b:number)=>{
     l=Math.max(0,l);t=Math.max(0,t);r=Math.min(1080,r);b=Math.min(1920,b);
@@ -114,7 +114,7 @@ export function cleanStageFit(data:SceneDataV2,frames:number){
     }
   }
   if(![x0,y0,x1,y1].every(Number.isFinite)||x1<=x0||y1<=y0)throw Error('E406-ART-NO-VISIBLE-STAGE');
-  const scale=Math.min(1.35,(target[2]-target[0])/(x1-x0),(target[3]-target[1])/(y1-y0));
+  const scale=Math.min(portrait?2:1.35,(target[2]-target[0])/(x1-x0),(target[3]-target[1])/(y1-y0));
   const x=(target[0]+target[2]-scale*(x0+x1))/2;
   const y=(target[1]+target[3]-scale*(y0+y1))/2;
   return {scale,x,y,bounds:[x0,y0,x1,y1],target};

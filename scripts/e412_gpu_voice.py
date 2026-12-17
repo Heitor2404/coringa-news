@@ -11,16 +11,28 @@ from src import voz_voxcpm_e412 as S
 from scripts.e412_reference_voice_probe import TEXT
 SLUG="coringa-voxcpm2-reference-t4-01"
 
+def gpu_workflow_active(rows,current):
+    for x in rows:
+        if str(x.get("id"))==str(current) or x.get("status")=="completed":continue
+        label=" ".join(str(x.get(k) or "") for k in ("name","path")).lower()
+        if re.search(r"\b(wan|vace|kaggle|gpu|voxcpm|ltx)\b|delta.operation|voice.delta",label):return True
+    return False
+
 def other_gpu_active():
-    # The Claude branch does not share our concurrency group. Check its latest
-    # jobs explicitly before submission; never cancel or alter his work.
+    # All branches, not only the old Claude branch. Unknown/paginated overflow
+    # fails closed rather than launching a duplicate GPU job.
     token=os.environ.get("GH_TOKEN")
     repo=os.environ.get("GITHUB_REPOSITORY")
     if not token or repo!="Heitor2404/coringa-news":raise ValueError("GPU_COORDINATION_UNAVAILABLE")
-    url=f"https://api.github.com/repos/{repo}/actions/runs?branch=claude-e412-gpu-gratuita-20261216&per_page=20"
-    with urlopen(Request(url,headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json"}),timeout=20) as f:
-        rows=json.load(f)["workflow_runs"]
-    return any(x["status"]!="completed" and ("wan" in x["name"].lower() or "kaggle" in x["name"].lower()) for x in rows)
+    current=os.environ.get("GITHUB_RUN_ID")
+    for state in ("in_progress","queued","waiting","pending","requested"):
+        url=f"https://api.github.com/repos/{repo}/actions/runs?status={state}&per_page=100"
+        with urlopen(Request(url,headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json"}),timeout=20) as f:
+            result=json.load(f)
+        rows=result["workflow_runs"]
+        if gpu_workflow_active(rows,current):return True
+        if result.get("total_count",len(rows))>len(rows):raise RuntimeError("GPU_COORDINATION_INCOMPLETE")
+    return False
 
 def notebook(reference, text=TEXT, *, delta_rows=None):
     if not isinstance(text,str) or not text.strip() or len(text.split())>360:raise ValueError('VOXCPM_NOTEBOOK_TEXT')

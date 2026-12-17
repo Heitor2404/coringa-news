@@ -87,6 +87,8 @@ def inspecionar(props,video=None):
         r['erros']=sorted(set(e));rows.append(r)
     d=sum(s['end']-s['start'] for s in props['shots'])
     g=lambda k:round(sum((s['end']-s['start'])*k(r) for s,r in zip(props['shots'],rows))/d,3)
+    from src.v4.formatos.art_e419 import recovery
+    for s,r in zip(shots,rows):r['recovery_action']=recovery(s,r['erros'])
     return {'schema':'coringa.inspecao_tela.v1','publicar':False,'aprovada':not any(r['erros'] for r in rows),
             'preenchimento_planejado':g(lambda r:(r['plano'] or {}).get('preenchimento',0.)),**({'vazio_medido':g(lambda r:r['pixels']['vazio_medio'])} if video else {}),
             'cenas':rows,'aprovacao_visual':'PENDENTE_HUMANA','metodo':'DECODE_UNICO_8FPS' if video else 'GEOMETRIA'}

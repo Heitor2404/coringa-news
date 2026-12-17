@@ -138,6 +138,17 @@ def planejar(entry,*,janela=None,span=None,rapido=False):
                     ps.reverse()
                     for i,p in enumerate(ps):p['rect']=[0,i*H//2,W,(i+1)*H//2]
             if len(ps)==2:return fim('EMPILHADO',[[0,.5,.5,contem]],paineis=ps,preenchimento=1.)
+    # E419: a reviewed still can fill portrait at a bounded higher scale,
+    # but only if the entire reviewed union remains visible. Never apply to
+    # technical footage, diagrams or unreviewed regions.
+    if entry['kind']=='photo' and nat=='comum' and reg:
+        from . import art_e419 as ART
+        content=ART.content_box(src) if src and not rapido and Path(src).is_file() else None
+        if content is not None or rapido or not src:
+            portrait=ART.photo_cover((w,h),[b for _,b in reg],span,content=content)
+            if portrait:
+                kfs=portrait.pop('camera')
+                return fim('COBERTURA',kfs,foto_roi_e419=portrait,preenchimento=1.)
     vw,vh=min(1.,W/(w*esc)),min(1.,H/(h*esc))
     cheio=preenchimento([0,0,0,esc],w,h)>=.92
     def cabe(b):return (b[2]-b[0])*(1+FOLGA)<=vw+1e-9 and (b[3]-b[1])<=vh+1e-9
@@ -190,9 +201,14 @@ def conferir(tela,sha,dims):
     """Integridade antes do render: vínculo, limites e escala."""
     w,h=dims
     if tela.get('schema')!='coringa.tela.v1' or tela['sha256']!=sha or tuple(tela['dims'])!=(w,h) or tela.get('publicar') is not False:raise ValueError('E414-TELA-VINCULO')
+    limite=max(ESC_MAX*1.06,min(W/w,H/h)*1.05)
+    if 'foto_roi_e419' in tela:
+        from . import art_e419 as ART
+        if not ART.check_photo(tela):raise ValueError('E419-PHOTO-ROI')
+        limite=ART.PHOTO_MAX+1e-5
     for cam in [tela['camera'],*[p['camera'] for p in tela.get('paineis') or []]]:
-        if not cam or cam[0][0]!=0 or any(a[0]>b[0] for a,b in zip(cam,cam[1:])) or any(not all(math.isfinite(v) for v in k) or not 0<=k[1]<=1 or not 0<=k[2]<=1 or not 0<k[3]<=max(ESC_MAX*1.06,min(W/w,H/h)*1.05) for k in cam):raise ValueError('E414-TELA-CAMERA')
-    return {k:tela[k] for k in ('schema','sha256','dims','modo','camera','paineis','natureza','vazio_evitavel','justificativa') if k in tela}
+        if not cam or cam[0][0]!=0 or any(a[0]>b[0] for a,b in zip(cam,cam[1:])) or any(not all(math.isfinite(v) for v in k) or not 0<=k[1]<=1 or not 0<=k[2]<=1 or not 0<k[3]<=limite for k in cam):raise ValueError('E414-TELA-CAMERA')
+    return {k:tela[k] for k in ('schema','sha256','dims','modo','camera','paineis','natureza','vazio_evitavel','justificativa','foto_roi_e419') if k in tela}
 
 def fundo(path,video=False,t=0.):
     """Tom das bordas da própria imagem, escurecido: o pouco que sobra nunca é preto chapado."""

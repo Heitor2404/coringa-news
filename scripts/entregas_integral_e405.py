@@ -212,8 +212,11 @@ def animation_leads(report,packets,search):
         # Search terms are hypotheses, not semantic review. Two distinct initial
         # queries are a batch, not a cumulative quota or permission to synthesize.
         leads={};attempted=[];error=None
+        expanded=[]
         for base in queries[:2]:
-            query=base if re.search(r'\banimation\b',base,re.I) else base+' animation'
+            expanded.append(base if re.search(r'\banimation\b',base,re.I) else base+' animation')
+            expanded.append(base+' simulation' if not re.search(r'\bsimulation\b',base,re.I) else base)
+        for query in list(dict.fromkeys(expanded))[:4]:
             if query not in cache:
                 if blocked:break
                 try:cache[query]=search(query)

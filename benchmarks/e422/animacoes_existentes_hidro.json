@@ -1,0 +1,44 @@
+{
+  "schema": "coringa.external.leads.v1",
+  "publish": false,
+  "coverage_credit": false,
+  "case": "hidro_reversivel",
+  "leads": [
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Hydroelectric_dam_animation.ogv",
+      "title": "Hydroelectric dam animation.ogv",
+      "author": "Tennessee Valley Authority",
+      "declared_license": "Public domain (US federal government)",
+      "scope": "conventional hydropower turbine/generator, not pumping cycle",
+      "status": "REVIEW_WINDOW_AND_RIGHTS"
+    },
+    {
+      "page": "https://www.energy.gov/cmei/water/pumped-storage-hydropower-animation",
+      "title": "Pumped Storage Hydropower Animation",
+      "author": "US Department of Energy",
+      "declared_license": "VERIFY_ASSET_LEVEL_RIGHTS",
+      "scope": "pumped storage animation",
+      "status": "FIND_ORIGINAL_DOWNLOAD_AND_RIGHTS"
+    },
+    {
+      "page": "https://medienportal.siemens-stiftung.org/en/pumped-storage-power-plant-109525",
+      "title": "Pumped storage power plant",
+      "author": "Siemens Stiftung / MediaHouse GmbH",
+      "declared_license": "CC BY-SA 4.0",
+      "scope": "pumped storage simulation",
+      "status": "PENDING_SHARE_ALIKE_AND_PIXEL_REVIEW"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Kurzerkl%C3%A4rt_-_wie_Wasserkraft_zur_Energiereserve_wird.webm",
+      "title": "Kurzerklärt - wie Wasserkraft zur Energiereserve wird.webm",
+      "author": "Tagesschau ARD",
+      "declared_license": "CC BY-SA 4.0",
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "scope": "pumped storage reserve explainer; check embedded German text/graphics",
+      "status": "PENDING_SHARE_ALIKE_AND_PIXEL_REVIEW"
+    }
+  ]
+}

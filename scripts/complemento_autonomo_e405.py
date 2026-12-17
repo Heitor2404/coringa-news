@@ -258,6 +258,8 @@ def revalidar_arte_reutilizada(report,packets,root,*,ask=accounted_ask):
         if raw.get('private_review_only') is not True:raise ValueError('E406-ART-BASELINE-PRIVADA')
         baseline={s['animation_proof']['sha256']:s['id'] for s in raw['shots'] if s.get('type')=='animation_clip' and (s.get('animation_proof') or {}).get('sha256')}
     for i,p in packets.items():
+        if PA.quarantined(p.get('renderer'),p.get('sha256')):
+            kept.pop(i,None);audit.append({'id':i,'status':'E422-QUARENTENA-ARTISTICA','sha256':p.get('sha256')});continue
         # E409: deterministic data scenes also need the current pixel art review.
         if not str(p.get('renderer','')).startswith(('native_e405_','external_e406_','dados_e409_')):continue
         if i not in units:

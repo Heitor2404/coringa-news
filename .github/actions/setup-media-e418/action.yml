@@ -1,0 +1,9 @@
+name: Prepare and validate video runtime
+description: Install hash-verified fallback tools and verify PATH in a separate step
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: bash scripts/preparar_ffmpeg_ci.sh
+    - shell: bash
+      run: python -m scripts.media_contract_e418 binaries

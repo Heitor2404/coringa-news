@@ -4,6 +4,7 @@ No new sources, GPU, semantic credit, or canonical approval. Retain every source
 import hashlib,json,math,subprocess,sys
 from pathlib import Path
 import numpy as np
+from scripts import media_contract_e418 as MC
 
 TAG='review-e416-hydro-visual-50114010067-1'
 VIDEO_SHA='e21bd8b0f1835622c08bc88f045d0e775f39813601986c3e11fbd0de65c8c143'
@@ -93,16 +94,18 @@ def filtergraph(shots,fixes):
     """Keep exact shot times and footer pixels. Non-target shots use no transform.
     Encode once from the archived master; no repeated Remotion render.
     """
-    n=len(shots);parts=['[0:v]split='+str(n)+''.join(f'[s{i}]' for i in range(n))]
-    for i,s in enumerate(shots):
-        a,b=round(s['start']*30),round(s['end']*30)
+    rows=MC.timeline(shots)
+    if set(fixes)-{r[0] for r in rows}:raise ValueError('E418_UNKNOWN_FIX')
+    n=len(rows);parts=['[0:v]split='+str(n)+''.join(f'[s{i}]' for i in range(n))]
+    for i,(key,a,b) in enumerate(rows):
+        s=shots[i]
         base=f'[s{i}]trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS'
-        if s['id'] not in fixes:parts.append(base+f',setsar=1,format=yuv420p[o{i}]');continue
+        if s['id'] not in fixes:parts.append(base+f',{MC.NORMALIZE}[o{i}]');continue
         g=fixes[s['id']];l,t,r,bt=g['crop'];x,y,rr,bb=g['dest']
         parts.extend([base+f',split=2[u{i}][f{i}]',
           f'[u{i}]crop={r-l}:{bt-t}:{l}:{t},scale={rr-x}:{bb-y}:flags=lanczos,pad={W}:{USE}:{x}:{y}:black[top{i}]',
-          f'[f{i}]crop={W}:{H-USE}:0:{USE}[foot{i}]',f'[top{i}][foot{i}]vstack=inputs=2,setsar=1,format=yuv420p[o{i}]'])
-    parts.append(''.join(f'[o{i}]' for i in range(n))+f'concat=n={n}:v=1:a=0,settb=1/30,setpts=N[out]')
+          f'[f{i}]crop={W}:{H-USE}:0:{USE}[foot{i}]',f'[top{i}][foot{i}]vstack=inputs=2,{MC.NORMALIZE}[o{i}]'])
+    parts.append(MC.concat_tail([f'[o{i}]' for i in range(n)]))
     return ';'.join(parts)
 
 def raw_metrics(video,props):
@@ -126,8 +129,7 @@ def run(root):
     bad={r['id'] for r in screen['cenas'] if r['erros']}
     shots=p['shots'];targets=[s for s in shots if s['id'] in bad]
     if not targets or len(targets)!=len(bad):raise ValueError('E417_TARGET_IDS')
-    for a,b in zip(shots,shots[1:]):
-        if round(a['end']*30)!=round(b['start']*30):raise ValueError('E417_TIMELINE')
+    frame_count=MC.timeline(shots,p['duracao'])[-1][2]
     verify_video(src/'filme.mp4',p['duracao'])
     base=raw_metrics(src/'filme.mp4',p)
     env=envelopes(src/'filme.mp4',targets);fixes={};rows=[]
@@ -150,9 +152,8 @@ def run(root):
     temp=root/'candidate.part.mp4'
     f=root/'filtergraph.txt';f.write_text(filtergraph(shots,fixes))
     try:
-        subprocess.run(['ffmpeg','-v','error','-nostdin','-threads','2','-i',str(src/'filme.mp4'),'-filter_complex_threads','2','-filter_complex_script',str(f),'-map','[out]','-an','-c:v','libx264','-preset','fast','-crf','16','-pix_fmt','yuv420p','-r','30','-fps_mode','cfr','-movflags','+faststart',str(temp)],check=True,timeout=1500)
-        verify_video(temp,p['duracao'])
-        temp.replace(candidate)
+        receipt=MC.encode_atomic(['ffmpeg','-v','error','-nostdin','-threads','2','-i',str(src/'filme.mp4'),'-filter_complex_threads','2','-filter_complex_script',str(f),'-map','[out]','-an','-c:v','libx264','-preset','fast','-crf','16','-pix_fmt','yuv420p','-r','30','-fps_mode','cfr','-movflags','+faststart',str(temp)],temp,candidate,frame_count)
+        write(root/'media-contract.json',receipt)
     except Exception as exc:
         temp.unlink(missing_ok=True)
         status.update(status='ENCODE_OR_CONTRACT_FAILED',error_class=type(exc).__name__)

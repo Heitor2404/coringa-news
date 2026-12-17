@@ -44,6 +44,9 @@ if [[ -f "$root/autocorrecao-documental.json" ]] && jq -e '.attempts == 1' "$roo
   rm -f "$root/filme.mp4"
   (cd motor4 && CORINGA_E408_PREFLIGHT=1 node scripts/qa_clean_compositor_e4022.mjs ../"$root" filme.mp4 "$scale")
 fi
+# E418: reject missing/duplicated frames, invalid SAR and discontinuous PTS
+# before audio or semantic processing. Both render sizes use the same contract.
+python -m scripts.media_contract_e418 verify "$root/filme.mp4" "$root/props.json" "$root/media-contract.json" --width "$CORINGA_RENDER_EXPECTED_WIDTH" --height "$CORINGA_RENDER_EXPECTED_HEIGHT" --audio require --allow-unspecified-sar
 python -m scripts.audio_integral_e405 "$root/filme.mp4" "$root/audio-final.json"
 ffprobe -v error -show_streams -show_format -of json "$root/filme.mp4" > "$root/probe.json"
 python - <<'PY'

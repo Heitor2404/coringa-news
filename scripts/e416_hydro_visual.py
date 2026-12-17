@@ -6,17 +6,14 @@ from pathlib import Path
 from fractions import Fraction
 from scripts import e412_full_documentary as E
 from scripts.e414_delta_transport import PLAN_SHA,TEXT_SHA,PLAN_TAG
-from scripts.e411_private_reel import video_stream
+from scripts import media_contract_e418 as MC
 
 def sha(p):
     with Path(p).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def read(p):return json.loads(Path(p).read_text())
 def write(p,d):Path(p).write_text(json.dumps(d,ensure_ascii=False,indent=2))
 def verify_video(path,seconds):
-    v,q=video_stream(path,count=True)
-    if ((v['width'],v['height'],Fraction(v['avg_frame_rate']),int(v['nb_read_frames']))!=(1080,1920,Fraction(30),round(seconds*30))
-        or any(s['codec_type']=='audio' for s in q['streams']) or abs(float(q['format']['duration'])-seconds)>.1):
-        raise ValueError('E416_VIDEO_CONTRACT')
+    return MC.verify(path,MC.frame_number(seconds),strict_sar=False)
 
 def run(root):
     from scripts import qa_documentario_integral_e254 as Q

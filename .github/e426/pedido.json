@@ -7,5 +7,6 @@
    "arquivar": "",
    "comando": "python -m scripts.e426_sonda .github/e426/sonda.json out/sonda.json"
   }
- ]
+ ],
+ "rodada": "sonda2"
 }

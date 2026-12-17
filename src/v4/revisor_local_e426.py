@@ -80,11 +80,17 @@ class Revisor:
     def chave(self,imagens,need,fala,fonte):
         return hashlib.sha256(json.dumps([VERSAO,self.modelo,[hashlib.sha256(i).hexdigest() for i in imagens],str(need.get('mostrar')).split('| Frase factual')[0].strip(),need.get('sujeito'),need.get('evidencia_visual'),fala,fonte],sort_keys=True,ensure_ascii=False).encode()).hexdigest()
     def julgar(self,imagens,need,fala,candidato):
-        f=texto_fonte(candidato);k=self.chave(imagens,need,fala,f)
+        f=texto_fonte(candidato)
+        if need.get('render_sample_times') is not None:
+            f['times']=list(need['render_sample_times'])
+        k=self.chave(imagens,need,fala,f)
         if k in self.cache:self.reusos+=1;return self.cache[k]
         mov=need.get('evidencia_visual')=='movimento'
         q=f'They are {len(imagens)} frames of one moving video, in time order; say what changes from the first to the last.' if len(imagens)>1 else 'It is one still picture.'
         tempo=f'one moving video, {len(imagens)} moments about 2 seconds apart; measured on the pixels, {mudanca(imagens):.0%} of the picture changes between the first and the last' if len(imagens)>1 else 'one still picture'
+        if 'times' in f:
+            if len(f['times'])!=len(imagens):raise ValueError('E431_FRAME_TIMES')
+            tempo=tempo.replace('about 2 seconds apart',f"at seconds {f['times']}")
         cego=self.perguntar(imagens,P_CEGO.format(quadros=q),CEGO);self.chamadas+=1
         j=self.perguntar(imagens,P_JUIZO.format(fala=fala,mostrar=str(need.get('mostrar')).split('| Frase factual')[0].strip(' |'),sujeito=need.get('sujeito') or '',tempo=tempo,cego=json.dumps(cego,ensure_ascii=False),**f),JUIZO);self.chamadas+=1
         c,m=decidir(cego,j,movimento=mov)

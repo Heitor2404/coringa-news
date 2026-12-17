@@ -122,7 +122,7 @@ fi
 
 # Never mark a render approved when semantic review is unavailable. This mode
 # is only for a private technical candidate, with no new vision consumption.
-if [[ "${CORINGA_E414_DEFER_PIXEL_REVIEW:-0}" == 1 ]]; then
+if [[ "${CORINGA_E414_DEFER_PIXEL_REVIEW:-0}" == 1 && -z "${CORINGA_E426_LOCAL_DIR:-}" ]]; then
   python - <<'PY'
 import hashlib,json
 from pathlib import Path

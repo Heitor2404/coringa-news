@@ -1360,7 +1360,9 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
             if c.get('static_fact_reveal') and [plano['media'][c['asset']].get(k) for k in ('width','height')]!=[medias[c['asset']][k] for k in ('width','height')]:
                 raise ValueError('E327-DIMENSOES-REAIS')
             reveal=R322.validar(c,plano['media'][c['asset']],medias[c['asset']]['sha256'],private=True)
-            if reveal:x['documentary_static_reveal']=reveal
+            # E415: o realce estático (rótulo + cantoneiras) trazia de volta o layout antigo, com a foto pequena no preto.
+            # A tela única já conduz o olhar até a mesma prova; o realce simples só vale onde ela não existe.
+            if reveal and (reveal.get('detail_zoom') or not x.get('documentary_tela_e414')):x['documentary_static_reveal']=reveal
         if privado and plano.get('documentary_framing')=='ADAPTIVE_REVIEW_V1' and plano.get('composicao_documental') in ('PRIVATE_V2','PRIVATE_V3','PRIVATE_V4') and c['type'] in ('photo','video'):
             x['documentary_composition_v2']=True
             if plano.get('composicao_documental') in ('PRIVATE_V3','PRIVATE_V4') and c['type']=='video' and x.get('documentary_roi_points') and x.get('framing_positions') and not x.get('documentary_integral_required'):

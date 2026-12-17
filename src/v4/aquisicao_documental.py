@@ -113,7 +113,11 @@ class Transporte:
                                 and redirect_policy(url,target))
                         except (ValueError,TypeError):permitted=False
                         event['redirect_permitido']=bool(permitted)
-                        if not permitted:raise AquisiçãoErro('REDIRECT_PENDENTE_'+str(code))
+                        if not permitted:
+                            try:d=urlsplit(urljoin(url,location));alvo=f' {d.scheme}://{d.hostname}{d.path[:80]}'
+                            except ValueError:alvo=' DESTINO_INVALIDO'
+                            # sem query nem usuário: nunca registrar URL assinada
+                            raise AquisiçãoErro('REDIRECT_PENDENTE_'+str(code)+alvo)
                         # Explicitly release the previous response before making
                         # the next budget-accounted GET, never send API keys.
                         r.close()

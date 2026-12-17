@@ -1,0 +1,1579 @@
+[
+ {
+  "id": 0,
+  "pauta": "hidro",
+  "necessidade": "n1_1",
+  "sha256": "b1a9cbffddac8eb69f5d39079ee1254d32c69609e131ac26565554b9726a8519",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar água em movimento em instalação identificada como reversível, sem inferir o modo de operação pelos pixels | Frase factual: Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia. | Exigir evidência direta.",
+   "sujeito": "Usina reversível",
+   "evidencia_visual": "movimento",
+   "papel_visual": "acao"
+  },
+  "fala": "Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia.",
+  "inicio_s": 0,
+  "fonte": {
+   "titulo": "beach, sea, waves, sunrise, reflections, light, sand, light breeze, summer, holiday, dawn, doré, luminous, mousse, foam, movement, twinkle, morning, promenade, ballad, contemplate, fire, the water, to flow",
+   "descricao": "beach, sea, waves, sunrise, reflections, light, sand, light breeze, summer, holiday, dawn, doré, luminous, mousse, foam, movement, twinkle, morning, promenade, ballad, contemplate, fire, the water, to flow"
+  },
+  "verdade": "recusar",
+  "porque": "praia",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 1,
+  "pauta": "hidro",
+  "necessidade": "n1_1",
+  "sha256": "fd9c510f4d63ae5ec5401b0a8c64471188f19126d22f82e5cb24e3a4d7ad38bc",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar água em movimento em instalação identificada como reversível, sem inferir o modo de operação pelos pixels | Frase factual: Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia. | Exigir evidência direta.",
+   "sujeito": "Usina reversível",
+   "evidencia_visual": "movimento",
+   "papel_visual": "acao"
+  },
+  "fala": "Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia.",
+  "inicio_s": 6.724,
+  "fonte": {
+   "titulo": "landscape, waterfall, water flow, plant, natural",
+   "descricao": "landscape, waterfall, water flow, plant, natural"
+  },
+  "verdade": "recusar",
+  "porque": "cachoeira genérica",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 2,
+  "pauta": "hidro",
+  "necessidade": "n1_1",
+  "sha256": "826f1bb053e83bcb2e29ffb0723e8c6893f5b5cc62ffd2784e33807935f716a5",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar água em movimento em instalação identificada como reversível, sem inferir o modo de operação pelos pixels | Frase factual: Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia. | Exigir evidência direta.",
+   "sujeito": "Usina reversível",
+   "evidencia_visual": "movimento",
+   "papel_visual": "acao"
+  },
+  "fala": "Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia.",
+  "inicio_s": 2.686,
+  "fonte": {
+   "titulo": "flow, rocks, water, fluent, stones, moss, nature, landscape",
+   "descricao": "flow, rocks, water, fluent, stones, moss, nature, landscape"
+  },
+  "verdade": "recusar",
+  "porque": "riacho genérico",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 3,
+  "pauta": "hidro",
+  "necessidade": "n1_1",
+  "sha256": "22bad42efcf32916d91284867dcc7dd0bf7707dcb9039996ccea981690bc5f10",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar água em movimento em instalação identificada como reversível, sem inferir o modo de operação pelos pixels | Frase factual: Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia. | Exigir evidência direta.",
+   "sujeito": "Usina reversível",
+   "evidencia_visual": "movimento",
+   "papel_visual": "acao"
+  },
+  "fala": "Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia.",
+  "inicio_s": 0,
+  "fonte": {
+   "titulo": "waterfall, mountain stream, flow, stone, moss, forest, nature, japan",
+   "descricao": "waterfall, mountain stream, flow, stone, moss, forest, nature, japan"
+  },
+  "verdade": "recusar",
+  "porque": "riacho genérico",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 4,
+  "pauta": "hidro",
+  "necessidade": "n1_1",
+  "sha256": "5bf76319ed39ad950361c1d23a6b03224f4d8b9d77221308f03eb5d3c228eac2",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar água em movimento em instalação identificada como reversível, sem inferir o modo de operação pelos pixels | Frase factual: Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia. | Exigir evidência direta.",
+   "sujeito": "Usina reversível",
+   "evidencia_visual": "movimento",
+   "papel_visual": "acao"
+  },
+  "fala": "Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia.",
+  "inicio_s": 3.85,
+  "fonte": {
+   "titulo": "dam, mountain, natural, water, water discharge, green, trip, healing, spray, japan, fog",
+   "descricao": "dam, mountain, natural, water, water discharge, green, trip, healing, spray, japan, fog"
+  },
+  "verdade": "recusar",
+  "porque": "represa genérica, não identificada como reversível",
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 5,
+  "pauta": "hidro",
+  "necessidade": "n1_3",
+  "sha256": "89fcba37ff48f6655d12aeafcbb641b932d01d1a35527e98a8adedd1f089d8ed",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar reservatório superior da instalação identificada | Frase factual: Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia. | Exigir evidência direta.",
+   "sujeito": "Barragem superior",
+   "evidencia_visual": "estatica",
+   "papel_visual": "estrutura"
+  },
+  "fala": "Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "CKU200811X-C8-3 Omarugawa Pumped Storage Power Station upper reservoir",
+   "descricao": "Omarugawa Pumped Storage Power Station upper reservoir (Ōseuchi Dam and Kanasumi Dam)."
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 6,
+  "pauta": "hidro",
+  "necessidade": "n1_3",
+  "sha256": "460051552ff5ee7bb9d027216d58ed23d4174b2c3feb29b20e9101e1fd232b4a",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar reservatório superior da instalação identificada | Frase factual: Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia. | Exigir evidência direta.",
+   "sujeito": "Barragem superior",
+   "evidencia_visual": "estatica",
+   "papel_visual": "estrutura"
+  },
+  "fala": "Uma usina hidrelétrica reversível usa reservatórios em alturas diferentes para armazenar energia.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "KT851Y-C2-4 Tambara Pumped Storage Power Station",
+   "descricao": "Tambara Pumped Storage Power Station."
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 7,
+  "pauta": "hidro",
+  "necessidade": "n7_1",
+  "sha256": "3582b0fbe2cc7108374e611e4da1109eddf6db029d0c3fa94a093ccf1cb052c3",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar instalação de usina hidrelétrica reversível identificada | Frase factual: A tecnologia surgiu na Itália e na Suíça nos anos 1890. | Exigir evidência direta.",
+   "sujeito": "Usina reversível",
+   "evidencia_visual": "estatica",
+   "papel_visual": "contexto"
+  },
+  "fala": "A tecnologia surgiu na Itália e na Suíça nos anos 1890.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Pumpspeicher niederwartha",
+   "descricao": "lower and upper reservoir of pumped storage plant Niederwartha, Dresden, Germany, right: river Elbe"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 8,
+  "pauta": "hidro",
+  "necessidade": "n8_1",
+  "sha256": "3582b0fbe2cc7108374e611e4da1109eddf6db029d0c3fa94a093ccf1cb052c3",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar reservatório de usina reversível junto a um rio ou lago natural identificado | Frase factual: No circuito aberto, um túnel liga o reservatório a águas naturais. | Exigir evidência direta.",
+   "sujeito": "Reservatório e rio",
+   "evidencia_visual": "estatica",
+   "papel_visual": "contexto"
+  },
+  "fala": "No circuito aberto, um túnel liga o reservatório a águas naturais.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Pumpspeicher niederwartha",
+   "descricao": "lower and upper reservoir of pumped storage plant Niederwartha, Dresden, Germany, right: river Elbe"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 9,
+  "pauta": "hidro",
+  "necessidade": "n8_1",
+  "sha256": "ec07cfb615e6157c96060e06eb100d521aa8d8abda90410e3be58917a8cfb763",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar reservatório de usina reversível junto a um rio ou lago natural identificado | Frase factual: No circuito aberto, um túnel liga o reservatório a águas naturais. | Exigir evidência direta.",
+   "sujeito": "Reservatório e rio",
+   "evidencia_visual": "estatica",
+   "papel_visual": "contexto"
+  },
+  "fala": "No circuito aberto, um túnel liga o reservatório a águas naturais.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Reservatório da Usina Hidrelétrica de São Salvador",
+   "descricao": "Reservatório da Usina Hidrelétrica de São Salvador no Rio Tocantins, Sul do Estado do Tocantins. Em preto azulado superfície da água. Em cinza esverdeado campo cerrado, em verde escuro mata de galeria. Em cinza afloramen"
+  },
+  "verdade": "recusar",
+  "porque": "usina convencional apresentada como reversível",
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 10,
+  "pauta": "hidro",
+  "necessidade": "n2_1",
+  "sha256": "c195ed280f610073b6e102367ff50bf0ee20535c67cf6967e19ac097780c2e14",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar tomada de água identificada | Frase factual: Durante a geração, a água desce do reservatório superior por uma passagem hidráulica. | Exigir evidência direta.",
+   "sujeito": "Entrada de água",
+   "evidencia_visual": "estatica",
+   "papel_visual": "estrutura"
+  },
+  "fala": "Durante a geração, a água desce do reservatório superior por uma passagem hidráulica.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Modi Hydropower Project Intake - panoramio",
+   "descricao": "Modi Hydropower Project intake"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 11,
+  "pauta": "hidro",
+  "necessidade": "n2_2",
+  "sha256": "9ee8c097c36fb2d4fcdb4b28d1967a17742c0025443b1c01e4e731f4c5a51986",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Demonstrar percurso hidráulico descendente em modelo identificado",
+   "sujeito": "Caminho da água",
+   "evidencia_visual": "movimento",
+   "papel_visual": "mecanismo"
+  },
+  "fala": "Durante a geração, a água desce do reservatório superior por uma passagem hidráulica.",
+  "inicio_s": 12.475,
+  "fonte": {
+   "titulo": "Floodwater pumping, July 2021, Bern",
+   "descricao": "Water being pumped from a manhole in Bern, July 2021"
+  },
+  "verdade": "recusar",
+  "porque": "bombeamento de enchente",
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 12,
+  "pauta": "hidro",
+  "necessidade": "n2_3",
+  "sha256": "013ba2835cbcdbaa7c52ccc68d843bf94c8161be7903232e89524c6628765010",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar rotor de turbina hidráulica identificado | Frase factual: Esse fluxo aciona uma turbina ligada ao gerador. | Exigir evidência direta.",
+   "sujeito": "Turbina",
+   "evidencia_visual": "estatica",
+   "papel_visual": "estrutura"
+  },
+  "fala": "Esse fluxo aciona uma turbina ligada ao gerador.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "DETAIL OF DISARTICULATED GIRARD TURBINE RUNNER - Trenton Falls Hydroelectric Station, Powerhouse and Substation, On west",
+   "descricao": "DETAIL OF DISARTICULATED GIRARD TURBINE RUNNER - Trenton Falls Hydroelectric Station, Powerhouse and Substation, On west bank of West Canada Creek, along Trenton Falls Road, 1.25 miles north of New York Route 28, Trenton"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 14,
+  "pauta": "hidro",
+  "necessidade": "n4_1",
+  "sha256": "3582b0fbe2cc7108374e611e4da1109eddf6db029d0c3fa94a093ccf1cb052c3",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar reservatório inferior identificado | Frase factual: Quando há eletricidade disponível para recarregar o sistema, uma bomba usa energia para elevar a água do reservatório inferior de volta ao superior. | Exigir evidência direta.",
+   "sujeito": "Reservatório inferior",
+   "evidencia_visual": "estatica",
+   "papel_visual": "estrutura"
+  },
+  "fala": "Quando há eletricidade disponível para recarregar o sistema, uma bomba usa energia para elevar a água do reservatório inferior de volta ao superior.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Pumpspeicher niederwartha",
+   "descricao": "lower and upper reservoir of pumped storage plant Niederwartha, Dresden, Germany, right: river Elbe"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 15,
+  "pauta": "hidro",
+  "necessidade": "n4_2",
+  "sha256": "4a58db0f83417d4949341d17c54ce32cdfc973e1726f73fd0f6f934c85cdd199",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Demonstrar a água sendo elevada em um modelo fundamentado",
+   "sujeito": "Bomba hidráulica",
+   "evidencia_visual": "movimento",
+   "papel_visual": "mecanismo"
+  },
+  "fala": "Quando há eletricidade disponível para recarregar o sistema, uma bomba usa energia para elevar a água do reservatório inferior de volta ao superior.",
+  "inicio_s": 0.725,
+  "fonte": {
+   "titulo": "Bomba d'ariet de can Cutilla",
+   "descricao": "bomba d'ariet en funcionament a can Cutilla"
+  },
+  "verdade": "recusar",
+  "porque": "carneiro hidráulico",
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 16,
+  "pauta": "hidro",
+  "necessidade": "n4_3",
+  "sha256": "2d60e838f37008da24cd1bd3c2f3026f25b50704c73cb9305e3b6fbf095d25d2",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar conjunto bomba-turbina identificado | Frase factual: Quando há eletricidade disponível para recarregar o sistema, uma bomba usa energia para elevar a água do reservatório inferior de volta ao superior. | Exigir evidência direta.",
+   "sujeito": "Conjunto reversível",
+   "evidencia_visual": "estatica",
+   "papel_visual": "detalhe"
+  },
+  "fala": "Quando há eletricidade disponível para recarregar o sistema, uma bomba usa energia para elevar a água do reservatório inferior de volta ao superior.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Silver Jackets team tours the Raccoon Mountain Pumped-Storage Plant",
+   "descricao": "The powerhouse of the Raccoon Mountain Pumped-Storage Facility just outside of Chattanooga, Tennessee, showing the 4 pump-generators."
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 18,
+  "pauta": "hidro",
+  "necessidade": "n5_2",
+  "sha256": "d93fc5e45bf0dedaaf8c0ecd8cca8534d1ab901adb8376ec38d7eb6824142b5a",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Comparar estado elevado e estado inferior em diagrama conceitual",
+   "sujeito": "Energia armazenada",
+   "evidencia_visual": "contexto",
+   "papel_visual": "comparacao"
+  },
+  "fala": "O armazenamento é na forma de energia potencial gravitacional, e não na forma de eletricidade dentro da água.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Ming-Tan Power Station Pumped Storage Power Plant08",
+   "descricao": "​明潭發電廠抽蓄機組豎軸可逆法蘭西斯式水輪機的動輪備品"
+  },
+  "verdade": "recusar",
+  "porque": "foto de rotor guardado para diagrama de níveis",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 20,
+  "pauta": "hidro",
+  "necessidade": "n5_3",
+  "sha256": "1004efee7c15d595dc6e90ce79f83f8c5a462f52985b8f2322555add6f27f4dd",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar comporta ou válvula hidráulica identificada | Frase factual: A água elevada pode voltar a descer posteriormente. | Exigir evidência direta.",
+   "sujeito": "Controle da passagem",
+   "evidencia_visual": "estatica",
+   "papel_visual": "detalhe"
+  },
+  "fala": "A água elevada pode voltar a descer posteriormente.",
+  "inicio_s": 10.225,
+  "fonte": {
+   "titulo": "From Turbine to Line Shaft",
+   "descricao": "From turbine to line shaft at Suffolk Mills in Lowell, Massachusetts. This is part of the River Transformed Exhibit. Water from the nearby canal enters a turbine pit. The turbine speed is controlled by flyball governor. When turbine runs at an excessive speed, the governor will lower the ring collar to limit the water entering the turbine to slow its speed. The turbine drives a belt and pulley sys"
+  },
+  "verdade": "recusar",
+  "porque": "borrão escuro, válvula não reconhecível",
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 22,
+  "pauta": "hidro",
+  "necessidade": "n6_1",
+  "sha256": "c9e49c2e14ac4f55aec8552714fd7caec92e0e870424142247325401abfe2757",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar alternância de geração e recarga sem sugerir energia infinita",
+   "sujeito": "Ciclo reversível",
+   "evidencia_visual": "movimento",
+   "papel_visual": "mecanismo"
+  },
+  "fala": "O sistema alterna entre geração e bombeamento de acordo com a operação da instalação.",
+  "inicio_s": 0,
+  "fonte": {
+   "titulo": "Micro-hydro turbine jet Langtang Valley",
+   "descricao": "The micro-hydro turbine jet rotates the prayer or Mani wheels in Kyanjin Gompa, Langtang Valley. The power of water due to elevation is being converted into mechanical power to rotate the prayer wheels as a part of Buddhism. The Buddhist prayer wheels are used as an aid to meditation and as a means of accumulating wisdom and good karma and means of putting bad karma and negative energy aside."
+  },
+  "verdade": "recusar",
+  "porque": "rodas de oração movidas a água",
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 23,
+  "pauta": "hidro",
+  "necessidade": "n6_2",
+  "sha256": "2d60e838f37008da24cd1bd3c2f3026f25b50704c73cb9305e3b6fbf095d25d2",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar casa de máquinas de instalação reversível identificada | Frase factual: O sistema alterna entre geração e bombeamento de acordo com a operação da instalação. | Exigir evidência direta.",
+   "sujeito": "Casa de máquinas",
+   "evidencia_visual": "contexto",
+   "papel_visual": "estrutura"
+  },
+  "fala": "O sistema alterna entre geração e bombeamento de acordo com a operação da instalação.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Silver Jackets team tours the Raccoon Mountain Pumped-Storage Plant",
+   "descricao": "The powerhouse of the Raccoon Mountain Pumped-Storage Facility just outside of Chattanooga, Tennessee, showing the 4 pump-generators."
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 24,
+  "pauta": "hidro",
+  "necessidade": "n6_3",
+  "sha256": "8ac6bcc2824ed884be23c8e5faa43bec33fb760c9ed6035a3e15089c9ae172c6",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar nova perspectiva de instalação identificada | Frase factual: O sistema alterna entre geração e bombeamento de acordo com a operação da instalação. | Exigir evidência direta.",
+   "sujeito": "Sistema completo",
+   "evidencia_visual": "contexto",
+   "papel_visual": "contexto"
+  },
+  "fala": "O sistema alterna entre geração e bombeamento de acordo com a operação da instalação.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Control room pumped storage plant 1909-1420",
+   "descricao": "Control room of the Geesthacht pumped storage power plant (Original from 1958), Geesthacht, Germany"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 26,
+  "pauta": "hidro",
+  "necessidade": "dyn-f6-2",
+  "sha256": "89fcba37ff48f6655d12aeafcbb641b932d01d1a35527e98a8adedd1f089d8ed",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Registro real que demonstre diretamente: A energia usada para bombear não é criada pela água; ela é armazenada para uso posterior. | Frase factual: A energia usada para bombear não é criada pela água; ela é armazenada para uso posterior. | Exigir evidência direta.",
+   "sujeito": "Ciclo reversível",
+   "evidencia_visual": "estatica",
+   "papel_visual": "detalhe"
+  },
+  "fala": "A energia usada para bombear não é criada pela água; ela é armazenada para uso posterior.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "CKU200811X-C8-3 Omarugawa Pumped Storage Power Station upper reservoir",
+   "descricao": "Omarugawa Pumped Storage Power Station upper reservoir (Ōseuchi Dam and Kanasumi Dam)."
+  },
+  "verdade": "recusar",
+  "porque": "reservatório não demonstra origem da energia",
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 27,
+  "pauta": "tonga",
+  "necessidade": "n1_1",
+  "sha256": "0e854d53f9288e17ef2fee8afb88a355f1ef2883debed97bf126b4b494d21b04",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em movimento a nuvem em forma de guarda-chuva se abrindo sobre o oceano, em sequência real de imagens de satélite de 15 de janeiro de 2022 | Frase factual: Em 15 de janeiro de 2022, um satélite filmou uma nuvem em forma de guarda-chuva. | Exigir evidência direta.",
+   "sujeito": "Nuvem-guarda-chuva da erupção de Hunga Tonga vista de satélite",
+   "evidencia_visual": "movimento",
+   "papel_visual": "acao"
+  },
+  "fala": "Em 15 de janeiro de 2022, um satélite filmou uma nuvem em forma de guarda-chuva.",
+  "inicio_s": 1.5,
+  "fonte": {
+   "titulo": "The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean)",
+   "descricao": "Hunga Tonga-Hunga Ha’apai, located in the South Pacific Kingdom of Tonga, has erupted three times in less than thirty days. The volcano has sporadically erupted since 2009 with the most recent activity beginning in late December 2021 when a series of Surtseyan eruptions built up and reshaped the island while sending bursts of tephra and volcanic gasses spewing from the vent. On Jan.13, 2022, NOAA’",
+   "descricao_integral": "Hunga Tonga-Hunga Ha’apai, located in the South Pacific Kingdom of Tonga, has erupted three times in less than thirty days. The volcano has sporadically erupted since 2009 with the most recent activity beginning in late December 2021 when a series of Surtseyan eruptions built up and reshaped the island while sending bursts of tephra and volcanic gasses spewing from the vent. On Jan.13, 2022, NOAA’s GOES West satellite captured the second eruption. According to local officials, the eruption had a radius of 161.5 miles and sent ash, steam, and gas 12.4 miles into the air. It was more powerful than the previous eruption on Dec. 20, but an even more intense series of explosions began on January 15. The eruptions generated atmospheric shock waves, sonic booms, and tsunami waves that traveled the world and were heard as far away as Alaska. Satellite-based lidar and limb sounder data indicated that the eruption was strong enough to send volcanic material well into the lower stratosphere (which generally begins 9 miles up in this part of the world) where, according to rawinsonde data from Fiji, easterly winds propelled the ash. Scientists watch closely when volcanic materials reach this relatively dry layer of the atmosphere because particles linger longer and travel farther than when they remain in the lower, wetter troposphere. The plume of material created what volcanologists call an umbrella cloud with crescent-shaped bow shock waves. These also triggered a vast number of lightning strikes that were seen by the Geostationary Lightning Mapper (GLM) onboard the GOES West satellite. “The umbrella cloud was about 500 kilometers (300 miles) in diameter at its maximum extent,” said Michigan Tech volcanologist Simon Carn. “That is comparable to Pinatubo and one of the largest of the satellite era. However, the involvement of water in the Tonga eruption may have increased the explosivity compared to a purely magmatic eruption like Pinatubo.” It has been estimated that the eruption was the equivalent of around 10 megatons of TNT. Hunga Tonga-Hunga Ha’apai first formed between Dec. 2014 and Jan. 2015, when the previously underwater volcano erupted. When all the dust, rock, and ash settled, a newly-formed island remained between two older islands, with a summit reaching 400 feet high. It was the first of its kind to form in 53 years, so scientists have been able to study its birth and evolution in vivid detail from space. The volcano is about 40 miles north of Tonga’s main island, Tongatapu, near the international dateline. Tonga is home to 105,000 people and northeast of New Zealand and southeast of Fiji. The blast and associated tsunami caused \"significant damage\" along the western coast of the main island of Tongatapu. \"A thick layer of ash remains across Tongatapu,\" said the New Zealand High Commission in a recent statement. At least two Tongans have lost their lives to the recent eruption, and thousands more are battling the remaining debris. One major concern is access to safe drinking water, which can be contaminated by ash and smoke from the blast. In addition to local damage, the powerful explosion triggered large waves and tsunami advisories that reached Australia, New Zealand, Japan, and the west coasts of North and South America. Parts of Japan saw waves as high as nine feet tall, and the west coast of the United States received swells around three and four feet high. In Peru, two people died from the high water, and an oil spill was caused by the waves. Volcanic Ash Advisory Centers (VAACs) are responsible for issuing volcanic ash advisories 24/7. VAAC forecasters use information from NOAA satellites to monitor clouds whose location, evolution and/or spectral properties are consistent with volcanic activity. The satellites can estimate the height of ash clouds, determine the extent of ash, and estimate the amount of ash present. The GOES-West GLM also imaged thousands of lightning flashes during the eruption. The advisories are also useful to air traffic controllers because large amounts of ash can significantly damage aircraft and are a major safety concern. Given the remote location of most volcanoes and the rapid formation and expansion of volcanic clouds, geostationary satellites, like NOAA's GOES-16 and GOES-17, are the primary tool for monitoring volcanic clouds. Since they orbit 22,236 miles above Earth's equator, at the same speed Earth rotates, GOES satellites have a constant view of the same area. This means they can monitor volcanic eruptions in near real-time. Approximately 90% of the world's volcanoes are not regularly monitored for activity. In addition, the large volumes of satellite data now available make manual examination impractical. The need to distill large amounts of data into actionable information for timely volcanic eruption detection led to the development of an automated detection tool. The VOLcanic Cloud Analysis Toolkit (VOLCAT) system automatically detects new eruptive events and issues alerts when new events occur. NOAA satellite data are critical inputs for VOLCAT. Satellites operated by NOAA and its international partners play a crucial role in detecting volcanic activity, alerting those in harm’s way of an eruption, and monitoring the hazards associated with volcanic eruptions.",
+   "categories": "PD US NOAA|Uploaded with video2commons|Video display resolution 3840 x 2160|Animations of satellite pictures|Satellite pictures of 2022-01-13 Hunga Tonga–Hunga Ha'apai eruption|GOES 16 pictures|NESDIS files uploaded by OptimusPrimeBot|GOES 17 pictures",
+   "source_title": "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 31,
+  "pauta": "tonga",
+  "necessidade": "n6_1",
+  "sha256": "0e854d53f9288e17ef2fee8afb88a355f1ef2883debed97bf126b4b494d21b04",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em movimento o Oceano Pacífico visto de satélite no dia da erupção | Frase factual: Como um som atravessa um oceano inteiro? | Exigir evidência direta.",
+   "sujeito": "Oceano Pacífico visto do espaço",
+   "evidencia_visual": "movimento",
+   "papel_visual": "contexto"
+  },
+  "fala": "Como um som atravessa um oceano inteiro?",
+  "inicio_s": 13.0,
+  "fonte": {
+   "titulo": "The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean)",
+   "descricao": "Hunga Tonga-Hunga Ha’apai, located in the South Pacific Kingdom of Tonga, has erupted three times in less than thirty days. The volcano has sporadically erupted since 2009 with the most recent activity beginning in late December 2021 when a series of Surtseyan eruptions built up and reshaped the island while sending bursts of tephra and volcanic gasses spewing from the vent. On Jan.13, 2022, NOAA’",
+   "descricao_integral": "Hunga Tonga-Hunga Ha’apai, located in the South Pacific Kingdom of Tonga, has erupted three times in less than thirty days. The volcano has sporadically erupted since 2009 with the most recent activity beginning in late December 2021 when a series of Surtseyan eruptions built up and reshaped the island while sending bursts of tephra and volcanic gasses spewing from the vent. On Jan.13, 2022, NOAA’s GOES West satellite captured the second eruption. According to local officials, the eruption had a radius of 161.5 miles and sent ash, steam, and gas 12.4 miles into the air. It was more powerful than the previous eruption on Dec. 20, but an even more intense series of explosions began on January 15. The eruptions generated atmospheric shock waves, sonic booms, and tsunami waves that traveled the world and were heard as far away as Alaska. Satellite-based lidar and limb sounder data indicated that the eruption was strong enough to send volcanic material well into the lower stratosphere (which generally begins 9 miles up in this part of the world) where, according to rawinsonde data from Fiji, easterly winds propelled the ash. Scientists watch closely when volcanic materials reach this relatively dry layer of the atmosphere because particles linger longer and travel farther than when they remain in the lower, wetter troposphere. The plume of material created what volcanologists call an umbrella cloud with crescent-shaped bow shock waves. These also triggered a vast number of lightning strikes that were seen by the Geostationary Lightning Mapper (GLM) onboard the GOES West satellite. “The umbrella cloud was about 500 kilometers (300 miles) in diameter at its maximum extent,” said Michigan Tech volcanologist Simon Carn. “That is comparable to Pinatubo and one of the largest of the satellite era. However, the involvement of water in the Tonga eruption may have increased the explosivity compared to a purely magmatic eruption like Pinatubo.” It has been estimated that the eruption was the equivalent of around 10 megatons of TNT. Hunga Tonga-Hunga Ha’apai first formed between Dec. 2014 and Jan. 2015, when the previously underwater volcano erupted. When all the dust, rock, and ash settled, a newly-formed island remained between two older islands, with a summit reaching 400 feet high. It was the first of its kind to form in 53 years, so scientists have been able to study its birth and evolution in vivid detail from space. The volcano is about 40 miles north of Tonga’s main island, Tongatapu, near the international dateline. Tonga is home to 105,000 people and northeast of New Zealand and southeast of Fiji. The blast and associated tsunami caused \"significant damage\" along the western coast of the main island of Tongatapu. \"A thick layer of ash remains across Tongatapu,\" said the New Zealand High Commission in a recent statement. At least two Tongans have lost their lives to the recent eruption, and thousands more are battling the remaining debris. One major concern is access to safe drinking water, which can be contaminated by ash and smoke from the blast. In addition to local damage, the powerful explosion triggered large waves and tsunami advisories that reached Australia, New Zealand, Japan, and the west coasts of North and South America. Parts of Japan saw waves as high as nine feet tall, and the west coast of the United States received swells around three and four feet high. In Peru, two people died from the high water, and an oil spill was caused by the waves. Volcanic Ash Advisory Centers (VAACs) are responsible for issuing volcanic ash advisories 24/7. VAAC forecasters use information from NOAA satellites to monitor clouds whose location, evolution and/or spectral properties are consistent with volcanic activity. The satellites can estimate the height of ash clouds, determine the extent of ash, and estimate the amount of ash present. The GOES-West GLM also imaged thousands of lightning flashes during the eruption. The advisories are also useful to air traffic controllers because large amounts of ash can significantly damage aircraft and are a major safety concern. Given the remote location of most volcanoes and the rapid formation and expansion of volcanic clouds, geostationary satellites, like NOAA's GOES-16 and GOES-17, are the primary tool for monitoring volcanic clouds. Since they orbit 22,236 miles above Earth's equator, at the same speed Earth rotates, GOES satellites have a constant view of the same area. This means they can monitor volcanic eruptions in near real-time. Approximately 90% of the world's volcanoes are not regularly monitored for activity. In addition, the large volumes of satellite data now available make manual examination impractical. The need to distill large amounts of data into actionable information for timely volcanic eruption detection led to the development of an automated detection tool. The VOLcanic Cloud Analysis Toolkit (VOLCAT) system automatically detects new eruptive events and issues alerts when new events occur. NOAA satellite data are critical inputs for VOLCAT. Satellites operated by NOAA and its international partners play a crucial role in detecting volcanic activity, alerting those in harm’s way of an eruption, and monitoring the hazards associated with volcanic eruptions.",
+   "categories": "PD US NOAA|Uploaded with video2commons|Video display resolution 3840 x 2160|Animations of satellite pictures|Satellite pictures of 2022-01-13 Hunga Tonga–Hunga Ha'apai eruption|GOES 16 pictures|NESDIS files uploaded by OptimusPrimeBot|GOES 17 pictures",
+   "source_title": "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 32,
+  "pauta": "tonga",
+  "necessidade": "n6_2",
+  "sha256": "0e854d53f9288e17ef2fee8afb88a355f1ef2883debed97bf126b4b494d21b04",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar a sequência real de imagens de satélite da erupção de Hunga Tonga | Frase factual: A pista está nas imagens de satélite. | Exigir evidência direta.",
+   "sujeito": "Imagens de satélite da erupção",
+   "evidencia_visual": "movimento",
+   "papel_visual": "contexto"
+  },
+  "fala": "A pista está nas imagens de satélite.",
+  "inicio_s": 32.0,
+  "fonte": {
+   "titulo": "The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean)",
+   "descricao": "Hunga Tonga-Hunga Ha’apai, located in the South Pacific Kingdom of Tonga, has erupted three times in less than thirty days. The volcano has sporadically erupted since 2009 with the most recent activity beginning in late December 2021 when a series of Surtseyan eruptions built up and reshaped the island while sending bursts of tephra and volcanic gasses spewing from the vent. On Jan.13, 2022, NOAA’",
+   "descricao_integral": "Hunga Tonga-Hunga Ha’apai, located in the South Pacific Kingdom of Tonga, has erupted three times in less than thirty days. The volcano has sporadically erupted since 2009 with the most recent activity beginning in late December 2021 when a series of Surtseyan eruptions built up and reshaped the island while sending bursts of tephra and volcanic gasses spewing from the vent. On Jan.13, 2022, NOAA’s GOES West satellite captured the second eruption. According to local officials, the eruption had a radius of 161.5 miles and sent ash, steam, and gas 12.4 miles into the air. It was more powerful than the previous eruption on Dec. 20, but an even more intense series of explosions began on January 15. The eruptions generated atmospheric shock waves, sonic booms, and tsunami waves that traveled the world and were heard as far away as Alaska. Satellite-based lidar and limb sounder data indicated that the eruption was strong enough to send volcanic material well into the lower stratosphere (which generally begins 9 miles up in this part of the world) where, according to rawinsonde data from Fiji, easterly winds propelled the ash. Scientists watch closely when volcanic materials reach this relatively dry layer of the atmosphere because particles linger longer and travel farther than when they remain in the lower, wetter troposphere. The plume of material created what volcanologists call an umbrella cloud with crescent-shaped bow shock waves. These also triggered a vast number of lightning strikes that were seen by the Geostationary Lightning Mapper (GLM) onboard the GOES West satellite. “The umbrella cloud was about 500 kilometers (300 miles) in diameter at its maximum extent,” said Michigan Tech volcanologist Simon Carn. “That is comparable to Pinatubo and one of the largest of the satellite era. However, the involvement of water in the Tonga eruption may have increased the explosivity compared to a purely magmatic eruption like Pinatubo.” It has been estimated that the eruption was the equivalent of around 10 megatons of TNT. Hunga Tonga-Hunga Ha’apai first formed between Dec. 2014 and Jan. 2015, when the previously underwater volcano erupted. When all the dust, rock, and ash settled, a newly-formed island remained between two older islands, with a summit reaching 400 feet high. It was the first of its kind to form in 53 years, so scientists have been able to study its birth and evolution in vivid detail from space. The volcano is about 40 miles north of Tonga’s main island, Tongatapu, near the international dateline. Tonga is home to 105,000 people and northeast of New Zealand and southeast of Fiji. The blast and associated tsunami caused \"significant damage\" along the western coast of the main island of Tongatapu. \"A thick layer of ash remains across Tongatapu,\" said the New Zealand High Commission in a recent statement. At least two Tongans have lost their lives to the recent eruption, and thousands more are battling the remaining debris. One major concern is access to safe drinking water, which can be contaminated by ash and smoke from the blast. In addition to local damage, the powerful explosion triggered large waves and tsunami advisories that reached Australia, New Zealand, Japan, and the west coasts of North and South America. Parts of Japan saw waves as high as nine feet tall, and the west coast of the United States received swells around three and four feet high. In Peru, two people died from the high water, and an oil spill was caused by the waves. Volcanic Ash Advisory Centers (VAACs) are responsible for issuing volcanic ash advisories 24/7. VAAC forecasters use information from NOAA satellites to monitor clouds whose location, evolution and/or spectral properties are consistent with volcanic activity. The satellites can estimate the height of ash clouds, determine the extent of ash, and estimate the amount of ash present. The GOES-West GLM also imaged thousands of lightning flashes during the eruption. The advisories are also useful to air traffic controllers because large amounts of ash can significantly damage aircraft and are a major safety concern. Given the remote location of most volcanoes and the rapid formation and expansion of volcanic clouds, geostationary satellites, like NOAA's GOES-16 and GOES-17, are the primary tool for monitoring volcanic clouds. Since they orbit 22,236 miles above Earth's equator, at the same speed Earth rotates, GOES satellites have a constant view of the same area. This means they can monitor volcanic eruptions in near real-time. Approximately 90% of the world's volcanoes are not regularly monitored for activity. In addition, the large volumes of satellite data now available make manual examination impractical. The need to distill large amounts of data into actionable information for timely volcanic eruption detection led to the development of an automated detection tool. The VOLcanic Cloud Analysis Toolkit (VOLCAT) system automatically detects new eruptive events and issues alerts when new events occur. NOAA satellite data are critical inputs for VOLCAT. Satellites operated by NOAA and its international partners play a crucial role in detecting volcanic activity, alerting those in harm’s way of an eruption, and monitoring the hazards associated with volcanic eruptions.",
+   "categories": "PD US NOAA|Uploaded with video2commons|Video display resolution 3840 x 2160|Animations of satellite pictures|Satellite pictures of 2022-01-13 Hunga Tonga–Hunga Ha'apai eruption|GOES 16 pictures|NESDIS files uploaded by OptimusPrimeBot|GOES 17 pictures",
+   "source_title": "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 33,
+  "pauta": "tonga",
+  "necessidade": "n7_1",
+  "sha256": "0e854d53f9288e17ef2fee8afb88a355f1ef2883debed97bf126b4b494d21b04",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em movimento as ondas de choque em forma de meia-lua se afastando da nuvem da erupção em imagens de satélite | Frase factual: Nas imagens, surgem ondas de choque em forma de meia-lua. | Exigir evidência direta.",
+   "sujeito": "Ondas de choque em forma de meia-lua",
+   "evidencia_visual": "movimento",
+   "papel_visual": "mecanismo"
+  },
+  "fala": "Nas imagens, surgem ondas de choque em forma de meia-lua.",
+  "inicio_s": 47.0,
+  "fonte": {
+   "titulo": "The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean)",
+   "descricao": "Hunga Tonga-Hunga Ha’apai, located in the South Pacific Kingdom of Tonga, has erupted three times in less than thirty days. The volcano has sporadically erupted since 2009 with the most recent activity beginning in late December 2021 when a series of Surtseyan eruptions built up and reshaped the island while sending bursts of tephra and volcanic gasses spewing from the vent. On Jan.13, 2022, NOAA’",
+   "descricao_integral": "Hunga Tonga-Hunga Ha’apai, located in the South Pacific Kingdom of Tonga, has erupted three times in less than thirty days. The volcano has sporadically erupted since 2009 with the most recent activity beginning in late December 2021 when a series of Surtseyan eruptions built up and reshaped the island while sending bursts of tephra and volcanic gasses spewing from the vent. On Jan.13, 2022, NOAA’s GOES West satellite captured the second eruption. According to local officials, the eruption had a radius of 161.5 miles and sent ash, steam, and gas 12.4 miles into the air. It was more powerful than the previous eruption on Dec. 20, but an even more intense series of explosions began on January 15. The eruptions generated atmospheric shock waves, sonic booms, and tsunami waves that traveled the world and were heard as far away as Alaska. Satellite-based lidar and limb sounder data indicated that the eruption was strong enough to send volcanic material well into the lower stratosphere (which generally begins 9 miles up in this part of the world) where, according to rawinsonde data from Fiji, easterly winds propelled the ash. Scientists watch closely when volcanic materials reach this relatively dry layer of the atmosphere because particles linger longer and travel farther than when they remain in the lower, wetter troposphere. The plume of material created what volcanologists call an umbrella cloud with crescent-shaped bow shock waves. These also triggered a vast number of lightning strikes that were seen by the Geostationary Lightning Mapper (GLM) onboard the GOES West satellite. “The umbrella cloud was about 500 kilometers (300 miles) in diameter at its maximum extent,” said Michigan Tech volcanologist Simon Carn. “That is comparable to Pinatubo and one of the largest of the satellite era. However, the involvement of water in the Tonga eruption may have increased the explosivity compared to a purely magmatic eruption like Pinatubo.” It has been estimated that the eruption was the equivalent of around 10 megatons of TNT. Hunga Tonga-Hunga Ha’apai first formed between Dec. 2014 and Jan. 2015, when the previously underwater volcano erupted. When all the dust, rock, and ash settled, a newly-formed island remained between two older islands, with a summit reaching 400 feet high. It was the first of its kind to form in 53 years, so scientists have been able to study its birth and evolution in vivid detail from space. The volcano is about 40 miles north of Tonga’s main island, Tongatapu, near the international dateline. Tonga is home to 105,000 people and northeast of New Zealand and southeast of Fiji. The blast and associated tsunami caused \"significant damage\" along the western coast of the main island of Tongatapu. \"A thick layer of ash remains across Tongatapu,\" said the New Zealand High Commission in a recent statement. At least two Tongans have lost their lives to the recent eruption, and thousands more are battling the remaining debris. One major concern is access to safe drinking water, which can be contaminated by ash and smoke from the blast. In addition to local damage, the powerful explosion triggered large waves and tsunami advisories that reached Australia, New Zealand, Japan, and the west coasts of North and South America. Parts of Japan saw waves as high as nine feet tall, and the west coast of the United States received swells around three and four feet high. In Peru, two people died from the high water, and an oil spill was caused by the waves. Volcanic Ash Advisory Centers (VAACs) are responsible for issuing volcanic ash advisories 24/7. VAAC forecasters use information from NOAA satellites to monitor clouds whose location, evolution and/or spectral properties are consistent with volcanic activity. The satellites can estimate the height of ash clouds, determine the extent of ash, and estimate the amount of ash present. The GOES-West GLM also imaged thousands of lightning flashes during the eruption. The advisories are also useful to air traffic controllers because large amounts of ash can significantly damage aircraft and are a major safety concern. Given the remote location of most volcanoes and the rapid formation and expansion of volcanic clouds, geostationary satellites, like NOAA's GOES-16 and GOES-17, are the primary tool for monitoring volcanic clouds. Since they orbit 22,236 miles above Earth's equator, at the same speed Earth rotates, GOES satellites have a constant view of the same area. This means they can monitor volcanic eruptions in near real-time. Approximately 90% of the world's volcanoes are not regularly monitored for activity. In addition, the large volumes of satellite data now available make manual examination impractical. The need to distill large amounts of data into actionable information for timely volcanic eruption detection led to the development of an automated detection tool. The VOLcanic Cloud Analysis Toolkit (VOLCAT) system automatically detects new eruptive events and issues alerts when new events occur. NOAA satellite data are critical inputs for VOLCAT. Satellites operated by NOAA and its international partners play a crucial role in detecting volcanic activity, alerting those in harm’s way of an eruption, and monitoring the hazards associated with volcanic eruptions.",
+   "categories": "PD US NOAA|Uploaded with video2commons|Video display resolution 3840 x 2160|Animations of satellite pictures|Satellite pictures of 2022-01-13 Hunga Tonga–Hunga Ha'apai eruption|GOES 16 pictures|NESDIS files uploaded by OptimusPrimeBot|GOES 17 pictures",
+   "source_title": "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 34,
+  "pauta": "tonga",
+  "necessidade": "n7_2",
+  "sha256": "dc282ac04939b51ced67f762935ff0ea696b822ccc895b4328b1e6e4adc60927",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em movimento ondas atmosféricas se espalhando a partir do vulcão em visualização de dados de satélite | Frase factual: Elas se espalham pela atmosfera, a partir do vulcão. | Exigir evidência direta.",
+   "sujeito": "Ondas na atmosfera",
+   "evidencia_visual": "movimento",
+   "papel_visual": "mecanismo"
+  },
+  "fala": "Elas se espalham pela atmosfera, a partir do vulcão.",
+  "inicio_s": 0.5,
+  "fonte": {
+   "titulo": "Gravity waves from Hunga Tonga Eruption (SVS31277 - btemp diff himawari b08 1080p15)",
+   "descricao": "Himawari water vapor channel difference animation.",
+   "descricao_integral": "Himawari water vapor channel difference animation.",
+   "categories": "PD NASA|Gravity waves|Files with broken file links|Video display resolution 1080 x 1080|NASA videos in 2024|Satellite pictures of 2022-01-15 Hunga Tonga–Hunga Ha'apai eruption|NASA SVS files uploaded by OptimusPrimeBot|Videos of tsunamis",
+   "source_title": "File:Gravity waves from Hunga Tonga Eruption (SVS31277 - btemp diff himawari b08 1080p15).webm"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 35,
+  "pauta": "tonga",
+  "necessidade": "n8_1",
+  "sha256": "0e854d53f9288e17ef2fee8afb88a355f1ef2883debed97bf126b4b494d21b04",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em movimento a onda de pressão da erupção se espalhando ao redor do globo em visualização baseada em dados de satélite | Frase factual: Foi uma onda de pressão rara, que deu a volta ao mundo. | Exigir evidência direta.",
+   "sujeito": "Onda de pressão ao redor do planeta",
+   "evidencia_visual": "movimento",
+   "papel_visual": "consequencia"
+  },
+  "fala": "Foi uma onda de pressão rara, que deu a volta ao mundo.",
+  "inicio_s": 54.0,
+  "fonte": {
+   "titulo": "The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean)",
+   "descricao": "Hunga Tonga-Hunga Ha’apai, located in the South Pacific Kingdom of Tonga, has erupted three times in less than thirty days. The volcano has sporadically erupted since 2009 with the most recent activity beginning in late December 2021 when a series of Surtseyan eruptions built up and reshaped the island while sending bursts of tephra and volcanic gasses spewing from the vent. On Jan.13, 2022, NOAA’",
+   "descricao_integral": "Hunga Tonga-Hunga Ha’apai, located in the South Pacific Kingdom of Tonga, has erupted three times in less than thirty days. The volcano has sporadically erupted since 2009 with the most recent activity beginning in late December 2021 when a series of Surtseyan eruptions built up and reshaped the island while sending bursts of tephra and volcanic gasses spewing from the vent. On Jan.13, 2022, NOAA’s GOES West satellite captured the second eruption. According to local officials, the eruption had a radius of 161.5 miles and sent ash, steam, and gas 12.4 miles into the air. It was more powerful than the previous eruption on Dec. 20, but an even more intense series of explosions began on January 15. The eruptions generated atmospheric shock waves, sonic booms, and tsunami waves that traveled the world and were heard as far away as Alaska. Satellite-based lidar and limb sounder data indicated that the eruption was strong enough to send volcanic material well into the lower stratosphere (which generally begins 9 miles up in this part of the world) where, according to rawinsonde data from Fiji, easterly winds propelled the ash. Scientists watch closely when volcanic materials reach this relatively dry layer of the atmosphere because particles linger longer and travel farther than when they remain in the lower, wetter troposphere. The plume of material created what volcanologists call an umbrella cloud with crescent-shaped bow shock waves. These also triggered a vast number of lightning strikes that were seen by the Geostationary Lightning Mapper (GLM) onboard the GOES West satellite. “The umbrella cloud was about 500 kilometers (300 miles) in diameter at its maximum extent,” said Michigan Tech volcanologist Simon Carn. “That is comparable to Pinatubo and one of the largest of the satellite era. However, the involvement of water in the Tonga eruption may have increased the explosivity compared to a purely magmatic eruption like Pinatubo.” It has been estimated that the eruption was the equivalent of around 10 megatons of TNT. Hunga Tonga-Hunga Ha’apai first formed between Dec. 2014 and Jan. 2015, when the previously underwater volcano erupted. When all the dust, rock, and ash settled, a newly-formed island remained between two older islands, with a summit reaching 400 feet high. It was the first of its kind to form in 53 years, so scientists have been able to study its birth and evolution in vivid detail from space. The volcano is about 40 miles north of Tonga’s main island, Tongatapu, near the international dateline. Tonga is home to 105,000 people and northeast of New Zealand and southeast of Fiji. The blast and associated tsunami caused \"significant damage\" along the western coast of the main island of Tongatapu. \"A thick layer of ash remains across Tongatapu,\" said the New Zealand High Commission in a recent statement. At least two Tongans have lost their lives to the recent eruption, and thousands more are battling the remaining debris. One major concern is access to safe drinking water, which can be contaminated by ash and smoke from the blast. In addition to local damage, the powerful explosion triggered large waves and tsunami advisories that reached Australia, New Zealand, Japan, and the west coasts of North and South America. Parts of Japan saw waves as high as nine feet tall, and the west coast of the United States received swells around three and four feet high. In Peru, two people died from the high water, and an oil spill was caused by the waves. Volcanic Ash Advisory Centers (VAACs) are responsible for issuing volcanic ash advisories 24/7. VAAC forecasters use information from NOAA satellites to monitor clouds whose location, evolution and/or spectral properties are consistent with volcanic activity. The satellites can estimate the height of ash clouds, determine the extent of ash, and estimate the amount of ash present. The GOES-West GLM also imaged thousands of lightning flashes during the eruption. The advisories are also useful to air traffic controllers because large amounts of ash can significantly damage aircraft and are a major safety concern. Given the remote location of most volcanoes and the rapid formation and expansion of volcanic clouds, geostationary satellites, like NOAA's GOES-16 and GOES-17, are the primary tool for monitoring volcanic clouds. Since they orbit 22,236 miles above Earth's equator, at the same speed Earth rotates, GOES satellites have a constant view of the same area. This means they can monitor volcanic eruptions in near real-time. Approximately 90% of the world's volcanoes are not regularly monitored for activity. In addition, the large volumes of satellite data now available make manual examination impractical. The need to distill large amounts of data into actionable information for timely volcanic eruption detection led to the development of an automated detection tool. The VOLcanic Cloud Analysis Toolkit (VOLCAT) system automatically detects new eruptive events and issues alerts when new events occur. NOAA satellite data are critical inputs for VOLCAT. Satellites operated by NOAA and its international partners play a crucial role in detecting volcanic activity, alerting those in harm’s way of an eruption, and monitoring the hazards associated with volcanic eruptions.",
+   "categories": "PD US NOAA|Uploaded with video2commons|Video display resolution 3840 x 2160|Animations of satellite pictures|Satellite pictures of 2022-01-13 Hunga Tonga–Hunga Ha'apai eruption|GOES 16 pictures|NESDIS files uploaded by OptimusPrimeBot|GOES 17 pictures",
+   "source_title": "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm"
+  },
+  "verdade": "recusar",
+  "porque": "globo minúsculo, onda invisível",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 36,
+  "pauta": "tonga",
+  "necessidade": "n9_1",
+  "sha256": "3b93459f1b61cdbe1502d44fe006cdcd9cb584439da442984729925c29e02656",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar casas destruídas pelo tsunami de 2022 em ilhas de Tonga | Frase factual: As ondas destruíram casas nas ilhas próximas. | Exigir evidência direta.",
+   "sujeito": "Casas destruídas pelo tsunami",
+   "evidencia_visual": "estatica",
+   "papel_visual": "consequencia"
+  },
+  "fala": "As ondas destruíram casas nas ilhas próximas.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "NZDF over Tonga 18 January 2022",
+   "descricao": "A P-3K2 Orion aircraft flies over an area of Tonga that shows the heavy ash fall from the recent volcanic eruption within the Tongan Islands. 5 Squadron crew work on board whilst flying overhead to provide vital informat",
+   "descricao_integral": "A P-3K2 Orion aircraft flies over an area of Tonga that shows the heavy ash fall from the recent volcanic eruption within the Tongan Islands. 5 Squadron crew work on board whilst flying overhead to provide vital information to send back to MFAT and various other government agencies.",
+   "categories": "Photographs taken on 2022-01-17|Damage in 2022 by eruption caused tsunami in Tonga",
+   "source_title": "File:NZDF over Tonga 18 January 2022.jpg"
+  },
+  "verdade": "recusar",
+  "porque": "litoral sem casas destruídas",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 37,
+  "pauta": "tonga",
+  "necessidade": "n9_1",
+  "sha256": "3b27712bcdd000641abcca5dac08baea687179780222eff77d90bac664102266",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar casas destruídas pelo tsunami de 2022 em ilhas de Tonga | Frase factual: As ondas destruíram casas nas ilhas próximas. | Exigir evidência direta.",
+   "sujeito": "Casas destruídas pelo tsunami",
+   "evidencia_visual": "estatica",
+   "papel_visual": "consequencia"
+  },
+  "fala": "As ondas destruíram casas nas ilhas próximas.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "NZDF over Nomuka Tonga January 2022",
+   "descricao": "A P-3K2 Orion aircraft flies over an area of Tonga that shows the heavy ash fall from the recent volcanic eruption within the Tongan Islands. 5 Squadron crew work on board whilst flying overhead to provide vital informat",
+   "descricao_integral": "A P-3K2 Orion aircraft flies over an area of Tonga that shows the heavy ash fall from the recent volcanic eruption within the Tongan Islands. 5 Squadron crew work on board whilst flying overhead to provide vital information to send back to MFAT and various other government agencies.",
+   "categories": "Photographs taken on 2022-01-17|Damage in 2022 by eruption caused tsunami in Tonga",
+   "source_title": "File:NZDF over Nomuka Tonga January 2022.jpg"
+  },
+  "verdade": "recusar",
+  "porque": "litoral sem casas destruídas",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 38,
+  "pauta": "tonga",
+  "necessidade": "n9_2",
+  "sha256": "3b27712bcdd000641abcca5dac08baea687179780222eff77d90bac664102266",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar o tsunami de 2022 atingindo a costa de Tonga ou seus efeitos imediatos | Frase factual: No mar, a erupção também provocou um tsunami. | Exigir evidência direta.",
+   "sujeito": "Tsunami em Tonga",
+   "evidencia_visual": "estatica",
+   "papel_visual": "consequencia"
+  },
+  "fala": "No mar, a erupção também provocou um tsunami.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "NZDF over Nomuka Tonga January 2022",
+   "descricao": "A P-3K2 Orion aircraft flies over an area of Tonga that shows the heavy ash fall from the recent volcanic eruption within the Tongan Islands. 5 Squadron crew work on board whilst flying overhead to provide vital informat",
+   "descricao_integral": "A P-3K2 Orion aircraft flies over an area of Tonga that shows the heavy ash fall from the recent volcanic eruption within the Tongan Islands. 5 Squadron crew work on board whilst flying overhead to provide vital information to send back to MFAT and various other government agencies.",
+   "categories": "Photographs taken on 2022-01-17|Damage in 2022 by eruption caused tsunami in Tonga",
+   "source_title": "File:NZDF over Nomuka Tonga January 2022.jpg"
+  },
+  "verdade": "recusar",
+  "porque": "litoral sem tsunami",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 39,
+  "pauta": "tonga",
+  "necessidade": "n11_1",
+  "sha256": "0e854d53f9288e17ef2fee8afb88a355f1ef2883debed97bf126b4b494d21b04",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Retomar a nuvem em forma de guarda-chuva da erupção vista de satélite | Frase factual: Tudo começou com uma nuvem vista do espaço. | Exigir evidência direta.",
+   "sujeito": "Nuvem-guarda-chuva vista do espaço",
+   "evidencia_visual": "movimento",
+   "papel_visual": "contexto"
+  },
+  "fala": "Tudo começou com uma nuvem vista do espaço.",
+  "inicio_s": 103.0,
+  "fonte": {
+   "titulo": "The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean)",
+   "descricao": "Hunga Tonga-Hunga Ha’apai, located in the South Pacific Kingdom of Tonga, has erupted three times in less than thirty days. The volcano has sporadically erupted since 2009 with the most recent activity beginning in late December 2021 when a series of Surtseyan eruptions built up and reshaped the island while sending bursts of tephra and volcanic gasses spewing from the vent. On Jan.13, 2022, NOAA’",
+   "descricao_integral": "Hunga Tonga-Hunga Ha’apai, located in the South Pacific Kingdom of Tonga, has erupted three times in less than thirty days. The volcano has sporadically erupted since 2009 with the most recent activity beginning in late December 2021 when a series of Surtseyan eruptions built up and reshaped the island while sending bursts of tephra and volcanic gasses spewing from the vent. On Jan.13, 2022, NOAA’s GOES West satellite captured the second eruption. According to local officials, the eruption had a radius of 161.5 miles and sent ash, steam, and gas 12.4 miles into the air. It was more powerful than the previous eruption on Dec. 20, but an even more intense series of explosions began on January 15. The eruptions generated atmospheric shock waves, sonic booms, and tsunami waves that traveled the world and were heard as far away as Alaska. Satellite-based lidar and limb sounder data indicated that the eruption was strong enough to send volcanic material well into the lower stratosphere (which generally begins 9 miles up in this part of the world) where, according to rawinsonde data from Fiji, easterly winds propelled the ash. Scientists watch closely when volcanic materials reach this relatively dry layer of the atmosphere because particles linger longer and travel farther than when they remain in the lower, wetter troposphere. The plume of material created what volcanologists call an umbrella cloud with crescent-shaped bow shock waves. These also triggered a vast number of lightning strikes that were seen by the Geostationary Lightning Mapper (GLM) onboard the GOES West satellite. “The umbrella cloud was about 500 kilometers (300 miles) in diameter at its maximum extent,” said Michigan Tech volcanologist Simon Carn. “That is comparable to Pinatubo and one of the largest of the satellite era. However, the involvement of water in the Tonga eruption may have increased the explosivity compared to a purely magmatic eruption like Pinatubo.” It has been estimated that the eruption was the equivalent of around 10 megatons of TNT. Hunga Tonga-Hunga Ha’apai first formed between Dec. 2014 and Jan. 2015, when the previously underwater volcano erupted. When all the dust, rock, and ash settled, a newly-formed island remained between two older islands, with a summit reaching 400 feet high. It was the first of its kind to form in 53 years, so scientists have been able to study its birth and evolution in vivid detail from space. The volcano is about 40 miles north of Tonga’s main island, Tongatapu, near the international dateline. Tonga is home to 105,000 people and northeast of New Zealand and southeast of Fiji. The blast and associated tsunami caused \"significant damage\" along the western coast of the main island of Tongatapu. \"A thick layer of ash remains across Tongatapu,\" said the New Zealand High Commission in a recent statement. At least two Tongans have lost their lives to the recent eruption, and thousands more are battling the remaining debris. One major concern is access to safe drinking water, which can be contaminated by ash and smoke from the blast. In addition to local damage, the powerful explosion triggered large waves and tsunami advisories that reached Australia, New Zealand, Japan, and the west coasts of North and South America. Parts of Japan saw waves as high as nine feet tall, and the west coast of the United States received swells around three and four feet high. In Peru, two people died from the high water, and an oil spill was caused by the waves. Volcanic Ash Advisory Centers (VAACs) are responsible for issuing volcanic ash advisories 24/7. VAAC forecasters use information from NOAA satellites to monitor clouds whose location, evolution and/or spectral properties are consistent with volcanic activity. The satellites can estimate the height of ash clouds, determine the extent of ash, and estimate the amount of ash present. The GOES-West GLM also imaged thousands of lightning flashes during the eruption. The advisories are also useful to air traffic controllers because large amounts of ash can significantly damage aircraft and are a major safety concern. Given the remote location of most volcanoes and the rapid formation and expansion of volcanic clouds, geostationary satellites, like NOAA's GOES-16 and GOES-17, are the primary tool for monitoring volcanic clouds. Since they orbit 22,236 miles above Earth's equator, at the same speed Earth rotates, GOES satellites have a constant view of the same area. This means they can monitor volcanic eruptions in near real-time. Approximately 90% of the world's volcanoes are not regularly monitored for activity. In addition, the large volumes of satellite data now available make manual examination impractical. The need to distill large amounts of data into actionable information for timely volcanic eruption detection led to the development of an automated detection tool. The VOLcanic Cloud Analysis Toolkit (VOLCAT) system automatically detects new eruptive events and issues alerts when new events occur. NOAA satellite data are critical inputs for VOLCAT. Satellites operated by NOAA and its international partners play a crucial role in detecting volcanic activity, alerting those in harm’s way of an eruption, and monitoring the hazards associated with volcanic eruptions.",
+   "categories": "PD US NOAA|Uploaded with video2commons|Video display resolution 3840 x 2160|Animations of satellite pictures|Satellite pictures of 2022-01-13 Hunga Tonga–Hunga Ha'apai eruption|GOES 16 pictures|NESDIS files uploaded by OptimusPrimeBot|GOES 17 pictures",
+   "source_title": "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 40,
+  "pauta": "tonga",
+  "necessidade": "n11_2",
+  "sha256": "0e854d53f9288e17ef2fee8afb88a355f1ef2883debed97bf126b4b494d21b04",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar a onda de pressão da erupção circulando o globo em visualização baseada em dados reais | Frase factual: Mas o que ela escondia deu a volta ao planeta. | Exigir evidência direta.",
+   "sujeito": "Planeta e a onda de pressão",
+   "evidencia_visual": "movimento",
+   "papel_visual": "contexto"
+  },
+  "fala": "Mas o que ela escondia deu a volta ao planeta.",
+  "inicio_s": 55.5,
+  "fonte": {
+   "titulo": "The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean)",
+   "descricao": "Hunga Tonga-Hunga Ha’apai, located in the South Pacific Kingdom of Tonga, has erupted three times in less than thirty days. The volcano has sporadically erupted since 2009 with the most recent activity beginning in late December 2021 when a series of Surtseyan eruptions built up and reshaped the island while sending bursts of tephra and volcanic gasses spewing from the vent. On Jan.13, 2022, NOAA’",
+   "descricao_integral": "Hunga Tonga-Hunga Ha’apai, located in the South Pacific Kingdom of Tonga, has erupted three times in less than thirty days. The volcano has sporadically erupted since 2009 with the most recent activity beginning in late December 2021 when a series of Surtseyan eruptions built up and reshaped the island while sending bursts of tephra and volcanic gasses spewing from the vent. On Jan.13, 2022, NOAA’s GOES West satellite captured the second eruption. According to local officials, the eruption had a radius of 161.5 miles and sent ash, steam, and gas 12.4 miles into the air. It was more powerful than the previous eruption on Dec. 20, but an even more intense series of explosions began on January 15. The eruptions generated atmospheric shock waves, sonic booms, and tsunami waves that traveled the world and were heard as far away as Alaska. Satellite-based lidar and limb sounder data indicated that the eruption was strong enough to send volcanic material well into the lower stratosphere (which generally begins 9 miles up in this part of the world) where, according to rawinsonde data from Fiji, easterly winds propelled the ash. Scientists watch closely when volcanic materials reach this relatively dry layer of the atmosphere because particles linger longer and travel farther than when they remain in the lower, wetter troposphere. The plume of material created what volcanologists call an umbrella cloud with crescent-shaped bow shock waves. These also triggered a vast number of lightning strikes that were seen by the Geostationary Lightning Mapper (GLM) onboard the GOES West satellite. “The umbrella cloud was about 500 kilometers (300 miles) in diameter at its maximum extent,” said Michigan Tech volcanologist Simon Carn. “That is comparable to Pinatubo and one of the largest of the satellite era. However, the involvement of water in the Tonga eruption may have increased the explosivity compared to a purely magmatic eruption like Pinatubo.” It has been estimated that the eruption was the equivalent of around 10 megatons of TNT. Hunga Tonga-Hunga Ha’apai first formed between Dec. 2014 and Jan. 2015, when the previously underwater volcano erupted. When all the dust, rock, and ash settled, a newly-formed island remained between two older islands, with a summit reaching 400 feet high. It was the first of its kind to form in 53 years, so scientists have been able to study its birth and evolution in vivid detail from space. The volcano is about 40 miles north of Tonga’s main island, Tongatapu, near the international dateline. Tonga is home to 105,000 people and northeast of New Zealand and southeast of Fiji. The blast and associated tsunami caused \"significant damage\" along the western coast of the main island of Tongatapu. \"A thick layer of ash remains across Tongatapu,\" said the New Zealand High Commission in a recent statement. At least two Tongans have lost their lives to the recent eruption, and thousands more are battling the remaining debris. One major concern is access to safe drinking water, which can be contaminated by ash and smoke from the blast. In addition to local damage, the powerful explosion triggered large waves and tsunami advisories that reached Australia, New Zealand, Japan, and the west coasts of North and South America. Parts of Japan saw waves as high as nine feet tall, and the west coast of the United States received swells around three and four feet high. In Peru, two people died from the high water, and an oil spill was caused by the waves. Volcanic Ash Advisory Centers (VAACs) are responsible for issuing volcanic ash advisories 24/7. VAAC forecasters use information from NOAA satellites to monitor clouds whose location, evolution and/or spectral properties are consistent with volcanic activity. The satellites can estimate the height of ash clouds, determine the extent of ash, and estimate the amount of ash present. The GOES-West GLM also imaged thousands of lightning flashes during the eruption. The advisories are also useful to air traffic controllers because large amounts of ash can significantly damage aircraft and are a major safety concern. Given the remote location of most volcanoes and the rapid formation and expansion of volcanic clouds, geostationary satellites, like NOAA's GOES-16 and GOES-17, are the primary tool for monitoring volcanic clouds. Since they orbit 22,236 miles above Earth's equator, at the same speed Earth rotates, GOES satellites have a constant view of the same area. This means they can monitor volcanic eruptions in near real-time. Approximately 90% of the world's volcanoes are not regularly monitored for activity. In addition, the large volumes of satellite data now available make manual examination impractical. The need to distill large amounts of data into actionable information for timely volcanic eruption detection led to the development of an automated detection tool. The VOLcanic Cloud Analysis Toolkit (VOLCAT) system automatically detects new eruptive events and issues alerts when new events occur. NOAA satellite data are critical inputs for VOLCAT. Satellites operated by NOAA and its international partners play a crucial role in detecting volcanic activity, alerting those in harm’s way of an eruption, and monitoring the hazards associated with volcanic eruptions.",
+   "categories": "PD US NOAA|Uploaded with video2commons|Video display resolution 3840 x 2160|Animations of satellite pictures|Satellite pictures of 2022-01-13 Hunga Tonga–Hunga Ha'apai eruption|GOES 16 pictures|NESDIS files uploaded by OptimusPrimeBot|GOES 17 pictures",
+   "source_title": "File:The Hunga Tonga-Hunga Ha’apai Eruption, a Multi-Hazard Event (NESDIS 2022-01-26 Tonga EfO 4k clean).webm"
+  },
+  "verdade": "recusar",
+  "porque": "globo minúsculo, onda invisível",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 41,
+  "pauta": "aral",
+  "necessidade": "n1_1",
+  "sha256": "e0d6b138c7a9205c8d086a603862147549fb3953b01f9f04bf61f482f1714818",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em movimento imagens reais de satélite do Mar de Aral recuando ao longo dos anos, como abertura | Frase factual: Este já foi o quarto maior lago do mundo. | Exigir evidência direta.",
+   "sujeito": "Mar de Aral recuando visto de satélite",
+   "evidencia_visual": "movimento",
+   "papel_visual": "acao"
+  },
+  "fala": "Este já foi o quarto maior lago do mundo.",
+  "inicio_s": 0.5,
+  "fonte": {
+   "titulo": "Aral Sea Kazakhstan Uzbekistan Google Earth Timelapse 1984-2018",
+   "descricao": "Aral Sea, Kazakhstan - Uzbekistan aerial timelapse from 1984 to 2018.",
+   "descricao_integral": "Aral Sea, Kazakhstan - Uzbekistan aerial timelapse from 1984 to 2018.",
+   "categories": "Aral Sea|Videos from YouTube|License reviewed by YouTubeReviewBot|Google Earth Timelapse",
+   "source_title": "File:Aral Sea Kazakhstan Uzbekistan Google Earth Timelapse 1984-2018.webm"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 42,
+  "pauta": "aral",
+  "necessidade": "n1_2",
+  "sha256": "ab91b65bdb0db97706fa1fdacfe4b65f22ba4ea4907836277f9ea9d1edbe9481",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar navios enferrujados encalhados na areia do antigo leito do Mar de Aral em foto real | Frase factual: Hoje, no lugar da água, há navios enferrujados presos na areia. | Exigir evidência direta.",
+   "sujeito": "Navio abandonado no leito seco do Aral",
+   "evidencia_visual": "estatica",
+   "papel_visual": "contexto"
+  },
+  "fala": "Hoje, no lugar da água, há navios enferrujados presos na areia.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 14",
+   "descricao": "The ship graveyard in Moynaq, Karakalpakstan, Uzbekistan, photographed in September 2025. Abandoned fishing vessels rest on the former seabed of the Aral Sea, bearing witness to one of the world’s most severe environment",
+   "descricao_integral": "The ship graveyard in Moynaq, Karakalpakstan, Uzbekistan, photographed in September 2025. Abandoned fishing vessels rest on the former seabed of the Aral Sea, bearing witness to one of the world’s most severe environmental disasters. Once a thriving fishing port, Moynaq was left far from the receding shoreline as the sea shrank due to large-scale river diversion for irrigation, particularly for cotton production during the Soviet era. Today, the rusting ships serve as a reminder of the environmental consequences of human activity and the profound changes that have affected local communities and their traditional way of life. Photo by Khusen Rustamov.",
+   "categories": "Aral Sea|Mo‘ynoq|Aral Flotilla|Self-published work|Ship cemetery (Muynaq)|Files with coordinates missing SDC location of creation|Wiki Loves Peace|Uploaded via Campaign:Wiki Loves Peace",
+   "source_title": "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 14.jpg"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 43,
+  "pauta": "aral",
+  "necessidade": "n1_2",
+  "sha256": "ec485f931cf8857733ba56b84530b69db14af2587247975480605b7b3d844b1e",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar navios enferrujados encalhados na areia do antigo leito do Mar de Aral em foto real | Frase factual: Hoje, no lugar da água, há navios enferrujados presos na areia. | Exigir evidência direta.",
+   "sujeito": "Navio abandonado no leito seco do Aral",
+   "evidencia_visual": "estatica",
+   "papel_visual": "contexto"
+  },
+  "fala": "Hoje, no lugar da água, há navios enferrujados presos na areia.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 46",
+   "descricao": "The ship graveyard in Moynaq, Karakalpakstan, Uzbekistan, photographed in September 2025. Abandoned fishing vessels rest on the former seabed of the Aral Sea, bearing witness to one of the world’s most severe environment",
+   "descricao_integral": "The ship graveyard in Moynaq, Karakalpakstan, Uzbekistan, photographed in September 2025. Abandoned fishing vessels rest on the former seabed of the Aral Sea, bearing witness to one of the world’s most severe environmental disasters. Once a thriving fishing port, Moynaq was left far from the receding shoreline as the sea shrank due to large-scale river diversion for irrigation, particularly for cotton production during the Soviet era. Today, the rusting ships serve as a reminder of the environmental consequences of human activity and the profound changes that have affected local communities and their traditional way of life. Photo by Khusen Rustamov.",
+   "categories": "Aral Sea|Mo‘ynoq|Aral Flotilla|Self-published work|Ship cemetery (Muynaq)|Files with coordinates missing SDC location of creation|Wiki Loves Peace|Uploaded via Campaign:Wiki Loves Peace",
+   "source_title": "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 46.jpg"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 44,
+  "pauta": "aral",
+  "necessidade": "n4_1",
+  "sha256": "fa32e50ef8f41378680edc81749ccad5b07230df352ad9dce68a809456802cea",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar canal de irrigação ou plantação de algodão na bacia do Amu Dária em registro real | Frase factual: Nos anos 1960, a União Soviética desviou esses rios para irrigar plantações de algodão. | Exigir evidência direta.",
+   "sujeito": "Irrigação de algodão",
+   "evidencia_visual": "estatica",
+   "papel_visual": "mecanismo"
+  },
+  "fala": "Nos anos 1960, a União Soviética desviou esses rios para irrigar plantações de algodão.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "The Zeid Reservoir in Turkmenistan (iss073e0423962)",
+   "descricao": "iss073e0423962 (Aug. 7, 2025) --- The Zeid Reservoir in Turkmenistan is pictured from the International Space Station as it orbited 260 miles above Central Asia. The reservoir was designed to capture some of the sand and",
+   "descricao_integral": "iss073e0423962 (Aug. 7, 2025) --- The Zeid Reservoir in Turkmenistan is pictured from the International Space Station as it orbited 260 miles above Central Asia. The reservoir was designed to capture some of the sand and sediment flowing in from the nearby Amu Darya River and the Karakum Canal. This helps keep the water cleaner and protects the canal system from getting clogged.",
+   "categories": "PD NASA|Taken with Nikon Z 9|ISS Expedition 73 Crew Earth Observations|Files from NASA with known IDs|NASA Library files uploaded by OptimusPrimeBot|Satellite pictures of Zeid Reservoir|Taken with Nikkor Z 400mm f/2.8 TC VR S|ISS photographs taken on 2025-08-07",
+   "source_title": "File:The Zeid Reservoir in Turkmenistan (iss073e0423962).jpg"
+  },
+  "verdade": "recusar",
+  "porque": "lago, não canal ou algodão",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 45,
+  "pauta": "aral",
+  "necessidade": "n4_1",
+  "sha256": "a0223f317abc844a7ebfe33a44d2c62a7f69b2704ec2bf5007b17196b131ff82",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar canal de irrigação ou plantação de algodão na bacia do Amu Dária em registro real | Frase factual: Nos anos 1960, a União Soviética desviou esses rios para irrigar plantações de algodão. | Exigir evidência direta.",
+   "sujeito": "Irrigação de algodão",
+   "evidencia_visual": "estatica",
+   "papel_visual": "mecanismo"
+  },
+  "fala": "Nos anos 1960, a União Soviética desviou esses rios para irrigar plantações de algodão.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 09",
+   "descricao": "The ship graveyard in Moynaq, Karakalpakstan, Uzbekistan, photographed in September 2025. Abandoned fishing vessels rest on the former seabed of the Aral Sea, bearing witness to one of the world’s most severe environment",
+   "descricao_integral": "The ship graveyard in Moynaq, Karakalpakstan, Uzbekistan, photographed in September 2025. Abandoned fishing vessels rest on the former seabed of the Aral Sea, bearing witness to one of the world’s most severe environmental disasters. Once a thriving fishing port, Moynaq was left far from the receding shoreline as the sea shrank due to large-scale river diversion for irrigation, particularly for cotton production during the Soviet era. Today, the rusting ships serve as a reminder of the environmental consequences of human activity and the profound changes that have affected local communities and their traditional way of life. Photo by Khusen Rustamov.",
+   "categories": "Aral Sea|Mo‘ynoq|Aral Flotilla|Self-published work|Ship cemetery (Muynaq)|Files with coordinates missing SDC location of creation|Wiki Loves Peace|Uploaded via Campaign:Wiki Loves Peace",
+   "source_title": "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 09.jpg"
+  },
+  "verdade": "recusar",
+  "porque": "navio, não canal",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 46,
+  "pauta": "aral",
+  "necessidade": "n4_1",
+  "sha256": "00476aa29d018f995de05d03b3ceb53a5d5d9a45ff79da567fa1097d86610378",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar canal de irrigação ou plantação de algodão na bacia do Amu Dária em registro real | Frase factual: Nos anos 1960, a União Soviética desviou esses rios para irrigar plantações de algodão. | Exigir evidência direta.",
+   "sujeito": "Irrigação de algodão",
+   "evidencia_visual": "estatica",
+   "papel_visual": "mecanismo"
+  },
+  "fala": "Nos anos 1960, a União Soviética desviou esses rios para irrigar plantações de algodão.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 48",
+   "descricao": "The ship graveyard in Moynaq, Karakalpakstan, Uzbekistan, photographed in September 2025. Abandoned fishing vessels rest on the former seabed of the Aral Sea, bearing witness to one of the world’s most severe environment",
+   "descricao_integral": "The ship graveyard in Moynaq, Karakalpakstan, Uzbekistan, photographed in September 2025. Abandoned fishing vessels rest on the former seabed of the Aral Sea, bearing witness to one of the world’s most severe environmental disasters. Once a thriving fishing port, Moynaq was left far from the receding shoreline as the sea shrank due to large-scale river diversion for irrigation, particularly for cotton production during the Soviet era. Today, the rusting ships serve as a reminder of the environmental consequences of human activity and the profound changes that have affected local communities and their traditional way of life. Photo by Khusen Rustamov.",
+   "categories": "Aral Sea|Mo‘ynoq|Aral Flotilla|Self-published work|Ship cemetery (Muynaq)|Files with coordinates missing SDC location of creation|Wiki Loves Peace|Uploaded via Campaign:Wiki Loves Peace",
+   "source_title": "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 48.jpg"
+  },
+  "verdade": "recusar",
+  "porque": "navio, não canal",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 47,
+  "pauta": "aral",
+  "necessidade": "n5_1",
+  "sha256": "36a634bb6d48bfbf5bca1a5847480c0aefccd191939342e28a981900dbdca55d",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em movimento a sequência real de imagens de satélite do Mar de Aral encolhendo | Frase factual: Com pouca água chegando, o mar começou a evaporar e a encolher. | Exigir evidência direta.",
+   "sujeito": "Mar de Aral encolhendo",
+   "evidencia_visual": "movimento",
+   "papel_visual": "consequencia"
+  },
+  "fala": "Com pouca água chegando, o mar começou a evaporar e a encolher.",
+  "inicio_s": 0.2,
+  "fonte": {
+   "titulo": "The Disappearing Aral Sea (CIRA 2024-07-31 - nolabels portrait)",
+   "descricao": "The disappearing Aral Sea between Kazakhstan and Uzbekistan over twelve years.",
+   "descricao_integral": "The disappearing Aral Sea between Kazakhstan and Uzbekistan over twelve years.",
+   "categories": "PD US NOAA|Video display resolution 1080 x 1920|Uploaded with video2commons|Satellite pictures of Aral Sea|Animations of satellite pictures|Videos taken on 2024-07-31|Photos by VIIRS (Suomi NPP)|CIRA files uploaded by OptimusPrimeBot|2024 satellite pictures from CIRA",
+   "source_title": "File:The Disappearing Aral Sea (CIRA 2024-07-31 - nolabels portrait).webm"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 48,
+  "pauta": "aral",
+  "necessidade": "n5_1",
+  "sha256": "b86d80fc79c81f9a710992a75994e03e2f377cb8645ad08ed907157bd32e2313",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em movimento a sequência real de imagens de satélite do Mar de Aral encolhendo | Frase factual: Com pouca água chegando, o mar começou a evaporar e a encolher. | Exigir evidência direta.",
+   "sujeito": "Mar de Aral encolhendo",
+   "evidencia_visual": "movimento",
+   "papel_visual": "consequencia"
+  },
+  "fala": "Com pouca água chegando, o mar começou a evaporar e a encolher.",
+  "inicio_s": 1.0,
+  "fonte": {
+   "titulo": "Shrinking Aral Sea 2000-2018",
+   "descricao": "Satellite images showing the changing water levels in the Aral Sea from 2000 to 2018.",
+   "descricao_integral": "Satellite images showing the changing water levels in the Aral Sea from 2000 to 2018.",
+   "categories": "PD NASA|Media of the day|Satellite pictures of Aral Sea|Files with coordinates missing SDC location of creation|NASA videos in 2020|Videos of satellite pictures of Earth|Time-lapse videos of bodies of water",
+   "source_title": "File:Shrinking Aral Sea 2000-2018.webm"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 49,
+  "pauta": "aral",
+  "necessidade": "n5_2",
+  "sha256": "75b84c7cac7799067d8726ef2ea96fc291e2f75f2bbf034e627f622a3111cb02",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar o leito seco e salgado do antigo Mar de Aral em foto real | Frase factual: Até se dividir em dois: o Aral do Norte e o Aral do Sul. | Exigir evidência direta.",
+   "sujeito": "Leito seco do Aral",
+   "evidencia_visual": "estatica",
+   "papel_visual": "contexto"
+  },
+  "fala": "Até se dividir em dois: o Aral do Norte e o Aral do Sul.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 02",
+   "descricao": "The ship graveyard in Moynaq, Karakalpakstan, Uzbekistan, photographed in September 2025. Abandoned fishing vessels rest on the former seabed of the Aral Sea, bearing witness to one of the world’s most severe environment",
+   "descricao_integral": "The ship graveyard in Moynaq, Karakalpakstan, Uzbekistan, photographed in September 2025. Abandoned fishing vessels rest on the former seabed of the Aral Sea, bearing witness to one of the world’s most severe environmental disasters. Once a thriving fishing port, Moynaq was left far from the receding shoreline as the sea shrank due to large-scale river diversion for irrigation, particularly for cotton production during the Soviet era. Today, the rusting ships serve as a reminder of the environmental consequences of human activity and the profound changes that have affected local communities and their traditional way of life. Photo by Khusen Rustamov.",
+   "categories": "Aral Sea|Mo‘ynoq|Aral Flotilla|Self-published work|Ship cemetery (Muynaq)|Files with coordinates missing SDC location of creation|Wiki Loves Peace|Uploaded via Campaign:Wiki Loves Peace",
+   "source_title": "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 02.jpg"
+  },
+  "verdade": "recusar",
+  "porque": "interior de navio, não leito seco",
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 50,
+  "pauta": "aral",
+  "necessidade": "n7_1",
+  "sha256": "b756e939bc739949c3545efb92a5ce005eff29f7f2378f17c132e1148672bf01",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar imagem real de satélite de 2014 com a parte leste do Aral do Sul seca | Frase factual: Em 2014, a parte leste do Aral do Sul desapareceu por completo. | Exigir evidência direta.",
+   "sujeito": "Aral do Sul em 2014",
+   "evidencia_visual": "estatica",
+   "papel_visual": "consequencia"
+  },
+  "fala": "Em 2014, a parte leste do Aral do Sul desapareceu por completo.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Shrinking Aral Sea (15225687200)",
+   "descricao": "(Aral Sea: left 2014 and right 2000, 1960 extent black line) In the 1960s, the Soviet Union undertook a major water diversion project on the arid plains of Kazakhstan, Uzbekistan, and Turkmenistan. The region’s two major",
+   "descricao_integral": "(Aral Sea: left 2014 and right 2000, 1960 extent black line) In the 1960s, the Soviet Union undertook a major water diversion project on the arid plains of Kazakhstan, Uzbekistan, and Turkmenistan. The region’s two major rivers, fed by snowmelt and precipitation in faraway mountains, were used to transform the desert into farms for cotton and other crops. Before the project, the Syr Darya and the Amu Darya rivers flowed down from the mountains, cut northwest through the Kyzylkum Desert, and finally pooled together in the lowest part of the basin. The lake they made, the Aral Sea, was once the fourth largest in the world. Although irrigation made the desert bloom, it devastated the Aral Sea. This series of images from the Moderate Resolution Imaging Spectroradiometer (MODIS) on NASA’s Terra satellite documents the changes. At the start of the series in 2000, the lake was already a fraction of its 1960 extent (black line). The Northern Aral Sea (sometimes called the Small Aral Sea) had separated from the Southern (Large) Aral Sea. The Southern Aral Sea had split into eastern and western lobes that remained tenuously connected at both ends. By 2001, the southern connection had been severed, and the shallower eastern part retreated rapidly over the next several years. Especially large retreats in the eastern lobe of the Southern Sea appear to have occurred between 2005 and 2009, when drought limited and then cut off the flow of the Amu Darya. Water levels then fluctuated annually between 2009 and 2014 in alternately dry and wet years. Dry conditions in 2014 caused the Southern Sea’s eastern lobe to completely dry up for the first time in modern times. Continue reading: 1.usa.gov/1nLX9Ku Read more: 1.usa.gov/1pqEnDj Credit: NASA Earth Observatory NASA image use policy. NASA Goddard Space Flight Center enables NASA’s mission through four scientific endeavors: Earth Science, Heliophysics, Solar System Exploration, and Astrophysics. Goddard plays a leading role in NASA’s accomplishments by contributing compelling scientific knowledge to advance the Agency’s mission. Follow us on Twitter Like us on Facebook Find us on Instagram",
+   "categories": "PD NASA|Aral Sea|Flickr images reviewed by FlickreviewR|Files from NASA Goddard Space Flight Center Flickr stream",
+   "source_title": "File:Shrinking Aral Sea (15225687200).jpg"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 51,
+  "pauta": "aral",
+  "necessidade": "n7_1",
+  "sha256": "901c0c7d4122a30676da1f1d60981bad44d367397162173ca88cbe3f83281c78",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar imagem real de satélite de 2014 com a parte leste do Aral do Sul seca | Frase factual: Em 2014, a parte leste do Aral do Sul desapareceu por completo. | Exigir evidência direta.",
+   "sujeito": "Aral do Sul em 2014",
+   "evidencia_visual": "estatica",
+   "papel_visual": "consequencia"
+  },
+  "fala": "Em 2014, a parte leste do Aral do Sul desapareceu por completo.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Aralsea tmo 2014231 lrg",
+   "descricao": "The remains of the Aral Sea on August 19, 2014",
+   "descricao_integral": "The remains of the Aral Sea on August 19, 2014",
+   "categories": "PD NASA|Aral Kum|Photographs taken on 2014-08-19|Satellite pictures of Aral Sea|Files with coordinates missing SDC location of creation|NASA MODIS images of Asia",
+   "source_title": "File:Aralsea tmo 2014231 lrg.jpg"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 52,
+  "pauta": "aral",
+  "necessidade": "n8_1",
+  "sha256": "8e192ffade2052533dae30f839b610d54a918c34d6a5b7fe3799865cb061bec8",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar navios de pesca abandonados no leito seco do Mar de Aral | Frase factual: E os navios ficaram para trás. | Exigir evidência direta.",
+   "sujeito": "Navios deixados para trás",
+   "evidencia_visual": "estatica",
+   "papel_visual": "consequencia"
+  },
+  "fala": "E os navios ficaram para trás.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 43",
+   "descricao": "The ship graveyard in Moynaq, Karakalpakstan, Uzbekistan, photographed in September 2025. Abandoned fishing vessels rest on the former seabed of the Aral Sea, bearing witness to one of the world’s most severe environment",
+   "descricao_integral": "The ship graveyard in Moynaq, Karakalpakstan, Uzbekistan, photographed in September 2025. Abandoned fishing vessels rest on the former seabed of the Aral Sea, bearing witness to one of the world’s most severe environmental disasters. Once a thriving fishing port, Moynaq was left far from the receding shoreline as the sea shrank due to large-scale river diversion for irrigation, particularly for cotton production during the Soviet era. Today, the rusting ships serve as a reminder of the environmental consequences of human activity and the profound changes that have affected local communities and their traditional way of life. Photo by Khusen Rustamov.",
+   "categories": "Aral Sea|Mo‘ynoq|Aral Flotilla|Self-published work|Ship cemetery (Muynaq)|Files with coordinates missing SDC location of creation|Wiki Loves Peace|Uploaded via Campaign:Wiki Loves Peace",
+   "source_title": "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 43.jpg"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 53,
+  "pauta": "aral",
+  "necessidade": "n8_1",
+  "sha256": "1cea7dd8d44b0c66af2bc233d90f97b59895858d6961876a07ef0fde920daf53",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar navios de pesca abandonados no leito seco do Mar de Aral | Frase factual: E os navios ficaram para trás. | Exigir evidência direta.",
+   "sujeito": "Navios deixados para trás",
+   "evidencia_visual": "estatica",
+   "papel_visual": "consequencia"
+  },
+  "fala": "E os navios ficaram para trás.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 50",
+   "descricao": "The ship graveyard in Moynaq, Karakalpakstan, Uzbekistan, photographed in September 2025. Abandoned fishing vessels rest on the former seabed of the Aral Sea, bearing witness to one of the world’s most severe environment",
+   "descricao_integral": "The ship graveyard in Moynaq, Karakalpakstan, Uzbekistan, photographed in September 2025. Abandoned fishing vessels rest on the former seabed of the Aral Sea, bearing witness to one of the world’s most severe environmental disasters. Once a thriving fishing port, Moynaq was left far from the receding shoreline as the sea shrank due to large-scale river diversion for irrigation, particularly for cotton production during the Soviet era. Today, the rusting ships serve as a reminder of the environmental consequences of human activity and the profound changes that have affected local communities and their traditional way of life. Photo by Khusen Rustamov.",
+   "categories": "Aral Sea|Mo‘ynoq|Aral Flotilla|Self-published work|Ship cemetery (Muynaq)|Files with coordinates missing SDC location of creation|Wiki Loves Peace|Uploaded via Campaign:Wiki Loves Peace",
+   "source_title": "File:Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 50.jpg"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 54,
+  "pauta": "aral",
+  "necessidade": "n8_2",
+  "sha256": "989cab2ee295874329b2fdd3781f0647a9670ed6f93db09292345776342de5d5",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar o antigo porto de Aralsk ou Moynaq longe da água em registro real | Frase factual: A pesca acabou. | Exigir evidência direta.",
+   "sujeito": "Antigo porto pesqueiro",
+   "evidencia_visual": "estatica",
+   "papel_visual": "contexto"
+  },
+  "fala": "A pesca acabou.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Moynaq, Aral Sea (6226807306)",
+   "descricao": "Derelict ships at the Moynaq ship graveyard, on what was once the bed of the Aral Sea",
+   "descricao_integral": "Derelict ships at the Moynaq ship graveyard, on what was once the bed of the Aral Sea",
+   "categories": "Taken with Canon EOS 450D|Flickr images reviewed by File Upload Bot (Magnus Manske)|Ship cemetery (Muynaq)|Photographs by Arian Zwegers|Files with coordinates missing SDC location of creation|Salinization in the Aral Sea",
+   "source_title": "File:Moynaq, Aral Sea (6226807306).jpg"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 55,
+  "pauta": "corais",
+  "necessidade": "n1_1",
+  "sha256": "b2b1bae6970be5e9f6a8694a6d9ce211a509dc7f4f94d66599dc791e98a3cf36",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em registro real: Vibrant colorful coral reef turning white | Frase factual: Recifes vibrantes estão perdendo sua cor e ficando brancos. | Exigir evidência direta.",
+   "sujeito": "Branqueamento de corais",
+   "evidencia_visual": "movimento",
+   "papel_visual": "acao"
+  },
+  "fala": "Recifes vibrantes estão perdendo sua cor e ficando brancos.",
+  "inicio_s": 71.75,
+  "fonte": {
+   "titulo": "Extreme Ocean Temperatures Are Affecting Florida’s Coral Reef (NESDIS 2023-08-18 2023 08 17 Record Breaking Ocean Tempon FL Coral Reef NO TEXT)",
+   "descricao": "Since April 2023, NOAA has been monitoring a steady rise in ocean temperatures, which is resulting in unprecedented heat stress conditions in the Caribbean basin, including waters surrounding Florida and the Gulf of Mexico. On Thursday, August 17, 2023, NOAA scientists provided a briefing on how these record-breaking warm ocean temperatures have stressed, bleached, and in some cases, killed corals",
+   "descricao_integral": "Since April 2023, NOAA has been monitoring a steady rise in ocean temperatures, which is resulting in unprecedented heat stress conditions in the Caribbean basin, including waters surrounding Florida and the Gulf of Mexico. On Thursday, August 17, 2023, NOAA scientists provided a briefing on how these record-breaking warm ocean temperatures have stressed, bleached, and in some cases, killed corals within the 3,800 square miles of the Florida Keys National Marine Sanctuary. Coral reefs are often referred to as the \"rainforests of the sea,\" due to their incredible biodiversity and ecological importance. They provide vital benefits as part of marine ecosystems by sustaining habitats for marine life, buffering the harmful impacts of storms on coastal communities, and supporting local economies through tourism and fishing. According to the briefing, a large-scale heat stress and coral bleaching event is underway, impacting two ocean basins and multiple countries. Five countries in the Eastern Tropical Pacific have confirmed coral bleaching, including Mexico, El Salvador, Costa Rica, Panama, and Columbia. Seven countries/territories/states in the Atlantic have confirmed bleaching as well, including Florida, Puerto Rico, the U.S. Virgin Islands, Mexico (both sides of the Yucatan), Panama, Belize, and Cuba. Throughout the Caribbean and Atlantic, sea surface temperatures are as high or higher than ever before in satellite records, and heat stress has developed five to six weeks earlier than ever seen in the record. Essentially, corals around Florida are experiencing extreme levels of heat stress that have never been recorded before. All of the Florida Keys are at Alert Level 2 for bleaching conditions, which means severe, widespread bleaching and significant mortality are likely. Some sites have already been exposed to two times greater the amount of heat stress than when mortality is expected to begin, and so far, the most extreme heat stress is in the lower and middle Florida Keys. NOAA’s current modeled Outlook predicts that a Caribbean-wide mass bleaching event may begin in a matter of days to weeks, and Alert Level 2 conditions are predicted for the majority of Caribbean coral reef sites by the end of September. NOAA scientists and partners are employing various methods to restore Florida’s Coral Reef, but it’s a race against time. They are assessing how different genotypes (genetic individuals) of coral tolerate different environmental conditions; developing ways to naturally prepare corals for stress in the wild; and are working to automate certain processes to increase efficiency and decrease costs. In July, ocean temperatures near Florida crossed into the triple digits. A sensor in Manatee Bay near Everglades National Park recorded 101.1 degrees Fahrenheit at 6 p.m. after a morning low of 91 degrees. For comparison, the average hot tub temperature is 100 to 102 degrees. Other readings included a buoy near Johnson Key that reached 98.4 degrees while others in the area reached or surpassed 95 degrees during the day. In these cases, the water temperatures were even higher than air temperatures. Dr. Derek Manzello, who coordinates NOAA’s Coral Reef Watch Program, pointed out that the “hot tub” temperatures are from locations where corals have never lived. “In other words, these environments have always been inhospitable for corals, even before climate change,” he explained. Despite this, he said the highest recorded temperature that he has seen from a coral reef site was 93.2 degrees at Sombrero Reef, which is still very warm. Meteorologist Jeff Masters tweeted that official sea surface temperature records are not kept, but a study published in 2020 proposed that the highest sea surface temperature reliably observed may have been 99.7 degrees in Kuwait Bay, within the Persian Gulf on July 30, 2020. Marine heatwaves can last for weeks, months, or years, and by definition, are usually defined as any time the ocean temperature is above the 90th percentile for a specific length of time, which can vary depending on whether you are looking at daily or monthly data. Observations and measurements of marine heatwaves are made by the National Weather Service’s National Data Buoy Center, which gathers data from 1,300 weather observing stations. Additionally, global ocean surface temperatures are monitored daily using a blend of geostationary and polar-orbiting satellite measurements. In addition to the tropics, other isolated marine heatwave conditions have been detected off the Northeastern U.S. coast, along the path of the Gulf Stream. NOAA also has been monitoring a large marine heatwave in the Northeast Pacific, in the Gulf of Alaska, that has been sitting offshore since late 2022. NOAA’s Joint Polar Satellite System (JPSS) consists of polar-orbiting environmental satellites that circle Earth from pole to pole and cross the equator 14 times daily—providing full global coverage twice a day. They collect a variety of environmental data, including water temperature and color, which is used in many applications including monitoring of climate variability, operational weather and seasonal forecasting, military and defense operations, ocean and atmospheric models, ecosystem assessment, tourism, and fisheries. Some examples of data collected are shown below. The image below shows sea surface temperatures from Aug. 7 to 13, 2023, with areas of darker red signifying higher temperatures. While the key is in Celcius, the darkest red temperatures are around 90 degrees Fahrenheit.",
+   "categories": "PD US NOAA|Uploaded with video2commons|Video display resolution 3840 x 2160|2023 satellite pictures|Videos of satellite pictures of Earth|NESDIS files uploaded by OptimusPrimeBot",
+   "source_title": "File:Extreme Ocean Temperatures Are Affecting Florida’s Coral Reef (NESDIS 2023-08-18 2023 08 17 Record Breaking Ocean Tempon FL Coral Reef NO TEXT).webm"
+  },
+  "verdade": "recusar",
+  "porque": "mapa de calor da Flórida, não recife",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 56,
+  "pauta": "corais",
+  "necessidade": "n1_1",
+  "sha256": "8e2b683bef95ab7c594053495a868c62d0878ab2dcc5e1860c155d16c3784ce1",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em registro real: Vibrant colorful coral reef turning white | Frase factual: Recifes vibrantes estão perdendo sua cor e ficando brancos. | Exigir evidência direta.",
+   "sujeito": "Branqueamento de corais",
+   "evidencia_visual": "movimento",
+   "papel_visual": "acao"
+  },
+  "fala": "Recifes vibrantes estão perdendo sua cor e ficando brancos.",
+  "inicio_s": 0.25,
+  "fonte": {
+   "titulo": "Video of a flight over a cold-water coral reef (Ifremer 00842-95365)",
+   "descricao": "This 3D reconstruction of a coral reef was made from a series of photos recorded in situ by the remotely operated underwater robot (ROV) Ariane of the French Oceanographic Fleet (FOF) during the CALADU-2019 cruise. The 3D reconstruction algorithms were developed by the “Unité des Systèmes sous-marins” from Ifremer. The 3D reconstruction was produced by the scientists, was cleaned by pix-factory (p",
+   "descricao_integral": "This 3D reconstruction of a coral reef was made from a series of photos recorded in situ by the remotely operated underwater robot (ROV) Ariane of the French Oceanographic Fleet (FOF) during the CALADU-2019 cruise. The 3D reconstruction algorithms were developed by the “Unité des Systèmes sous-marins” from Ifremer. The 3D reconstruction was produced by the scientists, was cleaned by pix-factory (pix-factory.eu) and the 2D traveling video was generated by pix-factory. Scientists are now able to obtain digital reconstructions of an entire ecosystem, enabling them to work in precise detail on deep-sea populations. This georeferenced model is to scale. It is used to count the different species, to measure sizes and surfaces and to calculate densities. It also allows to obtain the depths at which the species are found.",
+   "categories": "Coral reefs|Uploaded with video2commons|Video display resolution 1920 x 1080|Files from Océanothèque uploaded by OptimusPrimeBot|Videos from Océanothèque|Ifremer oceanographic cruises|HROV Ariane",
+   "source_title": "File:Video of a flight over a cold-water coral reef (Ifremer 00842-95365).webm"
+  },
+  "verdade": "recusar",
+  "porque": "modelo 3D de recife de água fria",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 57,
+  "pauta": "corais",
+  "necessidade": "n1_1",
+  "sha256": "206597b8b0e986b172beac1c245c99637a0661698f5b9e1bf5d2916134c062ba",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em registro real: Vibrant colorful coral reef turning white | Frase factual: Recifes vibrantes estão perdendo sua cor e ficando brancos. | Exigir evidência direta.",
+   "sujeito": "Branqueamento de corais",
+   "evidencia_visual": "movimento",
+   "papel_visual": "acao"
+  },
+  "fala": "Recifes vibrantes estão perdendo sua cor e ficando brancos.",
+  "inicio_s": 0.25,
+  "fonte": {
+   "titulo": "Extreme Ocean Temperatures Are Affecting Florida’s Coral Reef (NESDIS 2023-08-18 2023 08 17 Record Breaking Ocean Tempon FL Coral Reef)",
+   "descricao": "Since April 2023, NOAA has been monitoring a steady rise in ocean temperatures, which is resulting in unprecedented heat stress conditions in the Caribbean basin, including waters surrounding Florida and the Gulf of Mexico. On Thursday, August 17, 2023, NOAA scientists provided a briefing on how these record-breaking warm ocean temperatures have stressed, bleached, and in some cases, killed corals",
+   "descricao_integral": "Since April 2023, NOAA has been monitoring a steady rise in ocean temperatures, which is resulting in unprecedented heat stress conditions in the Caribbean basin, including waters surrounding Florida and the Gulf of Mexico. On Thursday, August 17, 2023, NOAA scientists provided a briefing on how these record-breaking warm ocean temperatures have stressed, bleached, and in some cases, killed corals within the 3,800 square miles of the Florida Keys National Marine Sanctuary. Coral reefs are often referred to as the \"rainforests of the sea,\" due to their incredible biodiversity and ecological importance. They provide vital benefits as part of marine ecosystems by sustaining habitats for marine life, buffering the harmful impacts of storms on coastal communities, and supporting local economies through tourism and fishing. According to the briefing, a large-scale heat stress and coral bleaching event is underway, impacting two ocean basins and multiple countries. Five countries in the Eastern Tropical Pacific have confirmed coral bleaching, including Mexico, El Salvador, Costa Rica, Panama, and Columbia. Seven countries/territories/states in the Atlantic have confirmed bleaching as well, including Florida, Puerto Rico, the U.S. Virgin Islands, Mexico (both sides of the Yucatan), Panama, Belize, and Cuba. Throughout the Caribbean and Atlantic, sea surface temperatures are as high or higher than ever before in satellite records, and heat stress has developed five to six weeks earlier than ever seen in the record. Essentially, corals around Florida are experiencing extreme levels of heat stress that have never been recorded before. All of the Florida Keys are at Alert Level 2 for bleaching conditions, which means severe, widespread bleaching and significant mortality are likely. Some sites have already been exposed to two times greater the amount of heat stress than when mortality is expected to begin, and so far, the most extreme heat stress is in the lower and middle Florida Keys. NOAA’s current modeled Outlook predicts that a Caribbean-wide mass bleaching event may begin in a matter of days to weeks, and Alert Level 2 conditions are predicted for the majority of Caribbean coral reef sites by the end of September. NOAA scientists and partners are employing various methods to restore Florida’s Coral Reef, but it’s a race against time. They are assessing how different genotypes (genetic individuals) of coral tolerate different environmental conditions; developing ways to naturally prepare corals for stress in the wild; and are working to automate certain processes to increase efficiency and decrease costs. In July, ocean temperatures near Florida crossed into the triple digits. A sensor in Manatee Bay near Everglades National Park recorded 101.1 degrees Fahrenheit at 6 p.m. after a morning low of 91 degrees. For comparison, the average hot tub temperature is 100 to 102 degrees. Other readings included a buoy near Johnson Key that reached 98.4 degrees while others in the area reached or surpassed 95 degrees during the day. In these cases, the water temperatures were even higher than air temperatures. Dr. Derek Manzello, who coordinates NOAA’s Coral Reef Watch Program, pointed out that the “hot tub” temperatures are from locations where corals have never lived. “In other words, these environments have always been inhospitable for corals, even before climate change,” he explained. Despite this, he said the highest recorded temperature that he has seen from a coral reef site was 93.2 degrees at Sombrero Reef, which is still very warm. Meteorologist Jeff Masters tweeted that official sea surface temperature records are not kept, but a study published in 2020 proposed that the highest sea surface temperature reliably observed may have been 99.7 degrees in Kuwait Bay, within the Persian Gulf on July 30, 2020. Marine heatwaves can last for weeks, months, or years, and by definition, are usually defined as any time the ocean temperature is above the 90th percentile for a specific length of time, which can vary depending on whether you are looking at daily or monthly data. Observations and measurements of marine heatwaves are made by the National Weather Service’s National Data Buoy Center, which gathers data from 1,300 weather observing stations. Additionally, global ocean surface temperatures are monitored daily using a blend of geostationary and polar-orbiting satellite measurements. In addition to the tropics, other isolated marine heatwave conditions have been detected off the Northeastern U.S. coast, along the path of the Gulf Stream. NOAA also has been monitoring a large marine heatwave in the Northeast Pacific, in the Gulf of Alaska, that has been sitting offshore since late 2022. NOAA’s Joint Polar Satellite System (JPSS) consists of polar-orbiting environmental satellites that circle Earth from pole to pole and cross the equator 14 times daily—providing full global coverage twice a day. They collect a variety of environmental data, including water temperature and color, which is used in many applications including monitoring of climate variability, operational weather and seasonal forecasting, military and defense operations, ocean and atmospheric models, ecosystem assessment, tourism, and fisheries. Some examples of data collected are shown below. The image below shows sea surface temperatures from Aug. 7 to 13, 2023, with areas of darker red signifying higher temperatures. While the key is in Celcius, the darkest red temperatures are around 90 degrees Fahrenheit.",
+   "categories": "PD US NOAA|Uploaded with video2commons|Video display resolution 3840 x 2160|2023 satellite pictures|Videos of satellite pictures of Earth|NESDIS files uploaded by OptimusPrimeBot",
+   "source_title": "File:Extreme Ocean Temperatures Are Affecting Florida’s Coral Reef (NESDIS 2023-08-18 2023 08 17 Record Breaking Ocean Tempon FL Coral Reef).webm"
+  },
+  "verdade": "recusar",
+  "porque": "globo, não recife",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 58,
+  "pauta": "corais",
+  "necessidade": "n2_1",
+  "sha256": "2c845381c4ca095383d96e6c1a6820830dd67dda012e03fbc439458b7026a4d1",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar em registro real: Microscopic view of algae inside coral tissue | Frase factual: Essas algas vivem dentro dos tecidos dos corais em simbiose. | Exigir evidência direta.",
+   "sujeito": "Simbiose",
+   "evidencia_visual": "estatica",
+   "papel_visual": "contexto"
+  },
+  "fala": "Essas algas vivem dentro dos tecidos dos corais em simbiose.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Giant clam zooxanthellae"
+  },
+  "verdade": "recusar",
+  "porque": "molusco gigante, não coral",
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 59,
+  "pauta": "corais",
+  "necessidade": "n2_1",
+  "sha256": "ccce677d4b7cd47f351cd503392f38c52bd82ce1ef855b1e83582d638a8732f3",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar em registro real: Microscopic view of algae inside coral tissue | Frase factual: Essas algas vivem dentro dos tecidos dos corais em simbiose. | Exigir evidência direta.",
+   "sujeito": "Simbiose",
+   "evidencia_visual": "estatica",
+   "papel_visual": "contexto"
+  },
+  "fala": "Essas algas vivem dentro dos tecidos dos corais em simbiose.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Fire Coral Bleaching",
+   "descricao": "Colonies of “blade fire coral” that have lost their symbiotic algae, or “bleached,” on a reef off of Islamorada, Florida. Hard and soft corals are presently bleaching- losing their symbiotic algae – all over the coral re",
+   "descricao_integral": "Colonies of “blade fire coral” that have lost their symbiotic algae, or “bleached,” on a reef off of Islamorada, Florida. Hard and soft corals are presently bleaching- losing their symbiotic algae – all over the coral reefs of the Florida Keys due to unusually warm ocean temperatures this summer. Months with waters warmer than 85 F have become more frequent in the last several decades compared to a century ago, stressing and in some cases killing corals when temperatures remain high for too long.",
+   "categories": "Millepora alcicornis|Zooxanthellae|PD US Government|Coral bleaching|CC-PD-Mark|PD-USGov missing SDC copyright status",
+   "source_title": "File:Fire Coral Bleaching.jpg"
+  },
+  "verdade": "recusar",
+  "porque": "coral branqueado, não algas microscópicas",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 60,
+  "pauta": "corais",
+  "necessidade": "n3_1",
+  "sha256": "8e2b683bef95ab7c594053495a868c62d0878ab2dcc5e1860c155d16c3784ce1",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em registro real: Coral polyps catching food in water | Frase factual: O coral oferece abrigo e nutrientes para essas algas parceiras. | Exigir evidência direta.",
+   "sujeito": "Simbiose",
+   "evidencia_visual": "movimento",
+   "papel_visual": "contexto"
+  },
+  "fala": "O coral oferece abrigo e nutrientes para essas algas parceiras.",
+  "inicio_s": 15.45,
+  "fonte": {
+   "titulo": "Video of a flight over a cold-water coral reef (Ifremer 00842-95365)",
+   "descricao": "This 3D reconstruction of a coral reef was made from a series of photos recorded in situ by the remotely operated underwater robot (ROV) Ariane of the French Oceanographic Fleet (FOF) during the CALADU-2019 cruise. The 3D reconstruction algorithms were developed by the “Unité des Systèmes sous-marins” from Ifremer. The 3D reconstruction was produced by the scientists, was cleaned by pix-factory (p",
+   "descricao_integral": "This 3D reconstruction of a coral reef was made from a series of photos recorded in situ by the remotely operated underwater robot (ROV) Ariane of the French Oceanographic Fleet (FOF) during the CALADU-2019 cruise. The 3D reconstruction algorithms were developed by the “Unité des Systèmes sous-marins” from Ifremer. The 3D reconstruction was produced by the scientists, was cleaned by pix-factory (pix-factory.eu) and the 2D traveling video was generated by pix-factory. Scientists are now able to obtain digital reconstructions of an entire ecosystem, enabling them to work in precise detail on deep-sea populations. This georeferenced model is to scale. It is used to count the different species, to measure sizes and surfaces and to calculate densities. It also allows to obtain the depths at which the species are found.",
+   "categories": "Coral reefs|Uploaded with video2commons|Video display resolution 1920 x 1080|Files from Océanothèque uploaded by OptimusPrimeBot|Videos from Océanothèque|Ifremer oceanographic cruises|HROV Ariane",
+   "source_title": "File:Video of a flight over a cold-water coral reef (Ifremer 00842-95365).webm"
+  },
+  "verdade": "recusar",
+  "porque": "modelo 3D sem pólipos comendo",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 61,
+  "pauta": "corais",
+  "necessidade": "n3_1",
+  "sha256": "2a067fa810f19af147aa7f707d8f2288e0f80fdfdfddb1280993779e9080d927",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar em registro real: Coral polyps catching food in water | Frase factual: O coral oferece abrigo e nutrientes para essas algas parceiras. | Exigir evidência direta.",
+   "sujeito": "Simbiose",
+   "evidencia_visual": "movimento",
+   "papel_visual": "contexto"
+  },
+  "fala": "O coral oferece abrigo e nutrientes para essas algas parceiras.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Bleached Staghorn Coral",
+   "descricao": "Bleached staghorn coral in the Great Barrier Reef",
+   "descricao_integral": "Bleached staghorn coral in the Great Barrier Reef",
+   "categories": "Flickr images reviewed by FlickreviewR 2|Coral bleaching at the Great Barrier Reef|Flickr images missing SDC published in",
+   "source_title": "File:Bleached Staghorn Coral.jpg"
+  },
+  "verdade": "recusar",
+  "porque": "coral branqueado, não pólipo comendo",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 62,
+  "pauta": "corais",
+  "necessidade": "n4_1",
+  "sha256": "c3bbd88e7deedbfa1930651a41da9cd70e519ee04d365ba555fde6b8c1bd6771",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar em registro real: Sunlight hitting coral reef underwater | Frase factual: Em troca as algas produzem energia através da fotossíntese. | Exigir evidência direta.",
+   "sujeito": "Fotossíntese",
+   "evidencia_visual": "movimento",
+   "papel_visual": "contexto"
+  },
+  "fala": "Em troca as algas produzem energia através da fotossíntese.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Sea surface Temperatures SST anomalies 1982 2016 en",
+   "descricao": "Prominent recent major marine heat waves that are documented and analyzed in the literature. The figure shows the maximum sea surface temperature anomaly in regions where temperature exceeds the 99th percentile using NOA",
+   "descricao_integral": "Prominent recent major marine heat waves that are documented and analyzed in the literature. The figure shows the maximum sea surface temperature anomaly in regions where temperature exceeds the 99th percentile using NOAA’s daily Optimum Interpolation sea surface temperature dataset. This picture is made from a map published under CC-BY-SA 4.0 open licence in 'Nature Comments' le 13 février 2018 The red numbers indicate the year of the MHW occurrence. The 99th percentile is calculated over the 1982–2016 reference period. The map was created using the NCAR Command Language (https://www.ncl.ucar.edu)",
+   "categories": "Marine ecosystems|The Blob (Pacific Ocean)|Self-published work|Maps of heat events|Sea surface temperature maps|Maps of marine ecology",
+   "source_title": "File:Sea surface Temperatures SST anomalies 1982 2016 en.png"
+  },
+  "verdade": "recusar",
+  "porque": "mapa, não luz no recife",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 64,
+  "pauta": "corais",
+  "necessidade": "n5_1",
+  "sha256": "b2b1bae6970be5e9f6a8694a6d9ce211a509dc7f4f94d66599dc791e98a3cf36",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em registro real: Thermometer showing high temperature in ocean | Frase factual: Mas o aumento da temperatura da água rompe esse equilíbrio. | Exigir evidência direta.",
+   "sujeito": "Temperatura da água",
+   "evidencia_visual": "estatica",
+   "papel_visual": "estrutura"
+  },
+  "fala": "Mas o aumento da temperatura da água rompe esse equilíbrio.",
+  "inicio_s": 10.25,
+  "fonte": {
+   "titulo": "Extreme Ocean Temperatures Are Affecting Florida’s Coral Reef (NESDIS 2023-08-18 2023 08 17 Record Breaking Ocean Tempon FL Coral Reef NO TEXT)",
+   "descricao": "Since April 2023, NOAA has been monitoring a steady rise in ocean temperatures, which is resulting in unprecedented heat stress conditions in the Caribbean basin, including waters surrounding Florida and the Gulf of Mexico. On Thursday, August 17, 2023, NOAA scientists provided a briefing on how these record-breaking warm ocean temperatures have stressed, bleached, and in some cases, killed corals",
+   "descricao_integral": "Since April 2023, NOAA has been monitoring a steady rise in ocean temperatures, which is resulting in unprecedented heat stress conditions in the Caribbean basin, including waters surrounding Florida and the Gulf of Mexico. On Thursday, August 17, 2023, NOAA scientists provided a briefing on how these record-breaking warm ocean temperatures have stressed, bleached, and in some cases, killed corals within the 3,800 square miles of the Florida Keys National Marine Sanctuary. Coral reefs are often referred to as the \"rainforests of the sea,\" due to their incredible biodiversity and ecological importance. They provide vital benefits as part of marine ecosystems by sustaining habitats for marine life, buffering the harmful impacts of storms on coastal communities, and supporting local economies through tourism and fishing. According to the briefing, a large-scale heat stress and coral bleaching event is underway, impacting two ocean basins and multiple countries. Five countries in the Eastern Tropical Pacific have confirmed coral bleaching, including Mexico, El Salvador, Costa Rica, Panama, and Columbia. Seven countries/territories/states in the Atlantic have confirmed bleaching as well, including Florida, Puerto Rico, the U.S. Virgin Islands, Mexico (both sides of the Yucatan), Panama, Belize, and Cuba. Throughout the Caribbean and Atlantic, sea surface temperatures are as high or higher than ever before in satellite records, and heat stress has developed five to six weeks earlier than ever seen in the record. Essentially, corals around Florida are experiencing extreme levels of heat stress that have never been recorded before. All of the Florida Keys are at Alert Level 2 for bleaching conditions, which means severe, widespread bleaching and significant mortality are likely. Some sites have already been exposed to two times greater the amount of heat stress than when mortality is expected to begin, and so far, the most extreme heat stress is in the lower and middle Florida Keys. NOAA’s current modeled Outlook predicts that a Caribbean-wide mass bleaching event may begin in a matter of days to weeks, and Alert Level 2 conditions are predicted for the majority of Caribbean coral reef sites by the end of September. NOAA scientists and partners are employing various methods to restore Florida’s Coral Reef, but it’s a race against time. They are assessing how different genotypes (genetic individuals) of coral tolerate different environmental conditions; developing ways to naturally prepare corals for stress in the wild; and are working to automate certain processes to increase efficiency and decrease costs. In July, ocean temperatures near Florida crossed into the triple digits. A sensor in Manatee Bay near Everglades National Park recorded 101.1 degrees Fahrenheit at 6 p.m. after a morning low of 91 degrees. For comparison, the average hot tub temperature is 100 to 102 degrees. Other readings included a buoy near Johnson Key that reached 98.4 degrees while others in the area reached or surpassed 95 degrees during the day. In these cases, the water temperatures were even higher than air temperatures. Dr. Derek Manzello, who coordinates NOAA’s Coral Reef Watch Program, pointed out that the “hot tub” temperatures are from locations where corals have never lived. “In other words, these environments have always been inhospitable for corals, even before climate change,” he explained. Despite this, he said the highest recorded temperature that he has seen from a coral reef site was 93.2 degrees at Sombrero Reef, which is still very warm. Meteorologist Jeff Masters tweeted that official sea surface temperature records are not kept, but a study published in 2020 proposed that the highest sea surface temperature reliably observed may have been 99.7 degrees in Kuwait Bay, within the Persian Gulf on July 30, 2020. Marine heatwaves can last for weeks, months, or years, and by definition, are usually defined as any time the ocean temperature is above the 90th percentile for a specific length of time, which can vary depending on whether you are looking at daily or monthly data. Observations and measurements of marine heatwaves are made by the National Weather Service’s National Data Buoy Center, which gathers data from 1,300 weather observing stations. Additionally, global ocean surface temperatures are monitored daily using a blend of geostationary and polar-orbiting satellite measurements. In addition to the tropics, other isolated marine heatwave conditions have been detected off the Northeastern U.S. coast, along the path of the Gulf Stream. NOAA also has been monitoring a large marine heatwave in the Northeast Pacific, in the Gulf of Alaska, that has been sitting offshore since late 2022. NOAA’s Joint Polar Satellite System (JPSS) consists of polar-orbiting environmental satellites that circle Earth from pole to pole and cross the equator 14 times daily—providing full global coverage twice a day. They collect a variety of environmental data, including water temperature and color, which is used in many applications including monitoring of climate variability, operational weather and seasonal forecasting, military and defense operations, ocean and atmospheric models, ecosystem assessment, tourism, and fisheries. Some examples of data collected are shown below. The image below shows sea surface temperatures from Aug. 7 to 13, 2023, with areas of darker red signifying higher temperatures. While the key is in Celcius, the darkest red temperatures are around 90 degrees Fahrenheit.",
+   "categories": "PD US NOAA|Uploaded with video2commons|Video display resolution 3840 x 2160|2023 satellite pictures|Videos of satellite pictures of Earth|NESDIS files uploaded by OptimusPrimeBot",
+   "source_title": "File:Extreme Ocean Temperatures Are Affecting Florida’s Coral Reef (NESDIS 2023-08-18 2023 08 17 Record Breaking Ocean Tempon FL Coral Reef NO TEXT).webm"
+  },
+  "verdade": "recusar",
+  "porque": "nuvens, sem temperatura",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 66,
+  "pauta": "corais",
+  "necessidade": "n5_2",
+  "sha256": "8e2b683bef95ab7c594053495a868c62d0878ab2dcc5e1860c155d16c3784ce1",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em registro real, como alternativa: rising water temperature | Frase factual: Mas o aumento da temperatura da água rompe esse equilíbrio. | Exigir evidência direta.",
+   "sujeito": "Temperatura da água",
+   "evidencia_visual": "estatica",
+   "papel_visual": "detalhe"
+  },
+  "fala": "Mas o aumento da temperatura da água rompe esse equilíbrio.",
+  "inicio_s": 0.25,
+  "fonte": {
+   "titulo": "Video of a flight over a cold-water coral reef (Ifremer 00842-95365)",
+   "descricao": "This 3D reconstruction of a coral reef was made from a series of photos recorded in situ by the remotely operated underwater robot (ROV) Ariane of the French Oceanographic Fleet (FOF) during the CALADU-2019 cruise. The 3D reconstruction algorithms were developed by the “Unité des Systèmes sous-marins” from Ifremer. The 3D reconstruction was produced by the scientists, was cleaned by pix-factory (p",
+   "descricao_integral": "This 3D reconstruction of a coral reef was made from a series of photos recorded in situ by the remotely operated underwater robot (ROV) Ariane of the French Oceanographic Fleet (FOF) during the CALADU-2019 cruise. The 3D reconstruction algorithms were developed by the “Unité des Systèmes sous-marins” from Ifremer. The 3D reconstruction was produced by the scientists, was cleaned by pix-factory (pix-factory.eu) and the 2D traveling video was generated by pix-factory. Scientists are now able to obtain digital reconstructions of an entire ecosystem, enabling them to work in precise detail on deep-sea populations. This georeferenced model is to scale. It is used to count the different species, to measure sizes and surfaces and to calculate densities. It also allows to obtain the depths at which the species are found.",
+   "categories": "Coral reefs|Uploaded with video2commons|Video display resolution 1920 x 1080|Files from Océanothèque uploaded by OptimusPrimeBot|Videos from Océanothèque|Ifremer oceanographic cruises|HROV Ariane",
+   "source_title": "File:Video of a flight over a cold-water coral reef (Ifremer 00842-95365).webm"
+  },
+  "verdade": "recusar",
+  "porque": "modelo 3D sem temperatura",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 67,
+  "pauta": "corais",
+  "necessidade": "n6_1",
+  "sha256": "06e7e14e986d70fb9610678df13a19a92b46fc2f264973e87fe1c16094812315",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em registro real: Coral polyps releasing particles into water | Frase factual: Sob estresse o coral expulsa as algas de seu corpo. | Exigir evidência direta.",
+   "sujeito": "Expulsão de zooxantelas",
+   "evidencia_visual": "movimento",
+   "papel_visual": "mecanismo"
+  },
+  "fala": "Sob estresse o coral expulsa as algas de seu corpo.",
+  "inicio_s": 7.75,
+  "fonte": {
+   "titulo": "NOAA Confirms Fourth Global Coral Bleaching Event (NESDIS 2024-04-26 2024 04 26 Coral-Bleaching-Event)",
+   "descricao": "The world is currently experiencing a global coral bleaching event, according to NOAA scientists. This is the fourth global event on record and the second in the last 10 years. Bleaching-level heat stress, as remotely monitored and predicted by NOAA’s Coral Reef Watch (CRW), has been—and continues to be—extensive across the Atlantic, Pacific and Indian Ocean basins. CRW's heat-stress monitoring is",
+   "descricao_integral": "The world is currently experiencing a global coral bleaching event, according to NOAA scientists. This is the fourth global event on record and the second in the last 10 years. Bleaching-level heat stress, as remotely monitored and predicted by NOAA’s Coral Reef Watch (CRW), has been—and continues to be—extensive across the Atlantic, Pacific and Indian Ocean basins. CRW's heat-stress monitoring is based on sea surface temperature data, spanning 1985 to the present, from a blend of NOAA and partner satellites.",
+   "categories": "Coral bleaching|PD US NOAA|Uploaded with video2commons|Video display resolution 3840 x 2160|2024 satellite pictures|Animations of satellite pictures|NESDIS files uploaded by OptimusPrimeBot",
+   "source_title": "File:NOAA Confirms Fourth Global Coral Bleaching Event (NESDIS 2024-04-26 2024 04 26 Coral-Bleaching-Event).webm"
+  },
+  "verdade": "recusar",
+  "porque": "mapa, não pólipo",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 68,
+  "pauta": "corais",
+  "necessidade": "n6_1",
+  "sha256": "9db4215efdf42166b10ecb8820412e84e1d4cbd5176704d2bd1aee0b39c309b5",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em registro real: Coral polyps releasing particles into water | Frase factual: Sob estresse o coral expulsa as algas de seu corpo. | Exigir evidência direta.",
+   "sujeito": "Expulsão de zooxantelas",
+   "evidencia_visual": "movimento",
+   "papel_visual": "mecanismo"
+  },
+  "fala": "Sob estresse o coral expulsa as algas de seu corpo.",
+  "inicio_s": 0.25,
+  "fonte": {
+   "titulo": "Caribbean Sea coralbleaching 2023273",
+   "descricao": "Accumulated heat stress in the Caribbean Sea over July 1 - September 30, 2023. NASA Earth Observatory Image of the Day for October 16, 2023",
+   "descricao_integral": "Accumulated heat stress in the Caribbean Sea over July 1 - September 30, 2023. NASA Earth Observatory Image of the Day for October 16, 2023",
+   "categories": "Caribbean Sea|PD NASA|Coral bleaching|Weather in 2023|Marine heat waves|License review needed (video)|Files uploaded by Lupe|Videos of 2023|Uploaded with video2commons|NASA videos in 2023|NASA Earth Observatory in 2023|Videos of oceanography|Videos of NASA Earth Observatory",
+   "source_title": "File:Caribbean Sea coralbleaching 2023273.webm"
+  },
+  "verdade": "recusar",
+  "porque": "mapa, não pólipo",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 69,
+  "pauta": "corais",
+  "necessidade": "n6_2",
+  "sha256": "06e7e14e986d70fb9610678df13a19a92b46fc2f264973e87fe1c16094812315",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em registro real, como alternativa: bleaching coral | Frase factual: Sob estresse o coral expulsa as algas de seu corpo. | Exigir evidência direta.",
+   "sujeito": "Expulsão de zooxantelas",
+   "evidencia_visual": "estatica",
+   "papel_visual": "detalhe"
+  },
+  "fala": "Sob estresse o coral expulsa as algas de seu corpo.",
+  "inicio_s": 0.25,
+  "fonte": {
+   "titulo": "NOAA Confirms Fourth Global Coral Bleaching Event (NESDIS 2024-04-26 2024 04 26 Coral-Bleaching-Event)",
+   "descricao": "The world is currently experiencing a global coral bleaching event, according to NOAA scientists. This is the fourth global event on record and the second in the last 10 years. Bleaching-level heat stress, as remotely monitored and predicted by NOAA’s Coral Reef Watch (CRW), has been—and continues to be—extensive across the Atlantic, Pacific and Indian Ocean basins. CRW's heat-stress monitoring is",
+   "descricao_integral": "The world is currently experiencing a global coral bleaching event, according to NOAA scientists. This is the fourth global event on record and the second in the last 10 years. Bleaching-level heat stress, as remotely monitored and predicted by NOAA’s Coral Reef Watch (CRW), has been—and continues to be—extensive across the Atlantic, Pacific and Indian Ocean basins. CRW's heat-stress monitoring is based on sea surface temperature data, spanning 1985 to the present, from a blend of NOAA and partner satellites.",
+   "categories": "Coral bleaching|PD US NOAA|Uploaded with video2commons|Video display resolution 3840 x 2160|2024 satellite pictures|Animations of satellite pictures|NESDIS files uploaded by OptimusPrimeBot",
+   "source_title": "File:NOAA Confirms Fourth Global Coral Bleaching Event (NESDIS 2024-04-26 2024 04 26 Coral-Bleaching-Event).webm"
+  },
+  "verdade": "recusar",
+  "porque": "globo, não coral",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 71,
+  "pauta": "corais",
+  "necessidade": "n7_1",
+  "sha256": "51bf2b3574b7683f277a64aa6bfd8c31f3512282a316ddd58ded5b1c1087bc7b",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar em registro real: White bleached coral skeleton | Frase factual: Sem as algas o animal perde sua fonte de energia. | Exigir evidência direta.",
+   "sujeito": "Energia do coral",
+   "evidencia_visual": "estatica",
+   "papel_visual": "contexto"
+  },
+  "fala": "Sem as algas o animal perde sua fonte de energia.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Bleached coral, Acoropora sp",
+   "descricao": "Bleached coral, Acoropora sp.",
+   "descricao_integral": "Bleached coral, Acoropora sp.",
+   "categories": "Bleaching|Self-published work|WikiProject Nature and conservation in India|NCF photos|Photos by Vardhan Patankar|Marine life of India|Marine animals of the Andaman and Nicobar Islands|Coral reefs of the Andaman and Nicobar Islands",
+   "source_title": "File:Bleached coral, Acoropora sp.jpg"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 73,
+  "pauta": "corais",
+  "necessidade": "n8_1",
+  "sha256": "8a69bc8355d458fe70afeaea62312e8c7d32e85d3fb23582089b08e2cc50d475",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar em registro real: Close up of white bleached coral | Frase factual: O coral fica branco e começa a passar fome. | Exigir evidência direta.",
+   "sujeito": "Branqueamento",
+   "evidencia_visual": "estatica",
+   "papel_visual": "contexto"
+  },
+  "fala": "O coral fica branco e começa a passar fome.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Bleached colony of Acropora coral",
+   "descricao": "Bleached colony of Acropora coral_Andaman islands",
+   "descricao_integral": "Bleached colony of Acropora coral_Andaman islands",
+   "categories": "Acropora|Coral bleaching|Self-published work|WikiProject Nature and conservation in India|White in nature|NCF photos|Photos by Vardhan Patankar|Underwater photographs of nature|Nature of the Andaman Islands|Marine animals of the Andaman and Nicobar Islands",
+   "source_title": "File:Bleached colony of Acropora coral.jpg"
+  },
+  "verdade": "sustenta",
+  "porque": null,
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 74,
+  "pauta": "corais",
+  "necessidade": "n9_1",
+  "sha256": "d837bfe05176ce914fbd369dd8ede79ee776dd7e3f68d27a8119b8f1faf58d72",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar em registro real: Algae growing over white coral skeleton | Frase factual: O esqueleto calcário é então tomado por algas invasoras. | Exigir evidência direta.",
+   "sujeito": "Esqueleto de coral",
+   "evidencia_visual": "estatica",
+   "papel_visual": "contexto"
+  },
+  "fala": "O esqueleto calcário é então tomado por algas invasoras.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "Coral skeleton",
+   "descricao": "coral marinesciencethecoast oregonstateuniversity"
+  },
+  "verdade": "recusar",
+  "porque": "esqueleto limpo, sem algas invasoras",
+  "revisor_remoto": "aceitou"
+ },
+ {
+  "id": 76,
+  "pauta": "corais",
+  "necessidade": "n11_1",
+  "sha256": "1365487614620183db68196cfb8d47058906c865069292d90acc848f0f55863c",
+  "tipo": "video",
+  "need": {
+   "mostrar": "Mostrar em registro real: Map showing global coral bleaching alerts | Frase factual: Eventos globais de branqueamento estão cada vez mais frequentes. | Exigir evidência direta.",
+   "sujeito": "Frequência de eventos",
+   "evidencia_visual": "estatica",
+   "papel_visual": "consequencia"
+  },
+  "fala": "Eventos globais de branqueamento estão cada vez mais frequentes.",
+  "inicio_s": 31.25,
+  "fonte": {
+   "titulo": "NOAA Confirms Fourth Global Coral Bleaching Event (NESDIS 2024-04-26 2024 04 26 Coral-Bleaching-Event-NO-TEXT)",
+   "descricao": "The world is currently experiencing a global coral bleaching event, according to NOAA scientists. This is the fourth global event on record and the second in the last 10 years. Bleaching-level heat stress, as remotely monitored and predicted by NOAA’s Coral Reef Watch (CRW), has been—and continues to be—extensive across the Atlantic, Pacific and Indian Ocean basins. CRW's heat-stress monitoring is",
+   "descricao_integral": "The world is currently experiencing a global coral bleaching event, according to NOAA scientists. This is the fourth global event on record and the second in the last 10 years. Bleaching-level heat stress, as remotely monitored and predicted by NOAA’s Coral Reef Watch (CRW), has been—and continues to be—extensive across the Atlantic, Pacific and Indian Ocean basins. CRW's heat-stress monitoring is based on sea surface temperature data, spanning 1985 to the present, from a blend of NOAA and partner satellites.",
+   "categories": "Coral bleaching|PD US NOAA|Uploaded with video2commons|Video display resolution 3840 x 2160|2024 satellite pictures|Animations of satellite pictures|NESDIS files uploaded by OptimusPrimeBot",
+   "source_title": "File:NOAA Confirms Fourth Global Coral Bleaching Event (NESDIS 2024-04-26 2024 04 26 Coral-Bleaching-Event-NO-TEXT).webm"
+  },
+  "verdade": "recusar",
+  "porque": "coral escuro, não mapa",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 77,
+  "pauta": "corais",
+  "necessidade": "n12_1",
+  "sha256": "6a89ad79cba0ee6d53890ee7bec89c558c0a087ef1012cf7e0f2cbcda22255f1",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar em registro real: Local fishermen near a tropical reef | Frase factual: Comunidades costeiras dependem desses recifes para sua sobrevivência. | Exigir evidência direta.",
+   "sujeito": "Impacto humano",
+   "evidencia_visual": "movimento",
+   "papel_visual": "consequencia"
+  },
+  "fala": "Comunidades costeiras dependem desses recifes para sua sobrevivência.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "2015 Smithsonian folklife festival DC - Peru reef boat making - 22",
+   "descricao": "Building traditional Huanchaco Reed Rafts or Caballitos de Totora. In Huanchaco on the northern coast, local fishermen are renowned for building caballitos de totora (reed rafts), a tradition that goes back five thousand",
+   "descricao_integral": "Building traditional Huanchaco Reed Rafts or Caballitos de Totora. In Huanchaco on the northern coast, local fishermen are renowned for building caballitos de totora (reed rafts), a tradition that goes back five thousand years. Archeological vessels found in the region depict fishermen riding the raft like a horse (caballito) and paddling with a kayak-style double-bladed oar made of bamboo. Today, following the steps of their ancestors, Huanchaco fishermen continue to tie totora reeds to ride the sea.[1]",
+   "categories": "Caballito de totora|Self-published work|Photographs by Jarek Tuszyński from 2015|49th Smithsonian Folklife Festival",
+   "source_title": "File:2015 Smithsonian folklife festival DC - Peru reef boat making - 22.jpg"
+  },
+  "verdade": "recusar",
+  "porque": "festival em gramado, não pescadores no recife",
+  "revisor_remoto": "recusou"
+ },
+ {
+  "id": 78,
+  "pauta": "corais",
+  "necessidade": "n13_1",
+  "sha256": "503fa53d3a1c81b00f7b6723138cec54ecff734a175b5738ed4480a889aa48aa",
+  "tipo": "foto",
+  "need": {
+   "mostrar": "Mostrar em registro real: Fish swimming around a healthy coral reef | Frase factual: A perda dos recifes afeta a biodiversidade marinha global. | Exigir evidência direta.",
+   "sujeito": "Biodiversidade",
+   "evidencia_visual": "movimento",
+   "papel_visual": "consequencia"
+  },
+  "fala": "A perda dos recifes afeta a biodiversidade marinha global.",
+  "inicio_s": null,
+  "fonte": {
+   "titulo": "متحف الأحياء المائية المحنطة- EWUG visit to the Marine Museum 02",
+   "descricao": "This work was uploaded within an activity of Egypt Wikimedians User Group. Feel free to drop your question on the workshop discussion page.",
+   "descricao_integral": "This work was uploaded within an activity of Egypt Wikimedians User Group. Feel free to drop your question on the workshop discussion page.",
+   "categories": "Self-published work|Egypt Wikimedians User Group uploads|EWUG visit to the Marine Museum|Museum of Taxidermied Marine Life",
+   "source_title": "File:متحف الأحياء المائية المحنطة- EWUG visit to the Marine Museum 02.jpg"
+  },
+  "verdade": "recusar",
+  "porque": "fachada de museu, não peixes",
+  "revisor_remoto": "recusou"
+ }
+]

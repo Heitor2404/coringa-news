@@ -5,6 +5,16 @@ set -euo pipefail
 src=$(realpath "$1"); label=$2; root=$(git rev-parse --show-toplevel)
 branch="claude-e412-wan-resultado-$label"; tmp=$(mktemp -d); export GNUPGHOME=$tmp/gpg; mkdir -m700 "$GNUPGHOME"
 gpg --batch --quiet --import "$root/.github/piloto/chave_publica_wan.asc"
+# E415: filme integral passa do limite do ramo. Entrega uma cópia 1080x1920 mais leve e declara isso;
+# os portões já mediram o master, que não é substituído nem regravado.
+if (( $(du -sb "$src" | cut -f1) > 40000000 )); then
+  while IFS= read -r -d '' v; do
+    (( $(stat -c%s "$v") > 20000000 )) || continue
+    ffmpeg -v error -y -i "$v" -c:v libx264 -preset medium -crf 23 -maxrate 3800k -bufsize 7600k -pix_fmt yuv420p -c:a copy -movflags +faststart "$tmp/copia.mp4"
+    echo "$(basename "$v") master sha256 $(sha256sum "$v" | cut -d' ' -f1) bytes $(stat -c%s "$v"); entregue copia de revisao crf23" >> "$src/COPIA_DE_REVISAO.txt"
+    mv "$tmp/copia.mp4" "$v"
+  done < <(find "$src" -name '*.mp4' -print0)
+fi
 mkdir "$tmp/o"
 tar -C "$src" -czf - . | gpg --batch --quiet --trust-model always -r coringa-wan-sessao -o "$tmp/o/resultado.tar.gz.gpg" -e
 size=$(stat -c%s "$tmp/o/resultado.tar.gz.gpg"); (( size < 45000000 )) || { echo "resultado grande demais: $size"; exit 1; }

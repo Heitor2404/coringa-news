@@ -127,7 +127,8 @@ class Portfolio:
                 if not isinstance(rows,list) or not all(valid(x) for x in rows):raise ValueError('E407-LEADS')
                 self.cache[k]=rows
                 self.save()
-            except (ValueError,RuntimeError,OSError) as exc:
+            # E415: resposta malformada de UMA fonte (KeyError/TypeError) derrubava a busca inteira.
+            except (ValueError,RuntimeError,OSError,KeyError,TypeError,AttributeError) as exc:
                 self.errors.append({'provider':provider,'kind':kind,'error':type(exc).__name__,'reason':str(exc)[:120]})
                 if not continue_on_error:break
         matching={provider+'|'+k+'|'+' '.join(q.casefold().split()) for k,q in queries(subject)}

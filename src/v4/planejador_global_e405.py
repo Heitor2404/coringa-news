@@ -12,7 +12,9 @@ Objective, lexicographic (hard constraints first):
           a need is credited only if the needs it depends on are covered;
           per-chapter sum of minimum durations fits the measured speech
           budget when one is known (temporal viability).
-  1. central claims covered
+  1. core needs, then DISTINCT spoken units with evidence (E415: a spare second
+     picture of one sentence never takes the only picture of another), then
+     central claims covered
   2. all needs covered (dependency-consistent)
   3. film temporally viable (sum of capacities >= minimum)
   4. explanatory quality (sum of reviewed quality)
@@ -34,6 +36,12 @@ import math
 SCHEMA = 'coringa.global_plan.v2'
 
 
+def _nuc(needs, i):
+    """E415: a core UNIT counts once; its spare pictures rank as ordinary needs."""
+    v = needs[i].get('nucleo')
+    return (i if v is True else v) if v else None
+
+
 def _score(pick, needs, opts, minimo_s):
     covered = set(pick)
     # dependency consistency: iterate until fixpoint (only needs that declare
@@ -46,21 +54,24 @@ def _score(pick, needs, opts, minimo_s):
             if i in covered and any(d not in covered for d in ds):
                 covered.discard(i); changed = True
     central = cap = qual = 0.0
-    nucleo = 0
+    nucleo = set()
+    unidades = set()
     pref = 0
     mods, shas = set(), set()
     for i in covered:
         if needs[i].get('central', True):
             central += 1
         if needs[i].get('nucleo'):
-            nucleo += 1
+            nucleo.add(_nuc(needs, i))
+        if needs[i].get('unidade') is not None:
+            unidades.add(needs[i]['unidade'])
         o = opts[i][pick[i]]
         cap += o['cap']; qual += float(o.get('qualidade', 0)); pref += pick[i]
         mods.add(o.get('modalidade')); shas.add(o['reserva'].get('sha'))
     central = int(central)
     viable = cap + 1e-9 >= minimo_s
     div = len(mods) + len(shas)
-    return (nucleo, central, len(covered), int(viable), round(qual, 6), div, round(cap, 6), -pref), covered
+    return (len(nucleo), len(unidades), central, len(covered), int(viable), round(qual, 6), div, round(cap, 6), -pref), covered
 
 
 def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_capitulos=None, max_nos=40000, metas_capitulos=None) -> dict:
@@ -111,7 +122,7 @@ def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_ca
             return True
         return used_min.get(c, 0.0) + o['min'] <= orcamento_capitulos[c] + 1e-6
 
-    def dfs(k, pick, chosen, central_count, bloqueio=0, nucleo_count=0):
+    def dfs(k, pick, chosen, central_count, bloqueio=0):
         nodes[0] += 1
         if nodes[0] > max_nos:
             return
@@ -126,14 +137,15 @@ def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_ca
                 if ch is not None:
                     caps[ch] = caps.get(ch, 0.0) + opcoes[nid][pick[nid]]['cap']
         temporal = sum(min(float(target), caps.get(ch, 0.0)) for ch, target in (metas_capitulos or {}).items())
-        rank = (*score[:4], round(temporal, 6), *score[4:])
+        rank = (*score[:5], round(temporal, 6), *score[5:])
         if best['rank'] is None or rank > best['rank']:
             best.update(score=score, rank=rank, pick=dict(pick))
         if k == len(ids):
             return
         remaining_central = sum(1 for i in ids[k:] if needs[i].get('central', True))
-        remaining_nucleo = sum(1 for i in ids[k:] if needs[i].get('nucleo'))
-        if best['score'] is not None and (nucleo_count + remaining_nucleo, central_count + remaining_central) < best['score'][:2]:
+        remaining_nucleo = len({_nuc(needs, i) for i in (*pick, *ids[k:])} - {None})
+        remaining_units = len({needs[i].get('unidade') for i in (*pick, *ids[k:])} - {None})
+        if best['score'] is not None and (remaining_nucleo, remaining_units, central_count + remaining_central) < best['score'][:3]:
             return
         i = ids[k]
         for rank, o in enumerate(opcoes[i]):
@@ -141,16 +153,15 @@ def planejar(needs: dict, opcoes: dict, conflito, *, minimo_s=60.0, orcamento_ca
                 continue
             c = needs[i].get('capitulo')
             pick[i] = rank; chosen.append(o); used_min[c] = used_min.get(c, 0.0) + o['min']
-            dfs(k + 1, pick, chosen, central_count + int(needs[i].get('central', True)), bloqueio | mascara(o),
-                nucleo_count + int(bool(needs[i].get('nucleo'))))
+            dfs(k + 1, pick, chosen, central_count + int(needs[i].get('central', True)), bloqueio | mascara(o))
             used_min[c] -= o['min']; chosen.pop(); del pick[i]
-        dfs(k + 1, pick, chosen, central_count, bloqueio, nucleo_count)
+        dfs(k + 1, pick, chosen, central_count, bloqueio)
 
     dfs(0, {}, [], 0)
-    score, covered = _score(best['pick'], needs, opcoes, minimo_s) if best['score'] else ((0,) * 8, set())
+    score, covered = _score(best['pick'], needs, opcoes, minimo_s) if best['score'] else ((0,) * 9, set())
     pick = {i: best['pick'][i] for i in covered}
-    return {'schema': SCHEMA, 'escolha': pick, 'pontuacao': {'nucleo': score[0], 'centrais': score[1], 'cobertas': score[2], 'viavel_tempo': bool(score[3]),
-            'qualidade': score[4], 'diversidade': score[5], 'segundos_brutos': score[6]},
+    return {'schema': SCHEMA, 'escolha': pick, 'pontuacao': {'nucleo': score[0], 'unidades': score[1], 'centrais': score[2], 'cobertas': score[3], 'viavel_tempo': bool(score[4]),
+            'qualidade': score[5], 'diversidade': score[6], 'segundos_brutos': score[7]},
             'nos': nodes[0], 'exato': nodes[0] <= max_nos, 'conflitos_avaliados': len(cache), 'centrais_planejaveis': total_central}
 
 

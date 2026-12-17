@@ -1,0 +1,60 @@
+name: E426 - revisor local e recuperacao de acervo (CPU, sem chave de IA, R$ 0)
+on:
+  push:
+    branches: [claude-e426-aquisicao-semantica-20261217]
+    paths: ['.github/e426/pedido.json']
+permissions: {contents: write}
+env: {CAIXA_TETO_USD: '0', USAR_CLAUDE: '0', CORINGA_SEM_COTA_DOCUMENTAL: '1', PYTHONUNBUFFERED: '1'}
+jobs:
+  pedido:
+    runs-on: ubuntu-24.04
+    outputs: {m: '${{ steps.p.outputs.m }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - id: p
+        run: echo "m=$(jq -c '.tarefas' .github/e426/pedido.json)" >> "$GITHUB_OUTPUT"
+  tarefa:
+    needs: pedido
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix: {t: '${{ fromJSON(needs.pedido.outputs.m) }}'}
+    name: ${{ matrix.t.rotulo }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - run: bash scripts/preparar_ffmpeg_ci.sh && python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml pytest jsonschema opencv-python-headless
+      - if: matrix.t.modelo != ''
+        uses: actions/cache@v4
+        with: {path: ~/vlm, key: 'e426-qwen3vl-${{ matrix.t.modelo }}-q4-b12015'}
+      - if: matrix.t.modelo != ''
+        run: bash scripts/e426_pesos.sh "$HOME/vlm" '${{ matrix.t.modelo }}'
+      - name: Restaurar do cofre
+        env: {GH_TOKEN: '${{ secrets.COFRE_TOKEN }}'}
+        run: |
+          mkdir -p entrada out; jq -c '.[]' <<< '${{ toJSON(matrix.t.cofre) }}' | while read -r c; do
+            t=$(jq -r .tag <<< "$c"); f=$(jq -r .arquivo <<< "$c"); d=$(jq -r .em <<< "$c"); a=
+            for p in 1 2 3 4 5 6 7 8 9; do a=$(gh api "repos/Heitor2404/coringa-cofre/releases?per_page=100&page=$p" --jq ".[]|select(.tag_name==\"$t\")|.assets[]|select(.name==\"$f\")|.id" | head -1); [ -n "$a" ] && break; done
+            gh api -H 'Accept: application/octet-stream' "repos/Heitor2404/coringa-cofre/releases/assets/$a" > /tmp/r.zip; mkdir -p "entrada/$d"; unzip -q -o /tmp/r.zip -d "entrada/$d"; done; find entrada -type f | wc -l
+      - name: Executar
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        run: |
+          set -o pipefail; export VLM="$HOME/vlm"; bash -c '${{ matrix.t.comando }}' 2>&1 | tee out/log.txt
+      - name: Arquivar no cofre
+        if: always() && matrix.t.arquivar != ''
+        env: {GH_TOKEN: '${{ secrets.COFRE_TOKEN }}'}
+        run: |
+          [ -d '${{ matrix.t.arquivar }}' ] || exit 0; (cd '${{ matrix.t.arquivar }}' && zip -q -r "$GITHUB_WORKSPACE/estagio.zip" .)
+          bash scripts/arquivar_cofre_review.sh "review-e426-${{ matrix.t.rotulo }}-${GITHUB_RUN_ID}-1" estagio.zip
+      - name: Entrega cifrada
+        if: always()
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: bash scripts/entregar_resultado_wan.sh out 'e426-${{ matrix.t.rotulo }}'

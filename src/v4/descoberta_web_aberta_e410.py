@@ -3,10 +3,11 @@
 SearXNG is an operator-controlled service, not a rotating public proxy.
 Keyless scientific/news sources remain independent fallback routes.
 """
-import json,os
+import html,json,os
 from urllib.parse import urlencode,urlsplit
 import requests
 from src.v4 import descoberta_universal_e407 as U
+from src.v4.fontes_svs_e410 import nova
 
 def api(t,host,path,params):
     return json.loads(t.get('https://'+host+path+'?'+urlencode(params),{host},3_000_000))
@@ -22,8 +23,10 @@ def svs(t,kind,q):
     # Back off to a short topic phrase, not an unrelated stock asset.
     tokens=q.split()
     for term in dict.fromkeys([q,' '.join(tokens[:4]),' '.join(tokens[:2])]):
-        d=api(t,'svs.gsfc.nasa.gov','/api/search/',{'search':term,'limit':15})
-        rows=[x for r in d['results'] if (x:=U.lead(r.get('url'),'web',r.get('title'),r.get('description'),provider='nasa_svs'))]
+        # E415: a API antiga acabou na migração; busca pública oficial da NASA, só páginas da SVS.
+        d=api(t,'science.nasa.gov','/wp-json/wp/v2/search',{'search':term,'per_page':50})
+        if not isinstance(d,list):raise ValueError('E415-SVS-BUSCA')
+        rows=[x for r in d if isinstance(r,dict) and nova(r.get('url')) and (x:=U.lead(r['url'],'web',html.unescape(str(r.get('title') or '')),provider='nasa_svs'))]
         if rows:return rows
     return []
 

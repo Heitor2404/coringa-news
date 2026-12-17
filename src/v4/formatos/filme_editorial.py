@@ -1389,6 +1389,10 @@ def preparar(plano: dict, destino: Path, public_root: Path, downloader=None, *, 
         props['documentary_contract_version']=A.VERSION
         # Speech timing remains available for motion anchors; captions are not burned in.
         props['documentary_hide_closed_captions']=True
+        if any(s.get('expansao_e413') for s in props['shots']):
+            from scripts.e413_master_bridge import attach_all
+            expansions=attach_all(props,public_root)
+            (destino/'expansoes-verificadas-e415.json').write_text(json.dumps({'publish':False,'rows':expansions},ensure_ascii=False,indent=2))
         (destino/'identidade-documental.json').write_text(json.dumps(identity,ensure_ascii=False,indent=2),encoding='utf-8')
     (destino/'props.json').write_text(json.dumps(props,ensure_ascii=False,indent=2),encoding='utf-8')
     (destino/'midias.json').write_text(json.dumps(relatorio,ensure_ascii=False,indent=2),encoding='utf-8')

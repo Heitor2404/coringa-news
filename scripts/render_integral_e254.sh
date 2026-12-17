@@ -83,6 +83,16 @@ python -m scripts.qa_deterministico_e405 "$root"
 # An aesthetic diagnostic cannot replace the factual/technical gates above.
 if [[ "${CORINGA_INTEGRAL_FULL_HD:-0}" == 1 ]]; then
   python -m scripts.e414_inspetor_tela "$root/filme.mp4" "$root/props.json" "$root/qa-tela-e414.json"
+  python - <<'PY'
+import hashlib,json
+from pathlib import Path
+root=Path('stage_documental/e254');path=root/'qa-tela-e414.json';qpath=root/'qa.json'
+s=json.loads(path.read_text());q=json.loads(qpath.read_text())
+s.update(video_sha256=q['video_sha256'],props_sha256=q['props_sha256'])
+path.write_text(json.dumps(s,ensure_ascii=False,indent=2))
+q.update(screen_status='PASS' if s['aprovada'] else 'FAIL',screen_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+qpath.write_text(json.dumps(q,indent=2))
+PY
 fi
 
 # Never mark a render approved when semantic review is unavailable. This mode

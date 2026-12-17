@@ -120,7 +120,7 @@ def planejar(entry,*,janela=None,span=None,rapido=False):
         kfs=[[round(v,5) for v in q] for q in kfs];m=k.pop('preenchimento',None) or media_preenchimento(kfs,w,h,span);pico=max(preenchimento(q,w,h) for q in kfs) if 'paineis' not in k else m
         return {**base,'modo':modo,'camera':kfs,'preenchimento_medio':round(m,3),'preenchimento_pico':round(pico,3),'vazio_evitavel':bool(nat=='comum' and m<.92),**k}
     if entry.get('expansao'):return fim('EXPANSAO',[[0,.5,.5,1.]],preenchimento=1.)
-    if nat=='grafico':
+    if nat=='grafico' or (nat=='tecnica' and ((entry.get('framing') or {}).get('modo')=='fonte_integral' or c.get('protect_source_text') is True)):
         # nunca cortar dado: maior escala inteira; aproxima só até a prova revisada, se houver
         return fim('INTEGRAL',[[0,.5,.5,contem],[span,.5,.5,contem]],justificativa='DADO_OU_TEXTO_NAO_RECORTAVEL')
     if entry['kind']=='photo' and src and w/h>=1.5:
@@ -143,11 +143,26 @@ def planejar(entry,*,janela=None,span=None,rapido=False):
     def cabe(b):return (b[2]-b[0])*(1+FOLGA)<=vw+1e-9 and (b[3]-b[1])<=vh+1e-9
     if reg and cheio and all(cabe(b) for _,b in reg):
         pts=[[min(t,span),_prende((b[0]+b[2])/2,vw),_prende((b[1]+b[3])/2,vh),esc] for t,b in reg if t<span]
-        if len(pts)>1 and max(p[1] for p in pts)-min(p[1] for p in pts)>.02:
-            pts[0][0]=0.;return fim('ACOMPANHA',pts)
+        if not pts:
+            return fim('INTEGRAL',[[0,.5,.5,contem],[span,.5,.5,contem]],justificativa='SEM_AMOSTRA_NO_CORTE')
+        if len(pts)>1 and any(max(p[j] for p in pts)-min(p[j] for p in pts)>.02 for j in (1,2)):
+            pts[0][0]=0.
+            if pts[-1][0]<span:pts.append([span,*pts[-1][1:]])
+            return fim('ACOMPANHA',pts)
         cx,cy=sum(p[1] for p in pts)/len(pts),sum(p[2] for p in pts)/len(pts)
         # avanço leve só quando a prova continua inteira
         z=1.05 if all((b[2]-b[0])*1.11<=vw and (b[3]-b[1])*1.05<=vh for _,b in reg) and esc*1.05<=ESC_MAX*1.02 else 1.
+        # A centered zoom must preserve the entire reviewed ROI at its final scale,
+        # not merely satisfy a width/height bound at an unrelated center.
+        def preserves(scale):
+            vx,vy=min(1.,W/(w*scale)),min(1.,H/(h*scale))
+            xx,yy=_prende(cx,vx),_prende(cy,vy)
+            return all(xx-vx/2<=b[0]+1e-7 and xx+vx/2>=b[2]-1e-7 and yy-vy/2<=b[1]+1e-7 and yy+vy/2>=b[3]-1e-7 for _,b in reg)
+        if not preserves(esc*z):z=1.
+        if not preserves(esc):
+            pts[0][0]=0.
+            if pts[-1][0]<span:pts.append([span,*pts[-1][1:]])
+            return fim('ACOMPANHA',pts)
         if entry['kind']=='photo' and z==1.:      # foto parada: deriva só na folga que mantém a prova inteira
             b=reg[0][1];l,r=sorted((_prende(b[2]-vw/2,vw),_prende(b[0]+vw/2,vw)));d=min(r-l,40*span/(w*esc))
             if d*w*esc>=20:m=(l+r)/2;return fim('COBERTURA',[[0,m-d/2,cy,esc],[span,m+d/2,cy,esc]])
@@ -177,7 +192,7 @@ def conferir(tela,sha,dims):
     if tela.get('schema')!='coringa.tela.v1' or tela['sha256']!=sha or tuple(tela['dims'])!=(w,h) or tela.get('publicar') is not False:raise ValueError('E414-TELA-VINCULO')
     for cam in [tela['camera'],*[p['camera'] for p in tela.get('paineis') or []]]:
         if not cam or cam[0][0]!=0 or any(a[0]>b[0] for a,b in zip(cam,cam[1:])) or any(not all(math.isfinite(v) for v in k) or not 0<=k[1]<=1 or not 0<=k[2]<=1 or not 0<k[3]<=max(ESC_MAX*1.06,min(W/w,H/h)*1.05) for k in cam):raise ValueError('E414-TELA-CAMERA')
-    return {k:tela[k] for k in ('schema','sha256','dims','modo','camera','paineis') if k in tela}
+    return {k:tela[k] for k in ('schema','sha256','dims','modo','camera','paineis','natureza','vazio_evitavel','justificativa') if k in tela}
 
 def fundo(path,video=False,t=0.):
     """Tom das bordas da própria imagem, escurecido: o pouco que sobra nunca é preto chapado."""

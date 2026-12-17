@@ -50,9 +50,9 @@ def main():
     qa=read("stage_documental/e254/qa.json")
     if (qa.get("publish") is not False or qa.get("width")!=1080 or qa.get("height")!=1920
         or qa.get("deterministic_status")!="PASS" or qa.get("audio_status")!="MEASURED_PASS"
-        or qa.get("pixel_review_status")!="PENDING"):
+        or qa.get("pixel_review_status") not in ("PENDING","PASS")):
         raise ValueError("E414_RENDER_TECHNICAL_CONTRACT")
-    write(root/"render-status.json",{"publish":False,"status":"PRIVATE_CANDIDATE_PENDING_SEMANTIC_AND_HUMAN_REVIEW",
+    write(root/"render-status.json",{"publish":False,"status":"PRIVATE_CANONICAL_READY" if qa.get("pixel_review_status")=="PASS" and qa.get("screen_status")=="PASS" else "PRIVATE_CANDIDATE_PENDING_SEMANTIC_AND_HUMAN_REVIEW",
           "duration_s":qa["duration"],"video_sha256":qa["video_sha256"],"width":1080,"height":1920})
 
 if __name__=="__main__":main()

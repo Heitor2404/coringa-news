@@ -26,7 +26,7 @@ def faixas(f,caixa=(0.,1.)):
 
 def quadros(video,t0,t1,n=8):
     d=t1-t0;fps=n/d
-    raw=subprocess.check_output(['ffmpeg','-v','error','-ss',f'{t0+.02:.3f}','-t',f'{d-.04:.3f}','-i',str(video),'-vf',f'fps={fps:.5f},crop=iw:ih-150:0:0,scale={W}:{H}:flags=area','-f','rawvideo','-pix_fmt','rgb24','pipe:1'],timeout=120)
+    raw=subprocess.check_output(['ffmpeg','-v','error','-ss',f'{t0+.02:.3f}','-t',f'{d-.04:.3f}','-i',str(video),'-vf',f'fps={fps:.5f},crop=iw:trunc(ih*1770/1920/2)*2:0:0,scale={W}:{H}:flags=area','-f','rawvideo','-pix_fmt','rgb24','pipe:1'],timeout=120)
     return np.frombuffer(raw,np.uint8)[:len(raw)//(W*H*3)*W*H*3].reshape(-1,H,W,3)
 
 def caixa(shot,t):
@@ -49,20 +49,39 @@ def planejado(shot):
         if T.preenchimento(a,w,h)<.92:falta+=(min(b[0],span)-a[0])*(1. if T.preenchimento(b,w,h)<.92 else .7)
     return {'modo':t['modo'],'preenchimento':round(T.media_preenchimento(ks,w,h,span),3),'inteiro_s':round(max(0.,falta),2)}
 
+def _decode_once(video,duration):
+    # One bounded sequential decode instead of opening FFmpeg once per shot.
+    if not 0<duration<=360:raise ValueError('E415-DURACAO-INSPECAO')
+    rate=8
+    raw=subprocess.check_output(['ffmpeg','-v','error','-nostdin','-threads','2','-i',str(video),'-t',str(duration),'-an','-vf',f'fps={rate},crop=iw:trunc(ih*1770/1920/2)*2:0:0,scale={W}:{H}:flags=area','-f','rawvideo','-pix_fmt','rgb24','pipe:1'],timeout=180)
+    unit=W*H*3
+    if not raw or len(raw)%unit:raise ValueError('E415-DECODE-INSPECAO')
+    a=np.frombuffer(raw,np.uint8).reshape(-1,H,W,3)
+    return a,np.arange(len(a))/rate+.5/rate
+
 def inspecionar(props,video=None):
     rows=[]
-    for s in props['shots']:
+    shots=props['shots']
+    if not shots or any(not 0<=s['start']<s['end'] for s in shots):raise ValueError('E415-CENAS-INSPECAO')
+    frames,times=_decode_once(video,max(s['end'] for s in shots)) if video else (None,None)
+    for s in shots:
         q=planejado(s);r={'id':s['id'],'tipo':s['type'],'plano':q};e=[]
+        tela=s.get('documentary_tela_e414') or {}
+        protected=tela.get('natureza') in ('grafico','tecnica') and tela.get('modo')=='INTEGRAL'
+        if protected:r['nota']='PRESERVACAO_DE_DADOS_INTEGRAIS'
         if video:
-            qs=quadros(video,s['start'],s['end']);d=s['end']-s['start'];fs=[faixas(f,caixa(s,(i+.5)*d/len(qs))) for i,f in enumerate(qs)]
+            idx=np.flatnonzero((times>=s['start'])&(times<s['end']))
+            if not len(idx):raise ValueError('E415-CENA-SEM-AMOSTRA:'+s['id'])
+            if len(idx)>12:idx=idx[np.linspace(0,len(idx)-1,12).round().astype(int)]
+            fs=[faixas(frames[i],caixa(s,float(times[i]-s['start']))) for i in idx]
             vaz=[a+b for a,b in fs];cheio=bool(q and q['preenchimento']>=.98)
             r['pixels']={'vazio_medio':round(float(np.mean(vaz)),3),'vazio_final':round(vaz[-1],3),'desvio_centro':round(max(abs(a-b)/2 for a,b in fs),3)}
             if not cheio:
-                if np.mean(vaz)>VAZIO_MAX:e.append('E414-VAZIO-EVITAVEL')
+                if np.mean(vaz)>VAZIO_MAX and not protected:e.append('E414-VAZIO-EVITAVEL')
                 if any(a+b>.12 and abs(a-b)/2>DESVIO_MAX for a,b in fs):e.append('E414-DESCENTRADO')
             elif np.mean(vaz)>.35:e.append('E414-PIXELS-DESMENTEM-PLANO')
             elif max(vaz)>.12:r['nota']='FAIXA_PRETA_NA_PROPRIA_FONTE'
-        elif q and q['preenchimento']<1-VAZIO_MAX:e.append('E414-VAZIO-EVITAVEL')
+        elif q and q['preenchimento']<1-VAZIO_MAX and not protected:e.append('E414-VAZIO-EVITAVEL')
         if q and q['modo']=='APROXIMACAO' and q['inteiro_s']>ABRE_MAX_S+.1:e.append('E414-QUADRO-PEQUENO-DEMORADO')
         if q is None and s['type'] in ('photo','video'):e.append('E414-SEM-PLANO-DE-TELA')
         r['erros']=sorted(set(e));rows.append(r)
@@ -70,7 +89,7 @@ def inspecionar(props,video=None):
     g=lambda k:round(sum((s['end']-s['start'])*k(r) for s,r in zip(props['shots'],rows))/d,3)
     return {'schema':'coringa.inspecao_tela.v1','publicar':False,'aprovada':not any(r['erros'] for r in rows),
             'preenchimento_planejado':g(lambda r:(r['plano'] or {}).get('preenchimento',0.)),**({'vazio_medido':g(lambda r:r['pixels']['vazio_medio'])} if video else {}),
-            'cenas':rows,'aprovacao_visual':'PENDENTE_HUMANA'}
+            'cenas':rows,'aprovacao_visual':'PENDENTE_HUMANA','metodo':'DECODE_UNICO_8FPS' if video else 'GEOMETRIA'}
 
 if __name__=='__main__':
     r=inspecionar(json.loads(Path(sys.argv[2]).read_text()),sys.argv[1])

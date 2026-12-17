@@ -22,10 +22,13 @@ def attach(shot,public_root,*,tolerancia=12.):
     if shot['type']!='video' or shot.get('evidence')!='representative' or offset<-1e-3 or offset+span>e['duration_s']+1e-3:raise ValueError('E413-MASTER-PLANO')
     asset=public/shot['asset'];f=Path(e['path'])
     if digest(asset)!=e['source_sha256'] or digest(f)!=e['sha256']:raise ValueError('E413-MASTER-SHA')
-    r=__import__('json').loads(f.with_name('master.json').read_text());err=verificar_nucleo(f,asset,r,max(0,offset))
+    r=__import__('json').loads(f.with_name('master.json').read_text())
+    if (r.get('schema')!='coringa.master.v1' or r.get('publish') is not False or r.get('coverage_credit') is not False or r.get('sha256')!=e['sha256'] or r.get('source_sha256')!=e['source_sha256'] or r.get('start_s')!=e['start_s'] or r.get('duration_s')!=e['duration_s'] or r.get('dimensions')!=[1080,1920] or r.get('fps')!=30):raise ValueError('E415-MASTER-RECEIPT')
+    err=verificar_nucleo(f,asset,r,max(0,offset))
     if err>tolerancia:raise ValueError(f'E413-MASTER-NUCLEO {err:.1f}')
     dest=public/'film_editorial'/(e['sha256']+'.mp4')
     if not dest.exists():shutil.copyfile(f,dest)
+    if digest(dest)!=e['sha256']:raise ValueError('E415-MASTER-CACHE-SHA')
     shot['documentary_recovery_preview']={'asset':'film_editorial/'+dest.name,'sha256':e['sha256'],'source_sha256':e['source_sha256'],'source_in_seconds':shot.get('source_in_seconds') or 0,
         'duration_s':e['duration_s'],'offset_s':max(0,offset),'master':True,'protected_pixels':False,'profile':'wan-regenerated','coverage_credit':False,'publish':False}
     for k in ('documentary_tela_e414','documentary_surface_e410','documentary_integral_required'):shot.pop(k,None)

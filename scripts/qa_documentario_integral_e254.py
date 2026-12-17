@@ -135,7 +135,19 @@ def pre_voz(root):
     # The chosen cut is deliberately a subset of the evidence portfolio.
     # Recovery must consult the full fact-verified brief, not the reduced cut.
     recovery_case,recovery_tri=case,report['triagem']
+    original_report=report
     report,case,chosen,gate,editorial=choose(report,case,bridge)
+    # E415: only the selected portfolio can spend generation capacity. Reuse
+    # available masters first, then replan once before narration is frozen.
+    # Post-voice exact-plan replay never starts a new Wan job.
+    if os.getenv('CORINGA_E415_WAN_PLAN')=='1' and os.getenv('CORINGA_E406_SEM_NOVA_VOZ')!='1':
+        from scripts.e415_selected_wan import from_environment
+        recovery=from_environment(chosen)
+        if recovery is not None:
+            write(root/'wan-selecionado-e415.json',recovery)
+            if recovery['ready']:
+                indice=Indice(os.environ['CORINGA_RECUPERACAO_STORE'])
+                report,case,chosen,gate,editorial=choose(original_report,recovery_case,bridge)
     write(root/'plano-adaptativo-e405.json',editorial)
     (root/'lacunas-recuperacao-e405.json').unlink(missing_ok=True)
     if not gate.get('pronto_para_tts') and report.get('asset_first') is not None:

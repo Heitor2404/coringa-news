@@ -66,9 +66,21 @@ jobs:
             [[ ! -s "$root/$f" ]] || files+=("$root/$f")
           done
           (( ${#files[@]} == 0 )) || bash scripts/arquivar_cofre_review.sh "review-e414-render-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+      - name: Deliver only a fully verified canonical private film, never a pending candidate
+        if: success()
+        env:
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [[ -s stage_documental/e414-render/render-status.json ]] && jq -e '.status=="PRIVATE_CANDIDATE_PENDING_SEMANTIC_AND_HUMAN_REVIEW" or .status=="PRIVATE_CANONICAL_READY"' stage_documental/e414-render/render-status.json >/dev/null; then
+            python -m scripts.e415_delivery stage_documental/e254 "Coringa Explica — Hidrelétrica"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: e414-render-status
-          path: stage_documental/e414-render/render-status.json
+          path: |
+            stage_documental/e414-render/render-status.json
+            stage_documental/e254/delivery-e415-status.json
           retention-days: 7

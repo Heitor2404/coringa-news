@@ -36,19 +36,14 @@ def synthesize(text,output,reference,*,model=None,device='cpu',experimental_step
     if device not in ('cpu','cuda') or experimental_steps not in (6,10):raise ValueError('VOXCPM_PROFILE')
     if device=='cuda' and os.getenv('CORINGA_FREE_GPU_AUTHORIZED')!='1':raise ValueError('VOXCPM_GPU_NOT_AUTHORIZED')
     import numpy as np
-    import torch
     reference=verify_reference(reference);output=Path(output)
     if output.exists() or output.with_suffix(".json").exists():raise FileExistsError(output)
     chunks=split_script(text);output.parent.mkdir(parents=True,exist_ok=True)
-    if model is None:
-        from scripts.e412_voxcpm_cpu import load_model
-        model=load_model(output.parent/"voxcpm-inventory.json",device=device)
-    if int(model.tts_model.sample_rate)!=REFERENCE_RATE:raise ValueError("VOXCPM_RATE")
+    if model is not None and int(model.tts_model.sample_rate)!=REFERENCE_RATE:raise ValueError("VOXCPM_RATE")
     audio=[];timings=[]
     cache_dir=Path(chunk_cache) if chunk_cache else None
     if cache_dir:cache_dir.mkdir(parents=True,exist_ok=True)
     for i,chunk in enumerate(chunks):
-        torch.manual_seed(42)
         t=time.monotonic()
         key=hashlib.sha256(json.dumps([REVISION,REFERENCE_SHA,STYLE,chunk,device,experimental_steps,experimental_reference,42,"voxcpm-2.0.3"],ensure_ascii=False).encode()).hexdigest()
         cached=cache_dir/(key+".npy") if cache_dir else None
@@ -58,6 +53,12 @@ def synthesize(text,output,reference,*,model=None,device='cpu',experimental_step
             if hashlib.sha256(cached.read_bytes()).hexdigest()!=checksum.read_text().strip():raise ValueError("VOXCPM_CHUNK_CACHE_HASH")
             a=np.load(cached,allow_pickle=False).reshape(-1);hit=True
         else:
+            import torch
+            if model is None:
+                from scripts.e412_voxcpm_cpu import load_model
+                model=load_model(output.parent/"voxcpm-inventory.json",device=device)
+                if int(model.tts_model.sample_rate)!=REFERENCE_RATE:raise ValueError("VOXCPM_RATE")
+            torch.manual_seed(42)
             kwargs={"reference_wav_path":str(reference)} if experimental_reference else {}
             samples=model.generate(text="("+STYLE+")"+chunk,cfg_value=2.0,inference_timesteps=experimental_steps,max_len=1024,retry_badcase=False,**kwargs)
             a=np.asarray(samples,dtype=np.float32).reshape(-1)

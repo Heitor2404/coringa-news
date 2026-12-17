@@ -182,13 +182,16 @@ def prepare(plan,props,identity,words,sync,public_root,*,lab_review=False):
             kind=s.get('type');route={'photo':'TAIWAN_MEDIA','video':'TAIWAN_MEDIA','atlas_map':'NATIVE_ATLAS','animation_clip':'CLEAN_ANIMATION'}.get(kind)
             asset=s.get('asset','');h=review.get('sha256')
             if not route or r.get('route')!=route or r.get('type')!=kind or old.get('type')!=kind or (old.get('start'),old.get('end'))!=(s['start'],s['end']) or review.get('need_id')!=nid or not n.get('fatos') or review.get('fact_ids')!=n['fatos']:continue
-            if not isinstance(h,str) or not re.fullmatch('[a-f0-9]{64}',h) or not re.fullmatch(r'(?:film_editorial|animation_e213)/[a-f0-9]{64}\\.(?:jpg|mp4)',asset) or Path(asset).stem!=h:continue
+            if not isinstance(h,str) or not re.fullmatch('[a-f0-9]{64}',h) or not re.fullmatch(r'(?:film_editorial|animation_e213)/[a-f0-9]{64}\.(?:jpg|mp4)',asset) or Path(asset).stem!=h:continue
             source=(plan.get('media') or {}).get(old.get('asset'),{})
             if route=='TAIWAN_MEDIA' and source.get('expected_sha256')!=h or route!='TAIWAN_MEDIA' and r.get('sha256')!=h:continue
             path=(root/asset).resolve()
             if not path.is_relative_to(root) or not path.is_file() or digest(path)!=h:continue
             mark=observed_mark(s,review,words,props.get('documentary_captions') or [],h)
             if not mark:continue
+            # E414 camera and a recovery master have their own pixel geometry.
+            # Do not apply an old static overlay to a generated or moving canvas.
+            if s.get('documentary_recovery_preview'):continue
             s['documentary_observed_focus']=mark;r['observed_focus']=copy.deepcopy(mark)
             row.update(status='PRIVATE_OBSERVED_FOCUS',reason='REVIEWED_SOURCE_AND_MEASURED_LABEL',anchor=mark['anchor'])
             report['applied'].append(nid)

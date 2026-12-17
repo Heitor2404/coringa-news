@@ -714,10 +714,10 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
                 from . import expansao_e413 as EX
                 from . import tela_e414 as TE
                 tela=TE.planejar(entry,rapido=True)
-                if tela['vazio_evitavel'] and EX.elegivel(entry):
+                if tela['vazio_evitavel'] and EX.elegivel(entry) and not entry.get('progressao') and (entry.get('framing') or {}).get('modo')!='fonte_integral' and EX.quadros(entry['cap'])<=EX.MAX_Q:
                     pronto=expansoes.buscar(extra['sha'],entry['window']['source_in_seconds'],entry['cap']) if expansoes is not None else None
                     if pronto:entry={**entry,'expansao':pronto}
-                    else:pedidos_expansao[(extra['sha'],entry['window']['source_in_seconds'])]={**EX.pedido(entry,c['local_source'],(entry.get('rights') or {}).get('credit') or c.get('credito')),
+                    else:pedidos_expansao[(extra['sha'],entry['window']['source_in_seconds'])]={**EX.pedido(entry,c['local_source'],(entry.get('rights') or {}).get('license') or c.get('licenca')),
                         'motivo':tela['modo'],'tela_vazia_s':round((1-tela['preenchimento_medio'])*entry['cap'],3)}
                 occupation=ocupacao_cinematografica(entry)
                 if occupation<.45:

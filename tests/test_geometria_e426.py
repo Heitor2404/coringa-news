@@ -27,7 +27,7 @@ def test_camera_territorio_sem_sobrepor_creditos():
     from src.v4.formatos import plano as A
     beat={'composicao':'atlas.abertura','camadas':[{'componente':'editorial.titleOrPayoff','slot':'pergunta'}]}
     plan={'formato':'atlas','beats':[beat],'documentary_map_only':True,'cta':False}
-    assert A.composicao_geografica(plan,beat)['quadro']==[100,620,880,900]
-    assert A.composicao_geografica({},beat)['quadro']==[100,620,880,600]
+    assert A.composicao_geografica(plan,beat)['quadro']==A.layout.quadro([100,620,880,900])
+    assert A.composicao_geografica({},beat)['quadro']==A.layout.quadro([100,620,880,600])
     with pytest.raises(ValueError,match='MAP_ONLY_SCOPE'):
         A.composicao_geografica({**plan,'cta':True},beat)

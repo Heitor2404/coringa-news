@@ -467,7 +467,8 @@ def composicao_geografica(p, beat):
         or layers[0].get('slot')!='pergunta'):
         raise ValueError('E430_MAP_ONLY_SCOPE')
     # Same horizontal safe area and title clearance. Stop above credits at 1574.
-    return {**base,'quadro':[100,620,880,900]}
+    x,y,w,h = layout.quadro([100,620,880,900])
+    return {**base,'quadro':[x,y,w,h],'centro_intencao':[x+w/2,y+h/2]}
 
 
 def palco_dos_beats(p: dict) -> list[dict]:
@@ -1071,7 +1072,7 @@ def validar(plano: dict, imagens: dict | None = None) -> list[dict]:
             for kk in ks:
                 if t >= kk['t']:
                     k = kk
-            qd = (COMP.get(k.get('composicao') or '') or {}).get('quadro')
+            qd = (composicao_geografica(plano,plano['beats'][0]) if plano.get('documentary_map_only') else COMP.get(k.get('composicao') or '') or {}).get('quadro')
             ativos = [L for L in Ls if not L.get('dinamica') and L['t0'] <= t <= L['t1'] + SAI]
             for pid, bx in pins.items():
                 ax, ay = bx['ancora']

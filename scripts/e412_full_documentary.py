@@ -83,13 +83,14 @@ def prepare():
         receipt={"ids":changed,"original_sha256":sha_bytes(original),"migrated_sha256":sha_bytes(p.read_bytes()),"changed_field":"pesquisa","publish":False}
         write(stage/"migracao-derivados-e412.json",receipt)
         print("E412_LEGACY_METADATA_MIGRATED",json.dumps(receipt),flush=True)
+    os.environ["CORINGA_E412_MEDIR_PROXIMO_MINIMO"]="1"
     ctx=E.pre_voz(stage)
     gate=read(stage/"integral.json")
     editorial=read(stage/"plano-adaptativo-e405.json") if (stage/"plano-adaptativo-e405.json").is_file() else {}
     common={"restored_objects":n,"brief":brief,"native_reused":len(registered),"native_rejected":rejected,
             "coverage_gate":gate.get("pronto_para_tts"),"capacity_s":gate.get("capacidade_s") or editorial.get("feasible_capacity_s"),
             "speech_words":editorial.get("speech_words"),"required_words":editorial.get("palavras_necessarias"),"speech_estimated_s":editorial.get("fala_estimada_s"),"selected_units":editorial.get("selected_units"),"skipped_units":editorial.get("skipped_units"),
-            "missing_core":editorial.get("missing_core_units"),"reason":gate.get("motivo") or editorial.get("reason")}
+            "measurement_pending":editorial.get("medicao_real_pendente_e412"),"missing_core":editorial.get("missing_core_units"),"reason":gate.get("motivo") or editorial.get("reason")}
     if ctx is None:
         status(status="BLOCKED_CANONICAL_PREFLIGHT",**common)
         return False

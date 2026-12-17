@@ -1,4 +1,4 @@
-"""Real archival provenance and map candidate proof, CPU only. No voice, provider vision, acquisition or publication."""
+"""Real archival provenance and map candidate proof, CPU only. No voice, provider vision, paid resources or publication; bounded public source probe."""
 import json,sys
 from pathlib import Path
 from scripts import e417_reflow as R
@@ -49,6 +49,27 @@ def run(root):
         except Exception as exc:
             row.update(status='BLOCKED_REPLAN',reason=type(exc).__name__+':'+str(exc)[:300])
         result['maps'].append(row);save()
-    result['status']='PRIVATE_E422_AUDIT_COMPLETE';save()
+    # Real asset bytes and exact licence text; never give these probes coverage.
+    from src.v4.formatos import github_animation_e423 as GH
+    from src.v4.aquisicao_documental import Transporte
+    from scripts.animacoes_externas_e406 import source_info
+    transport=Transporte(max_http=6,max_bytes=5_000_000,max_wait=5,max_elapsed=120)
+    result['github_assets']=[]
+    for entry in GH.entries():
+        row={'repo':entry['repo'],'status':'PENDING','publish':False}
+        try:
+            candidate=GH.candidate(entry);rights=GH.verify_license(candidate,transport)
+            dest=root/('github-'+entry['blob'][:12]);dest.mkdir()
+            original=dest/'original.mp4'
+            tr=transport.get_file(candidate['url'],{'raw.githubusercontent.com'},entry['size'],original)
+            GH.verify_file(candidate,original)
+            duration,v=source_info(original)
+            row.update(status='COMMERCIAL_DECLARATION_AND_SOURCE_BYTES_VERIFIED',sha256=tr['sha256'],rights=rights,duration_s=duration,
+                       width=v['width'],height=v['height'],art_approval='PENDING',coverage_credit=False)
+        except (ValueError,RuntimeError,OSError,KeyError,StopIteration) as exc:
+            row.update(status='BLOCKED',reason=str(exc)[:240])
+        result['github_assets'].append(row);save()
+    result['github_http']=transport.http;result['github_bytes']=transport.bytes
+    result['status']='PRIVATE_E423_AUDIT_COMPLETE';save()
 
 if __name__=='__main__':run(sys.argv[1])

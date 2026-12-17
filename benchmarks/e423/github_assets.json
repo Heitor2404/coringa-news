@@ -19,6 +19,24 @@
         "transmissao de video"
       ],
       "scope": "Comparison of streaming vs downloading; not proof of protocol internals."
+    },
+    {
+      "repo": "oceans20737/Collatz_Billiards",
+      "commit": "c088a938c91133616d67b5ab0d3bfa542c4705e3",
+      "path": "collatz_shiftless_billiards_animation_seed_27.mp4",
+      "blob": "7c2ac25df1651b1c470af6202d5e6244915f9adf",
+      "size": 1417741,
+      "license": "CC-BY-4.0",
+      "license_path": "README.md",
+      "license_blob": "8ec9a86223e94e041465fddce844e3370db06b51",
+      "license_clause": "Generated Images / Animations: CC BY 4.0",
+      "author": "Hiroshi Harada",
+      "terms": [
+        "collatz",
+        "shiftless collatz",
+        "3n+1"
+      ],
+      "scope": "A specific visualization of seed 27 in the author's Shiftless Collatz model, not a proof of the conjecture."
     }
   ],
   "code_only": [

@@ -137,13 +137,14 @@ Decida também se um mecanismo complexo ganha clareza com foco numa peça durant
 def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,reviewer=inspect,run=None):
     from scripts.entregas_integral_e405 import animation_leads,commons_animation_search
     from src.v4.politica_aquisicao import VIDEO_HARD_CAP
+    search_is_default=search is None
     search=search or (lambda q:commons_animation_search(q,transport=t))
     result=dict(packets);audit=[];entries={};used={p.get('sha256') for p in packets.values()}
     eligible={n['id']:(n,u) for n,u,_ in obligations(report,result)}
     if not eligible:return result,{'status':'SEM_LACUNAS','routes':[]}
     limited={**report,'triagem':[n for n in report['triagem'] if n['id'] in eligible]}
     leads=animation_leads(limited,result,search)
-    cache={}
+    cache={};github_rights_cache={}
     rows={r['necessidade_id']:r for r in report['cobertura']}
     run=int(run or os.environ['GITHUB_RUN_ID'])
     for lead in leads:
@@ -172,7 +173,7 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
                     else:
                         if github:
                             from src.v4.formatos import github_animation_e423 as GH
-                            rights=GH.verify_license(c,t)
+                            rights=GH.verify_license(c,t);github_rights_cache[sid]=rights
                             transfer=t.get_file(c['url'],{'raw.githubusercontent.com'},min(VIDEO_HARD_CAP,c['github_asset']['size']),original)
                             GH.verify_file(c,original)
                         else:transfer=t.get_file(c['url'],{'upload.wikimedia.org'},VIDEO_HARD_CAP,original)
@@ -183,7 +184,8 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
                 if github:
                     from src.v4.formatos import github_animation_e423 as GH
                     GH.verify_file(c,original)
-                    rights=GH.verify_license(c,t) if rights is None else rights
+                    if sid not in github_rights_cache:github_rights_cache[sid]=GH.verify_license(c,t)
+                    rights=github_rights_cache[sid]
                 video=dest/'portrait.mp4'
                 duration,_=source_info(original)
             except (ValueError,RuntimeError,OSError,KeyError,StopIteration,subprocess.SubprocessError) as exc:
@@ -226,10 +228,19 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
             entries[key]=entry;result[i]=packet;used.add(digest)
             write(dest/'proof.json',{'publish':False,'coverage_credit':'CANONICAL_BRIDGE_REQUIRED','entry':entry,'packet':packet,'technical':q,'visual_review':r,'original_receipt':str(receipt_file)})
             record['status']='CANDIDATO_PRIVADO_VERIFICADO';break
+    # A bounded extra search is useful only for unresolved needs. Repository
+    # licensing is NOT an individual asset receipt; leads remain outside E314.
+    if search_is_default and any(i not in result for i in eligible):
+        from src.v4.formatos import github_animation_e423 as GH
+        n=next(n for i,(n,_) in eligible.items() if i not in result)
+        queries=(n.get('pesquisa') or {}).get('consultas_en') or [n['sujeito']]
+        try:github_leads=GH.repository_leads(queries[0],t)
+        except (ValueError,RuntimeError,OSError,TypeError) as exc:github_leads=[{'status':'DISCOVERY_UNAVAILABLE','reason':type(exc).__name__}]
+    else:github_leads=[]
     if entries:
         p=PA.ROOT/'motor4/remotion/src/formatos/animation-policy.json'
         base=json.loads(p.read_text());base['external_candidates'].update(entries);write(p,base)
-    return result,{'status':'CONCLUIDO','routes':audit,'entries':list(entries),'publish':False}
+    return result,{'status':'CONCLUIDO','routes':audit,'entries':list(entries),'github_repository_leads':github_leads,'publish':False}
 
 def reserved(report,packets,root,op):
     from scripts.reserva_cofre_e404 import Store,run_reserved

@@ -62,3 +62,21 @@ def verify_file(c,path):
     with p.open('rb') as f:
         for data in iter(lambda:f.read(1024*1024),b''):h.update(data)
     if h.hexdigest()!=r['blob']:raise ValueError('E423-ASSET-BLOB')
+
+def repository_leads(query,t):
+    """Discover publicly licensed repositories, not individual video rights.
+    No clone, execution, API token or unmetered request. Metadata cannot enter
+    the planner; a reviewed immutable asset record is still required.
+    """
+    from urllib.parse import urlencode
+    query=' '.join(str(query).split())[:96]
+    if not query:return []
+    out={}
+    for license_key in ('cc0-1.0','cc-by-4.0'):
+        u='https://api.github.com/search/repositories?'+urlencode({'q':query+' animation license:'+license_key,'per_page':5})
+        result=json.loads(t.get(u,{'api.github.com'},512_000))
+        for row in result.get('items',[])[:5]:
+            name=row.get('full_name','');lic=(row.get('license') or {}).get('spdx_id')
+            if row.get('private') is not False or row.get('archived') is True or lic not in LICENSES or not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',name):continue
+            out[name]={'repo':name,'repository_license':lic,'status':'ASSET_RIGHTS_UNVERIFIED','publish':False,'coverage_credit':False}
+    return list(out.values())

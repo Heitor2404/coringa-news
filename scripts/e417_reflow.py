@@ -102,7 +102,7 @@ def filtergraph(shots,fixes):
         parts.extend([base+f',split=2[u{i}][f{i}]',
           f'[u{i}]crop={r-l}:{bt-t}:{l}:{t},scale={rr-x}:{bb-y}:flags=lanczos,pad={W}:{USE}:{x}:{y}:black[top{i}]',
           f'[f{i}]crop={W}:{H-USE}:0:{USE}[foot{i}]',f'[top{i}][foot{i}]vstack=inputs=2,setsar=1,format=yuv420p[o{i}]'])
-    parts.append(''.join(f'[o{i}]' for i in range(n))+f'concat=n={n}:v=1:a=0[out]')
+    parts.append(''.join(f'[o{i}]' for i in range(n))+f'concat=n={n}:v=1:a=0,settb=1/30,setpts=N[out]')
     return ';'.join(parts)
 
 def raw_metrics(video,props):
@@ -141,7 +141,7 @@ def run(root):
         rows.append(row);print('E417_TARGET',json.dumps(row,ensure_ascii=False),flush=True)
     status={'publish':False,'voice':False,'coverage_credit':False,'semantic_review':'PENDING','human_approval':'PENDING',
             'source_video_sha256':VIDEO_SHA,'source_props_sha256':PROPS_SHA,'duration_s':p['duracao'],
-            'target_scenes':len(targets),'untouched_scenes':len(shots)-len(targets),'rows':rows,'cost_usd':0}
+            'target_scenes':len(targets),'untouched_scenes':len(shots)-len(fixes),'rows':rows,'cost_usd':0}
     if not fixes:
         status.update(status='NO_SAFE_RASTER_CORRECTION',changed_scenes=0);write(root/'status.json',status);return
     status.update(status='ENCODING_PRIVATE_DIAGNOSTIC',changed_scenes=len(fixes),approved=False)
@@ -150,7 +150,7 @@ def run(root):
     temp=root/'candidate.part.mp4'
     f=root/'filtergraph.txt';f.write_text(filtergraph(shots,fixes))
     try:
-        subprocess.run(['ffmpeg','-v','error','-nostdin','-threads','2','-i',str(src/'filme.mp4'),'-filter_complex_threads','2','-filter_complex_script',str(f),'-map','[out]','-an','-c:v','libx264','-preset','fast','-crf','16','-pix_fmt','yuv420p','-r','30','-movflags','+faststart',str(temp)],check=True,timeout=1500)
+        subprocess.run(['ffmpeg','-v','error','-nostdin','-threads','2','-i',str(src/'filme.mp4'),'-filter_complex_threads','2','-filter_complex_script',str(f),'-map','[out]','-an','-c:v','libx264','-preset','fast','-crf','16','-pix_fmt','yuv420p','-r','30','-fps_mode','cfr','-movflags','+faststart',str(temp)],check=True,timeout=1500)
         verify_video(temp,p['duracao'])
         temp.replace(candidate)
     except Exception as exc:
@@ -158,6 +158,8 @@ def run(root):
         status.update(status='ENCODE_OR_CONTRACT_FAILED',error_class=type(exc).__name__)
         write(root/'status.json',status)
         raise
+    status.update(status='ENCODE_VERIFIED_INSPECTING',candidate_sha256=sha(candidate))
+    write(root/'status.json',status)
     after=raw_metrics(candidate,p)
     # Same raw pixel metric before/after, and keep original canonical camera
     # inspection independent. Never issue a new canonical props/approval.

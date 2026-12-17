@@ -30,7 +30,7 @@ jobs:
           command -v ffprobe
           ffmpeg -version | sed -n '1p'
           python -m pytest -q tests/test_e417_reflow.py
-      # Regression exercises actual FFmpeg concat, not just the filter string.
+      # Real regression checks normalized SAR, 30 fps and every frame across 2 and 19 cuts.
       - name: Correct only failed shots on exact archived real MP4
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}

@@ -4493,3 +4493,7 @@ Commit 40542440 na branch chatgpt-e414-integracao-20261217. Única execução co
 
 ## §996 — E417: corrigir disponibilidade do FFmpeg no teste (17/12/2026)
 50119905128 FAILURE antes de restaurar o MP4: 3 testes passaram, teste real falhou FileNotFoundError ffmpeg. O preparador usa GITHUB_PATH, que só altera PATH a partir do próximo step; instalação e teste estavam no mesmo step. Separados em steps, confirmação explícita de ambos executáveis antes de pytest real. Mantida a correção SAR e o teste real obrigatório. Sem alterar gates ou rebaixar teste. Conferir nova execução e resultado do MP4 antes de declarar solução.
+
+
+## §997 — E417: preservar todos os quadros na concatenação
+50120422770 FAILURE no teste real: FFmpeg e FFprobe disponíveis, SAR corrigido, porém 7/8 quadros após concat (timestamp arredondado na transição). A concatenação agora usa base temporal 1/30 e PTS sequencial N, com saída CFR 30 explícita e contagem exata. Regressão de 2 e 19 cortes incluindo cena de 1 quadro. Antes do commit foi executado em FFmpeg local 7.1.5 um vídeo sintético 1080x1920 de 19 cortes, 4 transformações: 85/85 quadros, SAR 1:1, 30/1 fps. CI usa FFmpeg 7.0.2, cuja comprovação real continua obrigatória. Registro de candidato verificado antes da inspeção e contagem de cenas realmente não transformadas corrigida. Claude tem branch claude-e415-evidencia-cronologia-20261217, run 50118356222 em andamento no momento da consulta; sem interferir. Nenhum render integral novo, GPU ou publicação. Conferir nova execução; resultado artístico não homologado.

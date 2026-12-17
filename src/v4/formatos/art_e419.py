@@ -57,13 +57,13 @@ def photo_cover(dims,regions,span,*,content=None):
         return lo,hi
     lo,hi=limits(s)
     if any(a>b+1e-7 for a,b in zip(lo,hi)):return None
-    cx,cy=[(a+b)/2 for a,b in zip(lo,hi)]
+    cx,cy=[min(b,max(a,(r[j]+r[j+2])/2)) for j,(a,b) in enumerate(zip(lo,hi))]
     zoom=min(PHOTO_MAX,s*1.035)
     zl,zh=limits(zoom)
     if all(a-1e-7<=v<=b+1e-7 for a,b,v in zip(zl,zh,(cx,cy))):
         end=[span,cx,cy,zoom]
     else:
-        dx=min(max(0.,hi[0]-lo[0]),max(0.,40*span/(w*s)))/2
+        dx=min(max(0.,cx-lo[0]),max(0.,hi[0]-cx),max(0.,40*span/(w*s))/2)
         end=[span,cx+dx,cy,s];cx-=dx
     return {'camera':[[0,cx,cy,s],end],'roi':r,'content':list(content),'scale_limit':PHOTO_MAX}
 
@@ -98,3 +98,23 @@ def report(props,screen):
     rows={r['id']:r for r in screen['cenas']}
     if len(rows)!=len(props['shots']) or set(rows)!={s['id'] for s in props['shots']}:raise ValueError('E419_REPORT_BINDING')
     return {'publish':False,'approval':False,'rows':[{'id':s['id'],'errors':rows[s['id']]['erros'],'action':recovery(s,rows[s['id']]['erros'])} for s in props['shots']]}
+
+def variant_verdict(before,after,before_errors,after_errors):
+    """Technical acceptance only: never trade better fill for worse centering,
+    and never mistake a rendered alternative for a corrected scene.
+    Inputs are paired pixel measures of the same interval and the same inspector.
+    """
+    keys=('empty','off_center')
+    if any(type(d.get(k)) not in (int,float) or not math.isfinite(d[k]) or not 0<=d[k]<=1
+           for d in (before,after) for k in keys):
+        raise ValueError('E420_INVALID_METRICS')
+    gain=round(before['empty']-after['empty'],4)
+    center_gain=round(before['off_center']-after['off_center'],4)
+    new_errors=sorted(set(after_errors)-set(before_errors))
+    regress=bool(new_errors or gain<-.01 or center_gain<-.01)
+    improved=not regress and (gain>=.02 or center_gain>=.02 or (bool(before_errors) and not after_errors))
+    return {'pixel_gain':gain,'center_gain':center_gain,'new_errors':new_errors,
+            'improved':improved,'technical_pass':not regress and not after_errors,
+            'status':('REJECTED_REGRESSION' if regress else
+                      'TECHNICAL_PASS_PENDING_SEMANTIC' if not after_errors and improved else
+                      'PARTIAL_IMPROVEMENT_REPLAN' if improved else 'NO_MATERIAL_GAIN_REPLAN')}

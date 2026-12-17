@@ -1,13 +1,14 @@
 import React,{useMemo} from 'react';
 import {AbsoluteFill,Composition,registerRoot,useCurrentFrame} from 'remotion';
 import {SceneGraphE201,type SceneDataV2} from './formatos/SceneGraphE201';
-import {validateSceneV2,cleanStageFit} from './formatos/SceneGraphCoreE201';
+import {validateSceneV2,portraitStageKeys,portraitStageAt} from './formatos/SceneGraphCoreE201';
 import {TelaE414,type Tela} from './formatos/telaE414';
 type Native={graph:SceneDataV2;frames:number;source:string};
 type Photo={tela:Tela;asset:string;frames:number};
 const NativePortrait:React.FC<Native>=({graph,frames,source})=>{
- const t=useCurrentFrame()/30;
- const fit=useMemo(()=>cleanStageFit(graph,frames,true),[graph,frames]);
+ const frame=useCurrentFrame(),t=frame/30;
+ const keys=useMemo(()=>portraitStageKeys(graph,frames),[graph,frames]);
+ const fit=portraitStageAt(keys,frame);
  return <AbsoluteFill style={{background:'#000'}}>
    <div style={{position:'absolute',inset:0,overflow:'hidden'}}>
      <div style={{position:'absolute',width:1080,height:1920,top:fit.y,left:fit.x,transform:'scale('+fit.scale+')',transformOrigin:'top left'}}>

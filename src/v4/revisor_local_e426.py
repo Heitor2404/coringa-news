@@ -11,7 +11,7 @@ O veredito do modelo nunca amplia o que a fonte declara. Nada aqui aprova public
 """
 import hashlib,json,re
 SCHEMA='coringa.e426.juizo.v1'
-VERSAO='e426-v2'
+VERSAO='e426-v3'
 def _o(p):return {'type':'object','properties':p,'required':list(p),'additionalProperties':False}
 def _s(n):return {'type':'string','minLength':2,'maxLength':n}
 def _e(*v):return {'enum':list(v)}
@@ -26,10 +26,10 @@ P_CONFERE="""Look only at the picture. No caption is available and none may be a
 Requested shot (Portuguese): "{mostrar}"
 1) fills_most_of_the_picture: what occupies most of the picture. 2) requested_thing: the physical thing the shot asks to see, in English. 3) Is that requested thing itself what the picture mainly shows, recognisable by any viewer? If the picture mainly shows something else that merely stands on it, near it or belongs to the same place, answer no."""
 P_CEGO="""Look at the image(s). {quadros} Describe only what is physically visible. Do not guess a place, date or purpose. Name the main object concretely (what kind of thing it is). If it is dark, blurred or abstract, say so in readability."""
-P_JUIZO="""You are a strict documentary fact-checker. A narrator says a sentence while these image(s) are on screen. Decide whether the image(s) honestly show it.
+P_JUIZO="""You are a strict documentary picture editor. These image(s) are on screen while a narrator speaks. Decide whether the file really is the SHOT REQUESTED and whether it is honest to use it there.
 
-NARRATOR SAYS (Portuguese): {fala}
 SHOT REQUESTED (Portuguese): {mostrar}
+NARRATOR SAYS MEANWHILE (Portuguese): {fala}
 WHAT IS ON SCREEN: {tempo}
 VIDEO TOPIC: {sujeito}
 
@@ -41,14 +41,14 @@ categories: {categorias}
 YOUR OWN EARLIER DESCRIPTION, made without knowing the request: {cego}
 
 Rules:
-- The source declaration outranks appearance. If the source says it is another device, species, place, date or event than the sentence is about, answer different_thing.
-- Similar looks are not enough: a device with another purpose, a conventional plant for a special kind of plant, or another animal is a different_thing.
-- same_category_valid_example only when the sentence is general and this is a true example of it.
-- needed_object_visible: the specific object of the SHOT must be recognisable in the image(s), not assumed. Dark, blurred or cropped so it cannot be recognised = no.
+- same_thing compares the SOURCE DECLARATION with the SHOT REQUESTED, not with the whole story told by the narrator. The source outranks appearance: if it says this is another device, species, place or event than the shot asks for, answer different_thing. Similar looks are not enough: a device with another purpose, a conventional plant for a special kind of plant, or another animal is a different_thing.
+- same_category_valid_example: the shot asks for a kind of thing and this is a true example of that kind, in the right region or context.
+- needed_object_visible: the object of the shot must be recognisable in the image(s), not assumed. Dark, blurred, tiny or cropped so it cannot be recognised = no.
 - Several images are moments of ONE moving video, not separate photographs: judge the change between them. Never object that they are static.
-- needed_action_visible: not_needed when sentence and shot describe a thing or a state. A satellite sequence, time-lapse or data visualization can show an action.
+- needed_action_visible: not_needed when the shot asks for a thing or a state. A satellite sequence, time-lapse or data visualization can show an action.
 - A real satellite image or a visualization of observed data is valid evidence about sky, ocean, temperature, area or change over time.
-- only_related_background = true subject of the video, but it does not show what is said.
+- The narrator tells the causes, dates and numbers; the picture does not have to prove them. viewer_would_be_misled = yes only if the viewer would take this for a different specific place, event, date or object than it is, or for an action that it is not.
+- only_related_background = true subject of the video, but it is not the shot requested.
 - problem: write the strongest objection a viewer could raise, or "none"."""
 
 def texto_fonte(c):

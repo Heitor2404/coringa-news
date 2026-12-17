@@ -14,5 +14,6 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: python -m pip install pytest
-      - run: python -m compileall -q scripts/e414_delta_transport.py scripts/e412_gpu_voice.py scripts/e412_full_documentary.py
-      - run: python -m pytest -q tests/test_e414_delta_transport.py tests/test_e414_voice_assembly.py tests/test_e414_voice_delta.py
+      - run: python -m compileall -q scripts/e414_delta_transport.py scripts/e412_gpu_voice.py scripts/e412_full_documentary.py scripts/e414_delta_operation.py scripts/e414_render_private.py
+      - run: python -m pytest -q tests/test_e414_delta_transport.py tests/test_e414_voice_assembly.py tests/test_e414_voice_delta.py tests/test_e414_delta_operation.py tests/test_e414_render_private.py
+      - run: bash -n scripts/render_integral_e254.sh

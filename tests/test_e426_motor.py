@@ -126,3 +126,13 @@ def test_animacao_externa_so_entra_com_janela_que_demonstra(monkeypatch,tmp_path
 def test_descricao_cega_e_reusada_entre_frases_mas_o_juizo_e_novo():
     c=[];r=J.Revisor(lambda im,t,s:(c.append(s is J.CEGO),CEGO if s is J.CEGO else juizo())[1],modelo='m');n={'mostrar':'m','evidencia_visual':'estatica'}
     r.julgar([b'i'],n,'a',{});r.julgar([b'i'],n,'b',{});assert c==[True,False,False]
+
+def test_limite_de_taxa_em_um_termo_nao_cancela_a_busca_de_animacoes():
+    from scripts.e426_animacao import acervo_do_tema as A
+    n={'a':0};esp=[]
+    def b(q):
+        n['a']+=1
+        if q=='x':raise RuntimeError('HTTP 429')
+        if q=='y' and n['a']<5:raise RuntimeError('HTTP 429')
+        return [{'source_id':q,'pagina':q}]
+    p,f=A(['x','y','z','z'],b,dormir=esp.append);assert [c['source_id'] for c in p]==['y','z'] and len(f)==1 and esp==[60,120,60]

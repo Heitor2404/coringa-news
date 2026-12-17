@@ -23,6 +23,23 @@ def escolher_janela(original,n,u,rev,fonte):
     if not op:raise ValueError('E407-EXTERNAL-NO-RELEVANT-WINDOW')
     _,w,j=max(op,key=lambda x:x[0])
     return {'publish':False,'original_sha256':sha(original),'source_duration':dur,'need_id':n['id'],'fact':u['text'],'selected':w,'observation':('Juízo local: '+j['cego']['main_subject']+'; '+j['cego']['visible_action']+'; '+j['juizo']['source_says_it_is']).ljust(45,'.'),'reviewed_windows':vistas,'reviewer':j['modelo']}
+TERMOS={'type':'object','properties':{'queries_en':{'type':'array','minItems':4,'maxItems':6,'items':{'type':'string','minLength':4,'maxLength':50}}},'required':['queries_en'],'additionalProperties':False}
+P_TERMOS="""TOPIC: {tema}
+SENTENCES that need an explanatory animation: {falas}
+List 4 to 6 short English search terms (2 to 4 words, no word "animation") for the machines, structures or processes in these sentences, from the specific one to the BROADER class it belongs to (for example: "Hubble mirror", "reflecting telescope", "telescope"). Use names as file titles on Wikimedia Commons would."""
+def acervo_do_tema(consultas,buscar,*,espera=60,tentativas=3,dormir=None):
+    """Uma busca por TEMA, com espera no limite de taxa. Falha de um termo não apaga os outros nem as outras frases."""
+    import time
+    dormir=dormir or time.sleep;pool={};falhas=[]
+    for q in dict.fromkeys(consultas):
+        for k in range(tentativas):
+            try:
+                for c in buscar(q):pool.setdefault(c.get('source_id') or c.get('pagina'),c)
+                break
+            except Exception as e:
+                if k==tentativas-1:falhas.append(q+': '+type(e).__name__+' '+str(e)[:80])
+                else:dormir(espera*(k+1))
+    return list(pool.values()),falhas
 def executar(pauta,raiz,saida):
     from scripts.e426_recuperar import entrada,gravar
     from scripts.e426_modelo_local import Local,identidade
@@ -43,8 +60,13 @@ def executar(pauta,raiz,saida):
             return ok
         AX.licensed=lic
         ask=lambda p,im:l(list(im),p+'\nUse focus null.',REGRAS,max_tokens=500)
-        t=Transporte(max_bytes=200_000_000,max_http=80,max_wait=40,max_elapsed=1200)
-        try:pk,aud=AX.select(r,{},saida,t,ask=ask,janela=lambda o,n,u,a:escolher_janela(o,n,u,rev,fonte),run=int(os.getenv('GITHUB_RUN_ID') or 1))
+        from scripts.complemento_autonomo_e405 import obligations
+        from scripts.entregas_integral_e405 import commons_animation_search
+        novo=lambda:Transporte(max_bytes=200_000_000,max_http=80,max_wait=40,max_elapsed=1200);t=novo()
+        ob=obligations(r,{});qs=l([],P_TERMOS.format(tema=r['case'].get('tema'),falas=' / '.join(u['text'] for _,u,_ in ob)),TERMOS,max_tokens=200)['queries_en'] if ob else []
+        pool,falhas=acervo_do_tema([f'{q} animation' for q in [*(r['case']['editorial_asset_first'].get('subject_queries') or [])[:2],*qs]],lambda q:commons_animation_search(q,transport=novo()))
+        print('E426-ACERVO-ANIMACAO',qs,[(c.get('titulo'),c.get('licenca')) for c in pool][:20],falhas,flush=True)
+        try:pk,aud=AX.select(r,{},saida,t,ask=ask,search=lambda q:pool,janela=lambda o,n,u,a:escolher_janela(o,n,u,rev,fonte),run=int(os.getenv('GITHUB_RUN_ID') or 1))
         finally:AX.licensed=orig;gravar(saida/'juizos-animacao.json',cache)
     gravar(saida/'complementos-e426.json',list(pk.values()));gravar(saida/'auditoria-animacao.json',aud);gravar(Path('out')/'auditoria-animacao.json',{'pacotes':list(pk.values()),'auditoria':aud})
     pol=Path('motor4/remotion/src/formatos/animation-policy.json');(saida/'animation-policy.json').write_text(pol.read_text())

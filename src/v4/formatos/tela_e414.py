@@ -110,7 +110,10 @@ def datas_diptico(c):
     return [m.group(1),m.group(2)] if m and m.group(1)!=m.group(2) else None
 
 def planejar(entry,*,janela=None,span=None,rapido=False):
-    """``_planejar`` + E415: letreiro gravado na fonte não sai cortado ao meio."""
+    """``_planejar`` + E415: moldura de escaneio não entra no quadro e letreiro gravado não sai cortado ao meio."""
+    from .moldura_e415 import recortar
+    m=None if janela else recortar(entry)
+    if m:return m[1](_planejar(m[0],span=span,rapido=rapido))
     q=_planejar(entry,janela=janela,span=span,rapido=rapido);c=entry['candidate'];src=c.get('local_source')
     if rapido or entry.get('kind')!='video' or not src or not Path(src).is_file() or entry.get('expansao'):return q
     from .letreiro_e415 import corrigir

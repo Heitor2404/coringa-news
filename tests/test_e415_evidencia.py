@@ -101,3 +101,17 @@ def test_fila_usa_acervo_nao_revisado_e_exige_autorizacao(monkeypatch):
 def test_credito_em_tela_nao_mostra_codigo_html():
     from src.v4.formatos.ponte_cobertura_filme import credito_em_tela as C
     assert C('Aral — CSU/CIRA &amp; NOAA (Public domain), Wikimedia Commons')=='CSU/CIRA & NOAA (Public domain), Wikimedia Commons'
+
+def test_moldura_de_escaneio_sai_do_quadro_e_ceu_continua(tmp_path):
+    import cv2,numpy as np
+    from src.v4.formatos import moldura_e415 as M,tela_e414 as T
+    rng=np.random.default_rng(1);foto=rng.integers(70,190,(1500,1900,3),np.uint8)
+    f=np.full((1500,1900,3),255,np.uint8);f[25:-25,30:-30]=0;f[60:-60,60:-60]=foto[60:-60,60:-60]
+    p=tmp_path/'a.png';cv2.imwrite(str(p),f);u=M.area_util(p,'m1');assert u and .03<u[0]<.045 and .95<u[2]<.97
+    ceu=foto.copy();ceu[:400]=250;q=tmp_path/'b.png';cv2.imwrite(str(q),ceu);assert M.area_util(q,'m2') is None
+    preto=np.zeros_like(foto);preto[500:1000,600:1300]=foto[500:1000,600:1300];r=tmp_path/'c.png';cv2.imwrite(str(r),preto);assert M.area_util(r,'m3') is None
+    e={'kind':'photo','cap':3.8,'need':{'mostrar':'peça'},'candidate':{'titulo':'peca','local_source':str(p),'aquisicao':{'sha256':'m1','width':1900,'height':1500},'decisao':{'evidencia_direta_normalizada':{'bbox':[.2,.2,.75,.85],'escala_origem':'xy_0_1000'}}}}
+    t=T.planejar(e);assert t['sha256']=='m1' and t['dims']==[1900,1500] and t['moldura_fonte']==u and t['preenchimento_medio']>=.98
+    for k in t['camera']:
+        vw,vh=1080/(1900*k[3]),1920/(1500*k[3]);assert k[1]-vw/2>=u[0]-1e-3 and k[1]+vw/2<=u[2]+1e-3 and k[2]-vh/2>=u[1]-1e-3 and k[2]+vh/2<=u[3]+1e-3
+    assert T.conferir(t,'m1',(1900,1500))['modo']==t['modo']

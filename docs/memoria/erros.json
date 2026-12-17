@@ -3357,6 +3357,52 @@
    "estado": "corrigido",
    "referencia": "§E415-CL",
    "verificavel": true
+  },
+  {
+   "id": "ERR-134",
+   "titulo": "Foto com moldura de escaneio e layout antigo no meio do filme",
+   "sintoma": "Rotor da hidrelétrica aparecia pequeno no preto, com a tarja do filme fotográfico em volta.",
+   "causa_raiz": "O realce estático desligava a tela única e nada distinguia moldura de fotografia.",
+   "arquivos": [
+    "src/v4/formatos/moldura_e415.py",
+    "src/v4/formatos/tela_e414.py",
+    "src/v4/formatos/filme_editorial.py"
+   ],
+   "correcao": "Moldura medida por pixel e excluída do quadro; tela única vence o realce simples.",
+   "testes": [
+    "tests/test_e415_evidencia.py::test_moldura_de_escaneio_sai_do_quadro_e_ceu_continua"
+   ],
+   "gravidade": "alta",
+   "tags": [
+    "enquadramento"
+   ],
+   "data": "2026-12-17",
+   "versao": "E415",
+   "estado": "corrigido",
+   "referencia": "§E415-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-135",
+   "titulo": "Crédito em tela com código HTML",
+   "sintoma": "Aparecia '&amp;' no nome do autor.",
+   "causa_raiz": "Texto do catálogo não era decodificado.",
+   "arquivos": [
+    "src/v4/formatos/ponte_cobertura_filme.py"
+   ],
+   "correcao": "Decodificação antes de compor o crédito.",
+   "testes": [
+    "tests/test_e415_evidencia.py::test_credito_em_tela_nao_mostra_codigo_html"
+   ],
+   "gravidade": "baixa",
+   "tags": [
+    "enquadramento"
+   ],
+   "data": "2026-12-17",
+   "versao": "E415",
+   "estado": "corrigido",
+   "referencia": "§E415-CL",
+   "verificavel": true
   }
  ]
 }

@@ -67,6 +67,18 @@ def comercial(c):
     if re.search(r'\b(unknown|anonymous|desconhecido)\b',str(c.get('credito') or ''),re.I) and 'domain' not in str(c.get('licenca') or '').lower():return False
     return classificar_licenca({'licenca':c.get('licenca') or '','credito':c.get('credito') or ''})['uso_comercial']=='sim'
 
+def semear(aq,candidatos):
+    """Originais já verificados por SHA entram como adquiridos: nunca são baixados de novo."""
+    from src.v4.autonomia_e411.pesquisa import termos
+    n=0
+    for c in candidatos:
+        k=c.get('pagina') or c.get('url');a=c.get('aquisicao') or {}
+        if not k or not a.get('sha256') or not c.get('local_source') or not Path(c['local_source']).is_file() or not comercial(c):continue
+        c={x:y for x,y in c.items() if x not in('revisao','decisao','janelas','selecao_janela','visao_lote','exploracao_temporal','juizos_locais')};aq.somar(c,aq.assunto_en)
+        t=set(termos(' '.join(str(c.get(x) or '') for x in('titulo','descricao','descricao_integral','source_title','categories'))));aq.pool[k]['c']=c;aq.pool[k]['termos']|=t
+        if not any(x['chave']==k for x in aq.ativos):aq.ativos.append({'chave':k,'candidato':c,'analise':{},'janelas':[],'termos':aq.pool[k]['termos'],'pista':aq.pool[k],'need':None});n+=1
+    return n
+
 class Recuperador:
     def __init__(self,report,raiz,*,local,revisor,aquisidor,homologado=False,prazo_s=6000,relogio=time.monotonic,diario=None):
         self.r,self.raiz,self.local,self.rev,self.aq=report,Path(raiz),local,revisor,aquisidor
@@ -91,14 +103,14 @@ class Recuperador:
         same=next((x for x in self.r['triagem'] if x['fatos']==[k.split(':')[0]] and x.get('sujeito')),{})
         i='e426-'+k.replace(':','-')+'-'+hashlib.sha256((tiro['shot_pt']+str(n)).encode()).hexdigest()[:6]
         return {'id':i,'necessidade':'registro','fatos':[k.split(':')[0]],'sujeito':same.get('sujeito') or self.tema,'mostrar':tiro['shot_pt'].rstrip('. ')+' | Frase factual: '+l['fala']+' | Exigir evidência direta.',
-            'evidencia_visual':'movimento' if mov else 'estatica','papel_visual':'acao' if mov else 'contexto','exigir_evidencia_direta':True,'exigir_legibilidade':True,'preferir_imersao_vertical':True,
+            'evidencia_visual':'movimento' if mov else 'estatica','papel_visual':'acao' if mov else 'detalhe','exigir_evidencia_direta':True,'exigir_legibilidade':True,'preferir_imersao_vertical':True,
             'pesquisa':{'consultas_en':tiro['queries_en'],'consultas':[],'consultas_precisas':[]}}
     def anexar(self,need,unidade,c):
         from src.v4.formatos import asset_first_e405 as AF
         r=self.r;AF._anexar(r['case'],r['triagem'],[need]);r['case']['editorial_asset_first'].setdefault('review_units',{})[need['id']]=unidade
         r['cobertura'].append({'necessidade_id':need['id'],'fatos':need['fatos'],'estado':'CANDIDATO_PRIVADO_REVISADO','publicar':False,'pronto_para_render':False,'tentativas':1,
             'rodadas':[{'rodada':1,'pesquisa':{'id':need['id'],'buscas':[],'candidatos':[c]},'cobertura':{'tentativas':1,'trilha':[]}}],'selecionado':[c['fonte'],c.get('source_id') or c['url']]})
-        if r.get('asset_first'):r['asset_first']['options'].append({'id':need['id'],'unit':unidade,'page':c.get('pagina')})
+        VETO.opcoes(r)
     def provar(self,l,tiro,c,meta,f,inicio,n):
         """Juízo local + revisão canônica. Devolve (estado, motivo, candidato, necessidade)."""
         from scripts.e426_homologar import quadros_de
@@ -107,7 +119,7 @@ class Recuperador:
         if v:return 'VETADO',v,None,None
         fr=quadros_de(f,c['tipo'],inicio or 0)
         if not fr:return 'SEM_QUADRO','',None,None
-        if c['tipo']=='foto' and need['evidencia_visual']=='movimento':need.update(evidencia_visual='estatica',papel_visual='contexto')
+        if c['tipo']=='foto' and need['evidencia_visual']=='movimento':need.update(evidencia_visual='estatica',papel_visual='detalhe')
         j=self.rev.julgar(fr,need,l['fala'],c);c.setdefault('juizos_locais',[]).append({'sha256':meta['sha256'],'inicio_s':inicio,'pedido':need['mostrar'],'classe':j['classe'],'motivo':j['motivo'],'modelo':j['modelo'],'versao':j['versao'],'homologado':self.homologado,'cego':j['cego'],'juizo':j['juizo']})
         if j['classe']!='direta':return 'RECUSADO_LOCAL',j['motivo']+' | '+str(j['juizo'].get('problem'))[:120],None,None
         c=self.canonica(need,c,inicio);d=c.get('decisao') or {}
@@ -137,7 +149,9 @@ class Recuperador:
         tipos=('video','foto') if not l['movimento'] else ('video',)
         self.aq.buscar(qs,tipos);chaves=[]
         for q in qs:chaves+= [k for k in self.aq.fila([q],l['movimento'])[:7] if k not in chaves]
-        chaves=[k for k in chaves if comercial(self.aq.pool[k]['c'])][:26]
+        # acervo já baixado concorre primeiro: zero download, e o que sobrou de uma frase pode provar outra
+        prontos=[a['chave'] for a in self.aq.ativos if a['candidato']['aquisicao']['sha256'] not in self.usos and (a['candidato']['tipo']=='video' or not l['movimento']) and self.aq.afinidade(a['termos'],qs+[self.aq.assunto_en])>=.5]
+        chaves=list(dict.fromkeys(prontos[:10]+chaves));chaves=[k for k in chaves if comercial(self.aq.pool[k]['c'])][:26]
         pk=self.escolher(l,tiros,chaves);self.nota(etapa='BUSCA',unidade=l['unidade'],tiros=[t['shot_pt'] for t in tiros],achados=len(chaves),escolhidos=[str(self.aq.pool[k]['c'].get('titulo'))[:60] for k,_ in pk])
         falta=l['falta_s'];ganho=0
         for k,tiro in pk[:por_frase]:
@@ -160,5 +174,20 @@ class Recuperador:
                 elif e=='RECUSADO_LOCAL' and c['tipo']!='foto' and 'FONTE_DECLARA' in m:break
         if not ganho:falhou.extend(t['shot_pt'] for t in tiros)
         return ganho
+    def revalidar(self):
+        """Aceite de rodada anterior passa pela regra atual (o juízo guardado é reusado; só a conferência nova custa)."""
+        from scripts.e426_homologar import quadros_de
+        un=de_unidade(self.r['case']);t=falas(self.r['case']);tri={n['id']:n for n in self.r['triagem']};caiu=[]
+        for q in self.r['cobertura']:
+            for z in q.get('rodadas') or []:
+                for c in z['pesquisa']['candidatos']:
+                    if not c.get('juizos_locais') or (c.get('decisao') or {}).get('estado')!='PERTINENTE_PRIVADO':continue
+                    u=c['juizos_locais'][-1];j=self.rev.julgar(quadros_de(c['local_source'],c['tipo'],u.get('inicio_s') or 0),tri[q['necessidade_id']],t[un[q['necessidade_id']]],c)
+                    if j['classe']=='direta':u.update(homologado=self.homologado,motivo=j['motivo']);continue
+                    c['decisao']={**c['decisao'],'estado':'INSUFICIENTE','motivo':'E426-REVALIDACAO','detalhe':j['motivo']};c.pop('selecao_janela',None)
+                    for w in c.get('janelas') or []:
+                        if w.get('decisao'):w['decisao']={**w['decisao'],'estado':'INSUFICIENTE'}
+                    q.pop('selecionado',None);q['estado']='LACUNA_PENDENTE';caiu.append(q['necessidade_id']);self.nota(etapa='REVALIDACAO',necessidade=q['necessidade_id'],titulo=c.get('titulo'),motivo=j['motivo'])
+        return caiu
     def resumo(self):
         ls=lacunas(self.r);return {'publicar':False,'lacunas':ls,'provados':sum(x.get('estado')=='PROVADO' for x in self.log),'revisados':sum(x.get('etapa')=='REVISAO' for x in self.log),'cont':dict(self.aq.cont),'juizos_reusados':self.rev.reusos}

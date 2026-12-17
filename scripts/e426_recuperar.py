@@ -34,24 +34,36 @@ def entrada(pauta,raiz,saida):
             for v in o:f(v)
     f(r.get('cobertura'));print('E426-ENTRADA',pauta,base,'originais',len(ix),'ausentes',len(set(falta)),flush=True);return r
 def executar(pauta,raiz,saida,minutos=100):
-    from scripts.e426_modelo_local import Local,identidade
-    from src.v4 import recuperador_e426 as R,veto_semantico_e426 as V
-    from src.v4.revisor_local_e426 import Revisor
-    from src.v4.autonomia_e411.aquisicao import Aquisidor
+    from src.v4 import veto_semantico_e426 as V
     from src.v4.formatos import emenda_factual_e415 as EM
     t0=time.monotonic();saida=Path(saida);r=entrada(pauta,raiz,saida)
     em=EM.ler(r['case']['id'])
     if em:r,_,rec=EM.aplicar(r,em);gravar(saida/'emenda-e415.json',rec)
-    caiu=V.limpar(r);ant=next(iter(sorted(Path(raiz).rglob('juizos-e426.json'))),None) if raiz!='-' else None
-    cache=ler(ant) if ant else {};dj=next(iter(sorted(Path(raiz).rglob('diario-e426.json'))),None) if raiz!='-' else None;diario=ler(dj) if dj else []
-    nativas={k for n,k in R.de_unidade(r['case']).items() for x in [next((a for a in r['case'].get('atlas_reviews') or [] if a.get('need_id')==n),None)] if x}
+    ach=lambda n:next(iter(sorted(Path(raiz).rglob(n))),None) if raiz!='-' else None
+    cache=ler(ach('juizos-e426.json')) if ach('juizos-e426.json') else {};diario=ler(ach('diario-e426.json')) if ach('diario-e426.json') else []
+    return recuperar(r,saida,ASSUNTO.get(pauta) or r['case']['editorial_asset_first']['subject_queries'][0],max(60,minutos*60-(time.monotonic()-t0)),pauta=pauta,cache=cache,diario=diario)
+
+def recuperar(r,saida,assunto,prazo_s,*,pauta,cache=None,diario=None,sementes=()):
+    """Motor único: vale para pauta restaurada do cofre e para pauta que acabou de nascer de um comando."""
+    from scripts.e426_modelo_local import Local,identidade
+    from src.v4 import recuperador_e426 as R,veto_semantico_e426 as V
+    from src.v4.revisor_local_e426 import Revisor
+    from src.v4.autonomia_e411.aquisicao import Aquisidor
+    from src.v4.formatos import fila_evidencia_e415 as FE
+    t0=time.monotonic();saida=Path(saida);cache={} if cache is None else cache;caiu=V.limpar(r)
+    for n in [*r['triagem'],*r['case']['necessidades']]:
+        if n['id'].startswith('e426-') and n['papel_visual']=='contexto':n['papel_visual']='detalhe'      # foto de frase central precisa ser detalhe para contar
+    V.opcoes(r)
+    at={a.get('need_id') for a in r['case'].get('atlas_reviews') or []};nativas={k for n,k in R.de_unidade(r['case']).items() if n in at}
     vlm=os.environ['VLM'];cert=Path('benchmarks/e426/homologacao.json');homol=cert.is_file() and ler(cert).get('modelo')==identidade(vlm) and ler(cert).get('aprovado') is True
-    print('E426-REVISOR',identidade(vlm),'homologado',homol,'vetos aplicados',len(caiu),'nativas',sorted(nativas),flush=True)
-    antes=R.lacunas(r,nativas);aq=Aquisidor(saida,ASSUNTO.get(pauta) or r['case']['editorial_asset_first']['subject_queries'][0],teto_bytes=2_500_000_000)
+    antes=R.lacunas(r,nativas);aq=Aquisidor(saida,assunto,teto_bytes=2_500_000_000)
+    n=R.semear(aq,[x['c'] for x in FE.acervo(r).values()]+list(sementes))
+    print('E426-REVISOR',identidade(vlm),'homologado',homol,'vetos aplicados',len(caiu),'nativas',sorted(nativas),'acervo semeado',n,flush=True)
     with Local(vlm,Path('out')/'servidor.log') as l:
         rev=Revisor(lambda im,t,s:l(im,t,s),modelo=identidade(vlm),cache=cache)
-        c=R.Recuperador(r,saida,local=l,revisor=rev,aquisidor=aq,homologado=homol,prazo_s=max(60,minutos*60-(time.monotonic()-t0)),diario=diario)
-        try:res=c.rodar(nativas)
+        c=R.Recuperador(r,saida,local=l,revisor=rev,aquisidor=aq,homologado=homol,prazo_s=prazo_s,diario=diario)
+        try:
+            c.revalidar();res=c.rodar(nativas)
         finally:
             gravar(saida/'revisao.json',r);gravar(saida/'juizos-e426.json',cache);gravar(saida/'diario-e426.json',c.log)
         res.update(pauta=pauta,vetadas=caiu,antes=antes,depois=R.lacunas(r,nativas),tempo_s=round(time.monotonic()-t0),modelo_s=round(sum(l.tempos)),chamadas=len(l.tempos),aquisicao=aq.resumo(),homologado=homol)
@@ -61,5 +73,5 @@ def executar(pauta,raiz,saida,minutos=100):
     gravar(saida/'resumo-e426.json',res)
     for n in('resumo-e426.json','diario-e426.json','revisao.json','emenda-e415.json'):
         if (saida/n).is_file():shutil.copyfile(saida/n,Path('out')/n)
-    print('E426-RESUMO',json.dumps({k:res[k] for k in('pauta','provados','revisados','tempo_s','modelo_s','chamadas')}),'faltavam',[x['unidade'] for x in antes],'faltam',[x['unidade'] for x in res['depois']],flush=True)
+    print('E426-RESUMO',json.dumps({k:res[k] for k in('pauta','provados','revisados','tempo_s','modelo_s','chamadas')}),'faltavam',[x['unidade'] for x in antes],'faltam',[x['unidade'] for x in res['depois']],flush=True);return res
 if __name__=='__main__':executar(sys.argv[1],sys.argv[2],sys.argv[3],float(sys.argv[4]) if len(sys.argv)>4 else 100)

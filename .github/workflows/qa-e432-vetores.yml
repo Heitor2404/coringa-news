@@ -1,4 +1,4 @@
-name: E433 - verified diagram adaptation and private archive
+name: E433.1 - verified diagram adaptation and private archive
 on:
   push:
     branches: [chatgpt-e414-integracao-20261217]
@@ -47,6 +47,7 @@ jobs:
               print('E432_PRIVATE',mode,n,q['sha256'])
           PY
       - name: Preserve verified regional map in the private vault
+        if: always() && hashFiles('stage_atlas/e426/aral-rivers/mapa.mp4') != ''
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |

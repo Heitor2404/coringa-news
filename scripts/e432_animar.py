@@ -119,7 +119,7 @@ def discover(need,unit):
     from src.v4.formatos.escala_cartografica_e409 import norm
     import re
     context=norm(' '.join(str(x or '') for x in (need.get('sujeito'),need.get('mostrar'),unit.get('text'))))
-    if not re.search(r'reversivel|pumped storage|usina de bombeamento',context):return []
+    if not (re.search(r'reversivel|pumped storage|usina de bombeamento',context) or ('reservatorio superior' in context and 'agua' in context and 'hidraulic' in context) or ('reservatorio inferior' in context and 'superior' in context and 'bomba' in context)):return []
     action=norm(unit.get('text',''))
     down=bool(re.search(r'geracao|desc[eir]|turbina|downhill',action))
     up=bool(re.search(r'bombe|bomba|recarreg|elevar|pump',action))

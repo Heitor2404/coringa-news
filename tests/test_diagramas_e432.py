@@ -11,3 +11,11 @@ def test_only_exact_direction_and_source(tmp_path):
         assert not A.licensed({**c,'licenca':'CC BY-NC'})
         bad=tmp_path/'source.svg';bad.write_text('<svg/>')
         with pytest.raises(ValueError,match='E432_BINDING'):D.source(bad,mode)
+
+def test_actual_paired_obligations():
+    import json
+    corpus=json.loads((D.ROOT/'benchmarks/e426/gabarito.json').read_text())
+    for i,mode in [(11,1),(15,2)]:
+        x=next(r for r in corpus if r['id']==i)
+        c,=D.discover(x['need'],{'text':x['fala']})
+        assert c['mode']==mode

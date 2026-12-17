@@ -1,5 +1,5 @@
 """Independent ASR of the exact successful VoxCPM2 sample, no synthesis."""
-import hashlib,json,re,subprocess,sys,unicodedata,wave
+import hashlib,json,os,re,subprocess,sys,unicodedata,wave
 from pathlib import Path
 from scripts.modelo_whisper_e407 import REPO_HF,REVISAO_APROVADA,ARQUIVOS
 
@@ -48,6 +48,6 @@ def run(root,out):
     words=[{"word":w.word,"start":w.start,"end":w.end} for s in segments for w in (s.words or [])]
     error=wer(receipt["text"],transcript)
     row={"status":"ASR_PASS_PENDING_LISTENING" if error<=.12 and words else "ASR_REVIEW_REQUIRED","audio_sha256":expected_sha,"whisper_revision":REVISAO_APROVADA,"expected":receipt["text"],"transcript":transcript,"wer":error,"words":words,"production_authorized":False,"publish":False}
-    (out/"report.json").write_text(json.dumps(row,ensure_ascii=False,indent=2));print("E412_VOICE_ASR",json.dumps({k:v for k,v in row.items() if k!="words"},ensure_ascii=False),flush=True)
+    (out/"report.json").write_text(json.dumps(row,ensure_ascii=False,indent=2));print("E412_VOICE_ASR",json.dumps({k:v for k,v in row.items() if k!="words" and (os.getenv("CORINGA_ASR_PRIVATE")!="1" or k not in ("expected","transcript"))},ensure_ascii=False),flush=True)
     if row["status"]!="ASR_PASS_PENDING_LISTENING":raise ValueError("VOICE_ASR_REVIEW_REQUIRED")
 if __name__=="__main__":run(*sys.argv[1:])

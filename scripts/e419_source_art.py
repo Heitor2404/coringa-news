@@ -49,6 +49,19 @@ def native_releases(client,ids):
         if len(rows)<100:break
     return {k:[rel for _,_,rel in sorted(v,key=lambda x:(x[0]==RUN,x[0],x[1]),reverse=True)] for k,v in out.items()}
 
+def bound_native_bytes(shot,d,folder,transport=None):
+    h=shot['animation_proof']['sha256']
+    local=(d.get('packet') or {}).get('local_source')
+    paths=[PUBLIC/shot.get('asset','')]
+    if isinstance(local,str) and local.startswith('stage_documental/e254/complementos-autonomos/') and '..' not in Path(local).parts:
+        paths.append(Path(local))
+    for path in paths:
+        if path.is_file() and M.digest(path)==h:return True
+    if transport is not None and transport.existe('portrait.mp4'):
+        path=transport.baixar('portrait.mp4',folder/'original-native.mp4')
+        return M.digest(path)==h
+    return False
+
 def native_props(client,shot,root,releases):
     proof=shot.get('animation_proof') or {};i=shot['id']
     if not str(proof.get('renderer','')).startswith('native_e405_'):return None,'NOT_NATIVE_GRAPH'
@@ -59,7 +72,7 @@ def native_props(client,shot,root,releases):
     local=base/i
     if (local/'proof.json').is_file() and (local/'clean-props.json').is_file():
         d=R.read(local/'proof.json');p=R.read(local/'clean-props.json')
-        if native_binding(d,p,shot):
+        if native_binding(d,p,shot) and bound_native_bytes(shot,d,root):
             shutil.copyfile(local/'proof.json',root/'proof.json')
             shutil.copyfile(local/'clean-props.json',root/'clean-props.json')
             return p,'EXACT_PERSISTED_GRAPH'
@@ -75,7 +88,7 @@ def native_props(client,shot,root,releases):
         if (d.get('packet') or {}).get('sha256')!=proof.get('sha256'):
             row['status']='DIFFERENT_ORIGINAL_SHA';save();continue
         p=R.read(t.baixar(name,root/'graph-candidate.json'))
-        if not isinstance(p,dict) or not native_binding(d,p,shot):
+        if not isinstance(p,dict) or not native_binding(d,p,shot) or not bound_native_bytes(shot,d,root,t):
             row['status']='PROOF_BINDING_REFUSED';save();continue
         row['status']='EXACT_BOUND_GRAPH';save()
         R.write(root/'proof.json',d);R.write(root/'clean-props.json',p)
@@ -201,6 +214,10 @@ def run(root):
                 check=I.inspecionar({'shots':[local]},f)
                 R.write(folder/'variant-screen.json',check)
                 result=check['cenas'][0]
+                if shot['type']=='animation_clip':
+                    from src.v4.reuso_nativos_e406 import exigir_movimento
+                    try:exigir_movimento(f,p['frames'])
+                    except ValueError:result['erros'].append('E421-MOVIMENTO-NAO-COMPROVADO')
                 after=metrics(result)
                 verdict=A.variant_verdict(row['before'],after,row['errors'],result['erros'])
                 row.update(after=after,after_errors=result['erros'],media=contract,**verdict)

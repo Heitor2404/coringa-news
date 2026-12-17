@@ -112,6 +112,8 @@ class Revisor:
         kc='cego:'+hashlib.sha256(json.dumps([VERSAO,self.modelo,q,[hashlib.sha256(i).hexdigest() for i in imagens]]).encode()).hexdigest()
         if kc not in self.cache:self.cache[kc]=self.perguntar(imagens,P_CEGO.format(quadros=q),CEGO);self.chamadas+=1
         cego=self.cache[kc]
+        if cego['readability']=='unclear' or cego['medium'] in('unclear','screen_text'):      # resultado já decidido: não gasta a segunda pergunta
+            return {'schema':SCHEMA,'versao':VERSAO,'modelo':self.modelo,'classe':'recusa','motivo':'IMAGEM_ILEGIVEL','cego':cego,'juizo':{'problem':'unreadable'},'fonte':f,'imagens_sha256':[hashlib.sha256(i).hexdigest() for i in imagens],'publicar':False,'revisao_humana':'PENDENTE'}
         j=self.perguntar(imagens,P_JUIZO.format(fala=fala,mostrar=str(need.get('mostrar')).split('| Frase factual')[0].strip(' |'),sujeito=need.get('sujeito') or '',tempo=tempo,cego=json.dumps(cego,ensure_ascii=False),**f),JUIZO);self.chamadas+=1
         c,m=decidir(cego,j,movimento=mov)
         if mov and len(imagens)<2 and c=='direta':c,m='contexto','FOTO_NAO_PROVA_MOVIMENTO'

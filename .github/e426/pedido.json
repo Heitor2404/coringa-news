@@ -1,163 +1,18 @@
 {
- "rodada": "v6",
+ "rodada": "anim3",
  "tarefas": [
   {
-   "rotulo": "v6-hidro-0",
-   "modelo": "4B",
-   "cofre": [],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros hidro gab && python -m scripts.e426_homologar simples gab $VLM 0 4 out"
-  },
-  {
-   "rotulo": "v6-hidro-1",
-   "modelo": "4B",
-   "cofre": [],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros hidro gab && python -m scripts.e426_homologar simples gab $VLM 1 4 out"
-  },
-  {
-   "rotulo": "v6-hidro-2",
-   "modelo": "4B",
-   "cofre": [],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros hidro gab && python -m scripts.e426_homologar simples gab $VLM 2 4 out"
-  },
-  {
-   "rotulo": "v6-hidro-3",
-   "modelo": "4B",
-   "cofre": [],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros hidro gab && python -m scripts.e426_homologar simples gab $VLM 3 4 out"
-  },
-  {
-   "rotulo": "v6-tonga-0",
+   "rotulo": "anim3-hidro",
    "modelo": "4B",
    "cofre": [
     {
-     "tag": "review-e409-claude-dirigida-r2-hunga-tonga-2022-49446445020-1",
-     "arquivo": "dirigida-hunga_tonga_2022.zip",
-     "em": "tonga0"
+     "tag": "review-e426-anim-hidro-50168838801-1",
+     "arquivo": "estagio.zip",
+     "em": "anim"
     }
    ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros tonga gab && python -m scripts.e426_homologar simples gab $VLM 0 3 out"
-  },
-  {
-   "rotulo": "v6-tonga-1",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e409-claude-dirigida-r2-hunga-tonga-2022-49446445020-1",
-     "arquivo": "dirigida-hunga_tonga_2022.zip",
-     "em": "tonga0"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros tonga gab && python -m scripts.e426_homologar simples gab $VLM 1 3 out"
-  },
-  {
-   "rotulo": "v6-tonga-2",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e409-claude-dirigida-r2-hunga-tonga-2022-49446445020-1",
-     "arquivo": "dirigida-hunga_tonga_2022.zip",
-     "em": "tonga0"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros tonga gab && python -m scripts.e426_homologar simples gab $VLM 2 3 out"
-  },
-  {
-   "rotulo": "v6-aral-0",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e409-claude-dirigida-r2-mar-de-aral-49446445020-1",
-     "arquivo": "dirigida-mar_de_aral.zip",
-     "em": "aral0"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros aral gab && python -m scripts.e426_homologar simples gab $VLM 0 3 out"
-  },
-  {
-   "rotulo": "v6-aral-1",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e409-claude-dirigida-r2-mar-de-aral-49446445020-1",
-     "arquivo": "dirigida-mar_de_aral.zip",
-     "em": "aral0"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros aral gab && python -m scripts.e426_homologar simples gab $VLM 1 3 out"
-  },
-  {
-   "rotulo": "v6-aral-2",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e409-claude-dirigida-r2-mar-de-aral-49446445020-1",
-     "arquivo": "dirigida-mar_de_aral.zip",
-     "em": "aral0"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros aral gab && python -m scripts.e426_homologar simples gab $VLM 2 3 out"
-  },
-  {
-   "rotulo": "v6-corais-0",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e411-integrated-sources-49576173688-1",
-     "arquivo": "e411-selected-private.zip",
-     "em": "corais0"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros corais gab && python -m scripts.e426_homologar simples gab $VLM 0 4 out"
-  },
-  {
-   "rotulo": "v6-corais-1",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e411-integrated-sources-49576173688-1",
-     "arquivo": "e411-selected-private.zip",
-     "em": "corais0"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros corais gab && python -m scripts.e426_homologar simples gab $VLM 1 4 out"
-  },
-  {
-   "rotulo": "v6-corais-2",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e411-integrated-sources-49576173688-1",
-     "arquivo": "e411-selected-private.zip",
-     "em": "corais0"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros corais gab && python -m scripts.e426_homologar simples gab $VLM 2 4 out"
-  },
-  {
-   "rotulo": "v6-corais-3",
-   "modelo": "4B",
-   "cofre": [
-    {
-     "tag": "review-e411-integrated-sources-49576173688-1",
-     "arquivo": "e411-selected-private.zip",
-     "em": "corais0"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e426_homologar quadros corais gab && python -m scripts.e426_homologar simples gab $VLM 3 4 out"
+   "arquivar": "stage_documental/e426-anim-hidro",
+   "comando": "python -m pip install -q cairosvg && python -m scripts.e426_animacao hidro - stage_documental/e426-anim-hidro entrada"
   }
  ]
 }

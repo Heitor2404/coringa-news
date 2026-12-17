@@ -162,3 +162,9 @@ def test_acervo_do_tema_escolhe_pelo_sentido_e_so_o_que_monetiza(tmp_path):
     rep=_caso();aq=Aq();aq.pool={};som=[];aq.somar=lambda c,q:som.append(c) or aq.pool.__setitem__(c['pagina'],{'c':c})
     x=R.Recuperador(rep,tmp_path,local=lambda im,t,s,max_tokens=0:{'picks':[{'id':0,'shot':0},{'id':9,'shot':0}]} if 'Wendefurth' in t and 'NC.jpg' not in t else {'picks':[]},revisor=None,aquisidor=aq,acervo=ac,resolver=lambda tp,t:[{'pagina':t,'titulo':t,'fonte':'commons','tipo':tp,'licenca':'CC0','credito':'Ana'}])
     k=x.do_acervo({'unidade':'f1:1','fala':'f','movimento':False},[{'shot_pt':'Mostrar a casa de máquinas','kind':'still_photo','queries_en':['powerhouse','turbine hall']}]);assert len(k)==1 and 'Wendefurth' in k[0][0] and som[0]['tipo']=='foto'
+
+def test_quadro_ilegivel_nao_gasta_segunda_pergunta_e_conjunto_cabe_no_contexto():
+    c=[];r=J.Revisor(lambda im,t,s:(c.append(1),{**CEGO,'readability':'unclear'})[1],modelo='m');assert r.julgar([b'i'],{'mostrar':'m','evidencia_visual':'estatica'},'f',{})['motivo']=='IMAGEM_ILEGIVEL' and len(c)==1
+    import cv2,numpy as np
+    from scripts.e426_modelo_local import reduzir
+    b=cv2.imencode('.jpg',np.zeros((1920,1080,3),np.uint8))[1].tobytes();assert [cv2.imdecode(np.frombuffer(x,np.uint8),1).shape[:2] for x in reduzir([b,b])]==[(560,315)]*2

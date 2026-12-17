@@ -4,11 +4,17 @@
 # Comportamento visual inalterado: mesmo compositor, mesmos fiscais, mesma autocorreção.
 set -euo pipefail
 root=stage_documental/e254
+# Preserve the legacy review scale; E414 explicitly requests the full HD master.
+case "${CORINGA_INTEGRAL_FULL_HD:-0}" in
+  0) scale=0.5; export CORINGA_RENDER_EXPECTED_WIDTH=540 CORINGA_RENDER_EXPECTED_HEIGHT=960 ;;
+  1) scale=1; export CORINGA_RENDER_EXPECTED_WIDTH=1080 CORINGA_RENDER_EXPECTED_HEIGHT=1920 ;;
+  *) echo 'E414 invalid render scale' >&2; exit 1 ;;
+esac
 ready=$(jq -r 'if .publicar == false then (.pronto_para_render_privado == true) else error("relatorio privado invalido") end' "$root/integral.json")
 if [[ "$ready" != true ]]; then echo "E254 sem filme: consultar integral.json"; exit 0; fi
 jq -e '.ok == true' "$root/sincronia-medida.json" >/dev/null
 jq -e '.documentary_contract_version == "coringa.aderencia.e405.v1"' "$root/props.json" >/dev/null
-(cd motor4 && CORINGA_E408_PREFLIGHT=1 node scripts/qa_clean_compositor_e4022.mjs ../"$root" filme.mp4 0.5)
+(cd motor4 && CORINGA_E408_PREFLIGHT=1 node scripts/qa_clean_compositor_e4022.mjs ../"$root" filme.mp4 "$scale")
 python - <<'PY'
 import json
 from pathlib import Path
@@ -32,20 +38,22 @@ if fiscal['status']=='FAIL' and (root/'motion-original-props.json').is_file() an
 PY
 if [[ -f "$root/autocorrecao-documental.json" ]] && jq -e '.attempts == 1' "$root/autocorrecao-documental.json" >/dev/null; then
   rm -f "$root/filme.mp4"
-  (cd motor4 && CORINGA_E408_PREFLIGHT=1 node scripts/qa_clean_compositor_e4022.mjs ../"$root" filme.mp4 0.5)
+  (cd motor4 && CORINGA_E408_PREFLIGHT=1 node scripts/qa_clean_compositor_e4022.mjs ../"$root" filme.mp4 "$scale")
 fi
 python -m scripts.audio_integral_e405 "$root/filme.mp4" "$root/audio-final.json"
 ffprobe -v error -show_streams -show_format -of json "$root/filme.mp4" > "$root/probe.json"
 python - <<'PY'
-import json,hashlib
+import json,hashlib,os
 from pathlib import Path
 root=Path('stage_documental/e254')
 p=json.loads((root/'props.json').read_text());q=json.loads((root/'probe.json').read_text())
 assert p['private_review_only'] and p['preview'] and p['duracao']>=60
 assert any(s['codec_type']=='audio' for s in q['streams'])
 v=next(s for s in q['streams'] if s['codec_type']=='video')
-assert (v['width'],v['height'])==(540,960) and abs(float(q['format']['duration'])-p['duracao'])<.15
-(root/'qa.json').write_text(json.dumps({'duration':p['duracao'],'shots':len(p['shots']),'types':sorted(set(s['type'] for s in p['shots'])),'sha256':hashlib.sha256((root/'filme.mp4').read_bytes()).hexdigest(),'video_sha256':hashlib.sha256((root/'filme.mp4').read_bytes()).hexdigest(),'props_sha256':hashlib.sha256((root/'props.json').read_bytes()).hexdigest(),'publish':False,'visual_approval':'PENDING','voice_approval':'PENDING'},indent=2))
+expected=(int(os.environ['CORINGA_RENDER_EXPECTED_WIDTH']),int(os.environ['CORINGA_RENDER_EXPECTED_HEIGHT']))
+assert (v['width'],v['height'])==expected and abs(float(q['format']['duration'])-p['duracao'])<.15
+assert v.get('avg_frame_rate') in ('30/1','30') if expected==(1080,1920) else True
+(root/'qa.json').write_text(json.dumps({'duration':p['duracao'],'width':v['width'],'height':v['height'],'shots':len(p['shots']),'types':sorted(set(s['type'] for s in p['shots'])),'sha256':hashlib.sha256((root/'filme.mp4').read_bytes()).hexdigest(),'video_sha256':hashlib.sha256((root/'filme.mp4').read_bytes()).hexdigest(),'props_sha256':hashlib.sha256((root/'props.json').read_bytes()).hexdigest(),'publish':False,'visual_approval':'PENDING','voice_approval':'PENDING'},indent=2))
 PY
 python - <<'PY'
 import json
@@ -72,3 +80,9 @@ ffmpeg -v error -y -i "$root/filme.mp4" -vf "fps=1/4,scale=216:384,tile=5x5" -fr
 python -m scripts.qa_deterministico_e405 "$root"
 python -m scripts.qa_pixels_finais_e405 "$root"
 ## The canonical CLI emits verificado=true only after successful persistence.
+
+# E414: inspect the actual full-size rendered MP4, not the pre-render manifest.
+# An aesthetic diagnostic cannot replace the factual/technical gates above.
+if [[ "${CORINGA_INTEGRAL_FULL_HD:-0}" == 1 ]]; then
+  python -m scripts.e414_inspetor_tela "$root/filme.mp4" "$root/props.json" "$root/qa-tela-e414.json"
+fi

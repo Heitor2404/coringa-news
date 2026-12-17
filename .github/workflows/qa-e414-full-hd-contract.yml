@@ -1,0 +1,24 @@
+name: E414 - verify full HD integral render contract
+on:
+  push:
+    branches: [chatgpt-e414-integracao-20261217]
+    paths: ['.github/workflows/qa-e414-full-hd-contract.yml']
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: bash -n scripts/render_integral_e254.sh
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          s=Path('scripts/render_integral_e254.sh').read_text()
+          assert s.count('filme.mp4 "$scale")')==2
+          assert 'scale=1; export CORINGA_RENDER_EXPECTED_WIDTH=1080 CORINGA_RENDER_EXPECTED_HEIGHT=1920' in s
+          assert 'scale=0.5; export CORINGA_RENDER_EXPECTED_WIDTH=540 CORINGA_RENDER_EXPECTED_HEIGHT=960' in s
+          for gate in ('qa_deterministico_e405','qa_pixels_finais_e405','audio_integral_e405','e414_inspetor_tela'):
+              assert gate in s
+          PY

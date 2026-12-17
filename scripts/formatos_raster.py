@@ -109,7 +109,7 @@ def mosaico(modelo, bbox, z, modo):
     falta = 0
     for j, y in enumerate(ys):
         for i, x in enumerate(xs):
-            im = baixar(modelo.format(z=z, x=x, y=y))
+            im = baixar(modelo.format(z=z, x=x % 2 ** z, y=y))
             if im is None:
                 falta += 1
                 continue
@@ -290,8 +290,9 @@ def registrar_base_regional(nome, bbox, z, dataset, *, saida=None, max_tiles=100
         isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v) for v in bbox):
         raise ValueError('GEO-BBOX')
     o,s,l,n=bbox
-    if not -180<=o<l<180 or not -85<=s<n<=85:
-        raise ValueError('GEO-BBOX: dividir antimeridiano explicitamente')
+    # E414: l>180 = longitude desenrolada; os tiles dão a volta (x mod 2^z), sem emenda.
+    if not (-180<=o<l<180 or (dataset=='bmng' and 0<o<l<=300 and l-o<180)) or not -85<=s<n<=85:
+        raise ValueError('GEO-BBOX: antimeridiano só com longitude desenrolada e base bmng')
     fontes={'bmng':(BMNG_BATI,4,8),'s2_2016':(S2,4,14),'terrain_tiles_us':(DEM,4,14)}
     if dataset not in fontes:
         raise ValueError('GEO-DATASET')

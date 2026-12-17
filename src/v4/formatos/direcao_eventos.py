@@ -74,7 +74,7 @@ def aproximacao_geografica(plano:dict, *, zoom_desejado=.75)->tuple[dict,dict]:
         raise ValueError('D-IMERSAO-PLANO')
     if len(plano.get('palco',[]))!=1 or plano['palco'][0].get('tipo')!='mapa':
         raise ValueError('D-IMERSAO-BEAT')
-    if not .2<=zoom_desejado<=1.8:
+    if not .2<=zoom_desejado<=3.2:
         raise ValueError('D-IMERSAO-ZOOM')
     duration=float(plano['duracao'])
     if not 1.4<=duration<=8:raise ValueError('D-IMERSAO-TEMPO')
@@ -91,14 +91,16 @@ def aproximacao_geografica(plano:dict, *, zoom_desejado=.75)->tuple[dict,dict]:
                    and m['nitido_ate']>=c['zoom']-1e-6
                    and A.opacidade_raster(c['zoom'],r.get('de'),r.get('ate'))>.02
                    for r,m in bases)
-    for delta in [round(zoom_desejado-i*.05,3) for i in range(33)]:
+    for delta in [round(zoom_desejado-i*.05,3) for i in range(66)]:
         if delta<.2:break
         if end-delta<A.Z_MIN:continue
         k['camera']['zoom']=end-delta
         k['movimento']='aproxima'
         k['dur_camera']=0
-        k['dur_deriva']=duration
-        k['deriva']=delta/duration
+        # E414: chega ao destino e PARA nele, com tempo de ler o lugar.
+        chegada=duration*(.72 if zoom_desejado>1.8 else 1.)
+        k['dur_deriva']=chegada
+        k['deriva']=delta/chegada
         k['zoom_teto']=end
         if all(covered(i*duration/60) for i in range(61)):
             errors=[v for v in A.validar(p) if v['gravidade']=='erro']
@@ -189,7 +191,7 @@ def plano_entrada_geografica(plano, *, roi_destino, bases, rotulo, lonlat,
     if len(roi_destino)!=4 or not all(math.isfinite(v) for v in roi_destino):
         raise ValueError('D-ENTRADA-ROI')
     o,s,l,n=roi_destino
-    if not (-180<=o<l<=180 and -85<=s<n<=85 and o<=lonlat[0]<=l and s<=lonlat[1]<=n):
+    if not ((-180<=o<l<=180 or (0<o<l<=300 and l-o<180)) and -85<=s<n<=85 and o<=lonlat[0]<=l and s<=lonlat[1]<=n):
         raise ValueError('D-ENTRADA-ROI')
     if not bases or not rotulo.strip() or len(plano.get('beats',[]))!=1:
         raise ValueError('D-ENTRADA-DADOS')

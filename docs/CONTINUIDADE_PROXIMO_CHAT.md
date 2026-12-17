@@ -4396,3 +4396,68 @@ Heitor ouviu o WAV de 49919544250 e aprovou a identidade vocal VoxCPM2. Não aba
 
 ## §987 — 16/12/2026 — ASR e cinco blocos exatos comprovados; recuperação dirigida de provas nativas
 49952606091 SUCCESS completo: FFmpeg em etapa separada, WAV recuperado SHA a71e81cc..., ASR WER 4,545%, cinco blocos PCM reconstituem exatamente os 55,28s, sem nova síntese. Cofre review-e412-full-hydro-measured-49952606091-1, status artefato 17068464902. Run intermediário 49952512397 ASR passou, falhou extrator ausente no commit, superado; não repetir. Logs históricos do job 148746266637 confirmam releases individuais dyn-exp-f7-2 e dyn-exp-f9-1, não confirmam prova PASS nem elegibilidade atual. 3e91a74/4e1453a/50536dc recuperam somente arquivos desses IDs e n5_2 (se existir), do run 48420396631, exigem mesma necessidade/fatos/ação/lacuna, revisão visual PASS, SHA, movimento atual e ausência de conflito local; registram apenas candidatos válidos no planejamento. Sem segunda exceção de roteiro limítrofe, sem geração, aquisição, Gemini ou GPU. Se bloqueado, tabela sanitizada de opções/rejeições e nativos por unidade, sem recomeçar buscas. Se aprovado, arquivar novo plano; conferir ritmo real e integrar reutilização dos chunks antes de submeter somente partes necessárias. Claude E413 HEAD 5d19d49 inalterado na consulta; autorização permanente de visão ainda pendente. Não alegar solução factual antes da prova. Main intacta, custo financeiro adicional zero, filme ainda pendente.
+
+## §E413-CL — 16/12/2026 — Frente estrutural Claude: cobertura, master 1080x1920, motor pronto e fluxo único
+Branch `claude-e413-estrutural-20261216`, criada da ponta 6a6cefa do ChatGPT (sem merge; branch dele e main intactas). Identificada por nome, não por número, para não colidir. US$ 0; nenhum envio ao Kaggle, IA, voz ou publicação. Resultados PENDING. Referências "§978-CL" em erros.json apontam para esta seção.
+
+**Gargalo encontrado** (replay offline das revisões reais do cofre, capacidades antigas reproduzidas): a maior perda não era falta de acervo, e sim evidência JÁ aprovada descartada pelo piso de 45% de tela, e mapas do brief que nunca chegavam ao planejador.
+
+| Caso | Antes | Depois | Falta |
+|---|---|---|---|
+| Mar de Aral | 30,9 s | 55,0 s | núcleo f4:1 (irrigação) e f5:1 (evaporação) sem prova direta |
+| Hunga Tonga | 19,0 s | 31,6 s | f5:2 e f8:1; mapas n5_1 e n10_1 reprovados no fiscal ATLAS |
+| Corais | 3,8 s | 19,0 s | núcleo sem evidência revisada |
+
+Capacidade não é filme pronto: as prévias parciais com prova direta têm 27,9 s (Aral) e 27,8 s (Tonga). NENHUM caso chegou a 60 s.
+
+**Implementado:**
+- `travessia_e413.py`: foto larga percorrida inteira no palco E410 (até 350 px/s); veto a comparação, mapa, dado e díptico. O veto surgiu de erro real: percorrer o díptico 2014/2000 do Aral mostraria o lago enchendo.
+- `palco_duplo_e413.py` + `dualStageE413.ts`: vídeo técnico com quadro inteiro e detalhe revisado em sincronia.
+- `expansao_e413.py`: o planejador gera pedidos Wan prontos e aceita masters do cache, por fonte e janela contida. Nunca expande satélite, mapa, dado, comparação ou mecanismo. Nos três casos gerou ZERO pedidos: os vídeos recusados eram vistas técnicas. Rota provada só com mídia sintética.
+- `visual_recovery_master.py`: 432x768/16 → 1080x1920/30. Núcleo vem do original nativo; exterior por Real-ESRGAN x4v3 (BSD-3, SHA fixo) e fluxo óptico (+3,0 dB sobre repetir quadro, no convés NOAA). ~4 min de CPU por cena de 3 s. Run 49926773610 sobre a cena NOAA já gerada.
+- `e413_master_bridge.py`: liga o master ao Remotion conferindo SHA, tempo e pixels do núcleo.
+- `e413_consolidar.py`: revisões → mapas → planejador → masters → MP4, com cache. Área ampla usa o localizador offline (também no fluxo integral). Run 49920167608: Aral e Tonga em 1080x1920.
+- Motor sd.cpp pré-compilado por SHA (`visual_recovery_engine.json`; CUDA 13/T4, AVX2, AVX-512; ramos `claude-e413-motor-*`). CPU: 15-17 min de compilação → 1,6 s medido. CUDA: 34 min de compilação evitados por envio; binário abre, mas NÃO foi testado em GPU. Se falhar, compila como antes. Q8 não rebaixa os 10 GB originais.
+
+**Testes:** 13 em `tests/test_e413_estrutura.py`; regressão de 78 arquivos: 751 passaram, 2 falharam (`test_mapa_prototipo...` já falhava na base; outro por `cairosvg` ausente no ambiente).
+
+**Bloqueio restante para autonomia:** prova central depende de revisão visual com livro de cota por pauta (32 chamadas em corais, esgotado). Sem revisão nova, nenhum ajuste de composição cria a prova que falta.
+
+**Próximo:** (1) Heitor decide sobre livro gratuito permanente; (2) aquisição dirigida de f4:1/f5:1 do Aral e revisão, caso mais próximo de 60 s; (3) com o Kaggle livre, um envio para validar o motor CUDA; (4) ChatGPT: arte da travessia e do palco duplo.
+
+## §E414-CL — 16/12/2026 — Tela vertical, inspetor, mapas que chegam e provas recuperadas (Claude)
+Ramo `claude-e414-tela-vertical-20261216`, criado da ponta 577968b do ChatGPT + E413 (sem merge; ramo dele e main intactos). US$ 0, CPU, nenhum envio ao Kaggle, nenhuma voz, nada publicado. Aprovação visual PENDENTE de Heitor.
+
+**Motivo:** Heitor reprovou palco duplo, imagem alta com preto embaixo, rótulo "Imagem ilustrativa" e mapa sem aproximação. `palco_duplo_e413`, `travessia_e413` e `dualStageE413` foram REMOVIDOS.
+
+| Medido no MP4 | Antes (E413) | Depois (run 49950553261) |
+|---|---|---|
+| Tonga: linhas vazias / pixels quase pretos | 32,0% / 40,3% | 2,1% / 10,3% |
+| Aral: linhas vazias / pixels quase pretos | 14,6% / 16,5% | 0,0% / 1,1% |
+| Vazio pela geometria (inspetor) | não existia | Tonga 2,0%; Aral 1,4% |
+
+Ressalva: o fundo residual agora é tom da própria imagem, não preto; por isso vale mais a linha da geometria.
+
+**Implementado:**
+- `tela_e414.py` + `telaE414.tsx`: autoridade ÚNICA de tela para foto e vídeo real, a mesma no planejador e no render. COBERTURA, ACOMPANHA, PERCORRE (até 350 px/s), EMPILHADO (díptico, com anos declarados pela fonte e ordem cronológica), EXPANSAO, APROXIMACAO (0,45 s inteiro, depois enche a tela no núcleo revisado), INTEGRAL (gráfico/texto, nunca cortado). Sem região revisada não há recorte.
+- `e414_inspetor_tela.py`: geometria + pixels do MP4; roda dentro de `compile_render`. Registra `tela_aprovada`; ainda NÃO barra a entrega sozinho.
+- Expansão Wan: o pedido sai do vazio evitável medido, ordenado por tela perdida, só em vídeo comum. Nos casos reais houve ZERO pedidos (vistas técnicas ou já resolvidas pela câmera); gatilho provado só em teste.
+- "Imagem ilustrativa" removida. Ficam "Bordas recriadas por IA" e "Reconstituição ilustrativa", só em cena gerada. Escurecimento central removido; título maior.
+- Mapas: aproximação de ~4 a 6 vezes até o lugar nomeado, com parada; Pacífico resolvido.
+
+**Provas recuperadas sem aquisição nova:**
+- Aral f5:1: o revisor já declarava ação direta; a resposta caía por forma (ERR-124). ATENÇÃO: isto muda um portão; conferir no merge.
+- Hidrelétrica: preflight canônico no mesmo checkpoint → READY_FOR_APPROVED_VOICE: 84,5 s de capacidade, 165 palavras (exigidas 156), f9:1 recuperada. Antes: 80,1 s e 154. f7:2 e f5:2 seguem sem prova e ficam fora do roteiro. O TEXTO MUDOU (text_sha256 f99f4baa1688…): a narração já enviada ao Kaggle (25b1ce62…) não serve a este plano. Nada foi reenviado.
+
+**Pendências:**
+1. Aral f4:1 (irrigação/algodão): as 2 últimas das 16 chamadas autorizadas foram usadas. Reservatório Hanhowuz deu só contexto; "Cotton to weigh (Uzbekistan)-04" não foi julgado (Gemini 503). Livro esgotado; nova chamada só com autorização de Heitor. Capacidade do Aral: 58,8 s.
+2. Tonga 32,1 s: faltam f5:2 e f8:1; mapas n5_1 e n10_1 (relação entre lugares distantes) reprovados no fiscal ATLAS.
+3. O clipe de satélite do Aral é um laço: no fim salta de 2024 para 2012. Falta cortar antes do reinício.
+4. Letreiro embutido da fonte (GOES-17) aparece cortado na borda.
+5. Hidrelétrica ainda não foi renderizada com a tela nova. Motor CUDA ainda sem teste em GPU.
+
+**Testes:** 866 em arquivos afetados: 863 passaram; 2 falhas já existiam na base 577968b e 1 é `cairosvg` ausente no ambiente local.
+
+
+## §988 — 17/12/2026 — Integração experimental E414 e revisão independente
+49953962022 terminou operacionalmente, mas bloqueou preflight: 154 palavras, 80,067s, f7:2/f5:2/f9:1 sem evidência elegível. E414 Claude b34721e informou f9:1 recuperada, 165 palavras e 84,5s, não é áudio medido. Vídeos enviados pelo proprietário inspecionados: Aral 36s e Tonga 32,1s, 1080x1920/30; ocupação muito superior, Aral ainda volta de 2022/2024 para 2012, GOES texto cortado, mapas repetem abertura e alguns rótulos pequenos. Aprovação humana pendente. Branch experimental separada, união da ponta Claude com a ponta ChatGPT, preserva importação de voz e recuperação de chunks; validação CPU antes de qualquer nova GPU. Não considerar 165 palavras garantia de 60s: ritmo real anterior 154/55,28 = 2,786 palavras/s, projeção 59,23s. Sem redução de portões, sem Gemini novo, sem publicação e sem alteração main ou ramos de origem.

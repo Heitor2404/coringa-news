@@ -1,0 +1,61 @@
+name: E412 - geracao Wan gratuita (Kaggle com reserva em CPU)
+# Dispara só ao mudar .github/wan/pedido.json. Runner padrão gratuito de repositório público; nenhum provedor pago.
+on:
+  push:
+    branches: [claude-e412-gpu-gratuita-20261216]
+    paths: ['.github/wan/pedido.json']
+permissions: {contents: write}
+env: {CAIXA_TETO_USD: '0', HF_HUB_DISABLE_TELEMETRY: '1'}
+jobs:
+  ids:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: {ids: '${{ steps.i.outputs.ids }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - id: i
+        run: echo "ids=$(jq -c 'keys' .github/wan/pedido.json)" >> "$GITHUB_OUTPUT"
+  gerar:
+    needs: ids
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: {id: '${{ fromJSON(needs.ids.outputs.ids) }}'}
+    concurrency: {group: 'wan-${{ matrix.id }}', cancel-in-progress: false}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: bash scripts/preparar_ffmpeg_ci.sh
+      - name: Dependencias fixadas
+        run: |
+          python -m pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q diffusers==0.43.0 transformers==5.27.1 accelerate ftfy pillow numpy huggingface_hub kaggle==2.2.5 six==1.17.0
+      - name: Testes offline
+        run: python -m unittest scripts.test_visual_recovery_jobs scripts.test_visual_recovery_wan_runtime scripts.test_visual_recovery_contract scripts.test_visual_recovery_executor scripts.test_visual_recovery_mp4
+      - uses: actions/cache/restore@v4
+        with: {path: ~/.cache/coringa-wan/store, key: 'wan-store-${{ matrix.id }}-${{ github.run_id }}', restore-keys: 'wan-store-${{ matrix.id }}-'}
+      - name: Gerar, retomar ou adiar
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-private
+        run: |
+          set -o pipefail; mkdir -p out; mkdir -p -m 700 "$KAGGLE_CONFIG_DIR"; lscpu | grep 'Model name' | tee out/host.txt
+          python -m scripts.visual_recovery_jobs .github/wan/pedido.json --only '${{ matrix.id }}' --budget-seconds 18000 2>&1 | tee out/log.txt
+      - uses: actions/cache/save@v4
+        if: always()
+        with: {path: ~/.cache/coringa-wan/store, key: 'wan-store-${{ matrix.id }}-${{ github.run_id }}'}
+      - name: Entrega cifrada
+        if: always()
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          s=~/.cache/coringa-wan/store; cp $s/results/*.json $s/ledger.json out/ 2>/dev/null || true
+          for d in $s/jobs/*/; do [ -f "$d/raw.mp4" ] && cp "$d/raw.mp4" out/; cp "$d"/source.* "$d/state.json" out/ 2>/dev/null || true; done
+          for d in $s/cache/*/; do [ -f "$d/output.mp4" ] && cp "$d/output.mp4" "$d/receipt.json" out/; done
+          tail -c 200000 out/log.txt > out/l && mv out/l out/log.txt; ls -la out
+          bash scripts/entregar_resultado_wan.sh out '${{ matrix.id }}'

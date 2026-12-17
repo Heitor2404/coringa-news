@@ -38,6 +38,17 @@ def review_scope(n,m,case_id):
     return m
 
 def map_render(n,m,root,transport):
+    # E413: country/ocean scale uses the registered offline locator route.
+    from scripts.e413_consolidar import precisa_mapa_amplo,mapa_amplo
+    from src.v4.formatos.escala_cartografica_e409 import aproximar
+    perto=aproximar(m)
+    if transport is not None and not precisa_mapa_amplo(perto):m=perto
+    if precisa_mapa_amplo(m):
+        from src.v4.formatos import ponte_mapa_atlas as B0
+        r=mapa_amplo(n,m,root,None)
+        d={'necessidade_id':n['id'],'fatos':n['fatos'],'mostrar':n['mostrar'],'origem':'CURADORIA_GEOGRAFICA_VERIFICADA','local_source':r['local_source'],'atlas_proof':r['atlas_proof'],'expected_sha256':B0.sha256(Path(r['local_source']))}
+        if B0.validar_comprovante(d):raise ValueError('E405-ATLAS-COMPROVANTE')
+        return d
     from scripts import qa_atlas_multiscale as G,qa_documentario_geografia_e219 as Geo,formatos_raster as R
     from src.v4.formatos import ponte_mapa_atlas as B
     dest=Path('stage_atlas/e405-integral')/m['case_id']/n['id'];dest.mkdir(parents=True,exist_ok=True)

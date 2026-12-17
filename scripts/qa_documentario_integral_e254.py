@@ -125,8 +125,13 @@ def pre_voz(root):
     from src.v4.formatos import cena_dados_e409 as CD
     CD.RAIZ['raiz']=str(root)
     from src.v4.formatos.plano_adaptativo_e405 import choose
+    # E413: finished expansions (content-addressed store) are optional inputs.
+    indice=None
+    if os.getenv('CORINGA_RECUPERACAO_STORE'):
+        from src.v4.formatos.expansao_e413 import Indice
+        indice=Indice(os.environ['CORINGA_RECUPERACAO_STORE'])
     def bridge(r,c,**kw):
-        return P.preparar_cobertura(r,c,atlas=entregas.get('atlas'),progressao=entregas.get('progressao'),animacoes=entregas.get('animacoes'),complementos_revisados=candidates,**kw)
+        return P.preparar_cobertura(r,c,expansoes=indice,atlas=entregas.get('atlas'),progressao=entregas.get('progressao'),animacoes=entregas.get('animacoes'),complementos_revisados=candidates,**kw)
     # The chosen cut is deliberately a subset of the evidence portfolio.
     # Recovery must consult the full fact-verified brief, not the reduced cut.
     recovery_case,recovery_tri=case,report['triagem']

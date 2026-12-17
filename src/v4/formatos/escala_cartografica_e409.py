@@ -50,6 +50,32 @@ def detalhe(m):
                                'roi':roi,'min_final_zoom':12.,'max_tile_zoom':14,
                                'scope':'EDITORIAL_VIEWPORT_NOT_FACILITY_BOUNDARY','visual_approval':'PENDING'}}
 
+APROX_ROI,APROX_DELTA,APROX_MIN,APROX_MAX=.45,2.6,1.2,4.5
+def aproximar(m):
+    """E414: o mapa abre na região revisada e CHEGA ao ponto nomeado.
+
+    O destino é uma janela menor, contida na região já revisada e em volta do mesmo pino; a
+    relação geográfica (países, oceano) aparece na abertura. Nenhuma coordenada é criada.
+    Mapa que existe para relacionar dois lugares distantes mantém a região inteira."""
+    q=m['atlas'];o,s,l,n=q['roi'];x,y=q['lonlat']
+    if m.get('objective')!='localizacao' or m.get('facility_detail') or m.get('require_whole_region') is True:return m
+    if max(l-o,n-s)>30 and 'em relacao' in norm(m.get('mostrar','')):return m
+    w,h=(min(APROX_MAX,max(APROX_MIN,v*APROX_ROI)) for v in (l-o,n-s))
+    if w>=l-o or h>=n-s:return m
+    a=min(max(x-w/2,o),l-w);b=min(max(y-h/2,s),n-h)
+    roi=[a,b,a+w,b+h];pino=[x,y]
+    from scripts.qa_atlas_multiscale import escalas
+    def tenta(r,d):
+        try:return bool(escalas(r,d,fonte_continua=True))
+        except ValueError:return False
+    fora=[v+360 if i%2==0 else v for i,v in enumerate(roi)]
+    for d in (APROX_DELTA,2.2,1.8,1.4,1.2):
+        if tenta(roi,d):break
+        if roi[2]<0 and tenta(fora,d):roi,pino=fora,[x+360,y];break   # atravessa o antimeridiano
+    else:return m
+    return {**m,'atlas':{**q,'roi':[round(v,5) for v in roi],'lonlat':pino},'delta':d,'fonte_continua':True,
+            'aproximacao':{'schema':'coringa.e414.aproximacao.v1','roi_revisada':list(q['roi']),'publish':False,'visual_approval':'PENDING'}}
+
 def validar_camera(m,cam,metas):
     f=m.get('facility_detail')
     if not f:return

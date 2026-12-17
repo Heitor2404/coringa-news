@@ -15,7 +15,8 @@ def escalas(roi, delta=1.6, *, fonte_continua=False, max_tile_zoom=12):
     if len(roi)!=4 or not all(math.isfinite(v) for v in roi):
         raise ValueError('GEO-ROI')
     o,s,l,n=roi
-    if not -180<o<l<180 or not -84<s<n<84 or not .2<=delta<=1.8:
+    # E414: longitude desenrolada (até 300) atravessa o antimeridiano, como a base ne2_pacifico.
+    if not (-180<o<l<=300 and l-o<180) or not -84<s<n<84 or not .2<=delta<=3.2:
         raise ValueError('GEO-ROI')
     c=A.COMP['atlas.abertura']
     if max_tile_zoom not in (12,14):raise ValueError('GEO-NIVEL-DETALHE')
@@ -34,7 +35,7 @@ def escalas(roi, delta=1.6, *, fonte_continua=False, max_tile_zoom=12):
         view=A.tela_lonlat(A._restringir({**cam,'fx':fx,'fy':fy,'zoom':low-.06}))
         w,ss,e,nn=view
         bbox=[min(w,o),min(ss,s),max(e,l),max(nn,n)]
-        if not -180<bbox[0]<bbox[2]<180 or not -85<=bbox[1]<bbox[3]<=85:
+        if not (-180<bbox[0]<bbox[2]<=300 and bbox[2]-bbox[0]<180) or not -85<=bbox[1]<bbox[3]<=85:
             raise ValueError('GEO-COBERTURA')
         x0,y0=R.tile_xy(bbox[0],bbox[3],z);x1,y1=R.tile_xy(bbox[2],bbox[1],z)
         count=(int(x1)-int(x0)+1)*(int(y1)-int(y0)+1)

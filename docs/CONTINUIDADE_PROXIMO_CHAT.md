@@ -4463,7 +4463,7 @@ Ramo `claude-e415-evidencia-cronologia-20261217`, criado do E414 (que descende d
 1. O TEXTO DA HIDRO MUDOU DE NOVO: text_sha256 a6865bbec396…, 5 blocos. Narração já gerada para outro hash não serve a este plano.
 2. f7:2 agora diz "A primeira usina reversível americana começou a operar em 1929." O texto antigo dizia 1930. As fontes divergem; a decisão e as fontes estão em `benchmarks/e415/emendas_factuais.json`.
 3. Portões alterados, conferir no merge: pontuação por frase no plano global; `visualizacao_de_dados` aceita simulação só se a necessidade pede dado e a fonte é institucional (aviso em tela); todo `nasa_svs` exige recibo; folga de escala de 1,16 na tela.
-4. Prova fraca já existente no plano da hidro, NÃO alterada: n6_1 mostra rodas de oração movidas a água (a própria descrição da fonte diz isso) para "alternar geração e bombeamento"; n4_2 é um carneiro hidráulico e n2_2 é bombeamento de enchente em Berna. Trocar antes de aprovar o filme. f6:1 depende só de n6_1.
+4. Prova fraca já existente no plano da hidro, NÃO alterada: n6_1 mostra rodas de oração movidas a água (a própria descrição da fonte diz isso) para "alternar geração e bombeamento"; n4_2 é um carneiro hidráulico e n2_2 é bombeamento de enchente em Berna. Trocar antes de aprovar o filme. f6:1 ainda tem n6_3 (sala de controle de usina reversível real), mas 3,8 s sozinhos podem não bastar para a fala.
 5. Animações conceituais da hidro reprovam no inspetor (vazio ~45%): `e405-clean-graph-index.tsx` fixa o palco em top 450 / altura 900 e arranja tudo na horizontal. Correção: palco vertical e arranjo empilhado, com nova certificação dos ativos. Não mexi porque são pacotes certificados da sua trilha.
 
 **Implementado (vale para qualquer pauta):**

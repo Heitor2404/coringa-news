@@ -25,7 +25,7 @@ def test_integrated_planner_and_validator():
     assert 'foto_roi_e419' not in q
 
 def test_route_protects_data_and_existing_review():
-    assert A.recovery({'type':'animation_clip'},['E414-VAZIO'])=='RECOMPOSE_NATIVE_GRAPH_NEW_REVIEW'
+    assert A.recovery({'type':'animation_clip','animation_proof':{'renderer':'native_e405_test'}},['E414-VAZIO'])=='ACQUIRE_REVIEWED_EXISTING_ANIMATION'
     assert A.recovery({'type':'photo','documentary_tela_e414':{'natureza':'tecnica'}},['E414-VAZIO'])=='PRESERVE_FACTUAL_CONTENT_REPLAN'
     assert A.recovery({'type':'video'},['E414-VAZIO'])=='WAN_IF_ELIGIBLE_ELSE_REPLACE'
     assert A.recovery({'type':'video'},[])=='KEEP_VERIFIED'

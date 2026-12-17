@@ -386,6 +386,20 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
           <text x={(x+r)/2} y={y+(b-y+font*.7)/2} textAnchor="middle" fontFamily={P.tokens.fontes.titulo} fontSize={font} fontWeight="800" fill="#FFFFFF" stroke="#101820" strokeWidth="5" paintOrder="stroke" strokeLinejoin="round">{l.nome}</text>
         </svg>;
       })()}
+      {P.documentary_layout===true && P.e422_relation && (() => {
+        const names=P.e422_relation.names;
+        const root=rots.find(r=>r.nome===names[0]);
+        if(!root)return null;
+        const a=proj(root.lonlat);
+        if(![a.x,a.y].every(Number.isFinite)||a.x<0||a.y<0||a.x>W||a.y>H)return null;
+        const ends=rots.filter(r=>names.slice(1).includes(r.nome));
+        if(!ends.length)return null;
+        return <svg width={W} height={H} style={{position:'absolute',inset:0,pointerEvents:'none'}} aria-label="Relação geográfica, não trajetória medida">
+          {ends.map(r=>{const b=proj(r.lonlat),v=vis(t,r.t0,r.t1);if(b.x<0||b.y<0||b.x>W||b.y>H)return null;
+            return <line key={r.nome} x1={a.x} y1={a.y} x2={a.x+(b.x-a.x)*v} y2={a.y+(b.y-a.y)*v} stroke="#F4D16D" strokeWidth={2.5} strokeDasharray="7 9" opacity={.72*v}/>;})}
+          <text x={W/2} y={Math.max(80,Math.min(1620,(S?.base??1660)-34))} fill="#F5F2EB" textAnchor="middle" fontSize={18} fontWeight={700} stroke="#102030" strokeWidth={3} paintOrder="stroke">RELAÇÃO GEOGRÁFICA · NÃO TRAJETO</text>
+        </svg>;
+      })()}
       {rots.map((r, i) => {
         const v = vis(t, r.t0, r.t1), p = proj(r.lonlat), q = pos[i];
         if (r.estilo === 'ponto') return (<React.Fragment key={i}>

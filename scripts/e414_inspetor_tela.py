@@ -24,9 +24,10 @@ def faixas(f,caixa=(0.,1.)):
     v=escura|fora;topo=next((i for i in range(H) if not v[i]),H);base=next((i for i in range(H) if not v[H-1-i]),H)
     return (topo/H,base/H) if topo<H else (.5,.5)
 
-def laterais(f):
+def laterais(f,caixa=(0.,1.)):
     """Independent contiguous dark columns, no center crop or inferred ROI."""
-    dark=(f.max(2)<=18).mean(0)>=.97
+    x=(np.arange(f.shape[1])+.5)/f.shape[1]
+    dark=((f.max(2)<=18).mean(0)>=.97)|(x<caixa[0])|(x>caixa[1])
     left=next((i for i,v in enumerate(dark) if not v),len(dark))
     right=next((i for i,v in enumerate(dark[::-1]) if not v),len(dark))
     return (left/len(dark),right/len(dark)) if left<len(dark) else (.5,.5)
@@ -50,6 +51,16 @@ def caixa(shot,t):
         if t<=b[0]:
             p=max(0.,(t-a[0])/max(1e-6,b[0]-a[0]));p=p*p*(3-2*p);s=a[3]*(b[3]/a[3])**p;break
     h=min(1.,q['dims'][1]*s/1920);return ((1-h)/2,(1+h)/2)
+
+def caixa_lateral(shot,t):
+    q=shot.get('documentary_tela_e414') if tela_ativa(shot) else None
+    if not q or q.get('paineis'):return (0.,1.)
+    ks=q['camera'];s=ks[-1][3]
+    for a,b in zip(ks,ks[1:]):
+        if t<=b[0]:
+            p=max(0.,(t-a[0])/max(1e-6,b[0]-a[0]));p=p*p*(3-2*p);s=a[3]*(b[3]/a[3])**p;break
+    w=min(1.,q['dims'][0]*s/1080)
+    return ((1-w)/2,(1+w)/2)
 
 def planejado(shot):
     if shot.get('documentary_recovery_preview') or shot['type']=='atlas_map':return {'modo':'CHEIO','preenchimento':1.,'inteiro_s':0.}
@@ -88,7 +99,7 @@ def inspecionar(props,video=None):
         if video:
             idx=np.flatnonzero((times>=s['start'])&(times<s['end']))
             if not len(idx):raise ValueError('E415-CENA-SEM-AMOSTRA:'+s['id'])
-            if len(idx)>12:idx=idx[np.linspace(0,len(idx)-1,12).round().astype(int)]
+            # Evaluate every sample from the single 8 fps decode, including the tail.
             raw=[faixas(frames[i]) for i in idx]
             fs=[faixas(frames[i],caixa(s,float(times[i]-s['start']))) for i in idx]
             vaz=[a+b for a,b in fs];cheio=bool(q and q['preenchimento']>=.98)
@@ -97,8 +108,11 @@ def inspecionar(props,video=None):
             r['pixels']['desvio_real_max']=round(max(abs(a-b)/2 for a,b in raw),3)
             # Side margins were invisible to the old row-only inspector. Keep
             # independent diagnostics; don't treat dark technical content as padding.
-            sides=[laterais(frames[i]) for i in idx]
+            sides=[laterais(frames[i],caixa_lateral(s,float(times[i]-s['start']))) for i in idx]
             r['pixels']['vazio_lateral_medio']=round(float(np.mean([a+b for a,b in sides])),3)
+            r['pixels']['vazio_pico']=round(float(max(vaz)),3)
+            r['pixels']['vazio_final_medio']=round(float(np.mean(vaz[-min(4,len(vaz)):])),3)
+            if not protected and len(vaz)>=3 and min(vaz[-3:])>.30:e.append('E422-VAZIO-PERSISTENTE-NO-FIM')
             if not protected and r['pixels']['vazio_lateral_medio']>VAZIO_MAX:
                 e.append('E420-VAZIO-LATERAL')
             if not cheio:
@@ -112,6 +126,10 @@ def inspecionar(props,video=None):
         if q and q['modo']=='APROXIMACAO' and q['inteiro_s']>ABRE_MAX_S+.1:e.append('E414-QUADRO-PEQUENO-DEMORADO')
         if conflict and (e or not video):e.append('E420-AUTORIDADE-COMPOSICAO')
         if q is None and s['type'] in ('photo','video') and not conflict:e.append('E414-SEM-PLANO-DE-TELA')
+        if s['type']=='animation_clip':
+            from src.v4.formatos.politica_animacao import quarantined
+            p=s.get('animation_proof') or {}
+            if quarantined(p.get('renderer'),p.get('sha256')):e.append('E422-QUARENTENA-ARTISTICA')
         r['erros']=sorted(set(e));rows.append(r)
     d=sum(s['end']-s['start'] for s in props['shots'])
     g=lambda k:round(sum((s['end']-s['start'])*k(r) for s,r in zip(props['shots'],rows))/d,3)

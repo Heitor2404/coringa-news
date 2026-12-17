@@ -178,6 +178,12 @@ def pre_voz(root):
         pre=P.plano(case,chosen,predicted)
     except ValueError as e:
         write(root/'integral.json',{**gate,'pronto_para_tts':False,'motivo':str(e)});return None
+    from src.v4.formatos.direcao_visual_e422 import sequence_findings
+    visual_issues=sequence_findings(pre['shots'])
+    write(root/'direcao-visual-e422.json',{'publish':False,'issues':visual_issues,'art_approval':False})
+    if visual_issues:
+        write(root/'integral.json',{**gate,'pronto_para_tts':False,'pronto_para_render_privado':False,'motivo':'E422-DIRECAO-VISUAL-REPLANEJAR','bloqueios':visual_issues})
+        return None
     check=F.avaliar(pre)
     write(root/'preflight.json',check)
     if pre['duracao']<60 or not check['pronto']:

@@ -46,6 +46,10 @@ def plan(spec, *, span=SPAN):
                     if i/30<p['rotulos'][j]['t0']:continue
                     px,py=A.projetar(c,x['lon'],x['lat'])
                     if not 48<=px<=1032 or not 48<=py<=1872:raise ValueError('E409-NATIVE-POINT-OFFSCREEN')
+            if len(pts)>1:
+                from src.v4.formatos.direcao_visual_e422 import relation_context
+                relation=relation_context(pts)
+                if relation is not None:ch['relation_context']=relation
             return ch,p,{'mode':mode,'roi':roi,'raster_sha256':meta['sha256'],'fiscal':proof,'points':pts}
         except (ValueError,KeyError,TypeError) as exc:errors.append(str(exc)[:190])
     raise ValueError('E409-NATIVE-PREFLIGHT: '+str(errors[-2:]))

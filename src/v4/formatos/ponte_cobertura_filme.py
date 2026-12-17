@@ -42,6 +42,7 @@ def licenca_documental(c,a):
     # license alone is insufficient for an unfamiliar documentary host.
     from urllib.parse import urlsplit
     host=urlsplit(str(c.get('pagina') or '')).hostname
+    if c.get('fonte')=='nasa_svs' and not F.recibo_documental_valido(asset):return None
     if (c.get('fonte')=='figshare' or (c.get('recibo_restaurado') or {}).get('fonte')=='figshare' or host in ('images.nasa.gov','svs.gsfc.nasa.gov','archive.org','npgallery.nps.gov') or c.get('fonte')=='usgs_pagina' or (c.get('recibo_restaurado') or {}).get('fonte')=='usgs_pagina') and not F.recibo_documental_valido(asset):return None
     if lic not in F.LICENCAS and not (receipt and F.recibo_documental_valido(asset)):return None
     if not asset['page'] or not asset['credit']:return None

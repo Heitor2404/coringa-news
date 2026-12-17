@@ -128,6 +128,7 @@ def test_descoberta_universal_todas_as_licencas_sem_evidencia(tmp_path):
             if h == 'api.sketchfab.com':
                 return json.dumps({'results': [{'viewerUrl': 'https://sketchfab.com/3d-models/estuary-1', 'name': 'Estuary model', 'license': 'CC Attribution',
                                                 'thumbnails': {'images': [{'width': 256, 'url': 'https://media.sketchfab.com/t.jpg'}]}}]}).encode()
+            if h == 'science.nasa.gov': return b'[]'      # busca pública da NASA responde lista
             return json.dumps({'message': {'items': []}, 'results': [], 'articles': [], 'data': []}).encode()
     t = T()
     leads, resumo = DU.descobrir('estuary', t, tmp_path / 'cache.json')

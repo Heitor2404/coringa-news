@@ -3338,14 +3338,15 @@
    "id": "ERR-133",
    "titulo": "Página da NASA SVS parava em redirecionamento 301",
    "sintoma": "Revisão dirigida do Tonga falhava antes de baixar o vídeo.",
-   "causa_raiz": "A página é servida com ou sem barra final e o leitor aceitava uma forma só.",
+   "causa_raiz": "A NASA migrou a SVS para science.nasa.gov/svs e assets.science.nasa.gov e desligou a API de busca; a fonte inteira estava fora.",
    "arquivos": [
     "src/v4/fontes_svs_e410.py",
     "src/v4/aquisicao_documental.py"
    ],
-   "correcao": "Tenta a outra forma oficial da mesma página; o erro agora mostra o destino.",
+   "correcao": "Descoberta, leitura, download e validação no endereço novo; identidade provada pelo ID declarado na página; o erro de redirecionamento mostra o destino.",
    "testes": [
-    "tests/test_fontes_svs_e410.py::test_pagina_que_redireciona_para_http_e_lida_na_outra_forma_oficial"
+    "tests/test_fontes_svs_e410.py::test_pagina_migrada_prova_o_id_e_so_aceita_arquivo_dele",
+    "tests/test_fontes_svs_e410.py::test_busca_e_rota_da_svs_no_endereco_novo"
    ],
    "gravidade": "media",
    "tags": [

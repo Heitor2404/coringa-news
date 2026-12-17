@@ -73,6 +73,9 @@ def rotear(lead):
         return 'REFERENCIA_SOMENTE', 'FORMATO_SEM_ROTA'
     if u.hostname == 'svs.gsfc.nasa.gov' and re.fullmatch(r'/\d{1,6}/?', u.path):
         return 'nasa_svs', f"https://svs.gsfc.nasa.gov{u.path.rstrip('/')}/"
+    from src.v4.fontes_svs_e410 import nova
+    if nova(lead['page']):
+        return 'nasa_svs', lead['page'].rstrip('/') + '/'
     lic = licenca_aberta(lead.get('license_hint'))
     if lic and lead.get('media_hint') and lead['provider'] == 'public_page' and lead['kind'] in ('image', 'video'):
         a, b = u.hostname.split('.')[-2:], urlsplit(lead['media_hint']).hostname.split('.')[-2:]

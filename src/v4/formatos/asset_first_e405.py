@@ -422,6 +422,18 @@ def combinations(ids,chosen,words,*,opening=False,acao=False,medido_s=None,prova
     good=[(min(c,high),d,-m,s) for (m,hook,dn,pr),(c,d,s) in dp.items() if s and c>=low and (not opening or hook) and (not acao or dn) and (proof is None or pr)]
     return max(good,key=lambda x:x[:3]) if good else None
 
+def medir_candidato_proximo_minimo(words,taxa,minimum):
+    """Only an explicitly authorized private natural-voice measurement.
+    An estimate is not a measured film duration. The real >=60 s gate is
+    unchanged; no padding, speed modification or editorial credit here."""
+    import os
+    return (os.getenv('CORINGA_E412_MEDIR_PROXIMO_MINIMO')=='1'
+            and os.getenv('CORINGA_E405_CANONICAL')=='1'
+            and os.getenv('CAIXA_TETO_USD')=='0'
+            and minimum==60 and math.isfinite(taxa) and taxa>0
+            and 0<minimum-words/taxa<=1.0)
+
+
 def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     u,tri,rows,mapping=binding(case,report);p=case['editorial_asset_first'];core=set(p['core_units']);motion=set(p['motion_units'])
     mapping={i:k for i,k in mapping.items() if i not in set(excluir) and slot_base(tri[i]) not in set(excluir)}
@@ -666,9 +678,9 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     if not chapters or not core<=set(covered) or cap<minimum:
         audit['reason']='INSUFFICIENT_MATCHED_FACTS_OR_TEMPORAL_CAPACITY';return blocked(r,c,chosen,gate)
     if words/taxa<minimum:
-        # the picture suffices but the VERIFIED text voiced at the measured rate
-        # is shorter than the minimum film: more sentences need picture
-        audit['reason']='FALA_VERIFICADA_CURTA_PARA_MINIMO';return blocked(r,c,chosen,gate)
+        if not medir_candidato_proximo_minimo(words,taxa,minimum):
+            audit['reason']='FALA_VERIFICADA_CURTA_PARA_MINIMO';return blocked(r,c,chosen,gate)
+        audit['medicao_real_pendente_e412']={'estimate_s':round(words/taxa,3),'minimum_real_s':minimum,'publish':False,'render_authorized':False}
     rr,cc=subset(report,case,chapters);final,g=prepare(rr,cc)
     if not g['pronto_para_tts'] or g['capacidade_s']<minimum or set(final)!={i for ch in chapters for i in ch['needs']}:
         audit['reason']='CANONICAL_BRIDGE_REJECTED';return blocked(rr,cc,final,g)

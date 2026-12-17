@@ -248,7 +248,11 @@ def animation_leads(report,packets,search):
 def commons_animation_search(query,*,transport=None):
     from src import midia
     kw={'transport':transport} if transport is not None else {}
-    return midia.candidatos_arquivo(query,estrito=True,preferir_vertical=True,explicativo=True,**kw)
+    from src.v4.formatos.animacoes_catalogo_e424 import titles
+    exact=titles(query)
+    selected=midia.candidatos_arquivo(query,estrito=True,preferir_vertical=True,explicativo=True,titulos=exact,**kw) if exact else []
+    general=midia.candidatos_arquivo(query,estrito=True,preferir_vertical=True,explicativo=True,**kw)
+    return list({r['source_id']:r for r in [*general,*selected]}.values())
 
 def prepare(report,operation,root,*,map_producer,fetch,animation_search=None,geography_resolver=None):
     case=report['case'];cid=case['id']

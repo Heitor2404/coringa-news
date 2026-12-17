@@ -323,6 +323,8 @@ def versao_nativa():
     return h.hexdigest()[:16]
 
 def produce(report,packets,root,*,ask=accounted_ask,renderer=render):
+    if not PA.native_generation_allowed():
+        return {},[{'status':'E424_NATIVE_QUARANTINE_NO_GENERATION','publish':False}]
     # Strictly private, canonical workflow, no publication or paid services.
     if os.getenv('CORINGA_E405_CANONICAL')!='1' or os.getenv('CORINGA_SEM_COTA_DOCUMENTAL')!='1' or os.getenv('CAIXA_TETO_USD')!='0':raise ValueError('E405-NATIVE-AUTHORIZATION')
     run=os.environ['GITHUB_RUN_ID'];case=report['case'];base=json.loads(POLICY.read_text());entries={};results={};audit=[]

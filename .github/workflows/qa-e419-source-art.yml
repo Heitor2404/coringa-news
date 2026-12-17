@@ -1,4 +1,4 @@
-name: E423 - commercial GitHub assets and geographic camera recovery
+name: E424 - simultaneous map labels and real hydro source proof
 on:
   push:
     branches: [chatgpt-e414-integracao-20261217]
@@ -36,18 +36,20 @@ jobs:
       - uses: ./.github/actions/setup-media-e418
       - name: Integrated regressions before restoring media
         run: |
-          python -m pytest -q tests/test_art_e419.py tests/test_e413_estrutura.py tests/test_e414_tela.py tests/test_e415_integrado.py tests/test_media_contract_e418.py tests/test_e417_reflow.py tests/test_direcao_visual_e422.py tests/test_politica_animacao.py tests/test_animacoes_externas_e406.py tests/test_github_animation_e423.py
+          python -m pytest -q tests/test_art_e419.py tests/test_e413_estrutura.py tests/test_e414_tela.py tests/test_e415_integrado.py tests/test_media_contract_e418.py tests/test_e417_reflow.py tests/test_direcao_visual_e422.py tests/test_politica_animacao.py tests/test_animacoes_externas_e406.py tests/test_github_animation_e423.py tests/test_e424_direction.py
           npx --prefix motor4 --no-install tsc --noEmit --project motor4/remotion/tsconfig.json
       - name: Prove exact rejected archive, corrected maps and commercial source bytes
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-        run: python -m scripts.e422_audit stage_documental/e423
+        run: python -m scripts.e422_audit stage_documental/e424
+      - name: Verify original hydro animation and rights without inference
+        run: python -m scripts.e424_sources stage_documental/e424-sources
       - name: Archive private diagnostic variants and report
         if: always()
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
-          root=stage_documental/e423
+          root=stage_documental/e424
           files=()
           for f in status.json; do
             [[ ! -s "$root/$f" ]] || files+=("$root/$f")
@@ -59,10 +61,18 @@ jobs:
             cp "$folder/mapa.mp4" "$root/$id.mp4"
             files+=("$root/$id.mp4")
           done
-          (( ${#files[@]} == 0 )) || bash scripts/arquivar_cofre_review.sh "review-e423-art-${GITHUB_RUN_ID}-1" "${files[@]}"
+          if [[ -s stage_documental/e424-sources/status.json ]]; then
+            cp stage_documental/e424-sources/status.json "$root/hydro-source-status.json"
+            files+=("$root/hydro-source-status.json")
+          fi
+          if [[ -s stage_documental/e424-sources/tva-contact.jpg ]]; then
+            cp stage_documental/e424-sources/tva-contact.jpg "$root/tva-contact.jpg"
+            files+=("$root/tva-contact.jpg")
+          fi
+          (( ${#files[@]} == 0 )) || bash scripts/arquivar_cofre_review.sh "review-e424-art-${GITHUB_RUN_ID}-1" "${files[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e423-status
-          path: stage_documental/e423/status.json
+          name: e424-status
+          path: stage_documental/e424/status.json
           retention-days: 7

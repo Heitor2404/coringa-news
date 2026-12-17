@@ -177,14 +177,14 @@ def candidatos_foto(busca: str, ano_max=None) -> list[dict]:
 def candidatos_arquivo(busca: str, *, estrito=False, preferir_vertical=False, pesquisa_retrato=False, titulos=None, explicativo=False, discovery_pool=False, transport=None) -> list[dict]:
     out = []
     try:
-        if transport is not None and (titulos is not None or pesquisa_retrato or discovery_pool):raise ValueError('E406-ANIMATION-SEARCH-SCOPE')
-        pages=_commons(busca,video=True,transport=transport) if transport is not None else _commons(busca,video=True,titles=titulos) if titulos is not None else (_commons(busca,video=True,portrait_search=pesquisa_retrato,discovery_pool=True) if discovery_pool else (_commons(busca,video=True,portrait_search=True) if pesquisa_retrato else _commons(busca,video=True)))
+        if transport is not None and (pesquisa_retrato or discovery_pool):raise ValueError('E406-ANIMATION-SEARCH-SCOPE')
+        pages=_commons(busca,video=True,transport=transport,titles=titulos) if transport is not None else _commons(busca,video=True,titles=titulos) if titulos is not None else (_commons(busca,video=True,portrait_search=pesquisa_retrato,discovery_pool=True) if discovery_pool else (_commons(busca,video=True,portrait_search=True) if pesquisa_retrato else _commons(busca,video=True)))
         for p in pages:
             info = (p.get('videoinfo') or [{}])[0]
             meta = info.get('extmetadata') or {}
             lic = _txt(meta, 'LicenseShortName')
             if titulos is not None:
-                if p.get('title') not in titulos or not str(info.get('mime','')).startswith('video/') or not _txt(meta,'Artist'):continue
+                if p.get('title') not in titulos or not (str(info.get('mime','')).startswith('video/') or (str(info.get('mime',''))=='application/ogg' and p['title'].lower().endswith('.ogv') and info.get('width') and info.get('height'))) or not _txt(meta,'Artist'):continue
                 from urllib.parse import urlsplit
                 u=urlsplit(info.get('url') or '')
                 if u.scheme!='https' or u.hostname!='upload.wikimedia.org' or u.username or u.password:continue

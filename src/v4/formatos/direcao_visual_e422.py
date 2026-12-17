@@ -66,3 +66,13 @@ def bind_relation(props,receipt):
     if any(labels.get(p['name'])!=p['lonlat'] for p in pts):raise ValueError('E422-MAPA-RELACAO-PINOS')
     props['e422_relation']={'names':[p['name'] for p in pts]}
     return receipt
+
+def relation_overlap(plan,receipt):
+    """A connector cannot explain a relation if the two names never coexist."""
+    names=[p['name'] for p in receipt['points']]
+    labels={x['nome']:x for x in plan.get('rotulos',[])}
+    if any(n not in labels for n in names):raise ValueError('E424-RELATION-LABELS')
+    source=labels[names[0]]
+    overlaps=[max(0.,min(source['t1'],labels[n]['t1'])-max(source['t0'],labels[n]['t0'])) for n in names[1:]]
+    if any(x<1.1-1e-6 for x in overlaps):raise ValueError('E424-RELATION-NO-SIMULTANEOUS-LABELS')
+    return overlaps

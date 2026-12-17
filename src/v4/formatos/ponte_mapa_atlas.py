@@ -227,7 +227,8 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
         from . import rio_documental_e409 as RD
         river_receipt=RD.aplicar(props,_dentro(Path(river_context),ROOT),geo_path,span=dur)
     if relation_context is not None:
-        from .direcao_visual_e422 import bind_relation
+        from .direcao_visual_e422 import bind_relation,relation_overlap
+        relation_overlap(atlas,relation_context)
         bind_relation(props,relation_context)
     jwrite(pasta/"props_atlas_formato.json",props)
     k={"schema":1,"renderer":"ATLAS/Formato/PalcoMapa/MapLibre",

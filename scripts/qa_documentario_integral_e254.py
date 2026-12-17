@@ -484,6 +484,10 @@ def main(*,root=None,ctx=None,preserved_audio=None):
         write(root/'integral.json',{**gate,'motivo':str(e),'duracao_voz':duration,'pronto_para_render':False});return
     write(root/'plano.json',plan)
     write(root/'ganho-narrativo-e407.json',{'publish':False,'diagnostics':revisar_ganho_semantico(plan)})
+    from src.v4.formatos.direcao_visual_e422 import sequence_findings
+    real_issues=sequence_findings(plan['shots'])
+    if real_issues:
+        write(root/'integral.json',{**gate,'motivo':'E424-DIRECAO-REAL-REPLANEJAR','bloqueios':real_issues,'pronto_para_render':False});return
     check=F.avaliar(plan);write(root/'preflight-real.json',check)
     if not check['pronto']:
         write(root/'integral.json',{**gate,'motivo':'PREFLIGHT_REAL','bloqueios':check['bloqueios'],'pronto_para_render':False});return

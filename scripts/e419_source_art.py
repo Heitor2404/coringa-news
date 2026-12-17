@@ -14,26 +14,74 @@ RUN=48420396631
 COMMIT='cedf6d623e9b'
 PUBLIC=Path('motor4/remotion/public')
 
-def native_props(client,shot,root):
+def native_binding(d,p,shot):
+    """Bind the actual original media SHA and all independent review rules."""
+    from src.v4.reuso_nativos_e406 import RULES
+    proof=shot.get('animation_proof') or {};pk=d.get('packet') or {};entry=d.get('entry') or {}
+    rev=d.get('visual_review') or {};digest=proof.get('sha256')
+    return (isinstance(digest,str) and len(digest)==64
+        and d.get('publish') is False and rev.get('publish') is False
+        and rev.get('status')=='PASS' and set(rev.get('rules') or {})==set(RULES)
+        and all(v=='PASS' for v in rev['rules'].values())
+        and rev.get('sha256')==digest and rev.get('need_id')==shot['id']
+        and pk.get('necessidade_id')==shot['id'] and pk.get('sha256')==digest
+        and pk.get('renderer')==proof.get('renderer')
+        and entry.get('reference_sha256')==digest and entry.get('status')=='CANDIDATO'
+        and pk.get('acao') in (entry.get('allowed_actions') or [])
+        and p.get('source')==pk.get('referencia')
+        and p.get('frames')==round((shot['end']-shot['start'])*30)
+        and entry.get('frames')==p.get('frames')
+        and isinstance(p.get('graph'),dict) and p['graph'].get('publish') is False)
+
+def native_releases(client,ids):
+    """Read one bounded release index per job, not ten pages per scene."""
+    import re
+    pat=re.compile(r'review-e405-native-hidro-reversivel-(.+)-(\\d+)-(\\d+)')
+    ids={i.replace('_','-') for i in ids}
+    out={i:[] for i in ids}
+    for page in range(1,11):
+        rows=client.get(f'/repos/{C.REPO}/releases?per_page=100&page={page}')
+        if not isinstance(rows,list):raise ValueError('E421_RELEASE_INDEX')
+        for rel in rows:
+            match=pat.fullmatch(str(rel.get('tag_name') or ''))
+            if match and match[1] in ids and rel.get('draft') is True:
+                out[match[1]].append((int(match[2]),int(match[3]),rel))
+        if len(rows)<100:break
+    return {k:[rel for _,_,rel in sorted(v,key=lambda x:(x[0]==RUN,x[0],x[1]),reverse=True)] for k,v in out.items()}
+
+def native_props(client,shot,root,releases):
     proof=shot.get('animation_proof') or {};i=shot['id']
     if not str(proof.get('renderer','')).startswith('native_e405_'):return None,'NOT_NATIVE_GRAPH'
-    tag=f'review-e405-native-hidro-reversivel-{i.replace("_","-")}-{RUN}-1'
-    try:t=TransporteHistorico(client,localizar_por_tag(client,tag,paginas=10),tag)
-    except (ValueError,RuntimeError,KeyError):return None,'NATIVE_ARCHIVE_UNAVAILABLE'
-    # Inventory historical releases once, including older naming conventions.
-    # A generic props file is eligible only if it passes the same graph/proof
-    # bindings below; never substitute a graph based on the scene name alone.
-    R.write(root/'archive-inventory.json',{'assets':t.listar()})
-    name=next((n for n in ('clean-props.json','props.json','native-props.json') if t.existe(n)),None)
-    if not name or not t.existe('proof.json'):return None,'NO_ARCHIVED_GRAPH'
-    d=R.read(t.baixar('proof.json',root/'proof.json'));p=R.read(t.baixar(name,root/'clean-props.json'))
-    if not isinstance(p,dict) or not isinstance(p.get('graph'),dict):return None,'ARCHIVED_PROPS_NOT_NATIVE_GRAPH'
-    pk=d.get('packet') or {};entry=d.get('entry') or {}
-    if (d.get('publish') is not False or (d.get('visual_review') or {}).get('status')!='PASS' or pk.get('necessidade_id')!=i or pk.get('sha256')!=proof.get('sha256')
-        or entry.get('reference_sha256')!=proof.get('sha256') or p.get('source')!=pk.get('referencia')
-        or p.get('frames')!=round((shot['end']-shot['start'])*30) or p.get('graph',{}).get('publish') is not False):
-        return None,'NATIVE_GRAPH_PROOF_BINDING'
-    return p,'RECOMPOSE_FROM_ARCHIVED_GRAPH'
+    inventory=[]
+    def save():R.write(root/'archive-inventory.json',{'attempts':inventory,'assets':sorted({n for r in inventory for n in r['assets']})})
+    # Persisted source graph may already be available after the checkpoint restore.
+    base=Path('stage_documental/e254/complementos-autonomos')
+    local=base/i
+    if (local/'proof.json').is_file() and (local/'clean-props.json').is_file():
+        d=R.read(local/'proof.json');p=R.read(local/'clean-props.json')
+        if native_binding(d,p,shot):
+            shutil.copyfile(local/'proof.json',root/'proof.json')
+            shutil.copyfile(local/'clean-props.json',root/'clean-props.json')
+            return p,'EXACT_PERSISTED_GRAPH'
+    # The historically selected native can come from an older run, not the
+    # current checkpoint release. Read only matching need IDs; verify the
+    # original SHA and all proof fields before accepting an alternative graph.
+    for rel in releases.get(i.replace('_','-'),[]):
+        tag=rel['tag_name'];t=TransporteHistorico(client,rel,tag)
+        row={'tag':tag,'assets':t.listar(),'status':'NO_PROOF'};inventory.append(row)
+        name=next((n for n in ('clean-props.json','props.json','native-props.json') if t.existe(n)),None)
+        if not name or not t.existe('proof.json'):save();continue
+        d=R.read(t.baixar('proof.json',root/'proof-candidate.json'))
+        if (d.get('packet') or {}).get('sha256')!=proof.get('sha256'):
+            row['status']='DIFFERENT_ORIGINAL_SHA';save();continue
+        p=R.read(t.baixar(name,root/'graph-candidate.json'))
+        if not isinstance(p,dict) or not native_binding(d,p,shot):
+            row['status']='PROOF_BINDING_REFUSED';save();continue
+        row['status']='EXACT_BOUND_GRAPH';save()
+        R.write(root/'proof.json',d);R.write(root/'clean-props.json',p)
+        return p,'RECOMPOSE_FROM_EXACT_HISTORICAL_GRAPH'
+    save()
+    return None,'NO_EXACT_GRAPH_IN_AVAILABLE_ARCHIVES'
 
 def photo_props(shot,plan_shot,media,root):
     old=shot.get('documentary_tela_e414') or {}
@@ -109,18 +157,21 @@ def run(root):
     bad=[r for r in decisions['rows'] if r['errors']]
     status['status']='TARGETED_SOURCE_RECOMPOSITION';save()
     comparisons=[]
+    releases=native_releases(c,[r['id'] for r in bad if by[r['id']]['type']=='animation_clip'])
     for r in bad:
         shot=by[r['id']];folder=root/r['id'];folder.mkdir()
         row={**r,'before':original_metrics[r['id']]}
         try:
             if shot['type']=='animation_clip':
-                p,why=native_props(c,shot,folder);kind='NativePortraitE419'
+                p,why=native_props(c,shot,folder,releases);kind='NativePortraitE419'
             elif shot['type']=='photo':
                 x=ps[shot['id']];p,why=photo_props(shot,x,plan['media'][x['asset']],folder);kind='PhotoPortraitE419'
             else:p,why=None,'OTHER_ROUTE';kind=None
             row['reason']=why
             if (folder/'archive-inventory.json').is_file():
-                row['archive_json_names']=[n for n in R.read(folder/'archive-inventory.json')['assets'] if n.endswith('.json')][:30]
+                inventory=R.read(folder/'archive-inventory.json')
+                row['archive_json_names']=[n for n in inventory['assets'] if n.endswith('.json')][:30]
+                row['archive_attempts']=[{'tag':x['tag'],'status':x['status']} for x in inventory.get('attempts',[])]
             if p is None:row['status']='REPLAN_REQUIRED'
             else:
                 f,contract=render(kind,p,folder)

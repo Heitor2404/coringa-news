@@ -1,4 +1,4 @@
-name: E412 - collect existing full hydro narration and measure exact words
+name: E412 - replay full hydro ASR and preserve reusable voice chunks
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -6,57 +6,42 @@ on:
 permissions:
   contents: read
   actions: read
-concurrency:
-  group: e412-kaggle-single
-  cancel-in-progress: false
 jobs:
-  collect:
+  voice-recovery:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: python -m pip install kaggle==2.2.5 six==1.17.0 requests
-      - uses: actions/download-artifact@v4
-        with:
-          name: e412-full-hydro-status
-          run-id: 49942200526
-          github-token: ${{ github.token }}
-          path: stage_documental/e412-full/submission
-      - name: Recover private exact plan
+      - run: python -m pip install requests faster-whisper==1.2.1 huggingface-hub==0.34.4
+      - run: bash scripts/preparar_ffmpeg_ci.sh
+      - name: Check installed binaries in subsequent step
+        run: ffmpeg -version | head -n 1
+      - name: Recover exact approved-profile voice from vault
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-        run: python -m scripts.e412_full_documentary restore-request
-      - name: Collect only existing kernel
+        run: python -m scripts.e412_full_documentary restore-voice stage_documental/e412-full/replay
+      - name: Independently measure the recovered take
         env:
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-          KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-private
-        run: |
-          mkdir -m 700 "$KAGGLE_CONFIG_DIR"
-          python -m scripts.e412_full_documentary collect stage_documental/e412-full/request.json stage_documental/e412-full/submission/status.json stage_documental/e412-full/collection
-      - name: Independently transcribe without synthesizing
-        if: hashFiles('stage_documental/e412-full/collection/verified/voz.wav') != ''
-        run: |
-          python -m pip install faster-whisper==1.2.1 huggingface-hub==0.34.4
-          bash scripts/preparar_ffmpeg_ci.sh
-          python -m scripts.e412_voice_asr stage_documental/e412-full/collection/verified stage_documental/e412-full/collection/verified/asr
-      - name: Preserve private audio and receipts even if ASR fails
-        if: always() && hashFiles('stage_documental/e412-full/collection/verified/voz.wav') != ''
+          CORINGA_ASR_PRIVATE: '1'
+        run: python -m scripts.e412_voice_asr stage_documental/e412-full/replay stage_documental/e412-full/replay/asr
+      - name: Extract exact reusable PCM blocks
+        run: python -m scripts.e412_voice_chunks stage_documental/e412-full/replay stage_documental/e412-full/chunks
+      - name: Archive private measurements and reusable blocks
+        if: always() && hashFiles('stage_documental/e412-full/replay/asr/report.json') != ''
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
-          root=stage_documental/e412-full/collection/verified
-          files=("$root/voz.wav" "$root/voz.json" "$root/summary.json" "$root/collection.json")
-          if [[ -s "$root/asr/report.json" ]]; then cp "$root/asr/report.json" "$root/asr-report.json"; files+=("$root/asr-report.json"); fi
-          bash scripts/arquivar_cofre_review.sh "review-e412-full-hydro-voice-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+          root=stage_documental/e412-full
+          cp "$root/replay/asr/report.json" "$root/asr-report.json"
+          files=("$root/asr-report.json")
+          if [[ -s "$root/chunks/chunks.zip" ]]; then files+=("$root/chunks/chunks.zip"); fi
+          bash scripts/arquivar_cofre_review.sh "review-e412-full-hydro-measured-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e412-full-collection-status
-          path: |
-            stage_documental/e412-full/collection/verified/collection.json
-            stage_documental/e412-full/collection/verified/summary.json
-            stage_documental/e412-full/collection/verified/boot.json
+          name: e412-full-voice-measured-status
+          path: stage_documental/e412-full/chunks/status.json
           retention-days: 7

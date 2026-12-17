@@ -1,4 +1,4 @@
-name: E412 - replay full hydro ASR and preserve reusable voice chunks
+name: E412 - exact PCM recovery and private ASR replay
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]

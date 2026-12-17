@@ -36,7 +36,7 @@ def native_binding(d,p,shot):
 def native_releases(client,ids):
     """Read one bounded release index per job, not ten pages per scene."""
     import re
-    pat=re.compile(r'review-e405-native-hidro-reversivel-(.+)-(\\d+)-(\\d+)')
+    pat=re.compile(r'review-e405-native-hidro-reversivel-(.+)-(\d+)-(\d+)')
     ids={i.replace('_','-') for i in ids}
     out={i:[] for i in ids}
     for page in range(1,11):
@@ -113,10 +113,29 @@ def photo_props(shot,plan_shot,media,root):
 
 def render(kind,p,root):
     R.write(root/'variant-props.json',p);dst=root/'variant.mp4'
-    cmd=['npx','--no-install','remotion','render','remotion/src/e419-portrait-index.tsx',kind,str(dst.resolve()),
+    canonical=kind=='FilmeEditorial'
+    entry='remotion/src/index.ts' if canonical else 'remotion/src/e419-portrait-index.tsx'
+    frames=round(p['duracao']*30) if canonical else p['frames']
+    cmd=['npx','--no-install','remotion','render',entry,kind,str(dst.resolve()),
          '--props='+str((root/'variant-props.json').resolve()),'--codec=h264','--pixel-format=yuv420p','--crf=20','--concurrency=2','--public-dir=remotion/public','--log=error']
     subprocess.run(cmd,cwd='motor4',check=True,timeout=480)
-    return dst,M.verify(dst,p['frames'],strict_sar=False)
+    return dst,M.verify(dst,frames,strict_sar=False)
+
+def canonical_photo_props(props,shot,photo):
+    """Render the real editorial compositor, including identity and overlays.
+    Only a silent, already-approved ordinary still is eligible for isolation.
+    """
+    from copy import deepcopy
+    if (props.get('preview') is not True or props.get('private_review_only') is not True
+        or props.get('documentary_media_preview') is not True
+        or props.get('scene_narration_asset') or props.get('cad_narration_asset')
+        or props.get('documentary_captions') or shot.get('type')!='photo'
+        or any(shot.get(k) for k in A.CONFLICTS)):
+        raise ValueError('E421_CANONICAL_PHOTO_SCOPE')
+    local=deepcopy(shot);local['start']=0.;local['end']=photo['frames']/30
+    local['documentary_tela_e414']=photo['tela']
+    if local.get('asset')!=photo['asset']:raise ValueError('E421_CANONICAL_PHOTO_ASSET')
+    return {**deepcopy(props),'shots':[local],'duracao':local['end']}
 
 def metrics(row):
     p=row['pixels']
@@ -126,6 +145,7 @@ def metrics(row):
 def variant_shot(shot,p,kind):
     # Explicitly measure the newly rendered isolated composition, not the
     # original timeline or a camera that was not used in the candidate.
+    if kind=='FilmeEditorial':return p['shots'][0]
     local={'id':shot['id'],'type':shot['type'],'start':0.,'end':p['frames']/30}
     if kind=='PhotoPortraitE419':local['documentary_tela_e414']=p['tela']
     return local
@@ -166,6 +186,8 @@ def run(root):
                 p,why=native_props(c,shot,folder,releases);kind='NativePortraitE419'
             elif shot['type']=='photo':
                 x=ps[shot['id']];p,why=photo_props(shot,x,plan['media'][x['asset']],folder);kind='PhotoPortraitE419'
+                if p is not None:
+                    p=canonical_photo_props(props,shot,p);kind='FilmeEditorial'
             else:p,why=None,'OTHER_ROUTE';kind=None
             row['reason']=why
             if (folder/'archive-inventory.json').is_file():
@@ -185,6 +207,7 @@ def run(root):
                 # Isolated variant never proves canonical overlays, semantic
                 # correctness or approval of the full documentary.
                 row['canonical_approval']=False
+                row['canonical_compositor_rendered']=kind=='FilmeEditorial'
                 comparisons.append((shot,f))
         except Exception as e:
             row.update(status='VARIANT_FAILED',reason=type(e).__name__+':'+str(e)[:240])

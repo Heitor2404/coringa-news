@@ -1,4 +1,4 @@
-name: E430.2 - high resolution regional geography and final sampling
+name: E430.3 - high resolution regional geography and final sampling
 on:
   push:
     branches: [chatgpt-e414-integracao-20261217]

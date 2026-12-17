@@ -467,7 +467,11 @@ def composicao_geografica(p, beat):
         or layers[0].get('slot')!='pergunta'):
         raise ValueError('E430_MAP_ONLY_SCOPE')
     # Same horizontal safe area and title clearance. Stop above credits at 1574.
-    x,y,w,h = layout.quadro([100,620,880,900])
+    x,y = 100,620
+    # This isolated shot has no baked captions. Respect the credit lane and UI.
+    end = min(1520,layout.faixa_inferior()['creditos'][1]-layout.CFG['faixa_inferior']['folga'])
+    w,h = min(880,layout.limite_direito(y,end)-x),end-y
+    if min(w,h)<=0:raise ValueError('E430_MAP_EMPTY_SAFE_AREA')
     return {**base,'quadro':[x,y,w,h],'centro_intencao':[x+w/2,y+h/2]}
 
 

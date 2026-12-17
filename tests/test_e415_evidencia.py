@@ -49,7 +49,7 @@ def test_nucleo_continua_na_frente_de_frase_opcional():
     assert set(PG.planejar(n,o,lambda p,q:p['sha']==q['sha'],minimo_s=1)['escolha'])=={'a'}
 
 def test_mapa_de_relacao_mostra_os_dois_lugares_e_para_no_destino():
-    T={'name':'Tonga','lat':-20.5532,'lon':-175.3841,'source':'https://x.y'};A={'name':'Alasca','lat':63.83,'lon':-152.,'source':'https://x.y'}
+    T={'name':'Tonga','lat':-20.5532,'lon':-175.3841,'source':'https://x.y','scope':'place'};A={'name':'Alasca','lat':63.83,'lon':-152.,'source':'https://x.y','scope':'place'}
     from src.v4.formatos import plano as P
     _,p,r=MR.planejar({'raster':'ne2_pacifico','points':[T,A]});o,d=p['rotulos'];assert r['mode']=='RELACAO_DOIS_LUGARES' and o['t1']-o['t0']>=1.1
     for x,t in ((o,o['t0']),(o,o['t1']),(d,d['t0']),(d,4.9)):

@@ -131,6 +131,10 @@ RECUSAS_LITERAIS=('SEM_PERTINENCIA','EVIDENCIA_DIRETA_NAO_LOCALIZADA','FORMATO_E
 
 def decidir(necessidade,candidato,revisao,*,tipo):
     """One canonical decision, including current editorial context requirements."""
+    from src.v4.veto_semantico_e426 import motivo as veto
+    v=veto(necessidade,candidato)
+    if v:return {'estado':'INSUFICIENTE','necessidade_id':necessidade['id'],'publicar':False,'pronto_para_render':False,'direitos_aprovados':False,'autenticidade_comprovada':False,
+                 'prova_de_acao_continua':False,'revisao_humana':'PENDENTE','motivo':'E426-PROVA-SEMANTICA-REPROVADA','detalhe':v}
     d=_decidir_contexto(necessidade,candidato,revisao,tipo=tipo)
     if d.get('estado')=='PERTINENTE_PRIVADO' and d.get('grau_evidencia')=='contexto':
         from src.v4.evidencia_contexto_e407 import contexto_admissivel

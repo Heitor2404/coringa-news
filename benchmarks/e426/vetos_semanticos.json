@@ -1,0 +1,106 @@
+{
+ "schema": "coringa.e426.vetos.v1",
+ "publicar": false,
+ "vetos": [
+  {
+   "sha256": "5bf76319ed39ad950361c1d23a6b03224f4d8b9d77221308f03eb5d3c228eac2",
+   "alcance": "sujeito",
+   "sujeito": "Usina reversível",
+   "pedido": "Mostrar água em movimento em instalação identificada como reversível, sem inferir o modo de operação pelos pixels",
+   "motivo": "represa genérica, não identificada como reversível",
+   "titulo": "dam, mountain, natural, water, water discharge, green, trip, healing, spray, japan, fog",
+   "necessidade": "n1_1",
+   "pauta": "hidro"
+  },
+  {
+   "sha256": "ec07cfb615e6157c96060e06eb100d521aa8d8abda90410e3be58917a8cfb763",
+   "alcance": "sujeito",
+   "sujeito": "Reservatório e rio",
+   "pedido": "Mostrar reservatório de usina reversível junto a um rio ou lago natural identificado",
+   "motivo": "usina convencional apresentada como reversível",
+   "titulo": "Reservatório da Usina Hidrelétrica de São Salvador",
+   "necessidade": "n8_1",
+   "pauta": "hidro"
+  },
+  {
+   "sha256": "9ee8c097c36fb2d4fcdb4b28d1967a17742c0025443b1c01e4e731f4c5a51986",
+   "alcance": "sujeito",
+   "sujeito": "Caminho da água",
+   "pedido": "Demonstrar percurso hidráulico descendente em modelo identificado",
+   "motivo": "bombeamento de enchente",
+   "titulo": "Floodwater pumping, July 2021, Bern",
+   "necessidade": "n2_2",
+   "pauta": "hidro"
+  },
+  {
+   "sha256": "4a58db0f83417d4949341d17c54ce32cdfc973e1726f73fd0f6f934c85cdd199",
+   "alcance": "sujeito",
+   "sujeito": "Bomba hidráulica",
+   "pedido": "Demonstrar a água sendo elevada em um modelo fundamentado",
+   "motivo": "carneiro hidráulico",
+   "titulo": "Bomba d'ariet de can Cutilla",
+   "necessidade": "n4_2",
+   "pauta": "hidro"
+  },
+  {
+   "sha256": "1004efee7c15d595dc6e90ce79f83f8c5a462f52985b8f2322555add6f27f4dd",
+   "alcance": "pedido",
+   "sujeito": "Controle da passagem",
+   "pedido": "Mostrar comporta ou válvula hidráulica identificada",
+   "motivo": "borrão escuro, válvula não reconhecível",
+   "titulo": "From Turbine to Line Shaft",
+   "necessidade": "n5_3",
+   "pauta": "hidro"
+  },
+  {
+   "sha256": "c9e49c2e14ac4f55aec8552714fd7caec92e0e870424142247325401abfe2757",
+   "alcance": "sujeito",
+   "sujeito": "Ciclo reversível",
+   "pedido": "Mostrar alternância de geração e recarga sem sugerir energia infinita",
+   "motivo": "rodas de oração movidas a água",
+   "titulo": "Micro-hydro turbine jet Langtang Valley",
+   "necessidade": "n6_1",
+   "pauta": "hidro"
+  },
+  {
+   "sha256": "89fcba37ff48f6655d12aeafcbb641b932d01d1a35527e98a8adedd1f089d8ed",
+   "alcance": "pedido",
+   "sujeito": "Ciclo reversível",
+   "pedido": "Registro real que demonstre diretamente: A energia usada para bombear não é criada pela água; ela é armazenada para uso posterior.",
+   "motivo": "reservatório não demonstra origem da energia",
+   "titulo": "CKU200811X-C8-3 Omarugawa Pumped Storage Power Station upper reservoir",
+   "necessidade": "dyn-f6-2",
+   "pauta": "hidro"
+  },
+  {
+   "sha256": "75b84c7cac7799067d8726ef2ea96fc291e2f75f2bbf034e627f622a3111cb02",
+   "alcance": "pedido",
+   "sujeito": "Leito seco do Aral",
+   "pedido": "Mostrar o leito seco e salgado do antigo Mar de Aral em foto real",
+   "motivo": "interior de navio, não leito seco",
+   "titulo": "Aral Sea Moynaq Karakalpakstan Uzbekistan September 2025 Ph Khusen Rustamov- 02",
+   "necessidade": "n5_2",
+   "pauta": "aral"
+  },
+  {
+   "sha256": "2c845381c4ca095383d96e6c1a6820830dd67dda012e03fbc439458b7026a4d1",
+   "alcance": "sujeito",
+   "sujeito": "Simbiose",
+   "pedido": "Mostrar em registro real: Microscopic view of algae inside coral tissue",
+   "motivo": "molusco gigante, não coral",
+   "titulo": "Giant clam zooxanthellae",
+   "necessidade": "n2_1",
+   "pauta": "corais"
+  },
+  {
+   "sha256": "d837bfe05176ce914fbd369dd8ede79ee776dd7e3f68d27a8119b8f1faf58d72",
+   "alcance": "pedido",
+   "sujeito": "Esqueleto de coral",
+   "pedido": "Mostrar em registro real: Algae growing over white coral skeleton",
+   "motivo": "esqueleto limpo, sem algas invasoras",
+   "titulo": "Coral skeleton",
+   "necessidade": "n9_1",
+   "pauta": "corais"
+  }
+ ]
+}

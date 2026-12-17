@@ -9,7 +9,7 @@ def indice(*raizes):
     out={};partes={}
     for r in raizes:
         for f in Path(r).rglob('*'):
-            m=re.match(r'([0-9a-f]{64})(\.[a-z0-9]+)(?:\.parte-(\d+))?$',f.name)
+            m=re.match(r'([0-9a-f]{64})(\.[a-z0-9]+)?(?:\.parte-(\d+))?$',f.name)
             if not m or not f.is_file():continue
             if m[3]:partes.setdefault((f.parent,m[1],m[2]),[]).append(f)
             else:out.setdefault(m[1],f)
@@ -17,7 +17,7 @@ def indice(*raizes):
         if h in out:continue
         b=b''.join(x.read_bytes() for x in sorted(fs))
         if hashlib.sha256(b).hexdigest()==h:
-            t=Path('/tmp/e426-partes');t.mkdir(exist_ok=True);(t/(h+e)).write_bytes(b);out[h]=t/(h+e)
+            t=Path('/tmp/e426-partes');t.mkdir(exist_ok=True);(t/(h+(e or ''))).write_bytes(b);out[h]=t/(h+(e or ''))
     return out
 def quadros_de(arquivo,tipo,inicio,span=3.8):
     import cv2,subprocess,tempfile

@@ -1,0 +1,33 @@
+{
+ "schema": "coringa.e409.revisao_dirigida.v1",
+ "publicar": false,
+ "cobertura_por_metadado": false,
+ "autorizacao": "2026-12-14 23:04 BRT — Heitor: Autorizo a abertura dos livros de visão e aquisição de Hunga Tonga e Mar de Aral, com 16 chamadas de visão e 1,5 GB de aquisição por pauta, mantendo o custo de APIs em US$ 0.",
+ "limites": {
+  "chamadas_visao": 16,
+  "operacoes_visao": 32,
+  "max_operacoes_por_chamada": 2,
+  "bytes_aquisicao": 1500000000,
+  "teto_usd": 0
+ },
+ "casos": {
+  "mar_de_aral": {
+   "brief": "benchmarks/e409/mar_de_aral_brief.json",
+   "livro": "e405-validacao-mar-de-aral",
+   "bytes_anteriores_sem_livro": [
+    49435407553,
+    49437152297
+   ],
+   "necessidades": {
+    "n4_1": {
+     "fotos": [
+      "File:Hanhowuz reservoir 2014.jpg",
+      "File:Cotton to weigh (Uzbekistan)-04.jpg"
+     ]
+    }
+   }
+  }
+ },
+ "rodada": 3,
+ "nota": "Rodada 3 (E414): só a lacuna n4_1, com 2 referências exatas do Commons; usa as 2 chamadas restantes das 16 já autorizadas por Heitor. Checkpoint da rodada 2 reutilizado por SHA."
+}

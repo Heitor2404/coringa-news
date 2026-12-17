@@ -36,6 +36,22 @@ jobs:
           t=$(jq -r '.["${{ matrix.id }}"].tag' .github/wan/consolidar.json); f=$(jq -r '.["${{ matrix.id }}"].arquivo' .github/wan/consolidar.json); mkdir -p stage_documental/e413/entrada
           for p in 1 2 3 4 5 6 7 8 9; do a=$(gh api "repos/Heitor2404/coringa-cofre/releases?per_page=100&page=$p" --jq ".[]|select(.tag_name==\"$t\")|.assets[]|select(.name==\"$f\")|.id"); [ -n "$a" ] && break; done
           gh api -H 'Accept: application/octet-stream' "repos/Heitor2404/coringa-cofre/releases/assets/$a" > /tmp/r.zip; unzip -q /tmp/r.zip -d stage_documental/e413/entrada
+      - name: Lacuna dirigida do Aral (2 chamadas restantes do livro ja autorizado, uma tentativa)
+        if: matrix.id == 'mar-de-aral' && hashFiles('.github/wan/lacuna-aral.txt') != ''
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          CORINGA_SEM_COTA_DOCUMENTAL: '1'
+          CORINGA_E409_CHECKPOINT_ANTERIOR: stage_documental/e413/entrada
+        run: |
+          mkdir -p out; python -m scripts.revisao_dirigida_pauta_e409 executar benchmarks/e409/revisao_dirigida_comercial_r3_20261216.json mar_de_aral stage_documental/e413/dirigida 2>&1 | tee out/dirigida.txt || true
+          if [ -s stage_documental/e413/dirigida/revisao.json ]; then
+            (cd stage_documental/e413/dirigida && zip -q -r ../dirigida-mar_de_aral.zip .)
+            bash scripts/arquivar_cofre_review.sh "review-e414-dirigida-r3-mar-de-aral-${GITHUB_RUN_ID}-1" stage_documental/e413/dirigida-mar_de_aral.zip || echo ARQUIVO_FALHOU
+            rm -rf stage_documental/e413/entrada && mv stage_documental/e413/dirigida stage_documental/e413/entrada
+          fi
       - name: Consolidar
         run: |
           set -o pipefail; mkdir -p out
@@ -44,6 +60,6 @@ jobs:
         if: always()
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
-          s=stage_documental/e413/saida; for f in candidate.mp4 contact.jpg consolidado.json pedido-expansao.json strict-gate.json editorial.json inspecao-tela.json; do [ -f $s/$f ] && cp $s/$f out/; done
+          s=stage_documental/e413/saida; for f in candidate.mp4 contact.jpg consolidado.json pedido-expansao.json strict-gate.json editorial.json inspecao-tela.json props.json; do [ -f $s/$f ] && cp $s/$f out/; done; cp stage_documental/e413/entrada/revisao.json out/ 2>/dev/null || true
           [ -d stage_atlas/e413-cache ] && cp -r stage_atlas/e413-cache out/mapas; tail -c 100000 out/log.txt > out/l; mv out/l out/log.txt
           bash scripts/entregar_resultado_wan.sh out 'e414-${{ matrix.id }}'

@@ -34,11 +34,17 @@ def avaliar(resposta):
     partial/uncertain answers cannot be promoted by a generic positive verdict."""
     if 'correspondencia_acao' not in resposta:return {'estado':'LEGADO_REVISAR','especificidade_verificada':False}
     x=resposta['correspondencia_acao']
-    if not isinstance(x,dict) or x.get('estado') not in ('direta','parcial','incerta','nao_corresponde'):
+    valores=('direta','parcial','incerta','nao_corresponde')
+    # E414: o revisor às vezes repete o nome do bloco como chave do estado. Só vale UMA
+    # declaração explícita do mesmo vocabulário; duas divergentes continuam inválidas.
+    ditos={x[k] for k in ('estado','correspondencia_acao','classe') if isinstance(x.get(k),str)} if isinstance(x,dict) else set()
+    if len(ditos)!=1 or not ditos<=set(valores):
         return {'estado':'FORMATO_INVALIDO','especificidade_verificada':False}
-    if x['estado']!='direta':
+    if ditos!={'direta'}:
         return {'estado':'REVISAR_ACAO_ESPECIFICA','especificidade_verificada':False}
-    if any(not isinstance(x.get(k),str) or len(x[k].strip())<16 for k in ('referente','mudanca','referencia_estavel')):
+    # E414: referente é um NOME ("Mar de Aral" tem 11 letras); frase longa só se exige da
+    # mudança e da referência estável, que são o que de fato descreve a ação.
+    if any(not isinstance(x.get(k),str) or len(x[k].strip())<m for k,m in (('referente',3),('mudanca',16),('referencia_estavel',16))):
         return {'estado':'FORMATO_INVALIDO','especificidade_verificada':False}
     return {'estado':'DIRETA_DECLARADA','especificidade_verificada':False}
 

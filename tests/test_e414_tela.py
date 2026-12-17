@@ -40,6 +40,7 @@ def test_baixa_resolucao_nao_e_ampliada_alem_do_limite():
 
 def test_vazio_evitavel_dispara_expansao_so_em_cena_comum():
     larga=video(pontos=pt([0,0,1,1]));assert T.planejar(larga)['vazio_evitavel'] and X.elegivel(larga)
+    assert T.planejar(video())['justificativa']=='SEM_REGIAO_REVISADA' and P.ocupacao_cinematografica(video())<.45
     sat=video(titulo='GOES-17 satellite loop',pontos=pt([0,0,1,1]));assert not T.planejar(sat)['vazio_evitavel'] and not X.elegivel(sat)
     assert T.planejar({**larga,'expansao':{'x':1}})['preenchimento_medio']==1
 
@@ -66,3 +67,14 @@ def test_inspetor_pega_vazio_e_desvio_de_centro_nos_pixels(tmp_path):
     cheio={**shot,'documentary_tela_e414':{'modo':'COBERTURA','dims':[1920,1080],'camera':[[0,.5,.5,1.7778],[2,.5,.5,1.7778]]}}
     _filme(tmp_path/'ok.mp4',0,1920);assert I.inspecionar({'shots':[cheio]},tmp_path/'ok.mp4')['aprovada']
     assert not I.inspecionar({'shots':[cheio]},tmp_path/'alto.mp4')['aprovada']      # o plano diz cheio, os pixels desmentem
+
+@pytest.mark.parametrize('x,esperado',[
+    ({'estado':'direta','referente':'Mar de Aral','mudanca':'Redução visível da área alagada','referencia_estavel':'A linha de costa original'},'DIRETA_DECLARADA'),
+    ({'correspondencia_acao':'direta','referente':'corpo hídrico','mudanca':'redução da área de água','referencia_estavel':'a bacia em volta não muda'},'DIRETA_DECLARADA'),
+    ({'estado':'parcial','referente':'Mar de Aral','mudanca':'Redução visível da área alagada','referencia_estavel':'A linha de costa original'},'REVISAR_ACAO_ESPECIFICA'),
+    ({'estado':'direta','classe':'parcial','referente':'Mar de Aral','mudanca':'Redução visível da área alagada','referencia_estavel':'A linha de costa original'},'FORMATO_INVALIDO'),
+    ({'estado':'direta','referente':'Mar de Aral','mudanca':'mudou','referencia_estavel':'A linha de costa original'},'FORMATO_INVALIDO'),
+    ({'referente':'Mar de Aral','mudanca':'Redução visível da área alagada','referencia_estavel':'A linha de costa original'},'FORMATO_INVALIDO')])
+def test_resposta_explicita_do_revisor_nao_cai_por_forma_e_resposta_fraca_continua_fora(x,esperado):
+    from src.v4.formatos import especificidade_movimento_e331 as M
+    assert M.avaliar({'correspondencia_acao':x})['estado']==esperado

@@ -107,8 +107,8 @@ def planejar(entry,*,janela=None,span=None,rapido=False):
     """Decisão de tela para uma opção já aprovada pelos portões canônicos.
     ``janela``: centro [cx,cy] escolhido por verificação semântica (opcional).
     ``rapido``: só geometria (o preenchimento não depende de onde está a saliência)."""
-    c=entry['candidate'];a=c['aquisicao'];w,h=a['width'],a['height'];span=float(span or entry['cap']);n=entry.get('need') or {};nat=natureza(n,c)
-    base={'schema':'coringa.tela.v1','sha256':a['sha256'],'dims':[w,h],'natureza':nat,'publicar':False,'revisao':'PENDENTE'}
+    c=entry['candidate'];a=c['aquisicao'];w,h=a['width'],a['height'];span=float(span or entry.get('cap') or 3.8);n=entry.get('need') or {};nat=natureza(n,c)
+    base={'schema':'coringa.tela.v1','sha256':a.get('sha256'),'dims':[w,h],'natureza':nat,'publicar':False,'revisao':'PENDENTE'}
     contem=min(W/w,H/h);cobre=max(W/w,H/h);esc=min(cobre,max(ESC_MAX,contem));reg=regioes(entry);src=c.get('local_source')
     def fim(modo,kfs,**k):
         kfs=[[round(v,5) for v in q] for q in kfs];m=k.pop('preenchimento',None) or media_preenchimento(kfs,w,h,span);pico=max(preenchimento(q,w,h) for q in kfs) if 'paineis' not in k else m
@@ -151,6 +151,7 @@ def planejar(entry,*,janela=None,span=None,rapido=False):
     alvo=janela or revisado or (saliente(src,a['sha256'],vw,vh,u,None if entry['kind']=='photo' else float((entry.get('window') or {}).get('source_in_seconds') or 0),span) if src and not rapido else None) or ([(u[0]+u[2])/2,(u[1]+u[3])/2] if u else [.5,.5])
     cx,cy=_prende(alvo[0],vw),_prende(alvo[1],vh)
     if w/h<W/H*1.12:return fim('COBERTURA',[[0,.5,.5,esc],[span,.5,.5,esc]])
+    if not reg and not janela:return fim('INTEGRAL',[[0,.5,.5,contem],[span,.5,.5,contem]],justificativa='SEM_REGIAO_REVISADA')   # sem prova localizada, não se escolhe corte
     if span<MIN_APROX:return fim('INTEGRAL',[[0,.5,.5,contem],[span,.5,.5,contem]],justificativa='CORTE_CURTO_SEM_RECORTE_SEGURO')
     k=[[0,.5,.5,contem],[ABRE_S,.5,.5,contem*1.02],[ABRE_S+AVANCO_S,cx,cy,esc]]
     # depois de cheio, deriva dentro da prova: movimento de leitura, não zoom decorativo

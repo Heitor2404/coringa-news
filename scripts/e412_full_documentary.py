@@ -118,15 +118,23 @@ def prepare(*,return_context=False):
         receipt={"ids":changed,"original_sha256":sha_bytes(original),"migrated_sha256":sha_bytes(p.read_bytes()),"changed_field":"pesquisa","publish":False}
         write(stage/"migracao-derivados-e412.json",receipt)
         print("E412_LEGACY_METADATA_MIGRATED",json.dumps(receipt),flush=True)
-    os.environ["CORINGA_E412_MEDIR_PROXIMO_MINIMO"]="1"
+    if os.getenv("CORINGA_E412_RECUPERAR_NATIVOS")!="1":os.environ["CORINGA_E412_MEDIR_PROXIMO_MINIMO"]="1"
+    else:os.environ.pop("CORINGA_E412_MEDIR_PROXIMO_MINIMO",None)
     ctx=E.pre_voz(stage)
     gate=read(stage/"integral.json")
     editorial=read(stage/"plano-adaptativo-e405.json") if (stage/"plano-adaptativo-e405.json").is_file() else {}
-    common={"restored_objects":n,"brief":brief,"native_reused":len(registered),"native_rejected":rejected,
+    common={"restored_objects":n,"brief":brief,"native_reused":len(registered),"native_ids":[x["packet"]["necessidade_id"] for x in registered],"native_rejected":rejected,
             "coverage_gate":gate.get("pronto_para_tts"),"capacity_s":gate.get("capacidade_s") or editorial.get("feasible_capacity_s"),
             "speech_words":editorial.get("speech_words"),"required_words":editorial.get("palavras_necessarias"),"speech_estimated_s":editorial.get("fala_estimada_s"),"selected_units":editorial.get("selected_units"),"skipped_units":editorial.get("skipped_units"),
             "measurement_pending":editorial.get("medicao_real_pendente_e412"),"missing_core":editorial.get("missing_core_units"),"reason":gate.get("motivo") or editorial.get("reason")}
     if ctx is None:
+        if os.getenv("CORINGA_E412_RECUPERAR_NATIVOS")=="1":
+            from scripts.replay_planejamento_e406 import tabela
+            table=tabela(stage)
+            missing={"f7:2","f5:2","f9:1"}
+            ids=[k for k,v in table["necessidades"].items() if v.get("unit") in missing]
+            diagnostic={"needs":{k:table["necessidades"][k] for k in ids},"options":{k:table["opcoes"].get(k) for k in ids},"rejections":{k:table["rejeicoes"].get(k) for k in ids},"native":{k:v for k,v in table["nativos"].items() if k in ids} if isinstance(table["nativos"],dict) else table["nativos"]}
+            write(PLAN.parent/"missing-diagnostic.json",diagnostic)
         status(status="BLOCKED_CANONICAL_PREFLIGHT",**common)
         return False
     case,chosen=ctx["case"],ctx["chosen"]

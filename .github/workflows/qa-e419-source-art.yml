@@ -1,4 +1,4 @@
-name: E425 - map arrival, source-window discovery and final gate
+name: E425 - map arrival, source-window discovery and final gate (fixture fix)
 on:
   push:
     branches: [chatgpt-e414-integracao-20261217]

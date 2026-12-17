@@ -35,6 +35,17 @@ def fonte_representacao(c):
     text=' '.join(str(c.get(k) or '') for k in ('titulo','descricao','descricao_integral','credito','source','source_title','categories')).casefold()
     return bool(re.search(r'\b(openstax|gray.s anatomy|gray anatomy|nhlbi|national institutes of health|national library of medicine|cdc|centers for disease control|noaa|national oceanic and atmospheric administration|u\.?s\.? department of energy|wikimedia anatomy|doi\s*[:/])\b',text))
 
+_PEDE_DADOS=re.compile(r'visualiza[cç][aã]o (?:baseada em|de) dados',re.I)
+_INSTITUICAO=re.compile(r'\b(nasa|noaa|nesdis|usgs|esa|eumetsat|copernicus|jma|cira|cimss)\b',re.I)
+_OBSERVADO=re.compile(r'\b(satellites?|goes[- ]?\d*|himawari|meteosat|landsat|modis|viirs|sentinel|observations?|satellite data)\b',re.I)
+def visualizacao_de_dados(n,c):
+    """E415: a necessidade PEDE uma visualização baseada em dados e a fonte é institucional e
+    declara dado observado. Só então "simulacao" do revisor não contradiz o pedido. Continua
+    exigindo veredito pertinente, evidência direta e ação direta, e vai rotulada na tela."""
+    if n.get('evidencia_visual')!='movimento' or not _PEDE_DADOS.search(str(n.get('mostrar') or '').split('|')[0]):return False
+    t=' '.join(str(c.get(k) or '') for k in ('titulo','descricao','descricao_integral','credito','categories','source_title','pagina'))
+    return natureza_declarada(c)!='REPRESENTACAO_DECLARADA' and bool(_INSTITUICAO.search(t) and _OBSERVADO.search(t))
+
 def _jpeg(im):
     b=io.BytesIO();im.convert('RGB').save(b,format='JPEG',quality=92);return b.getvalue()
 
@@ -175,7 +186,9 @@ def _decidir_direto(necessidade,candidato,revisao,*,tipo):
                   r.get('natureza_visual')=='ilustracao' and fonte_representacao(candidato))
     if declared and not illustration:
         return {**result,'motivo':'REPRESENTACAO_DECLARADA'}
-    if r.get('natureza_visual') not in ('registro_compativel','mosaico_observacional') and not illustration:
+    dados=tipo=='video' and r.get('natureza_visual')=='simulacao' and visualizacao_de_dados(necessidade,candidato)
+    if dados:result['visualizacao_de_dados']=True
+    if r.get('natureza_visual') not in ('registro_compativel','mosaico_observacional') and not illustration and not dados:
         return {**result,'motivo':'NATUREZA_INCOMPATIVEL_OU_INCERTA'}
     if illustration:result['representacao_documentada']=True
     if r.get('veredito')!='pertinente':

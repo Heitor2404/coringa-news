@@ -1,0 +1,50 @@
+{
+ "schema": "coringa.e409.revisao_dirigida.v1",
+ "publicar": false,
+ "cobertura_por_metadado": false,
+ "autorizacao": "2026-12-14 23:04 BRT — Heitor: Autorizo a abertura dos livros de visão e aquisição de Hunga Tonga e Mar de Aral, com 16 chamadas de visão e 1,5 GB de aquisição por pauta, mantendo o custo de APIs em US$ 0.",
+ "limites": {
+  "chamadas_visao": 1,
+  "operacoes_visao": 32,
+  "max_operacoes_por_chamada": 2,
+  "bytes_aquisicao": 1500000000,
+  "teto_usd": 0
+ },
+ "casos": {
+  "hunga_tonga_2022": {
+   "brief": "benchmarks/e409/hunga_tonga_2022_brief.json",
+   "livro": "e405-validacao-hunga-tonga-2022",
+   "bytes_anteriores_sem_livro": [
+    49435407553,
+    49437152297
+   ],
+   "necessidades": {
+    "n8_1": {
+     "candidatos": [
+      {
+       "inicios": [
+        0.0,
+        1.2
+       ],
+       "candidato": {
+        "fonte": "nasa_svs",
+        "tipo": "video",
+        "titulo": "Three geostationary satellites view gravity waves from Hunga Tonga",
+        "descricao": "Waves caused by the Hunga Tonga-Hunga Ha'apai eruption seen in GOES-16, GOES-17 and Himawari satellite data, as the difference between subsequent water vapor images. NASA Scientific Visualization Studio.",
+        "pagina": "https://svs.gsfc.nasa.gov/31277/",
+        "source_id": "https://svs.gsfc.nasa.gov/31277/",
+        "url": "https://svs.gsfc.nasa.gov/31277/",
+        "filename": "hunga_tonga_three_geo_sats_1080p15.mp4",
+        "source_title": "Gravity waves from Hunga Tonga Eruption",
+        "credito": "NASA/Goddard Space Flight Center",
+        "licenca": "REVIEW_PENDING"
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ "rodada": 4,
+ "nota": "Rodada 4 (E415): só n8_1, uma referência oficial da NASA SVS com três satélites. Usa a ÚLTIMA das 16 chamadas já autorizadas por Heitor para esta pauta."
+}

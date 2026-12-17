@@ -35,8 +35,12 @@ def mapa_amplo(n,m,root,op):
     q=m['atlas'];specs=[reg] if reg else [];erros=[];span=min(C.SPAN,m['duration_s'])   # 5 s: duração que o fiscal ATLAS aceita nesta rota
     pontos=reg['points'] if reg else [{'name':q['label'],'lat':q['lonlat'][1],'lon':q['lonlat'][0],'source':m['fonte_localizacao']}]
     specs+=[{'raster':r,'points':pontos} for r in ('ne2_mundo','ne2_pacifico') if not reg or r!=reg['raster']]
+    if len(pontos)>1:      # E415: relação entre lugares distantes tem rota própria
+        from src.v4.formatos import mapa_relacao_e415 as MR
+        destinos=[x for x in pontos[1:] if 'offshore' not in str(x.get('scope'))] or pontos[1:]   # lugar em terra antes de boia
+        specs=[{'raster':s['raster'],'points':[pontos[0],d],'relacao':True} for s in specs for d in destinos]+specs
     for spec in specs:
-        try:ch,p,recibo=C.plan(spec,span=span)
+        try:ch,p,recibo=(MR.planejar if spec.get('relacao') else C.plan)(spec,span=span)
         except (ValueError,KeyError,FileNotFoundError) as e:erros.append(str(e)[:120]);continue
         dest=Path('stage_atlas/e413-amplo')/m['case_id']/n['id'];dest.mkdir(parents=True,exist_ok=True);antes=G.MAP;G.MAP=dest
         try:clip,prova=G.mapclip(ch,span,plano_resolvido=p,documentary_layout=True)
@@ -67,7 +71,7 @@ def mapas(report,*,transporte=None,produtor=None):
     if not report['case'].get('atlas_reviews'):return {},[]
     def com_cache(n,m,root,op):
         # mapa com base regional (rede) vale sempre; o localizador sem rede só serve enquanto ele não existe
-        chaves=[hashlib.sha256(json.dumps([m,n['mostrar'],n['fatos'],v],sort_keys=True,ensure_ascii=False).encode()).hexdigest()[:24] for v in (('e414-aproxima-v2',) if transporte else ('e414-aproxima-v2','e413-v1'))]
+        chaves=[hashlib.sha256(json.dumps([m,n['mostrar'],n['fatos'],v],sort_keys=True,ensure_ascii=False).encode()).hexdigest()[:24] for v in (('e414-aproxima-v2',) if transporte else ('e414-aproxima-v2','e415-relacao-v1'))]
         d=next((CACHE/k for k in chaves if (CACHE/k/'mapa.mp4').is_file()),CACHE/chaves[-1])
         base={'necessidade_id':n['id'],'fatos':n['fatos'],'mostrar':n['mostrar'],'origem':'CURADORIA_GEOGRAFICA_VERIFICADA','local_source':str(d/'mapa.mp4'),'atlas_proof':str(d/'comprovante_atlas.json')}
         if (d/'mapa.mp4').is_file() and (d/'comprovante_atlas.json').is_file():
@@ -86,6 +90,10 @@ def executar(root,out,*,store=None,rede=False,render=True):
     from scripts import e412_integration as I
     from src.v4.formatos.expansao_e413 import Indice
     out=Path(out);out.mkdir(parents=True,exist_ok=True);t0=time.time();tempos={};report=religar(root,out/'review')
+    from src.v4.formatos import emenda_factual_e415 as EM
+    em=EM.ler(report['case']['id'])
+    if em:      # E415: aqui só mapas; frase trocada exige a porta factual do estágio canônico
+        report,_,rec=EM.aplicar(report,{'mapas':em.get('mapas') or []});gravar(out/'review'/'revisao.json',report);gravar(out/'emenda-e415.json',rec)
     transporte=None
     if rede:
         from src.v4.aquisicao_documental import Transporte

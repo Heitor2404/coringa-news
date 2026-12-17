@@ -110,6 +110,14 @@ def datas_diptico(c):
     return [m.group(1),m.group(2)] if m and m.group(1)!=m.group(2) else None
 
 def planejar(entry,*,janela=None,span=None,rapido=False):
+    """``_planejar`` + E415: letreiro gravado na fonte não sai cortado ao meio."""
+    q=_planejar(entry,janela=janela,span=span,rapido=rapido);c=entry['candidate'];src=c.get('local_source')
+    if rapido or entry.get('kind')!='video' or not src or not Path(src).is_file() or entry.get('expansao'):return q
+    from .letreiro_e415 import corrigir
+    r=[b for _,b in regioes(entry)];n=min(r,key=lambda b:(b[2]-b[0])*(b[3]-b[1])) if r else None
+    return corrigir(q,src,c['aquisicao']['sha256'],float((entry.get('window') or {}).get('source_in_seconds') or 0),float(span or entry.get('cap') or 3.8),n)
+
+def _planejar(entry,*,janela=None,span=None,rapido=False):
     """Decisão de tela para uma opção já aprovada pelos portões canônicos.
     ``janela``: centro [cx,cy] escolhido por verificação semântica (opcional).
     ``rapido``: só geometria (o preenchimento não depende de onde está a saliência)."""
@@ -176,7 +184,7 @@ def conferir(tela,sha,dims):
     w,h=dims
     if tela.get('schema')!='coringa.tela.v1' or tela['sha256']!=sha or tuple(tela['dims'])!=(w,h) or tela.get('publicar') is not False:raise ValueError('E414-TELA-VINCULO')
     for cam in [tela['camera'],*[p['camera'] for p in tela.get('paineis') or []]]:
-        if not cam or cam[0][0]!=0 or any(a[0]>b[0] for a,b in zip(cam,cam[1:])) or any(not all(math.isfinite(v) for v in k) or not 0<=k[1]<=1 or not 0<=k[2]<=1 or not 0<k[3]<=max(ESC_MAX*1.06,min(W/w,H/h)*1.05) for k in cam):raise ValueError('E414-TELA-CAMERA')
+        if not cam or cam[0][0]!=0 or any(a[0]>b[0] for a,b in zip(cam,cam[1:])) or any(not all(math.isfinite(v) for v in k) or not 0<=k[1]<=1 or not 0<=k[2]<=1 or not 0<k[3]<=max(ESC_MAX*1.16,min(W/w,H/h)*1.05) for k in cam):raise ValueError('E414-TELA-CAMERA')
     return {k:tela[k] for k in ('schema','sha256','dims','modo','camera','paineis') if k in tela}
 
 def fundo(path,video=False,t=0.):

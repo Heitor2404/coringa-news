@@ -4489,3 +4489,7 @@ Commit 40542440 na branch chatgpt-e414-integracao-20261217. Única execução co
 
 ## §995 — E417 correção de concatenação (17/12/2026)
 50119086267 FAILURE operacional após 3 testes aprovados: restauração exata e análise real concluídas, 4 nativos com transformação segura; 3 fotos sem transformação segura (duas cruzam rodapé, uma não tem ganho material). FFmpeg concat recusou SAR 142477:142560 vs 1:1 criado pelo arredondamento de escala. Corrigido SAR=1 e formato yuv420p em TODAS as saídas antes de concat, teste regressivo com FFmpeg real em 1080x1920 e mesma geometria que falhou, preservação de status antes do encode, saída temporária só promovida depois de ffprobe e remoção de arquivo incompleto em erro. Sem reprocessar Remotion, sem nova voz, IA ou GPU. Candidato permanece diagnóstico; fotos requerem solução distinta, não alegar 7 corrigidas. Conferir nova execução.
+
+
+## §996 — E417: corrigir disponibilidade do FFmpeg no teste (17/12/2026)
+50119905128 FAILURE antes de restaurar o MP4: 3 testes passaram, teste real falhou FileNotFoundError ffmpeg. O preparador usa GITHUB_PATH, que só altera PATH a partir do próximo step; instalação e teste estavam no mesmo step. Separados em steps, confirmação explícita de ambos executáveis antes de pytest real. Mantida a correção SAR e o teste real obrigatório. Sem alterar gates ou rebaixar teste. Conferir nova execução e resultado do MP4 antes de declarar solução.

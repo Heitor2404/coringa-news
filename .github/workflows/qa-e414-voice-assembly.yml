@@ -1,0 +1,18 @@
+name: E414 - exact incremental PCM assembly CPU
+on:
+  push:
+    branches: [chatgpt-e414-integracao-20261217]
+    paths: ['scripts/e414_voice_assembly.py', 'tests/test_e414_voice_assembly.py', '.github/workflows/qa-e414-voice-assembly.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tests/test_e414_voice_delta.py tests/test_e414_voice_assembly.py

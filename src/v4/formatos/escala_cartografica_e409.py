@@ -59,10 +59,16 @@ def aproximar(m):
     Mapa que existe para relacionar dois lugares distantes mantém a região inteira."""
     q=m['atlas'];o,s,l,n=q['roi'];x,y=q['lonlat']
     if m.get('objective')!='localizacao' or m.get('facility_detail') or m.get('require_whole_region') is True:return m
-    if max(l-o,n-s)>30 and 'em relacao' in norm(m.get('mostrar','')):return m
+    instruction=norm(m.get('mostrar',''))
+    # A relation between named places is a different visual obligation at
+    # every geographic scale, not only for continental-sized regions.
+    if re.search(r'\b(em relacao|entre|between|relative to|in relation to)\b',instruction):return m
     w,h=(min(APROX_MAX,max(APROX_MIN,v*APROX_ROI)) for v in (l-o,n-s))
     if w>=l-o or h>=n-s:return m
     a=min(max(x-w/2,o),l-w);b=min(max(y-h/2,s),n-h)
+    # Do not zoom into a viewport that strands the reviewed marker at a
+    # screen edge. Keep the existing whole-region contract instead.
+    if not (.12<=(x-a)/w<=.88 and .12<=(y-b)/h<=.88):return m
     roi=[a,b,a+w,b+h];pino=[x,y]
     from scripts.qa_atlas_multiscale import escalas
     def tenta(r,d):

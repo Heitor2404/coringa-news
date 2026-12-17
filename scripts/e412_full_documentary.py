@@ -37,7 +37,7 @@ def plan_identity(case,chosen):
                      "evidence":sha_bytes(json.dumps(x,sort_keys=True,ensure_ascii=False,default=str).encode())})
     return sha_bytes(json.dumps({"case":case["id"],"chapters":case["chapters"],"shots":rows},sort_keys=True,ensure_ascii=False,default=str).encode())
 
-def prepare():
+def prepare(*,return_context=False):
     from scripts.qa_recuperar_cofre_e405 import LeituraExata,C
     from scripts.replay_planejamento_e406 import restaurar
     from scripts.integral_preservado_e406 import alinhar_brief
@@ -103,7 +103,7 @@ def prepare():
                 "text":text,"text_sha256":sha_bytes(text.encode()),"voice_profile":"CORINGA_VOXCPM2_PTBR_V1","chapters":case["chapters"]})
     status(status="READY_FOR_APPROVED_VOICE",**common,plan_sha256=ident,text_sha256=sha_bytes(text.encode()),
            words=len(text.split()),chunks=len(chunks),estimated_s=round(len(text.split())/(70/26.58),2))
-    return True
+    return ctx if return_context else True
 
 def submit(reference):
     from scripts import e412_gpu_voice as V
@@ -164,6 +164,36 @@ def restore_request():
     if req.get("text_sha256")!="25b1ce62bd457c4028dfd885119b56a955220401377ef27e1370ed7cb2852b75" or req.get("plan_sha256")!="cd78cc689fb8a4d38bdad56f613e055e64f5a8734ddf8342c3bdaa828268e5c8" or sha_bytes(req["text"].encode())!=req["text_sha256"]:raise ValueError("E412_FULL_ARCHIVE_BINDING")
     print("E412_FULL_ARCHIVED_PLAN_VERIFIED",flush=True)
 
+def resume_postvoice(voice_dir):
+    """Rebuild the same authenticated selection once and consume the exact
+    measured GPU take. Never call TTS or silently substitute another plan."""
+    import shutil,wave
+    from src.voz_voxcpm_e412 import import_verified_gpu_voice
+    from scripts import qa_documentario_integral_e254 as E
+    restore_request()
+    original=read(PLAN)
+    voice_dir=Path(voice_dir)
+    with wave.open(str(voice_dir/"voz.wav"),"rb") as f:
+        dur=f.getnframes()/f.getframerate()
+    if dur<60:
+        status(status="BLOCKED_REAL_VOICE_UNDER_60",duration_s=dur,minimum_s=60,voice_preserved=True)
+        return
+    ctx=prepare(return_context=True)
+    if not ctx or read(PLAN)!=original:
+        status(status="BLOCKED_EXACT_PLAN_DIVERGENCE",voice_preserved=True)
+        return
+    stage=Path("stage_documental/e254")
+    target=stage/"voz-preservada"
+    # The restored checkpoint may contain unrelated earlier takes. Never
+    # overwrite them; isolate the approved GPU take in its own directory.
+    target=stage/"voz-gpu-e412"
+    target.mkdir(exist_ok=True)
+    wav=import_verified_gpu_voice(original["text"],voice_dir,target/"narracao48k-raw.wav")
+    os.environ["CORINGA_E406_SEM_NOVA_VOZ"]="1"
+    E.main(root=stage,ctx=ctx,preserved_audio=wav)
+    gate=read(stage/"integral.json")
+    status(status="POSTVOICE_READY_PRIVATE_RENDER" if gate.get("pronto_para_render_privado") is True else "BLOCKED_POSTVOICE",duration_s=dur,voice_preserved=True,reason=gate.get("motivo"),plan_sha256=original["plan_sha256"])
+
 if __name__=="__main__":
     if sys.argv[1:]==["prepare"]:
         try:ready=prepare()
@@ -175,4 +205,5 @@ if __name__=="__main__":
     elif len(sys.argv)==3 and sys.argv[1]=="submit":submit(sys.argv[2])
     elif len(sys.argv)==5 and sys.argv[1]=="collect":collect_voice(*sys.argv[2:])
     elif sys.argv[1:]==["restore-request"]:restore_request()
+    elif len(sys.argv)==3 and sys.argv[1]=="resume-postvoice":resume_postvoice(sys.argv[2])
     else:raise SystemExit("E412_FULL_COMMAND")

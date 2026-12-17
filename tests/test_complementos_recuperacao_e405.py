@@ -8,6 +8,11 @@ from src.v4 import aquisicao_dirigida_e405 as AQ
 from src.v4.formatos import asset_first_e405 as A
 from tests.test_selecao_narrativa_e405 import _case, _report, _bridge, DESC
 
+@pytest.fixture
+def mecanica_nativa(monkeypatch):
+    """E426: exercita só a mecânica (contas, reuso, recusas). A política real segue em quarentena e é testada à parte."""
+    from src.v4.formatos import politica_animacao as PA
+    monkeypatch.setattr(PA,'native_generation_allowed',lambda:True);monkeypatch.setattr(PA,'quarantined',lambda *a,**k:False)
 
 @pytest.mark.parametrize('need,texto,tipo', [
     ({'necessidade': 'territorio'}, 'Fica perto do mar.', 'mapa_localizacao'),
@@ -17,12 +22,6 @@ from tests.test_selecao_narrativa_e405 import _case, _report, _bridge, DESC
     ({'necessidade': 'registro', 'papel_visual': 'detalhe'}, 'A água do mar tem 35 gramas de sal por litro.', 'dado_quantitativo'),
     ({'necessidade': 'registro', 'papel_visual': 'detalhe'}, 'O vento faz com que a água suba.', 'relacao_causal'),
 ])
-
-@pytest.fixture
-def mecanica_nativa(monkeypatch):
-    """E426: exercita só a mecânica (contas, reuso, recusas). A política real segue em quarentena e é testada à parte."""
-    from src.v4.formatos import politica_animacao as PA
-    monkeypatch.setattr(PA,'native_generation_allowed',lambda:True);monkeypatch.setattr(PA,'quarantined',lambda *a,**k:False)
 
 def test_tipo_de_lacuna(need, texto, tipo):
     assert A.tipo_lacuna(need, texto) == tipo

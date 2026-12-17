@@ -1,4 +1,4 @@
-name: E412 - exact PCM recovery and private ASR replay
+name: E412 - recover missing historical native evidence without new synthesis
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -7,41 +7,50 @@ permissions:
   contents: read
   actions: read
 jobs:
-  voice-recovery:
+  recover:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
+    env:
+      CAIXA_TETO_USD: '0'
+      USAR_CLAUDE: '0'
+      CORINGA_E405_CANONICAL: '1'
+      CORINGA_SEM_COTA_DOCUMENTAL: '1'
+      CORINGA_E412_RECUPERAR_NATIVOS: '1'
+      REMOTION_CHROME: /usr/bin/google-chrome
+      CORINGA_CHROME: /usr/bin/google-chrome
+      REMOTION_DISABLE_TELEMETRY: '1'
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/setup-python@v5
-        with: {python-version: '3.12'}
-      - run: python -m pip install requests faster-whisper==1.2.1 huggingface-hub==0.34.4
-      - run: bash scripts/preparar_ffmpeg_ci.sh
-      - name: Check installed binaries in subsequent step
-        run: ffmpeg -version | head -n 1
-      - name: Recover exact approved-profile voice from vault
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - run: |
+          npm ci --prefix motor4 --no-audit --no-fund
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
+          bash scripts/preparar_ffmpeg_ci.sh
+      - run: |
+          python -m unittest scripts.test_e412_recovery_rcm scripts.test_e412_gpu_voice_import
+          python -m pytest -q tests/test_narrativa_evidencia_e406.py -k migracao
+          python -m pytest -q tests/test_e412_medicao_proxima_minimo.py
+      - name: Recover exact original native proofs and replan
+        id: plan
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-        run: python -m scripts.e412_full_documentary restore-voice stage_documental/e412-full/replay
-      - name: Independently measure the recovered take
-        env:
-          CORINGA_ASR_PRIVATE: '1'
-        run: python -m scripts.e412_voice_asr stage_documental/e412-full/replay stage_documental/e412-full/replay/asr
-      - name: Extract exact reusable PCM blocks
-        run: python -m scripts.e412_voice_chunks stage_documental/e412-full/replay stage_documental/e412-full/chunks
-      - name: Archive private measurements and reusable blocks
-        if: always() && hashFiles('stage_documental/e412-full/replay/asr/report.json') != ''
+        run: python -m scripts.e412_full_documentary prepare
+      - name: Preserve newly verified plan without submitting GPU work
+        if: steps.plan.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
           root=stage_documental/e412-full
-          cp "$root/replay/asr/report.json" "$root/asr-report.json"
-          files=("$root/asr-report.json")
-          if [[ -s "$root/chunks/chunks.zip" ]]; then files+=("$root/chunks/chunks.zip"); fi
-          bash scripts/arquivar_cofre_review.sh "review-e412-full-hydro-measured-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${files[@]}"
+          bash scripts/arquivar_cofre_review.sh "review-e412-full-hydro-plan-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$root/request.json" "$root/status.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e412-full-voice-measured-status
-          path: stage_documental/e412-full/chunks/status.json
+          name: e412-native-recovery-status
+          path: |
+            stage_documental/e412-full/status.json
+            stage_documental/e412-full/missing-diagnostic.json
           retention-days: 7

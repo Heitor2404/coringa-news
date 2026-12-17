@@ -59,3 +59,25 @@ def test_selector_uses_archive_but_never_bypasses_review(tmp_path,monkeypatch):
     assert not result and len(calls)==1
     row=audit['routes'][0]['candidates'][0]
     assert row['reuse']=='PRIVATE_VECTOR_ARCHIVE' and row['status']=='REVISAO_NAO_APROVADA'
+
+def test_archive_first_lazy_discovery_and_fallback(monkeypatch):
+    c=V.D.candidate(1);n1={'id':'n1'};n2={'id':'n2'};u={}
+    eligible={'n1':(n1,u),'n2':(n2,u)}
+    limited={'triagem':[n1,n2]};calls=[];result={}
+    monkeypatch.setattr(V.D,'discover',lambda n,u:[c] if n['id']=='n1' else [])
+    def external(report,packets,search):
+        calls.append([n['id'] for n in report['triagem']])
+        return [{'id':n['id'],'status':'external','candidatos':[]} for n in report['triagem']]
+    gen=A.candidate_leads(limited,result,eligible,None,external,use_archive=True)
+    assert next(gen)['candidatos']==[c] and calls==[]
+    result['n1']={'private_candidate':True}
+    assert [lead['id'] for lead in gen]==['n2'] and calls==[['n2']]
+    calls.clear();result.clear()
+    gen=A.candidate_leads(limited,result,eligible,None,external,use_archive=True)
+    assert next(gen)['id']=='n1' and not calls
+    assert [lead['id'] for lead in gen]==['n1','n2'] and calls==[['n1','n2']]
+    calls.clear()
+    gen=A.candidate_leads({'triagem':[n1]},result,{'n1':(n1,u)},None,external,use_archive=True)
+    assert next(gen)['id']=='n1'
+    result['n1']={'private_candidate':True}
+    assert list(gen)==[] and not calls

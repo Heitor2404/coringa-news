@@ -140,6 +140,22 @@ Decida também se um mecanismo complexo ganha clareza com foco numa peça durant
     focus=validate_proposals(proposed,samples) if isinstance(proposed,list) else validate_proposal(proposed,samples)
     return {'publish':False,'review_version':ART_REVIEW_VERSION,'sha256':sha(video),'need_id':n['id'],'fact':u['text'],'source':u['source'],'external_page':c['pagina'],'samples':samples,'focus':focus,'rules':{k:a[k] for k in RULES},'observation':a['observation'],'status':'PASS' if all(a[k]=='PASS' for k in RULES) else 'FAIL'}
 
+def candidate_leads(limited,result,eligible,search,animation_leads,*,use_archive):
+    """Evaluate archived candidates before expensive external discovery.
+    A rejected archive leaves the original metered fallback intact.
+    The result dictionary is intentionally shared with the consuming loop.
+    """
+    if use_archive:
+        from scripts.e432_animar import discover
+        for i,(n,u) in eligible.items():
+            if i in result:continue
+            known=discover(n,u)
+            if known:
+                yield {'id':i,'status':'REVISAR_ACERVO_AUTENTICADO','candidatos':known}
+        limited={**limited,'triagem':[n for n in limited['triagem'] if n['id'] not in result]}
+        if not limited['triagem']:return
+    yield from animation_leads(limited,result,search)
+
 def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,reviewer=inspect,run=None,janela=None,vector_recover=None):
     from scripts.entregas_integral_e405 import animation_leads,commons_animation_search
     from src.v4.politica_aquisicao import VIDEO_HARD_CAP
@@ -149,18 +165,21 @@ def select(report,packets,root,t,*,search=None,ask=accounted_ask,adapter=adapt,r
     eligible={n['id']:(n,u) for n,u,_ in obligations(report,result)}
     if not eligible:return result,{'status':'SEM_LACUNAS','routes':[]}
     limited={**report,'triagem':[n for n in report['triagem'] if n['id'] in eligible]}
-    leads=animation_leads(limited,result,search)
-    cache={};github_rights_cache={};vector_cache={}
+    leads=candidate_leads(limited,result,eligible,search,animation_leads,
+                          use_archive=vector_recover is not None)
+    cache={};github_rights_cache={};vector_cache={};routes={}
     rows={r['necessidade_id']:r for r in report['cobertura']}
     run=int(run or os.environ['GITHUB_RUN_ID'])
     for lead in leads:
         i=lead['id'];n,u=eligible[i]
-        item={'id':i,'discovery':lead['status'],'candidates':[]};audit.append(item)
+        if i in result:continue
+        if i not in routes:
+            item={'id':i,'discovery':lead['status'],'candidates':[]}
+            audit.append(item);routes[i]=item
+        else:
+            item=routes[i];item['fallback_discovery']=lead['status']
         from scripts.e432_animar import discover,adapt_vector
-        # Authenticated existing vector is cheaper than downloading a new lead.
-        # It is still only a candidate and must pass review of the exact fact.
-        known=discover(n,u)
-        candidates=[*known,*lead['candidatos']] if vector_recover is not None else [*lead['candidatos'],*known]
+        candidates=lead['candidatos'] if vector_recover is not None else [*lead['candidatos'],*discover(n,u)]
         for c in candidates:
             vector=c.get('fonte')=='commons_vector'
             if not licensed(c):

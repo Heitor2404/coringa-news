@@ -4388,3 +4388,64 @@ Heitor ouviu o WAV de 49919544250 e aprovou a identidade vocal VoxCPM2. Não aba
 
 ## §985 — 16/12/2026 — E413 Claude, auditoria de 3 MP4 reais e medição natural do roteiro limítrofe
 49931535624 SUCCESS operacional, 19 testes; 187 objetos restaurados, 5 nativos, núcleo completo, 80,067s de capacidade, 154 palavras vs 156 exigidas, estimativa 59,23s. Omissões f7:2/f5:2/f9:1, todas SEM_EVIDENCIA_REVISADA; nenhuma voz submetida. Dois checkpoints históricos convergiram, não repetir outra restauração às cegas. dcc8591/8e69844/011e6df/63503aa: teste privado opt-in de medição natural quando estimativa fica no máximo 1s abaixo de 60, sem reduzir mínimo real, sem mudar voz/velocidade, sem dispensar qualquer gate factual/visual/temporal. Default estrito permanece. 154 palavras podem ou não gerar >=60s; uma única medição condicionada aos demais gates. Se áudio real <60, preservar e recuperar frase verificada, não preencher artificialmente. Run de 63503aa deve ser consultado antes de novo envio. Heitor encaminhou E413-CL, HEAD 5d19d49, sem merge; aceitação artística não implícita. Inspeção local dos três MP4 enviados: ffprobe todos 1080x1920 30fps sem áudio; NOAA 3,033s, Aral 27,9s, Tonga 27,8s. NOAA ocupa tela inteira, sem emenda evidente nas 6 amostras a 2fps; apenas prova de composição, não autenticidade integral. Aral: mapas amplos ocupam tela mas repetem ângulo e rio/lago pequenos; satélite 11–14s ~60% pixels quase pretos/50% linhas quase inteiramente pretas; barcos 19–22s ~43%/42%. Tonga: abertura boa, mapa oceânico sem aproximação suficiente; 4–7s ~52% quase preto, 13–16s ~44%, 17–23s ~68–69%, 24–27s ~51–70%; palco duplo concentra dois quadros em área central/superior, grande área inferior inutilizada; o rótulo 'Imagem ilustrativa' aparece excessivamente e fontes minúsculas. Métricas por amostragem de 1s, não critério de rejeição isolado de cena escura. Não homologar palco duplo comercial; exigir layout adaptativo com escala máxima admissível, contexto completo + zoom sincronizado, aproveitar área vertical sem duplicação decorativa, aproximação cartográfica com origem/chegada coerentes, preservar rótulos científicos necessários e evitar rótulo ilustrativo genérico em filmagem factual. Travessia candidata sob veto comparações/dados/mapas; expansão generativa não em evidência factual, mapas ou satélite. Autorizar livro permanente apenas por decisão explícita do Heitor, teto diário gratuito e parada automática, não contornar cota. Claude deve focar lacunas hidro f7:2/f5:2/f9:1 e Aral f4:1/f5:1, CPU, sem GPU concorrente à voz; resultados E413 ainda parciais. Main e branch Claude intactas, sem serviço pago.
+
+## §E413-CL — 16/12/2026 — Frente estrutural Claude: cobertura, master 1080x1920, motor pronto e fluxo único
+Branch `claude-e413-estrutural-20261216`, criada da ponta 6a6cefa do ChatGPT (sem merge; branch dele e main intactas). Identificada por nome, não por número, para não colidir. US$ 0; nenhum envio ao Kaggle, IA, voz ou publicação. Resultados PENDING. Referências "§978-CL" em erros.json apontam para esta seção.
+
+**Gargalo encontrado** (replay offline das revisões reais do cofre, capacidades antigas reproduzidas): a maior perda não era falta de acervo, e sim evidência JÁ aprovada descartada pelo piso de 45% de tela, e mapas do brief que nunca chegavam ao planejador.
+
+| Caso | Antes | Depois | Falta |
+|---|---|---|---|
+| Mar de Aral | 30,9 s | 55,0 s | núcleo f4:1 (irrigação) e f5:1 (evaporação) sem prova direta |
+| Hunga Tonga | 19,0 s | 31,6 s | f5:2 e f8:1; mapas n5_1 e n10_1 reprovados no fiscal ATLAS |
+| Corais | 3,8 s | 19,0 s | núcleo sem evidência revisada |
+
+Capacidade não é filme pronto: as prévias parciais com prova direta têm 27,9 s (Aral) e 27,8 s (Tonga). NENHUM caso chegou a 60 s.
+
+**Implementado:**
+- `travessia_e413.py`: foto larga percorrida inteira no palco E410 (até 350 px/s); veto a comparação, mapa, dado e díptico. O veto surgiu de erro real: percorrer o díptico 2014/2000 do Aral mostraria o lago enchendo.
+- `palco_duplo_e413.py` + `dualStageE413.ts`: vídeo técnico com quadro inteiro e detalhe revisado em sincronia.
+- `expansao_e413.py`: o planejador gera pedidos Wan prontos e aceita masters do cache, por fonte e janela contida. Nunca expande satélite, mapa, dado, comparação ou mecanismo. Nos três casos gerou ZERO pedidos: os vídeos recusados eram vistas técnicas. Rota provada só com mídia sintética.
+- `visual_recovery_master.py`: 432x768/16 → 1080x1920/30. Núcleo vem do original nativo; exterior por Real-ESRGAN x4v3 (BSD-3, SHA fixo) e fluxo óptico (+3,0 dB sobre repetir quadro, no convés NOAA). ~4 min de CPU por cena de 3 s. Run 49926773610 sobre a cena NOAA já gerada.
+- `e413_master_bridge.py`: liga o master ao Remotion conferindo SHA, tempo e pixels do núcleo.
+- `e413_consolidar.py`: revisões → mapas → planejador → masters → MP4, com cache. Área ampla usa o localizador offline (também no fluxo integral). Run 49920167608: Aral e Tonga em 1080x1920.
+- Motor sd.cpp pré-compilado por SHA (`visual_recovery_engine.json`; CUDA 13/T4, AVX2, AVX-512; ramos `claude-e413-motor-*`). CPU: 15-17 min de compilação → 1,6 s medido. CUDA: 34 min de compilação evitados por envio; binário abre, mas NÃO foi testado em GPU. Se falhar, compila como antes. Q8 não rebaixa os 10 GB originais.
+
+**Testes:** 13 em `tests/test_e413_estrutura.py`; regressão de 78 arquivos: 751 passaram, 2 falharam (`test_mapa_prototipo...` já falhava na base; outro por `cairosvg` ausente no ambiente).
+
+**Bloqueio restante para autonomia:** prova central depende de revisão visual com livro de cota por pauta (32 chamadas em corais, esgotado). Sem revisão nova, nenhum ajuste de composição cria a prova que falta.
+
+**Próximo:** (1) Heitor decide sobre livro gratuito permanente; (2) aquisição dirigida de f4:1/f5:1 do Aral e revisão, caso mais próximo de 60 s; (3) com o Kaggle livre, um envio para validar o motor CUDA; (4) ChatGPT: arte da travessia e do palco duplo.
+
+## §E414-CL — 16/12/2026 — Tela vertical, inspetor, mapas que chegam e provas recuperadas (Claude)
+Ramo `claude-e414-tela-vertical-20261216`, criado da ponta 577968b do ChatGPT + E413 (sem merge; ramo dele e main intactos). US$ 0, CPU, nenhum envio ao Kaggle, nenhuma voz, nada publicado. Aprovação visual PENDENTE de Heitor.
+
+**Motivo:** Heitor reprovou palco duplo, imagem alta com preto embaixo, rótulo "Imagem ilustrativa" e mapa sem aproximação. `palco_duplo_e413`, `travessia_e413` e `dualStageE413` foram REMOVIDOS.
+
+| Medido no MP4 | Antes (E413) | Depois (run 49950553261) |
+|---|---|---|
+| Tonga: linhas vazias / pixels quase pretos | 32,0% / 40,3% | 2,1% / 10,3% |
+| Aral: linhas vazias / pixels quase pretos | 14,6% / 16,5% | 0,0% / 1,1% |
+| Vazio pela geometria (inspetor) | não existia | Tonga 2,0%; Aral 1,4% |
+
+Ressalva: o fundo residual agora é tom da própria imagem, não preto; por isso vale mais a linha da geometria.
+
+**Implementado:**
+- `tela_e414.py` + `telaE414.tsx`: autoridade ÚNICA de tela para foto e vídeo real, a mesma no planejador e no render. COBERTURA, ACOMPANHA, PERCORRE (até 350 px/s), EMPILHADO (díptico, com anos declarados pela fonte e ordem cronológica), EXPANSAO, APROXIMACAO (0,45 s inteiro, depois enche a tela no núcleo revisado), INTEGRAL (gráfico/texto, nunca cortado). Sem região revisada não há recorte.
+- `e414_inspetor_tela.py`: geometria + pixels do MP4; roda dentro de `compile_render`. Registra `tela_aprovada`; ainda NÃO barra a entrega sozinho.
+- Expansão Wan: o pedido sai do vazio evitável medido, ordenado por tela perdida, só em vídeo comum. Nos casos reais houve ZERO pedidos (vistas técnicas ou já resolvidas pela câmera); gatilho provado só em teste.
+- "Imagem ilustrativa" removida. Ficam "Bordas recriadas por IA" e "Reconstituição ilustrativa", só em cena gerada. Escurecimento central removido; título maior.
+- Mapas: aproximação de ~4 a 6 vezes até o lugar nomeado, com parada; Pacífico resolvido.
+
+**Provas recuperadas sem aquisição nova:**
+- Aral f5:1: o revisor já declarava ação direta; a resposta caía por forma (ERR-124). ATENÇÃO: isto muda um portão; conferir no merge.
+- Hidrelétrica: preflight canônico no mesmo checkpoint → READY_FOR_APPROVED_VOICE: 84,5 s de capacidade, 165 palavras (exigidas 156), f9:1 recuperada. Antes: 80,1 s e 154. f7:2 e f5:2 seguem sem prova e ficam fora do roteiro. O TEXTO MUDOU (text_sha256 f99f4baa1688…): a narração já enviada ao Kaggle (25b1ce62…) não serve a este plano. Nada foi reenviado.
+
+**Pendências:**
+1. Aral f4:1 (irrigação/algodão): as 2 últimas das 16 chamadas autorizadas foram usadas. Reservatório Hanhowuz deu só contexto; "Cotton to weigh (Uzbekistan)-04" não foi julgado (Gemini 503). Livro esgotado; nova chamada só com autorização de Heitor. Capacidade do Aral: 58,8 s.
+2. Tonga 32,1 s: faltam f5:2 e f8:1; mapas n5_1 e n10_1 (relação entre lugares distantes) reprovados no fiscal ATLAS.
+3. O clipe de satélite do Aral é um laço: no fim salta de 2024 para 2012. Falta cortar antes do reinício.
+4. Letreiro embutido da fonte (GOES-17) aparece cortado na borda.
+5. Hidrelétrica ainda não foi renderizada com a tela nova. Motor CUDA ainda sem teste em GPU.
+
+**Testes:** 866 em arquivos afetados: 863 passaram; 2 falhas já existiam na base 577968b e 1 é `cairosvg` ausente no ambiente local.

@@ -1,4 +1,4 @@
-name: E412 - full hydro from preserved 15-unit checkpoint
+name: E412 - full hydro exact natural timing measurement
 on:
   push:
     branches: [chatgpt-e409-integracao-20261214]
@@ -37,6 +37,7 @@ jobs:
       - run: |
           python -m unittest scripts.test_e412_recovery_rcm scripts.test_e412_gpu_voice_import
           python -m pytest -q tests/test_narrativa_evidencia_e406.py -k migracao
+          python -m pytest -q tests/test_e412_medicao_proxima_minimo.py
       - name: Restore only verified hydro checkpoint and revalidate whole current plan
         id: plan
         env:

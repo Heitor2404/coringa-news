@@ -19,6 +19,7 @@ def run(source,store):
     span=5.;spec={'raster':regional(bounds,'stage_atlas/ne2/source.tif')}
     ch={'title':'Rios do Mar de Aral','atlas':{'label':'Mar de Aral','lonlat':[60,45],'raster':spec['raster'],'roi':bounds}}
     p=G.mapplan(ch,span);p['rotulos']=[]
+    p['documentary_map_only']=True
     p['beats'][0]['movimento']='aproxima'
     p['palco']=A.palco_dos_beats(p)
     projected=[]

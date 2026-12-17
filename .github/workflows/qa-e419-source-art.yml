@@ -1,4 +1,4 @@
-name: E430 - high resolution regional geography and final sampling
+name: E430.1 - high resolution regional geography and final sampling
 on:
   push:
     branches: [chatgpt-e414-integracao-20261217]
@@ -37,7 +37,8 @@ jobs:
           python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
       - uses: ./.github/actions/setup-media-e418
       - run: python -m pytest -q tests/test_geometria_e426.py tests/test_amostras_e429.py
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: raster
         with:
           path: stage_atlas/ne2
           key: ne2-source-ed4a69ab9e7cc851
@@ -55,6 +56,11 @@ jobs:
             done
           fi
           verify
+      - uses: actions/cache/save@v4
+        if: steps.raster.outputs.cache-hit != 'true'
+        with:
+          path: stage_atlas/ne2
+          key: ne2-source-ed4a69ab9e7cc851
       - uses: actions/download-artifact@v4
         with:
           name: e409-aral-rivers

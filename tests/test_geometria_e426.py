@@ -22,3 +22,12 @@ def test_unproven_geometry_is_not_reused(tmp_path):
     (out/'mapa.mp4').write_bytes(b'video')
     (out/'comprovante_atlas.json').write_text(json.dumps({'river_context':{'names':r['names'],'source_sha256':r['geometry_sha256']}}))
     with pytest.raises(ValueError,match='RECIBO'):G.resolve(n,m,tmp_path)
+
+def test_camera_territorio_sem_sobrepor_creditos():
+    from src.v4.formatos import plano as A
+    beat={'composicao':'atlas.abertura','camadas':[{'componente':'editorial.titleOrPayoff','slot':'pergunta'}]}
+    plan={'formato':'atlas','beats':[beat],'documentary_map_only':True,'cta':False}
+    assert A.composicao_geografica(plan,beat)['quadro']==[100,620,880,900]
+    assert A.composicao_geografica({},beat)['quadro']==[100,620,880,600]
+    with pytest.raises(ValueError,match='MAP_ONLY_SCOPE'):
+        A.composicao_geografica({**plan,'cta':True},beat)

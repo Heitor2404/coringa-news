@@ -24,6 +24,13 @@ def faixas(f,caixa=(0.,1.)):
     v=escura|fora;topo=next((i for i in range(H) if not v[i]),H);base=next((i for i in range(H) if not v[H-1-i]),H)
     return (topo/H,base/H) if topo<H else (.5,.5)
 
+def laterais(f):
+    """Independent contiguous dark columns, no center crop or inferred ROI."""
+    dark=(f.max(2)<=18).mean(0)>=.97
+    left=next((i for i,v in enumerate(dark) if not v),len(dark))
+    right=next((i for i,v in enumerate(dark[::-1]) if not v),len(dark))
+    return (left/len(dark),right/len(dark)) if left<len(dark) else (.5,.5)
+
 def quadros(video,t0,t1,n=8):
     d=t1-t0;fps=n/d
     raw=subprocess.check_output(['ffmpeg','-v','error','-ss',f'{t0+.02:.3f}','-t',f'{d-.04:.3f}','-i',str(video),'-vf',f'fps={fps:.5f},crop=iw:trunc(ih*1770/1920/2)*2:0:0,scale={W}:{H}:flags=area','-f','rawvideo','-pix_fmt','rgb24','pipe:1'],timeout=120)
@@ -45,8 +52,8 @@ def planejado(shot):
     if t.get('paineis'):return {'modo':t['modo'],'preenchimento':1.,'inteiro_s':0.}
     from src.v4.formatos import tela_e414 as T
     span=shot['end']-shot['start'];w,h=t['dims'];ks=t['camera'];falta=0.
-    for a,b in zip(ks,ks[1:]):
-        if T.preenchimento(a,w,h)<.92:falta+=(min(b[0],span)-a[0])*(1. if T.preenchimento(b,w,h)<.92 else .7)
+    for a,b in zip(ks,ks[1:]+[[span,*ks[-1][1:]]]):
+        if T.preenchimento(a,w,h)<.92:falta+=max(0.,min(b[0],span)-a[0])*(1. if T.preenchimento(b,w,h)<.92 else .7)
     return {'modo':t['modo'],'preenchimento':round(T.media_preenchimento(ks,w,h,span),3),'inteiro_s':round(max(0.,falta),2)}
 
 def _decode_once(video,duration):
@@ -73,14 +80,25 @@ def inspecionar(props,video=None):
             idx=np.flatnonzero((times>=s['start'])&(times<s['end']))
             if not len(idx):raise ValueError('E415-CENA-SEM-AMOSTRA:'+s['id'])
             if len(idx)>12:idx=idx[np.linspace(0,len(idx)-1,12).round().astype(int)]
+            raw=[faixas(frames[i]) for i in idx]
             fs=[faixas(frames[i],caixa(s,float(times[i]-s['start']))) for i in idx]
             vaz=[a+b for a,b in fs];cheio=bool(q and q['preenchimento']>=.98)
             r['pixels']={'vazio_medio':round(float(np.mean(vaz)),3),'vazio_final':round(vaz[-1],3),'desvio_centro':round(max(abs(a-b)/2 for a,b in fs),3)}
+            r['pixels']['vazio_real_medio']=round(float(np.mean([a+b for a,b in raw])),3)
+            r['pixels']['desvio_real_max']=round(max(abs(a-b)/2 for a,b in raw),3)
+            # Side margins were invisible to the old row-only inspector. Keep
+            # independent diagnostics; don't treat dark technical content as padding.
+            sides=[laterais(frames[i]) for i in idx]
+            r['pixels']['vazio_lateral_medio']=round(float(np.mean([a+b for a,b in sides])),3)
+            if not protected and r['pixels']['vazio_lateral_medio']>VAZIO_MAX:
+                e.append('E420-VAZIO-LATERAL')
             if not cheio:
                 if np.mean(vaz)>VAZIO_MAX and not protected:e.append('E414-VAZIO-EVITAVEL')
                 if any(a+b>.12 and abs(a-b)/2>DESVIO_MAX for a,b in fs):e.append('E414-DESCENTRADO')
             elif np.mean(vaz)>.35:e.append('E414-PIXELS-DESMENTEM-PLANO')
+            elif np.mean(vaz)>VAZIO_MAX and not protected:e.append('E414-VAZIO-EVITAVEL')
             elif max(vaz)>.12:r['nota']='FAIXA_PRETA_NA_PROPRIA_FONTE'
+            if not protected and any(a+b>.12 and abs(a-b)/2>DESVIO_MAX for a,b in raw):e.append('E414-DESCENTRADO')
         elif q and q['preenchimento']<1-VAZIO_MAX and not protected:e.append('E414-VAZIO-EVITAVEL')
         if q and q['modo']=='APROXIMACAO' and q['inteiro_s']>ABRE_MAX_S+.1:e.append('E414-QUADRO-PEQUENO-DEMORADO')
         if q is None and s['type'] in ('photo','video'):e.append('E414-SEM-PLANO-DE-TELA')

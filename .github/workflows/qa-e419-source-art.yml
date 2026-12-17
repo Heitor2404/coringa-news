@@ -1,4 +1,4 @@
-name: E420 - integrated art revalidation and non-regression
+name: E421 - exact native source recovery and adaptive portrait proof
 on:
   push:
     branches: [chatgpt-e414-integracao-20261217]
@@ -41,13 +41,13 @@ jobs:
       - name: Recompose only failed original source shots without new inference
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-        run: python -m scripts.e419_source_art stage_documental/e420
+        run: python -m scripts.e419_source_art stage_documental/e421
       - name: Archive private diagnostic variants and report
         if: always()
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
         run: |
-          root=stage_documental/e420
+          root=stage_documental/e421
           files=()
           for f in status.json comparacao.jpg current-source-screen.json; do
             [[ ! -s "$root/$f" ]] || files+=("$root/$f")
@@ -59,10 +59,10 @@ jobs:
             cp "$folder/variant.mp4" "$root/$id.mp4"
             files+=("$root/$id.mp4")
           done
-          (( ${#files[@]} == 0 )) || bash scripts/arquivar_cofre_review.sh "review-e420-source-art-${GITHUB_RUN_ID}-1" "${files[@]}"
+          (( ${#files[@]} == 0 )) || bash scripts/arquivar_cofre_review.sh "review-e421-source-art-${GITHUB_RUN_ID}-1" "${files[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e420-status
-          path: stage_documental/e420/status.json
+          name: e421-status
+          path: stage_documental/e421/status.json
           retention-days: 7

@@ -63,7 +63,8 @@ def editorial_context(props,plan,shot):
         spoken=[]
         for g in props.get('documentary_captions',[]):
             if g['start']<s['end'] and g['end']>s['start']:
-                spoken.extend(w['w'] for w in g['words'])
+                spoken.extend(w['w'] for w in g['words']
+                              if w.get('s',g['start'])<s['end'] and w.get('e',g['end'])>s['start'])
         return {'id':s['id'],'kind':s['type'],'headline':s.get('headline'),
                 'lead':s.get('lead'),'source_in_seconds':s.get('source_in_seconds'),
                 'start':s['start'],'end':s['end'],'measured_caption_text':' '.join(spoken),
@@ -79,8 +80,8 @@ def editorial_context(props,plan,shot):
             'factual_role':next((n.get('papel_visual') for n in plan.get('necessidades_direcao',[]) if n['id']==shot['id']),None)}
 
 ART_REVIEW="""CRITÉRIO EDITORIAL DO MOTOR (não confundir passagem técnica com qualidade).
-A marca e card precisam formar hierarquia legível, com o tema do documentário claro na abertura. Legendas em português, alinhadas à esquerda e sem competir com os elementos essenciais. Não trate nomes de etapas internas como títulos editoriais. Preserve textos de atribuição realmente obrigatórios; não confunda uma fonte científica em inglês com uma boa composição em português.
-A identidade visual não passa por existir uma marca: exija hierarquia clara, legenda próxima à área útil, créditos discretos, transições que preservem continuidade e ocupação máxima compatível com a evidência. Se um plano horizontal precisa ser integral, não ordene cortar a informação; sinalize substituição por outro material adequado ou reflow real. Compare os planos adjacentes; não aprove uma sucessão de miniaturas, cartões ou recortes descontextualizados. Aproveitamento: observe o espaço visual efetivo dos referentes, não a caixa declarada do clipe. Reprove composição com faixas/áreas vazias evitáveis ou objeto pequeno sem justificativa factual. As métricas near_black_fraction e native_stage são sinais de diagnóstico, NÃO percentuais mínimos: cenas naturalmente escuras, rótulos e linhas finas podem ser legítimos. Não recomende corte que destrua informação ou atribuição.
+A marca e card precisam formar hierarquia legível, com o tema do documentário claro na abertura. Quando a legenda estiver oculta, reprove transcrição contínua na imagem. Preserve rótulos factuais em português e a evidência original. Não trate nomes de etapas internas como títulos editoriais. Preserve textos de atribuição realmente obrigatórios; não confunda uma fonte científica em inglês com uma boa composição em português.
+A identidade visual não passa por existir uma marca: exija hierarquia clara, rótulos legíveis sem esconder a evidência, créditos discretos, transições que preservem continuidade e ocupação máxima compatível com a evidência. Se um plano horizontal precisa ser integral, não ordene cortar a informação; sinalize substituição por outro material adequado ou reflow real. Compare os planos adjacentes; não aprove uma sucessão de miniaturas, cartões ou recortes descontextualizados. Aproveitamento: observe o espaço visual efetivo dos referentes, não a caixa declarada do clipe. Reprove composição com faixas/áreas vazias evitáveis ou objeto pequeno sem justificativa factual. As métricas near_black_fraction e native_stage são sinais de diagnóstico, NÃO percentuais mínimos: cenas naturalmente escuras, rótulos e linhas finas podem ser legítimos. Não recomende corte que destrua informação ou atribuição.
 Em um esquema explicativo, identifique o objeto/agente, o mecanismo/causa e a consequência reconhecíveis nos pixels. Formas abstratas, caixas, círculos ou partículas sem correspondência compreensível com a ação são FAIL em quality e semantic, ainda que se movam, tenham rótulos ou satisfaçam o limiar de movimento. Um desenho simples pode passar se explica inequivocamente o fato; não invente anatomia, escala, nem mecanismo. Uma trajetória geográfica deve usar referência espacial fundamentada, não dois retângulos genéricos.
 Se houver foco explicativo, verifique CADA marca no instante da respectiva palavra, se preserva o mecanismo, não encobre a peça e acrescenta explicação distinta. Reprove marca decorativa ou alvo incorreto.
 Compare a fala medida de cada plano com anterior e seguinte e com suas obrigações factuais. Reprove em semantic se a nova cena apenas repetir a mesma explicação com outro ângulo, sem uma etapa, relação ou observação nova; retomada de contexto ou continuidade do mesmo fato é legítima quando a nova imagem explica algo distinto. Não suponha duração de silêncio por ausência de legenda nem aprovação auditiva por amostras de pixels.\nEm filmagem, verifique se a ação realmente aparece; uma imagem representativa não prova uma ação específica. Miniaturas científicas e mosaicos só passam se os detalhes relevantes forem legíveis e explicados. Se o mesmo arquivo aparece em outros planos, procure ganho informativo concreto; intervalos diferentes não garantem variedade editorial.
@@ -104,7 +105,9 @@ def assess(props,plan,video,ask,frame=extract):
                 samples.append(sample);imgs.append(b)
             spec.append({'id':s['id'],'kind':s['type'],'need':needs.get(s['id'],{}).get('mostrar') or s.get('headline') or s.get('subject'),
                          'samples':samples,'editorial_context':editorial_context(props,plan,s)})
-        instruction="""Você é o fiscal interno de qualidade do Coringa Explica. Veja as imagens FINAIS realmente decodificadas, amostras por cena, na ordem informada (três padrão, mais o instante da palavra e centro do destaque quando houver foco explicativo). Não aprove por existir um arquivo. Avalie identidade Taiwan (marca CORINGA EXPLICA, textos/legendas legíveis, sem títulos duplicados/colisões), enquadramento (aproveitar espaço sem cortar informação, sem faixas vazias evitáveis), fidelidade à necessidade factual (não inventar ação nem aceitar imagens genéricas como prova específica), qualidade (sem quadros pretos, gráfico rudimentar, aparência de slide vazio, distorção ou animação incompreensível). Não exija movimento de uma foto, nem trate amostras como prova de continuidade. Se não puder verificar, marque FAIL. Cada regra deve ser PASS ou FAIL e explique evidência visível concreta. JSON {"scenes":[{"id":"id fornecido","identity":"PASS|FAIL","legibility":"PASS|FAIL","composition":"PASS|FAIL","semantic":"PASS|FAIL","quality":"PASS|FAIL","observation":"descrição concreta do que está visível e de qualquer falha"}]}. CENAS: """+json.dumps(spec,ensure_ascii=False)+'\n'+ART_REVIEW
+        instruction="""Você é o fiscal interno de qualidade do Coringa Explica. Veja as imagens FINAIS realmente decodificadas, amostras por cena, na ordem informada (três padrão, mais o instante da palavra e centro do destaque quando houver foco explicativo). Não aprove por existir um arquivo. Avalie identidade Taiwan (marca CORINGA EXPLICA, textos editoriais legíveis, sem títulos duplicados/colisões), enquadramento (aproveitar espaço sem cortar informação, sem faixas vazias evitáveis), fidelidade à necessidade factual (não inventar ação nem aceitar imagens genéricas como prova específica), qualidade (sem quadros pretos, gráfico rudimentar, aparência de slide vazio, distorção ou animação incompreensível). Não exija movimento de uma foto, nem trate amostras como prova de continuidade. Se não puder verificar, marque FAIL. Cada regra deve ser PASS ou FAIL e explique evidência visível concreta. JSON {"scenes":[{"id":"id fornecido","identity":"PASS|FAIL","legibility":"PASS|FAIL","composition":"PASS|FAIL","semantic":"PASS|FAIL","quality":"PASS|FAIL","observation":"descrição concreta do que está visível e de qualquer falha"}]}. CENAS: """+json.dumps(spec,ensure_ascii=False)+'\n'+ART_REVIEW
+        if props.get('documentary_hide_closed_captions') is True:
+            instruction+='\nLEGENDAS OCULTAS. A fala medida serve apenas para conferir a imagem e o instante dos destaques. Reprove legendas contínuas sobrepostas e avisos de imagem ilustrativa.'
         answer=ask(instruction,imgs)
         data=answer.get('scenes') if isinstance(answer,dict) else None
         if not isinstance(data,list) or len(data)!=len(group) or any(not isinstance(x,dict) for x in data) or {x.get('id') for x in data}!={s['id'] for s in group}:raise ValueError('E405-PIXEL-RESPONSE')
@@ -146,11 +149,21 @@ def main():
     qa=json.loads((root/'qa.json').read_text());p=json.loads(props.read_text());plan=json.loads((root/'plano.json').read_text())
     try:
         if qa.get('video_sha256')!=sha(video) or qa.get('props_sha256')!=sha(props):raise ValueError('E405-PIXEL-HASH')
-        r=assess(p,plan,video,accounted_ask)
-    except Exception as exc:r={'schema':SCHEMA,'publish':False,'status':'FAIL','reason':type(exc).__name__,'human_approval':'PENDING','scenes':[]}
+        from scripts.amostras_finais_e429 import extract_many
+        samples=extract_many(video,[t for s in p['shots'] for t in sample_times(s)])
+        local=os.getenv('CORINGA_E426_LOCAL_DIR')
+        if local:
+            from scripts.revisao_render_e431 import local_review
+            diagnostic=local_review(root,local,p,plan,samples)
+            if diagnostic['flagged']:raise ValueError('E431_LOCAL_RECHECK')
+        if os.getenv('CORINGA_E414_DEFER_PIXEL_REVIEW')=='1':
+            r={'schema':SCHEMA,'publish':False,'status':'PENDING','human_approval':'PENDING','scenes':[]}
+        else:r=assess(p,plan,video,accounted_ask,frame=lambda _,t:samples[t])
+    except Exception as exc:r={'schema':SCHEMA,'publish':False,'status':'FAIL','reason':str(exc) if str(exc).startswith('E431_') else type(exc).__name__,'human_approval':'PENDING','scenes':[]}
     r.update(video_sha256=sha(video),props_sha256=sha(props))
     out.write_text(json.dumps(r,ensure_ascii=False,indent=2));qa.update(pixel_review_status=r['status'],pixel_review_sha256=sha(out))
     (root/'qa.json').write_text(json.dumps(qa,indent=2))
+    if r['status']=='PENDING':return
     if r['status']!='PASS':raise SystemExit('E405: qualidade visual amostrada reprovada; entrega bloqueada')
     validate(r,p,sha(video),sha(props))
 if __name__=='__main__':main()

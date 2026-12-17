@@ -600,8 +600,8 @@ def necessidades_com_referentes(report,case):
 
 def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,complementos_revisados=None,minimo_s=60,orcamento_capitulos=None,metas_capitulos=None,auditoria=None,expansoes=None):
     if report.get('publish') is not False:raise ValueError('E254-PRIVADO')
-    from src.v4.veto_semantico_e426 import limpar
-    limpar(report)          # E426: prova reprovada não volta por cache, memória ou checkpoint antigo
+    from src.v4.veto_semantico_e426 import para_planejamento
+    report=para_planejamento(report)          # E426: prova reprovada não volta por cache, memória ou checkpoint antigo
     tri=necessidades_com_referentes(report,case)
     rows={r['necessidade_id']:r for r in report['cobertura']}
     if len(tri)!=len(report['triagem']) or len(rows)!=len(report['cobertura']) or not set(rows)<=set(tri):

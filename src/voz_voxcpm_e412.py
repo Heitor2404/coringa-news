@@ -40,7 +40,7 @@ def synthesize(text,output,reference,*,model=None,device='cpu',experimental_step
     if output.exists() or output.with_suffix(".json").exists():raise FileExistsError(output)
     chunks=split_script(text);output.parent.mkdir(parents=True,exist_ok=True)
     if model is not None and int(model.tts_model.sample_rate)!=REFERENCE_RATE:raise ValueError("VOXCPM_RATE")
-    audio=[];timings=[]
+    audio=[];timings=[];session={}
     cache_dir=Path(chunk_cache) if chunk_cache else None
     if cache_dir:cache_dir.mkdir(parents=True,exist_ok=True)
     for i,chunk in enumerate(chunks):
@@ -49,7 +49,9 @@ def synthesize(text,output,reference,*,model=None,device='cpu',experimental_step
         cached=cache_dir/(key+".npy") if cache_dir else None
         checksum=cache_dir/(key+".sha256") if cache_dir else None
         hit=False
-        if cached and cached.is_file() and checksum.is_file():
+        if key in session:
+            a=session[key];hit=True
+        elif cached and cached.is_file() and checksum.is_file():
             if hashlib.sha256(cached.read_bytes()).hexdigest()!=checksum.read_text().strip():raise ValueError("VOXCPM_CHUNK_CACHE_HASH")
             a=np.load(cached,allow_pickle=False).reshape(-1);hit=True
         else:
@@ -67,6 +69,7 @@ def synthesize(text,output,reference,*,model=None,device='cpu',experimental_step
         if cached and not hit:
             tmp=cached.with_suffix(".partial.npy");np.save(tmp,a,allow_pickle=False);tmp.replace(cached)
             checksum.write_text(hashlib.sha256(cached.read_bytes()).hexdigest())
+        session[key]=a
         timings.append({"index":i,"text":chunk,"duration_s":dur,"inference_s":time.monotonic()-t,"cache_hit":hit})
         print("VOXCPM_CHUNK",json.dumps(timings[-1],ensure_ascii=False),flush=True)
         if i:audio.append(np.zeros(round(.18*REFERENCE_RATE),dtype=np.float32))
@@ -81,6 +84,7 @@ def synthesize(text,output,reference,*,model=None,device='cpu',experimental_step
         tmp.replace(output)
     finally:tmp.unlink(missing_ok=True)
     row={"model":MODEL_ID,"revision":REVISION,"reference_sha256":REFERENCE_SHA,"text":text,"text_sha256":hashlib.sha256(text.encode()).hexdigest(),"audio_sha256":hashlib.sha256(output.read_bytes()).hexdigest(),"duration_s":len(samples)/REFERENCE_RATE,"chunks":timings,"device":device,"inference_steps":experimental_steps,"reference_conditioning":experimental_reference,"experimental_profile":experimental_steps!=10 or not experimental_reference,"rate":REFERENCE_RATE,"tempo_multiplier":1,"publish":False,"voice_identity":"CORINGA_VOXCPM2_PTBR_V1","status":"SYNTHESIZED_PENDING_TRANSCRIPTION"}
+    row.update(reused_chunks=sum(r["cache_hit"] for r in timings),reused_audio_s=sum(r["duration_s"] for r in timings if r["cache_hit"]))
     output.with_suffix(".json").write_text(json.dumps(row,ensure_ascii=False,indent=2),encoding="utf8")
     return row
 

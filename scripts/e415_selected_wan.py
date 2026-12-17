@@ -5,7 +5,7 @@ from src.v4.formatos import expansao_e413 as X,tela_e414 as T
 from scripts import visual_recovery_jobs as J
 
 def tasks(chosen):
-    jobs=[];seen=set()
+    jobs=[];seen=set();verified={}
     for shot,entry in chosen.items():
         if entry.get("kind")!="video" or entry.get("expansao") or entry.get("progressao"):continue
         if (entry.get("framing") or {}).get("modo")=="fonte_integral":continue
@@ -18,7 +18,9 @@ def tasks(chosen):
         cap=float(entry["cap"]);start=float(entry["window"]["source_in_seconds"])
         frames=X.quadros(cap)
         if frames>X.MAX_Q or not math.isfinite(start) or start<0 or start+frames/X.FPS>float(a.get("duration_s") or 0)+.001:continue
-        if not license or not path.is_file() or J.digest(path)!=a.get("sha256"):continue
+        if not license or not path.is_file():continue
+        if path not in verified:verified[path]=J.digest(path)
+        if verified[path]!=a.get("sha256"):continue
         req=X.pedido(entry,str(path),license)
         req["frames"]=frames
         normal=J.normalize(req);key=J.job_key(normal)
@@ -28,39 +30,42 @@ def tasks(chosen):
                      "benefit_s":round((1-q["preenchimento_medio"])*cap,3)})
     return sorted(jobs,key=lambda x:(-x["benefit_s"],x["shot"]))
 
-def process(chosen,store,providers=(),*,max_new=1,allow_generation=False):
+def process(chosen,store,providers=(),*,max_new=1,allow_generation=False,index=None,provider_factory=None):
     if type(max_new) is not int or not 0<=max_new<=3:raise ValueError("E415-WAN-BUDGET")
-    if providers and not allow_generation:raise ValueError("E415-WAN-AUTHORIZATION")
+    if (providers or provider_factory) and not allow_generation:raise ValueError("E415-WAN-AUTHORIZATION")
     report={"publish":False,"coverage_credit":False,"cost_usd":0,"rows":[],"ready":0,"new_attempts":0}
-    index=X.Indice(store.root)
+    if index is None:index=X.Indice(store.root)
     for row in tasks(chosen):
         req=row["request"];key=row["key"];start=req["start"]
         public={"shot":row["shot"],"key":key,"benefit_s":row["benefit_s"]}
         if index.buscar(req["source_sha256"],start,req["cap_s"]):
             status="CACHE_MASTER_READY"
-        elif store.cached(key):
+        elif store.cached(key) or (store.root/"jobs"/key/"raw.mp4").is_file():
             # CPU mastering of existing generation is allowed; never launch a model for outpaint.
             got=J.fulfil(store,req,row["source"],[],master=True)
             status="MASTER_READY" if got.get("master") else "MASTER_PENDING"
-        elif providers and report["new_attempts"]<max_new:
-            report["new_attempts"]+=1
-            got=J.fulfil(store,req,row["source"],list(providers),master=True)
-            status="MASTER_READY" if got.get("master") else got["state"]
-        else:status="QUEUED_NO_NEW_GPU"
+        else:
+            if provider_factory and report["new_attempts"]<max_new:
+                providers=provider_factory()
+                provider_factory=None
+            status="QUEUED_NO_NEW_GPU"
+            if providers and report["new_attempts"]<max_new:
+                report["new_attempts"]+=1
+                got=J.fulfil(store,req,row["source"],list(providers),master=True)
+                status="MASTER_READY" if got.get("master") else ("MASTER_PENDING" if got["state"]=="DONE" else got["state"])
         if status in ("CACHE_MASTER_READY","MASTER_READY"):report["ready"]+=1
         report["rows"].append({**public,"status":status})
     report["pending"]=[x for x in report["rows"] if x["status"] not in ("CACHE_MASTER_READY","MASTER_READY")]
     report["replan_required"]=bool(report["pending"])
     return report
 
-def from_environment(chosen):
+def from_environment(chosen,*,index=None):
     root=os.getenv("CORINGA_RECUPERACAO_STORE")
     if not root:return None
     store=J.Store(Path(root))
     approved=os.getenv("CORINGA_E415_WAN_FREE")=="1"
-    providers=[]
-    if approved:
+    def providers():
         if os.getenv("CAIXA_TETO_USD")!="0":raise ValueError("E415-WAN-COST")
         from scripts.e412_gpu_voice import other_gpu_active
-        if not other_gpu_active():providers=[J.Kaggle()]
-    return process(chosen,store,providers,allow_generation=approved,max_new=1)
+        return [] if other_gpu_active() else [J.Kaggle()]
+    return process(chosen,store,index=index,provider_factory=providers if approved else None,allow_generation=approved,max_new=1)

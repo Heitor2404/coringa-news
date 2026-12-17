@@ -55,3 +55,11 @@ def opcoes(report):
     if (report.get('asset_first') or {}).get('authority')=='DIRETOR_E405':
         from src.v4.formatos import asset_first_e405 as AF
         report['asset_first']=AF.director_portfolio(report['case'],report['triagem'],report['cobertura'])
+
+
+def para_planejamento(report):
+    """Never rewrite a checkpoint shared by the allocator and its retries."""
+    from copy import deepcopy
+    local = {**report, 'cobertura': deepcopy(report['cobertura'])}
+    limpar(local)
+    return local

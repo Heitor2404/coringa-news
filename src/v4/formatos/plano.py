@@ -455,6 +455,22 @@ def duracao_transicao(a: dict | None, b: dict | None) -> float:
     return round(min(K.get('transicao_max', 1.8), max(K.get('transicao_min', .8), d)), 2)
 
 
+def composicao_geografica(p, beat):
+    """Only an isolated documentary map can use the empty lower title lane."""
+    base = COMP.get(beat.get('composicao') or '')
+    if not p.get('documentary_map_only'):
+        return base
+    layers = beat.get('camadas') or []
+    if (p.get('formato')!='atlas' or beat.get('composicao')!='atlas.abertura'
+        or len(p['beats'])!=1 or p.get('cta') is not False or p.get('clipes')
+        or len(layers)!=1 or layers[0].get('componente')!='editorial.titleOrPayoff'
+        or layers[0].get('slot')!='pergunta'):
+        raise ValueError('E430_MAP_ONLY_SCOPE')
+    # Same horizontal safe area and title clearance. Stop above credits at 1574.
+    x,y,w,h = layout.quadro([100,620,880,900])
+    return {**base,'quadro':[x,y,w,h],'centro_intencao':[x+w/2,y+h/2]}
+
+
 def palco_dos_beats(p: dict) -> list[dict]:
     """cada beat → uma chave de palco: tipo da composição, câmera que enquadra o roi no quadro, véu da composição.
     Movimento medido na referência (atlas_ref.DERIVA): 'aproxima' (≈ +2,4 %/s enquanto camadas se revelam), 'fixo'
@@ -464,7 +480,7 @@ def palco_dos_beats(p: dict) -> list[dict]:
     ini = [b.get('t', min((L['t0'] for L in b['camadas']), default=0.0)) for b in beats]
     out, ultima = [], None
     for i, b in enumerate(beats):
-        c = COMP[b['composicao']]
+        c = composicao_geografica(p,b)
         t = ini[i]
         fim = ini[i + 1] if i + 1 < len(beats) else p.get('duracao', t + 5)
         k = {'t': t, 'tipo': c['palco'], 'composicao': b['composicao'], 'veu': c.get('veu', 'nenhum')}
@@ -974,7 +990,7 @@ def validar(plano: dict, imagens: dict | None = None) -> list[dict]:
             fins[bid] = tempos_b[ids[i + 1]] if i + 1 < len(ids) else dur
         rasters = [raster_info(r['nome']) for r in plano.get('rasters') or []]
         for b in plano['beats']:
-            comp = COMP.get(b.get('composicao') or '')
+            comp = composicao_geografica(plano,b)
             if not comp or comp['palco'] != 'mapa' or not b.get('roi') or not comp.get('quadro'):
                 continue
             t0 = tempos_b[b['id']] + next((k.get('dur_camera', 0) for k in ks if k['t'] == tempos_b[b['id']]), 0)
@@ -1056,7 +1072,7 @@ def validar(plano: dict, imagens: dict | None = None) -> list[dict]:
             for kk in ks:
                 if t >= kk['t']:
                     k = kk
-            qd = (COMP.get(k.get('composicao') or '') or {}).get('quadro')
+            qd = (composicao_geografica(plano,plano['beats'][0]) if plano.get('documentary_map_only') else COMP.get(k.get('composicao') or '') or {}).get('quadro')
             ativos = [L for L in Ls if not L.get('dinamica') and L['t0'] <= t <= L['t1'] + SAI]
             for pid, bx in pins.items():
                 ax, ay = bx['ancora']

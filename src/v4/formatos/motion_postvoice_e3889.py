@@ -37,7 +37,9 @@ def measured_anchor(shot,review,words,caps):
     if len(matches)!=1:return None,'MISSING_OR_AMBIGUOUS_MEASURED_PHRASE'
     a,w=matches[0];at=a-shot['start']
     if at<.35 or shot['end']-a<1.4:return None,'INSUFFICIENT_CONTEXT_OR_READING_TIME'
-    hits=[x['w'] for g in caps if g['start']<=a+.034 and g['end']>a for x in g['words'] if token(x['w'])==token(w)]
+    hits=[x['w'] for g in caps if g['start']<=a+.034 and g['end']>a for x in g['words']
+          if token(x['w'])==token(w) and (('s' not in x and 'e' not in x) or
+              (realnum(x.get('s')) and realnum(x.get('e')) and x['s']<x['e'] and abs(x['s']-a)<=.034))]
     if len(hits)!=1:return None,'CAPTION_BINDING'
     return {'schema':'coringa.motion.anchor.private.v1','publish':False,'at':at,'word':hits[0]},'MEASURED_PHRASE'
 

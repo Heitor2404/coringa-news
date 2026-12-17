@@ -102,3 +102,13 @@ def test_interior_de_navio_nao_vira_leito_seco_terceira_opiniao_cega():
         return CEGO if s is J.CEGO else juizo(verdict='only_related_background')
     r=J.Revisor(p,modelo='m');assert r.julgar([b'i'],n,'f',{})['motivo']=='DESCRICAO_CEGA_NAO_NOMEIA_O_PEDIDO' and r.julgar([b'i'],n,'f',{})['classe']=='contexto' and r.chamadas==3
     resp['v']='yes';assert J.Revisor(p,modelo='m').julgar([b'i'],n,'f',{})['classe']=='direta'
+
+def test_replanejamento_preserva_checkpoint_sem_reabilitar_prova():
+    _,x=_rel('0'*64)
+    r,_=_rel(x['sha256'])
+    original=json.dumps(r,sort_keys=True)
+    for _ in range(2):
+        local=V.para_planejamento(r)
+        assert local['cobertura'][0]['estado']=='LACUNA_PENDENTE'
+        assert 'selecionado' not in local['cobertura'][0]
+        assert json.dumps(r,sort_keys=True)==original

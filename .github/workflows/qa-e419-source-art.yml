@@ -1,12 +1,13 @@
-name: E425 - map arrival, source-window discovery and final gate (fixture fix)
+name: E430.2 - high resolution regional geography and final sampling
 on:
   push:
     branches: [chatgpt-e414-integracao-20261217]
     paths: ['.github/workflows/qa-e419-source-art.yml']
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: cofre-unico
+  group: regional-e430
   cancel-in-progress: false
 jobs:
   source-art:
@@ -35,51 +36,42 @@ jobs:
           npm ci --prefix motor4 --no-audit --no-fund
           python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt beautifulsoup4 pyyaml cairosvg numba pytest
       - uses: ./.github/actions/setup-media-e418
-      - name: Integrated regressions before restoring media
+      - run: python -m pytest -q tests/test_geometria_e426.py tests/test_amostras_e429.py
+      - uses: actions/cache/restore@v4
+        id: raster
+        with:
+          path: stage_atlas/ne2
+          key: ne2-source-ed4a69ab9e7cc851
+      - name: Validate Natural Earth II against pinned metadata
         run: |
-          python -m pytest -q tests/test_art_e419.py tests/test_e413_estrutura.py tests/test_e414_tela.py tests/test_e415_integrado.py tests/test_media_contract_e418.py tests/test_e417_reflow.py tests/test_direcao_visual_e422.py tests/test_politica_animacao.py tests/test_animacoes_externas_e406.py tests/test_github_animation_e423.py tests/test_e424_direction.py tests/test_e425_art.py
-          npx --prefix motor4 --no-install tsc --noEmit --project motor4/remotion/tsconfig.json
-      - name: Prove exact rejected archive, corrected maps and commercial source bytes
-        env:
-          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-        run: python -m scripts.e422_audit stage_documental/e425
-      - name: Verify original hydro animation and rights without inference
-        run: python -m scripts.e424_sources stage_documental/e425-sources
-      - name: Archive private diagnostic variants and report
-        if: always()
-        env:
-          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
-        run: |
-          root=stage_documental/e425
-          files=()
-          for f in status.json; do
-            [[ ! -s "$root/$f" ]] || files+=("$root/$f")
-          done
-          # Vault asset names are unique, preserve shot IDs.
-          for folder in "$root"/*; do
-            [[ -d "$folder" && -s "$folder/mapa.mp4" ]] || continue
-            id="$(basename "$folder")"
-            cp "$folder/mapa.mp4" "$root/$id.mp4"
-            files+=("$root/$id.mp4")
-            if [[ -s "$folder/contact.jpg" ]]; then cp "$folder/contact.jpg" "$root/$id-contact.jpg"; files+=("$root/$id-contact.jpg"); fi
-          done
-          if [[ -s stage_documental/e425-sources/status.json ]]; then
-            cp stage_documental/e425-sources/status.json "$root/hydro-source-status.json"
-            files+=("$root/hydro-source-status.json")
-          fi
-          if [[ -s stage_documental/e425-sources/tva-contact.jpg ]]; then
-            cp stage_documental/e425-sources/tva-contact.jpg "$root/tva-contact.jpg"
-            files+=("$root/tva-contact.jpg")
-          fi
-          if [[ -s stage_documental/e425-sources/windows.json ]]; then
-            for f in stage_documental/e425-sources/windows.json stage_documental/e425-sources/tva.ogv stage_documental/e425-sources/tva-window-*.mp4; do
-              [[ -s "$f" ]] && files+=("$f")
+          mkdir -p stage_atlas/ne2
+          meta=motor4/formatos/dados/raster/ne2_mundo.json
+          sha=$(jq -r '.fonte.sha256' "$meta")
+          url=$(jq -r '.fonte.url' "$meta")
+          dest=stage_atlas/ne2/source.tif
+          verify() { echo "$sha  $dest" | sha256sum -c -; }
+          if ! test -f "$dest" || ! verify; then
+            for src in "$url" "${url/raw.githubusercontent.com/media.githubusercontent.com/media}"; do
+              if curl -fsSL --proto '=https' --max-time 280 "$src" -o "$dest" && verify; then break; fi
             done
           fi
-          (( ${#files[@]} == 0 )) || bash scripts/arquivar_cofre_review.sh "review-e425-art-${GITHUB_RUN_ID}-1" "${files[@]}"
+          verify
+      - uses: actions/cache/save@v4
+        if: steps.raster.outputs.cache-hit != 'true'
+        with:
+          path: stage_atlas/ne2
+          key: ne2-source-ed4a69ab9e7cc851
+      - uses: actions/download-artifact@v4
+        with:
+          name: e409-aral-rivers
+          path: stage_documental/e409-aral-rivers
+          run-id: 49539863230
+          github-token: ${{ github.token }}
+      - name: Render current cartography from verified source geometry
+        run: python -m scripts.e426_geometria stage_documental/e409-aral-rivers stage_atlas/e426
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e425-status
-          path: stage_documental/e425/status.json
+          name: e430-geometria
+          path: stage_atlas/e426/
           retention-days: 7

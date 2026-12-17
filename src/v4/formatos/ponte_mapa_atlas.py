@@ -406,6 +406,13 @@ def validar_comprovante(media:dict) -> list[str]:
         errors.append("comprovante com estado editorial incoerente")
     if q.get("video_sha256")!=sha256(src) or media.get("expected_sha256")!=q.get("video_sha256"):
         errors.append("MP4 não é o clipe identificado por SHA no comprovante")
+    if q.get("river_context"):
+        river=q["river_context"];pixels=q.get("river_pixel_proof") or {}
+        lines=pixels.get("line_pixels") or []
+        if (pixels.get("video_sha256")!=q.get("video_sha256") or pixels.get("props_sha256")!=q.get("props_sha256")
+            or pixels.get("source_pixels",{}).get("pass") is not True or [x.get("name") for x in lines]!=river.get("names")
+            or not lines or any(x.get("tested",0)<10 or x.get("ratio",0)<.65 for x in lines)):
+            errors.append("E426-GEOMETRIA-PIXELS-NAO-VINCULADOS")
     if not q.get("mapeamento",{}).get("rasters_ativos") or not q.get("quadros_reais"):
         errors.append("sem raster real e amostras de quadros auditadas")
     return errors

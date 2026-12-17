@@ -1,0 +1,33 @@
+import json
+from pathlib import Path
+import pytest
+from src.v4.formatos import geometria_registrada_e426 as G,direcao_visual_e422 as D
+
+def obligation():
+    r=json.loads(G.REGISTRY.read_text())['entries'][0]
+    return r,{'necessidade':'territorio','id':r['need'],'fatos':r['facts'],'mostrar':r['show']},{'case_id':r['case'],'objective':'localizacao'}
+def test_exact_geometry_obligation():
+    r,n,m=obligation()
+    assert G.match(n,m)==r
+    assert D.map_intent(n['mostrar'])=='GEOMETRY'
+    assert G.match({**n,'fatos':['other']},m) is None
+    assert G.match({**n,'mostrar':'Localizar apenas a região'},m) is None
+    assert G.match(n,{**m,'case_id':'other'}) is None
+def test_no_fallback_to_generic_locator(tmp_path):
+    r,n,m=obligation()
+    with pytest.raises(ValueError,match='NAO-DISPONIVEL'):G.resolve(n,m,tmp_path)
+def test_unproven_geometry_is_not_reused(tmp_path):
+    r,n,m=obligation()
+    out=tmp_path/r['key'];out.mkdir()
+    (out/'mapa.mp4').write_bytes(b'video')
+    (out/'comprovante_atlas.json').write_text(json.dumps({'river_context':{'names':r['names'],'source_sha256':r['geometry_sha256']}}))
+    with pytest.raises(ValueError,match='RECIBO'):G.resolve(n,m,tmp_path)
+
+def test_camera_territorio_sem_sobrepor_creditos():
+    from src.v4.formatos import plano as A
+    beat={'composicao':'atlas.abertura','camadas':[{'componente':'editorial.titleOrPayoff','slot':'pergunta'}]}
+    plan={'formato':'atlas','beats':[beat],'documentary_map_only':True,'cta':False}
+    assert A.composicao_geografica(plan,beat)['quadro']==A.layout.quadro([100,620,880,900])
+    assert A.composicao_geografica({},beat)['quadro']==A.layout.quadro([100,620,880,600])
+    with pytest.raises(ValueError,match='MAP_ONLY_SCOPE'):
+        A.composicao_geografica({**plan,'cta':True},beat)

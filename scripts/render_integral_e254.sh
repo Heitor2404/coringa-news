@@ -98,13 +98,31 @@ s=json.loads(path.read_text());q=json.loads(qpath.read_text())
 s.update(video_sha256=q['video_sha256'],props_sha256=q['props_sha256'])
 path.write_text(json.dumps(s,ensure_ascii=False,indent=2))
 q.update(screen_status='PASS' if s['aprovada'] else 'FAIL',screen_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
-qpath.write_text(json.dumps(q,indent=2))
+from scripts.sincronia_final_e428 import inspect
+try:
+    if not s['aprovada']:
+        raise ValueError('E428_SCREEN_FAILED')
+    receipt=inspect(root)
+    if receipt['video_sha256']!=q['video_sha256']:
+        raise ValueError('E428_CHANGED_VIDEO')
+except Exception as exc:
+    gate=json.loads((root/'integral.json').read_text())
+    gate.update(pronto_para_render_privado=False,motivo=str(exc)[:180] if isinstance(exc,ValueError) else 'E428_SYNC_ERROR')
+    (root/'integral.json').write_text(json.dumps(gate,indent=2))
+    q.update(final_sync_status='BLOCKED')
+    raise
+else:
+    proof=root/'sincronia-final-e428.json'
+    proof.write_text(json.dumps(receipt,indent=2))
+    q.update(final_sync_status='PASS',final_sync_sha256=hashlib.sha256(proof.read_bytes()).hexdigest())
+finally:
+    qpath.write_text(json.dumps(q,indent=2))
 PY
 fi
 
 # Never mark a render approved when semantic review is unavailable. This mode
 # is only for a private technical candidate, with no new vision consumption.
-if [[ "${CORINGA_E414_DEFER_PIXEL_REVIEW:-0}" == 1 ]]; then
+if [[ "${CORINGA_E414_DEFER_PIXEL_REVIEW:-0}" == 1 && -z "${CORINGA_E426_LOCAL_DIR:-}" ]]; then
   python - <<'PY'
 import hashlib,json
 from pathlib import Path

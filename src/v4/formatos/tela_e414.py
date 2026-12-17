@@ -116,9 +116,14 @@ def planejar(entry,*,janela=None,span=None,rapido=False):
     if m:return m[1](_planejar(m[0],span=span,rapido=rapido))
     q=_planejar(entry,janela=janela,span=span,rapido=rapido);c=entry['candidate'];src=c.get('local_source')
     if rapido or entry.get('kind')!='video' or not src or not Path(src).is_file() or entry.get('expansao'):return q
-    from .letreiro_e415 import corrigir
+    from .letreiro_e415 import corrigir,blocos,validar_percurso
     r=[b for _,b in regioes(entry)];n=min(r,key=lambda b:(b[2]-b[0])*(b[3]-b[1])) if r else None
-    return corrigir(q,src,c['aquisicao']['sha256'],float((entry.get('window') or {}).get('source_in_seconds') or 0),float(span or entry.get('cap') or 3.8),n)
+    t0=float((entry.get('window') or {}).get('source_in_seconds') or 0)
+    dur=float(span or entry.get('cap') or 3.8)
+    if q['modo'] not in ('COBERTURA','APROXIMACAO','PERCORRE','ACOMPANHA'):return q
+    sha=c['aquisicao']['sha256']
+    candidato=corrigir(q,src,sha,t0,dur,n)
+    return validar_percurso(q,candidato,blocos(src,sha,t0,dur),regioes(entry),dur)
 
 def _planejar(entry,*,janela=None,span=None,rapido=False):
     """Decisão de tela para uma opção já aprovada pelos portões canônicos.
@@ -219,7 +224,7 @@ def conferir(tela,sha,dims):
         limite=ART.PHOTO_MAX+1e-5
     for cam in [tela['camera'],*[p['camera'] for p in tela.get('paineis') or []]]:
         if not cam or cam[0][0]!=0 or any(a[0]>b[0] for a,b in zip(cam,cam[1:])) or any(not all(math.isfinite(v) for v in k) or not 0<=k[1]<=1 or not 0<=k[2]<=1 or not 0<k[3]<=limite for k in cam):raise ValueError('E414-TELA-CAMERA')
-    return {k:tela[k] for k in ('schema','sha256','dims','modo','camera','paineis','natureza','vazio_evitavel','justificativa','foto_roi_e419') if k in tela}
+    return {k:tela[k] for k in ('schema','sha256','dims','modo','camera','paineis','natureza','vazio_evitavel','justificativa','foto_roi_e419','letreiro') if k in tela}
 
 def fundo(path,video=False,t=0.):
     """Tom das bordas da própria imagem, escurecido: o pouco que sobra nunca é preto chapado."""

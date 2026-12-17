@@ -9,15 +9,19 @@ relatório que o planejador já consome. Nada é aprovado por metadado; nada rep
 import copy,hashlib,json,re,time
 from pathlib import Path
 from src.v4 import veto_semantico_e426 as VETO
-OPCOES={'type':'object','properties':{'shots':{'type':'array','minItems':2,'maxItems':4,'items':{'type':'object','properties':{
-    'shot_pt':{'type':'string','minLength':12,'maxLength':150},'kind':{'enum':['moving_footage','still_photo','satellite_or_data_image']},
-    'queries_en':{'type':'array','minItems':2,'maxItems':3,'items':{'type':'string','minLength':4,'maxLength':60}}},'required':['shot_pt','kind','queries_en'],'additionalProperties':False}}},'required':['shots'],'additionalProperties':False}
+OPCOES={'type':'object','properties':{'things':{'type':'array','minItems':1,'maxItems':3,'items':{'type':'object','properties':{
+    'thing_pt':{'type':'string','minLength':3,'maxLength':60},'kind':{'enum':['moving_footage','still_photo','satellite_or_data_image']},
+    'queries_en':{'type':'array','minItems':2,'maxItems':3,'items':{'type':'string','minLength':4,'maxLength':45}}},'required':['thing_pt','kind','queries_en'],'additionalProperties':False}}},'required':['things'],'additionalProperties':False}
 ESCOLHA={'type':'object','properties':{'picks':{'type':'array','maxItems':5,'items':{'type':'object','properties':{'id':{'type':'integer'},'shot':{'type':'integer'}},'required':['id','shot'],'additionalProperties':False}}},'required':['picks'],'additionalProperties':False}
-P_OPCOES="""You plan shots for a factual documentary that may only use REAL existing footage, photos, satellite images or published data images.
-TOPIC: {tema}
-SENTENCE (Portuguese) that the narrator says: {fala}
-Already tried without success: {falhou}
-Propose 2 to 4 different shots that would honestly show this sentence. Rules: one concrete, recognisable subject each, named specifically (place, species, machine, plant, event); something that museums, agencies or Wikimedia Commons really have; no invented scene, no generic stock mood, no animation to be made. If the sentence is about temperature, spread or change over years, a satellite or data image is a valid shot. shot_pt: one Portuguese sentence starting with "Mostrar". queries_en: short search terms (2 to 5 words) as a file title would be written, using proper names; one may be in the local language of the place."""
+P_OPCOES="""TOPIC: {tema}
+SENTENCE (Portuguese) the narrator says: {fala}
+PREVIOUS SENTENCE, for pronouns: {antes}
+Name 1 to 3 PHYSICAL THINGS that this sentence is about and that a real photo, film or satellite image can show: the place, animal, machine, object, event or plant named in it. Rules:
+- thing_pt: the thing only, 1 to 7 Portuguese words, with its proper name when the sentence or topic has one. No scene, no action added, no brand, date, vehicle or person that the sentence does not mention.
+- If the sentence is abstract, name the concrete thing it refers to.
+- kind: satellite_or_data_image for regions, seas, weather, temperature or change over years; moving_footage only if the sentence describes movement.
+- queries_en: 2 or 3 very short English searches (1 to 3 words plus the proper name), as file titles on Wikimedia Commons.
+Already tried without success: {falhou}"""
 P_ESCOLHA="""SENTENCE (Portuguese): {fala}
 TOPIC: {tema}
 WANTED SHOTS: {tiros}
@@ -83,13 +87,23 @@ class Recuperador:
     def __init__(self,report,raiz,*,local,revisor,aquisidor,homologado=False,prazo_s=6000,relogio=time.monotonic,diario=None):
         self.r,self.raiz,self.local,self.rev,self.aq=report,Path(raiz),local,revisor,aquisidor
         self.homologado=homologado;self.fim=relogio()+prazo_s;self.relogio=relogio;self.log=diario if diario is not None else []
-        self.tema=report['case'].get('tema') or '';self.vistos={(x['unidade'],x['sha256'],x.get('inicio')) for x in self.log if x.get('sha256')}
+        self.tema=report['case'].get('tema') or '';self.vistos={(x['unidade'],x['sha256'],x.get('inicio'),x.get('tiro')) for x in self.log if x.get('sha256')}
         self.usos={h for v in provas(report).values() for _,h,_ in v}
     def nota(self,**k):self.log.append(k);print('E426',json.dumps(k,ensure_ascii=False,default=str)[:420],flush=True)
     def opcoes(self,l,falhou):
-        o=self.local([],P_OPCOES.format(tema=self.tema,fala=l['fala'],falhou='; '.join(falhou) or 'nothing yet'),OPCOES,max_tokens=700)['shots']
+        """Primeiro o que a pauta já pedia (com as consultas dela); depois só a COISA citada na frase, sem cena inventada."""
+        un=de_unidade(self.r['case']);o=[]
+        for n in self.r['triagem']:
+            if un.get(n['id'])!=l['unidade'] or n.get('necessidade')!='registro' or n['id'].startswith('e426-'):continue
+            m=str(n['mostrar']).split('| Frase factual')[0].strip(' |.');q=[x for x in (n.get('pesquisa') or {}).get('consultas_en') or [] if 3<len(x)<=80]
+            if m.startswith('Registro real que demonstre') or not q or m in falhou:continue
+            o.append({'shot_pt':m,'kind':'moving_footage' if n.get('evidencia_visual')=='movimento' else 'still_photo','queries_en':q[:3]})
+        t=falas(self.r['case']);ks=list(t);i=ks.index(l['unidade']);antes=t[ks[i-1]] if i else '-'
+        for x in self.local([],P_OPCOES.format(tema=self.tema,fala=l['fala'],antes=antes,falhou='; '.join(falhou) or 'nothing'),OPCOES,max_tokens=400)['things']:
+            m='Mostrar '+x['thing_pt'].strip(' .')
+            if m not in falhou and m not in [y['shot_pt'] for y in o]:o.append({'shot_pt':m,'kind':x['kind'],'queries_en':x['queries_en']})
         if l['movimento']:o=sorted(o,key=lambda x:x['kind']!='moving_footage')
-        return o
+        return o[:5]
     def escolher(self,l,tiros,chaves):
         if not chaves:return []
         lista='\n'.join(f"{i}: {str(self.aq.pool[k]['c'].get('titulo'))[:110]} | {re.sub('<[^>]+>',' ',str(self.aq.pool[k]['c'].get('descricao') or ''))[:170]}" for i,k in enumerate(chaves))
@@ -124,6 +138,7 @@ class Recuperador:
         if j['classe']!='direta':return 'RECUSADO_LOCAL',j['motivo']+' | '+str(j['juizo'].get('problem'))[:120],None,None
         c=self.canonica(need,c,inicio);d=c.get('decisao') or {}
         if d.get('estado')!='PERTINENTE_PRIVADO':return 'RECUSADO_CANONICO',d.get('motivo'),None,None
+        if l['nucleo'] and d.get('grau_evidencia')!='direta':return 'RECUSADO_CANONICO','CONTEXTO_NAO_PROVA_FRASE_CENTRAL',None,None
         return 'PROVADO',d.get('grau_evidencia'),c,need
     def canonica(self,need,c,inicio):
         from scripts.e412_local_lab import inspect
@@ -131,11 +146,11 @@ class Recuperador:
         def ask(prompt,imagens):
             return self.local(list(imagens),prompt+'\nResponda exclusivamente no formato JSON imposto. Frases curtas e concretas. Use null se incerto.',response_schema(prompt,len(imagens)),max_tokens=1600)
         j=c.get('juizos_locais');r=inspect(need,{k:v for k,v in c.items() if k!='juizos_locais'},inicio,ask);r['juizos_locais']=j;r['revisor']='local_e426';return r
-    def rodar(self,nativas=(),rodadas=3,por_frase=4):
+    def rodar(self,nativas=(),rodadas=3,por_frase=4,so=None):
         from src.v4.formatos import fila_evidencia_e415 as FE
         falhou={}
         for rodada in range(rodadas):
-            ls=lacunas(self.r,nativas);ganhou=0
+            ls=[x for x in lacunas(self.r,nativas) if so is None or x['unidade'] in so];ganhou=0
             self.nota(etapa='LACUNAS',rodada=rodada,total=len(ls),nucleo=[x['unidade'] for x in ls if x['nucleo']],falta_s=round(sum(x['falta_s'] for x in ls),1))
             if not ls:break
             for l in ls:
@@ -145,7 +160,9 @@ class Recuperador:
             if not ganhou and rodada:break
         return self.resumo()
     def frase(self,l,falhou,por_frase,FE):
-        tiros=self.opcoes(l,falhou);qs=[q for t in tiros for q in t['queries_en']]
+        tiros=self.opcoes(l,falhou)
+        if not tiros:return 0
+        qs=list(dict.fromkeys(q for t in tiros for q in t['queries_en']))[:9]
         tipos=('video','foto') if not l['movimento'] else ('video',)
         self.aq.buscar(qs,tipos);chaves=[]
         for q in qs:chaves+= [k for k in self.aq.fila([q],l['movimento'])[:7] if k not in chaves]
@@ -163,8 +180,9 @@ class Recuperador:
             if meta['sha256'] in self.usos:self.nota(etapa='REPETIDO',unidade=l['unidade'],titulo=c.get('titulo'));continue
             ini=[None] if c['tipo']=='foto' else (FE.janelas({'aquisicao':meta,'local_source':str(f)},maximo=3) or [])
             for n,t in enumerate(ini):
-                if (l['unidade'],meta['sha256'],t) in self.vistos:continue
-                self.vistos.add((l['unidade'],meta['sha256'],t))
+                v=(l['unidade'],meta['sha256'],t,tiro['shot_pt'])
+                if v in self.vistos:continue
+                self.vistos.add(v)
                 try:e,m,cc,need=self.provar(l,tiro,c,meta,f,t,n)
                 except Exception as x:e,m,cc,need='FALHA_REVISAO',type(x).__name__+':'+str(x)[:160],None,None
                 self.nota(etapa='REVISAO',unidade=l['unidade'],titulo=str(c.get('titulo'))[:80],pagina=c.get('pagina'),sha256=meta['sha256'],inicio=t,estado=e,motivo=m,tiro=tiro['shot_pt'])
@@ -191,3 +209,20 @@ class Recuperador:
         return caiu
     def resumo(self):
         ls=lacunas(self.r);return {'publicar':False,'lacunas':ls,'provados':sum(x.get('estado')=='PROVADO' for x in self.log),'revisados':sum(x.get('etapa')=='REVISAO' for x in self.log),'cont':dict(self.aq.cont),'juizos_reusados':self.rev.reusos}
+
+def juntar(base,partes):
+    """Une provas achadas em paralelo. A mesma imagem nunca prova duas frases: vale a central e, depois, a primeira."""
+    r=copy.deepcopy(base);usos={h for v in provas(r).values() for _,h,_ in v};tem={n['id'] for n in r['triagem']};nuc=set(r['case']['editorial_asset_first']['core_units']);novos=[];fora=[]
+    for q in partes:
+        un=de_unidade(q['case']);tri={n['id']:n for n in q['triagem']}
+        for row in q['cobertura']:
+            i=row['necessidade_id']
+            if not i.startswith('e426-') or i in tem:continue
+            ok=[c for z in row.get('rodadas') or [] for c in z['pesquisa']['candidatos'] if (c.get('decisao') or {}).get('estado')=='PERTINENTE_PRIVADO']
+            if ok:novos.append((un[i] not in nuc,un[i],tri[i],ok[0]))
+    x=Recuperador.__new__(Recuperador);x.r=r
+    for _,k,n,c in sorted(novos,key=lambda y:y[0]):
+        h=c['aquisicao']['sha256']
+        if h in usos or n['id'] in {m['id'] for m in r['triagem']}:fora.append({'unidade':k,'sha256':h,'titulo':c.get('titulo')});continue
+        usos.add(h);x.anexar(n,k,c)
+    return r,{'juntadas':len(novos)-len(fora),'repetidas':fora}

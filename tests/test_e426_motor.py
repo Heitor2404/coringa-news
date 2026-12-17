@@ -67,8 +67,8 @@ class Aq:
 def test_recuperador_cria_necessidade_so_com_prova_dupla_e_nao_reusa_a_mesma_imagem(monkeypatch,tmp_path):
     from scripts import e426_homologar as H
     monkeypatch.setattr(H,'quadros_de',lambda *a,**k:[b'q'])
-    tiro={'shot_pt':'Mostrar a usina identificada','kind':'still_photo','queries_en':['a b','c d']}
-    def local(im,t,s,max_tokens=0):return {'shots':[tiro,tiro]} if s is R.OPCOES else {'picks':[{'id':0,'shot':0},{'id':7,'shot':0}]}
+    tiro={'thing_pt':'a usina identificada','kind':'still_photo','queries_en':['a b','c d']}
+    def local(im,t,s,max_tokens=0):return {'things':[tiro,tiro]} if s is R.OPCOES else {'picks':[{'id':0,'shot':0},{'id':7,'shot':0}]}
     rep=_caso();aq=Aq();ret={'v':'PERTINENTE_PRIVADO'}
     rev=J.Revisor(lambda im,t,s:CEGO if s is J.CEGO else juizo(),modelo='m')
     monkeypatch.setattr(R.Recuperador,'canonica',lambda s,n,c,i:{**c,'decisao':{'estado':ret['v'],'necessidade_id':n['id'],'motivo':'M','grau_evidencia':'direta'}})
@@ -140,3 +140,17 @@ def test_limite_de_taxa_em_um_termo_nao_cancela_a_busca_de_animacoes():
 def test_quarentena_real_continua_fechada_para_geracao_e_reuso():
     from src.v4.formatos import politica_animacao as PA
     assert PA.native_generation_allowed() is False and PA.quarantined('native_e405_qualquer') and not PA.quarantined('external_e406_abc')
+
+def test_pedido_da_pauta_vem_antes_e_o_modelo_so_nomeia_a_coisa(tmp_path):
+    rep=_caso();rep['triagem'][0].update(necessidade='registro',mostrar='Mostrar a represa | Frase factual: x',evidencia_visual='estatica',pesquisa={'consultas_en':['dam a','dam b']})
+    x=R.Recuperador(rep,tmp_path,local=lambda *a,**k:{'things':[{'thing_pt':'a represa','kind':'still_photo','queries_en':['q1 q','q2 q']},{'thing_pt':'o rio','kind':'still_photo','queries_en':['r1 r','r2 r']}]},revisor=None,aquisidor=Aq())
+    o=x.opcoes({'unidade':'f1:1','fala':'f','movimento':False},[]);assert [y['shot_pt'] for y in o]==['Mostrar a represa','Mostrar o rio'] and o[0]['queries_en']==['dam a','dam b']
+    assert [y['shot_pt'] for y in x.opcoes({'unidade':'f1:1','fala':'f','movimento':False},['Mostrar a represa'])]==['Mostrar o rio'] and R.OPCOES['properties']['things']['items']['properties']['thing_pt']['maxLength']==60
+
+def test_partes_paralelas_se_juntam_sem_repetir_original_e_a_central_tem_preferencia():
+    def parte(u,sha,i):
+        r=_caso();x=R.Recuperador.__new__(R.Recuperador);x.r=r
+        n={'id':i,'necessidade':'registro','fatos':[u.split(':')[0]],'sujeito':'S','mostrar':'Mostrar a | Frase factual: '+R.falas(r['case'])[u]+' | Exigir evidência direta.','evidencia_visual':'estatica','papel_visual':'detalhe','exigir_evidencia_direta':True}
+        x.anexar(n,u,{'fonte':'commons','source_id':i,'pagina':i,'titulo':i,'aquisicao':{'sha256':sha},'decisao':{'estado':'PERTINENTE_PRIVADO'}});return r
+    base=_caso();r,rec=R.juntar(base,[parte('f2:1','a'*64,'e426-x'),parte('f1:1','a'*64,'e426-y'),parte('f2:1','b'*64,'e426-z')])
+    assert rec['juntadas']==2 and [x['unidade'] for x in rec['repetidas']]==['f2:1'] and {n['id'] for n in r['triagem']}=={'n1','n2','e426-y','e426-z'} and len(base['triagem'])==2 and not R.lacunas(r)

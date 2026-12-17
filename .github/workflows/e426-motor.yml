@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 170
     strategy:
       fail-fast: false
-      max-parallel: 14
+      max-parallel: 16
       matrix: {t: '${{ fromJSON(needs.pedido.outputs.m) }}'}
     name: ${{ matrix.t.rotulo }}
     steps:

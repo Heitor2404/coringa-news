@@ -33,7 +33,7 @@ def entrada(pauta,raiz,saida):
         elif isinstance(o,list):
             for v in o:f(v)
     f(r.get('cobertura'));print('E426-ENTRADA',pauta,base,'originais',len(ix),'ausentes',len(set(falta)),flush=True);return r
-def executar(pauta,raiz,saida,minutos=100):
+def executar(pauta,raiz,saida,minutos=100,parte=0,partes=1):
     from src.v4 import veto_semantico_e426 as V
     from src.v4.formatos import emenda_factual_e415 as EM
     t0=time.monotonic();saida=Path(saida);r=entrada(pauta,raiz,saida)
@@ -41,9 +41,9 @@ def executar(pauta,raiz,saida,minutos=100):
     if em:r,_,rec=EM.aplicar(r,em);gravar(saida/'emenda-e415.json',rec)
     ach=lambda n:next(iter(sorted(Path(raiz).rglob(n))),None) if raiz!='-' else None
     cache=ler(ach('juizos-e426.json')) if ach('juizos-e426.json') else {};diario=ler(ach('diario-e426.json')) if ach('diario-e426.json') else []
-    return recuperar(r,saida,ASSUNTO.get(pauta) or r['case']['editorial_asset_first']['subject_queries'][0],max(60,minutos*60-(time.monotonic()-t0)),pauta=pauta,cache=cache,diario=diario)
+    return recuperar(r,saida,ASSUNTO.get(pauta) or r['case']['editorial_asset_first']['subject_queries'][0],max(60,minutos*60-(time.monotonic()-t0)),pauta=pauta,cache=cache,diario=diario,parte=int(parte),partes=int(partes))
 
-def recuperar(r,saida,assunto,prazo_s,*,pauta,cache=None,diario=None,sementes=()):
+def recuperar(r,saida,assunto,prazo_s,*,pauta,cache=None,diario=None,sementes=(),parte=0,partes=1):
     """Motor único: vale para pauta restaurada do cofre e para pauta que acabou de nascer de um comando."""
     from scripts.e426_modelo_local import Local,identidade
     from src.v4 import recuperador_e426 as R,veto_semantico_e426 as V
@@ -56,22 +56,48 @@ def recuperar(r,saida,assunto,prazo_s,*,pauta,cache=None,diario=None,sementes=()
     V.opcoes(r)
     at={a.get('need_id') for a in r['case'].get('atlas_reviews') or []};nativas={k for n,k in R.de_unidade(r['case']).items() if n in at}
     vlm=os.environ['VLM'];cert=Path('benchmarks/e426/homologacao.json');homol=cert.is_file() and ler(cert).get('modelo')==identidade(vlm) and ler(cert).get('aprovado') is True
-    antes=R.lacunas(r,nativas);aq=Aquisidor(saida,assunto,teto_bytes=2_500_000_000)
+    antes=R.lacunas(r,nativas);so=None if partes==1 else {x['unidade'] for x in antes[parte::partes]};aq=Aquisidor(saida,assunto,teto_bytes=2_500_000_000)
     n=R.semear(aq,[x['c'] for x in FE.acervo(r).values()]+list(sementes))
     print('E426-REVISOR',identidade(vlm),'homologado',homol,'vetos aplicados',len(caiu),'nativas',sorted(nativas),'acervo semeado',n,flush=True)
     with Local(vlm,Path('out')/'servidor.log') as l:
         rev=Revisor(lambda im,t,s:l(im,t,s),modelo=identidade(vlm),cache=cache)
         c=R.Recuperador(r,saida,local=l,revisor=rev,aquisidor=aq,homologado=homol,prazo_s=prazo_s,diario=diario)
         try:
-            c.revalidar();res=c.rodar(nativas)
+            c.revalidar();res=c.rodar(nativas,so=so)
         finally:
             gravar(saida/'revisao.json',r);gravar(saida/'juizos-e426.json',cache);gravar(saida/'diario-e426.json',c.log)
         res.update(pauta=pauta,vetadas=caiu,antes=antes,depois=R.lacunas(r,nativas),tempo_s=round(time.monotonic()-t0),modelo_s=round(sum(l.tempos)),chamadas=len(l.tempos),aquisicao=aq.resumo(),homologado=homol)
-    usados={(c.get('aquisicao') or {}).get('sha256') for q in r['cobertura'] for z in q.get('rodadas') or [] for c in z['pesquisa']['candidatos']}
+    usados={(c.get('aquisicao') or {}).get('sha256') for q in r['cobertura'] if partes==1 or q['necessidade_id'].startswith('e426-') for z in q.get('rodadas') or [] for c in z['pesquisa']['candidatos']}      # parte paralela só guarda o que achou
     for f in (saida/'originais').iterdir():
         if f.name.split('.')[0] not in usados:f.unlink()      # recusado não ocupa o cofre; o SHA e o motivo ficam no diário
     gravar(saida/'resumo-e426.json',res)
     for n in('resumo-e426.json','diario-e426.json','revisao.json','emenda-e415.json'):
         if (saida/n).is_file():shutil.copyfile(saida/n,Path('out')/n)
     print('E426-RESUMO',json.dumps({k:res[k] for k in('pauta','provados','revisados','tempo_s','modelo_s','chamadas')}),'faltavam',[x['unidade'] for x in antes],'faltam',[x['unidade'] for x in res['depois']],flush=True);return res
-if __name__=='__main__':executar(sys.argv[1],sys.argv[2],sys.argv[3],float(sys.argv[4]) if len(sys.argv)>4 else 100)
+def juntar(pauta,raiz,saida,pastas):
+    """Base restaurada + partes paralelas -> um estágio só, com todos os originais usados."""
+    from src.v4 import recuperador_e426 as R,veto_semantico_e426 as V
+    from src.v4.formatos import emenda_factual_e415 as EM
+    from scripts.e426_homologar import indice
+    saida=Path(saida);r=entrada(pauta,raiz,saida);em=EM.ler(r['case']['id'])
+    if em:r,_,rec=EM.aplicar(r,em);gravar(saida/'emenda-e415.json',rec)
+    V.limpar(r);qs=[];cache={};diario=[]
+    for p in sorted(Path(pastas).iterdir()):
+        j=next(iter(sorted(p.rglob('revisao.json'))),None)
+        if j:qs.append(ler(j))
+        for n,alvo in(('juizos-e426.json',cache),('diario-e426.json',diario)):
+            f=next(iter(sorted(p.rglob(n))),None)
+            if f:(alvo.update if isinstance(alvo,dict) else alvo.extend)(ler(f))
+    r,rec=R.juntar(r,qs);ix=indice(pastas)
+    for q in r['cobertura']:
+        if q['necessidade_id'].startswith('e426-'):
+            for z in q['rodadas']:
+                for c in z['pesquisa']['candidatos']:
+                    h=c['aquisicao']['sha256'];d=saida/'originais'/(h+Path(c['local_source']).suffix)
+                    if not d.exists():shutil.copyfile(ix[h],d)
+                    c['local_source']=str(d)
+    for n,x in(('revisao.json',r),('juizos-e426.json',cache),('diario-e426.json',diario),('juncao-e426.json',rec)):gravar(saida/n,x)
+    print('E426-JUNCAO',pauta,json.dumps(rec,ensure_ascii=False)[:800],'faltam',[x['unidade'] for x in R.lacunas(r)],flush=True);return r
+if __name__=='__main__':
+    if sys.argv[1]=='juntar':juntar(*sys.argv[2:6])
+    else:executar(sys.argv[1],sys.argv[2],sys.argv[3],float(sys.argv[4]) if len(sys.argv)>4 else 100,*sys.argv[5:7])

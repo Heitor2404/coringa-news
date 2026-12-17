@@ -1,0 +1,8 @@
+{
+  "schema": "coringa.e414.delta-operation.v1",
+  "mode": "verify",
+  "publish": false,
+  "plan_tag": "review-e412-full-hydro-plan-50095693270-1",
+  "plan_sha256": "a00c188a56faddcb35fd32b8228a5fbb6cf5503470e3b5061f1c44f62acb244c",
+  "text_sha256": "f99f4baa1688b85607768c77b8b1318671b96f244f68ee4ad254f1c0af51e00d"
+}

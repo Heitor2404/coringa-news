@@ -53,6 +53,8 @@ def process(chosen,store,providers=(),*,max_new=1,allow_generation=False,index=N
                 report["new_attempts"]+=1
                 got=J.fulfil(store,req,row["source"],list(providers),master=True)
                 status="MASTER_READY" if got.get("master") else ("MASTER_PENDING" if got["state"]=="DONE" else got["state"])
+                if got.get("master_error"):public["master_error"]=got["master_error"]
+                if got.get("attempts"):public["attempts"]=got["attempts"]
         if status in ("CACHE_MASTER_READY","MASTER_READY"):report["ready"]+=1
         report["rows"].append({**public,"status":status})
     report["pending"]=[x for x in report["rows"] if x["status"] not in ("CACHE_MASTER_READY","MASTER_READY")]
@@ -64,11 +66,19 @@ def from_environment(chosen,*,index=None,allow_new=True):
     if not root:return None
     store=J.Store(Path(root))
     approved=allow_new is True and os.getenv("CORINGA_E415_WAN_FREE")=="1"
+    coordination=[]
     def providers():
         if os.getenv("CAIXA_TETO_USD")!="0":raise ValueError("E415-WAN-COST")
         from scripts.e412_gpu_voice import other_gpu_active
-        return [] if other_gpu_active() else [J.Kaggle()]
-    return process(chosen,store,index=index,provider_factory=providers if approved else None,allow_generation=approved,max_new=1)
+        try:busy=other_gpu_active()
+        except (RuntimeError,ValueError,OSError) as exc:
+            coordination.append("GPU_COORDINATION_UNCONFIRMED")
+            return []
+        coordination.append("GPU_BUSY" if busy else "FREE_GPU_CHECKED")
+        return [] if busy else [J.Kaggle()]
+    report=process(chosen,store,index=index,provider_factory=providers if approved else None,allow_generation=approved,max_new=1)
+    report["coordination"]=coordination
+    return report
 
 def audit_only(chosen):
     """Real selected windows, without any provider probe or cache mutation."""

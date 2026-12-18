@@ -286,7 +286,10 @@ def masterize(store, key, req, source):
     d = store.root / "cache" / key; out, rec = d / "master.mp4", d / "master.json"
     with contextlib.suppress(OSError, ValueError, KeyError):
         r = json.loads(rec.read_text())
-        if digest(out) == r["sha256"] and r["candidate_sha256"] == digest(d / "output.mp4"): return r
+        if (digest(out) == r["sha256"] and r["candidate_sha256"] == digest(d / "output.mp4")
+                and r["source_sha256"] == req["source_sha256"] and r["start_s"] == req["start"]
+                and r.get("crop") == req["crop"] and r.get("publish") is False
+                and r.get("coverage_credit") is False and r.get("cost_usd") == 0): return r
     out.unlink(missing_ok=True)
     r = M.build(d / "output.mp4", source, out, start_s=req["start"], crop=req["crop"], source_sha=req["source_sha256"]); write_json(rec, r); return r
 
@@ -418,12 +421,18 @@ class Kaggle:
         if not (os.environ.get("KAGGLE_API_TOKEN") or os.environ.get("KAGGLE_KEY")): raise Unavailable("kaggle: credencial do titular não configurada")
         self.resolve_user()
         folder = work / "kaggle"; slug = self.package(req, source, folder, key); st = self.status(slug)
-        if st in (None, "cancelled", "cancel_acknowledged") and not store.state(key).get("kaggle_submitted"):
+        if st is None and store.state(key).get("kaggle_submitted"):
+            raise Paused("kaggle: envio anterior ainda não confirmado; somente coleta")
+        if st is None and not store.state(key).get("kaggle_submitted"):
             store.reserve("kaggle", key, self.remaining())
             store.set(key, kaggle_submitted=slug, kaggle_at=time.time())  # gravado ANTES do envio
             code, out = self.call("kernels", "push", "-p", folder, "--accelerator", self.accelerator, "-t", int(LIMITS["kaggle"]["job_hours"] * 3600))
             if code or "successfully pushed" not in out:
-                store.settle("kaggle", key, 0); store.set(key, kaggle_submitted=None); raise Unavailable("kaggle: envio recusado: " + out[-300:])
+                # A transport failure is not proof that the submission failed.
+                # Keep both the reservation and the submitted slug, never retry
+                # blindly or fall back to a second inference.
+                store.set(key, kaggle_push_uncertain=True)
+                raise Paused("kaggle: recibo de envio incerto; somente coleta")
         end = time.time() + self.wait
         while (st := self.status(slug)) not in ("complete", "error", "cancelled", "cancel_acknowledged"):
             if time.time() > end: raise Paused("kaggle em execução: " + slug)

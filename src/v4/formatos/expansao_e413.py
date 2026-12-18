@@ -35,8 +35,15 @@ class Indice:
         for p in sorted(Path(raiz).glob('cache/*/master.json')) if raiz else []:
             try:
                 r=json.loads(p.read_text());f=p.with_name('master.mp4')
-                if r.get('schema')=='coringa.master.v1' and r.get('publish') is False and r.get('crop') is None and digest(f)==r['sha256']:self.itens.append({**r,'path':str(f)})
-            except (OSError,ValueError,KeyError):continue
+                if (r.get('schema')=='coringa.master.v1' and r.get('publish') is False
+                    and r.get('coverage_credit') is False and r.get('cost_usd')==0
+                    and r.get('crop') is None and r.get('dimensions')==[1080,1920]
+                    and r.get('fps')==30 and type(r.get('frames')) is int and r['frames']>0
+                    and math.isfinite(r['start_s']) and r['start_s']>=0
+                    and abs(r['duration_s']-r['frames']/30)<.00001
+                    and re.fullmatch('[0-9a-f]{64}',r['source_sha256'])
+                    and digest(f)==r['sha256']):self.itens.append({**r,'path':str(f)})
+            except (OSError,ValueError,KeyError,TypeError):continue
     def buscar(self,sha,inicio,span):
         """Uma janela pronta serve a qualquer corte contido nela (reuso entre episódios)."""
         ok=[r for r in self.itens if r['source_sha256']==sha and r['start_s']<=inicio+1e-3 and r['start_s']+r['duration_s']>=inicio+span-1e-3]

@@ -1,0 +1,148 @@
+"""E444: roteiro escrito a partir do acervo verificado. Regressões permanentes dos defeitos medidos no E426."""
+from src.v4 import acervo_primeiro_e444 as A
+
+
+def _arq(t, mime='video/webm', desc='', s=20):
+    return {'t': 'File:' + t, 'mime': mime, 'w': 1920, 'h': 1080, 's': s, 'mb': 20, 'lic': 'Public domain', 'autor': 'NASA', 'desc': desc}
+
+
+def _ok(x):
+    return True
+
+
+def test_relevancia_exige_o_termo_do_assunto_nao_so_o_genero():
+    al = A.alvo('James Webb Space Telescope')
+    assert A.relevancia(_arq('Space Shuttle launch.webm'), al) == 0           # "space"/"telescope" sozinhos não bastam
+    assert A.relevancia(_arq('Webb mirror unfolds.webm'), al) > 0
+    assert A.relevancia(_arq('Clean room.webm', desc='James Webb Space Telescope mirror'), al) > 0
+
+
+def test_viabilidade_conta_arquivos_distintos_do_assunto():
+    al = A.alvo('Fagradalsfjall')
+    arqs = [_arq(f'Fagradalsfjall lava {i}.webm') for i in range(9)] + [_arq(f'Fagradalsfjall {i}.jpg', 'image/jpeg') for i in range(22)] + [_arq('Etna.webm')]
+    v = A.viabilidade(arqs, al, _ok)
+    assert v == {'arquivos': 32, 'utilizaveis': 32, 'relevantes': 31, 'videos': 9, 'fotos': 22, 'viavel': True}
+    assert not A.viabilidade(arqs[:8] + arqs[9:20], al, _ok)['viavel']
+
+
+def test_escolher_videos_primeiro_e_no_maximo_dois_da_mesma_serie():
+    al = A.alvo('Kilauea')
+    arqs = [_arq(f'Kilauea eruption part {i}.webm') for i in range(5)] + [_arq('Kilauea lava lake.webm'), _arq('Kilauea summit.jpg', 'image/jpeg')]
+    e = [A.nome(x) for x in A.escolher(arqs, al, _ok, n=10)]
+    assert sum('part' in x for x in e) == 2 and e[-1] == 'Kilauea summit' and 'Kilauea lava lake' in e
+
+
+def _it(i, tipo='video', mud=.1):
+    return {'id': f'a{i}', 'chave': f'k{i}', 'tipo': tipo, 'titulo': f'Arquivo {i}', 'descricao': 'Lava flow', 'duracao_s': 12, 'inicio_s': 0.0, 'mudanca': mud,
+            'cego': {'main_subject': 'lava flow', 'visible_action': 'lava advances', 'readability': 'clear', 'medium': 'photo_or_video'}, 'sha256': str(i) * 64,
+            'local_source': f'/tmp/{i}.webm'}
+
+
+def test_ancorar_deriva_a_cena_do_arquivo_e_recusa_repeticao_e_frase_longa():
+    inv = [_it(1), _it(2, 'foto', 0)]
+    ok, ruins = A.ancorar([
+        {'texto': 'A lava avança pelo vale em poucas horas.', 'acervo': 'a1'},
+        {'texto': 'A mesma lava volta a aparecer aqui no vale.', 'acervo': 'a1'},
+        {'texto': 'Uma frase longa demais que passa muito do limite de palavras permitido.', 'acervo': 'a2'},
+        {'texto': 'Arquivo que não existe no inventário verificado.', 'acervo': 'a9'}], inv)
+    assert [f['acervo'] for f in ok] == ['a1']
+    assert ok[0]['mostrar_en'] == 'lava flow; lava advances' and ok[0]['evidencia'] == 'movimento' and ok[0]['consultas_en'] == ['Arquivo 1']
+    assert [r['motivos'][0] for r in ruins] == ['ACERVO_REPETIDO', 'EXTENSAO_12_PALAVRAS', 'ACERVO_INEXISTENTE']
+
+
+PS = [{'id': 'p1', 'texto': 'Em 2021 a lava do Fagradalsfjall avançou pelo vale de Geldingadalir.', 'url': 'u', 'titulo': 'Fagradalsfjall', 'lang': 'pt'},
+      {'id': 'p2', 'texto': 'A erupção durou seis meses.', 'url': 'u', 'titulo': 'Fagradalsfjall', 'lang': 'pt'}]
+RES = {'assunto': 'Fagradalsfjall', 'assunto_en': 'Fagradalsfjall', 'relacionados': []}
+
+
+def _frase(t, a, central=False, ps=('p1',)):
+    return {'texto': t, 'acervo': a, 'passagens': list(ps), 'sujeito': 'Fagradalsfjall', 'papel': 'contexto', 'central': central, 'reserva': False}
+
+
+class _Pedir:
+    def __init__(self, roteiros, trocas=()):
+        self.roteiros, self.trocas, self.prompts = list(roteiros), list(trocas), []
+
+    def __call__(self, prompt, schema):
+        self.prompts.append((prompt, schema))
+        if 'vereditos' in schema['properties']:
+            import json, re
+            n = len(json.loads(prompt[prompt.index('['):]))
+            return {'vereditos': [{'i': i, 'veredito': 'SUSTENTA', 'motivo': 'ok'} for i in range(n)]}
+        if 'titulo' in schema['properties']:
+            return self.roteiros.pop(0)
+        return self.trocas.pop(0)
+
+
+def test_redator_abre_com_video_em_acao_e_o_esquema_so_aceita_ids_reais():
+    inv = [_it(1, 'foto', 0), _it(2), _it(3, 'video', 0.0)]
+    r = {'titulo': 'Lava na Islândia', 'pergunta': '', 'promessa': '', 'frases': [
+        _frase('A lava do Fagradalsfjall avançou pelo vale em 2021.', 'a1', True),
+        _frase('A erupção do Fagradalsfjall durou seis meses inteiros.', 'a2', True, ('p2',)),
+        _frase('Em 2021 a lava avançou pelo vale de Geldingadalir.', 'a3', True)]}
+    p = _Pedir([r, r, r])
+    rot = A.Redator(p).escrever(RES, PS, inv)
+    assert rot['frases'][0]['acervo'] == 'a2'                         # o único vídeo com ação virou o gancho
+    sch = p.prompts[0][1]['properties']['frases']['items']['properties']
+    assert sch['acervo'] == {'enum': ['a1', 'a2', 'a3']} and sch['passagens']['items'] == {'enum': ['p1', 'p2']}
+    assert 'visível: lava flow; lava advances' in p.prompts[0][0]
+
+
+def test_numero_fora_da_passagem_continua_recusado_no_roteiro_ancorado():
+    inv = [_it(1), _it(2)]
+    r = {'titulo': 'Lava na Islândia', 'pergunta': '', 'promessa': '', 'frases': [
+        _frase('A lava do Fagradalsfjall avançou pelo vale em 2021.', 'a1', True),
+        _frase('A erupção do Fagradalsfjall durou 9 meses inteiros agora.', 'a2', False, ('p2',))]}
+    rot = A.Redator(_Pedir([r, r, r])).escrever(RES, PS, inv)
+    assert [f['acervo'] for f in rot['frases']] == ['a1']
+
+
+class _Rev:
+    def __init__(self, diretas):
+        self.diretas, self.vistos = set(diretas), []
+
+    def julgar(self, im, need, fala, c):
+        self.vistos.append((fala, need['mostrar']))
+        return {'classe': 'direta' if fala in self.diretas else 'recusa', 'motivo': 'DEMONSTRA_A_FALA' if fala in self.diretas else 'FONTE_DECLARA_OUTRA_COISA', 'juizo': {}}
+
+
+def test_replanejamento_troca_so_a_frase_recusada_por_arquivo_livre_e_julga_de_novo():
+    inv = [_it(1), _it(2), _it(3)]
+    rot = {'titulo': 't', 'frases': [dict(_frase('A lava do Fagradalsfjall avançou pelo vale em 2021.', 'a1', True), mostrar_en='x'),
+                                     dict(_frase('A erupção do Fagradalsfjall durou seis meses inteiros.', 'a2', False, ('p2',)), mostrar_en='x')]}
+    troca = {'frases': [{'i': 1, 'texto': 'Por seis meses a erupção do Fagradalsfjall continuou.', 'acervo': 'a3', 'passagens': ['p2'], 'sujeito': 'Fagradalsfjall'}]}
+    rev = _Rev({'A lava do Fagradalsfjall avançou pelo vale em 2021.', 'Por seis meses a erupção do Fagradalsfjall continuou.'})
+    red = A.Redator(_Pedir([], [troca]))
+    j = A.provar_roteiro(red, rev, lambda *a: [b'q'], RES, PS, rot, inv, {f'k{i}': {} for i in (1, 2, 3)}, log=lambda *a: None)
+    assert A.sequencia(rot, j) == [0, 1] and rot['frases'][1]['acervo'] == 'a3' and rot['frases'][1]['substitui'].startswith('A erupção')
+    assert len(rev.vistos) == 3                                        # a frase já provada não é julgada de novo
+    troca_prompt = next(p for p, _ in red.pedir.prompts if 'ARQUIVOS LIVRES' in p)
+    assert 'a1 |' not in troca_prompt.split('ARQUIVOS LIVRES')[1] and 'a2 |' not in troca_prompt.split('ARQUIVOS LIVRES')[1]
+
+
+def test_par_usa_a_mesma_chave_de_cache_do_recuperador():
+    """O juízo do par e a revisão final pedem a mesma coisa: a segunda não chama o modelo."""
+    from src.v4.revisor_local_e426 import Revisor
+    chamadas = []
+
+    def perguntar(im, t, s):
+        chamadas.append(t[:20])
+        if 'readability' in s['properties']:
+            return {'medium': 'photo_or_video', 'main_subject': 'lava flow', 'visible_action': 'lava advances', 'readability': 'clear'}
+        return {'source_says_it_is': 'lava', 'statement_needs': 'lava', 'same_thing': 'same_thing', 'needed_object_visible': 'yes', 'needed_action_visible': 'yes',
+                'problem': 'none', 'viewer_would_be_misled': 'no', 'verdict': 'demonstrates'}
+    rev = Revisor(perguntar, modelo='m')
+    it = _it(1)
+    f = _frase('A lava do Fagradalsfjall avançou pelo vale em 2021.', 'a1')
+    q = [b'\xff\xd8a', b'\xff\xd8b']
+    import src.v4.revisor_local_e426 as RV
+    RV_m = RV.mudanca
+    RV.mudanca = lambda im: .3
+    try:
+        A.julgar_par(rev, lambda *a: q, f, it, {'titulo': 'Arquivo 1'})
+        need = {'mostrar': A.tiro(it)['shot_pt'].rstrip('. ') + ' | Frase factual: ' + f['texto'] + ' | Exigir evidência direta.', 'sujeito': 'Fagradalsfjall', 'evidencia_visual': 'movimento'}
+        n = len(chamadas)
+        rev.julgar(q, need, f['texto'], {'titulo': 'Arquivo 1'})
+        assert len(chamadas) == n == 2
+    finally:
+        RV.mudanca = RV_m

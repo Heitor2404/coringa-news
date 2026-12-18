@@ -17,7 +17,7 @@ jobs:
   tarefa:
     needs: pedido
     runs-on: ubuntu-24.04
-    timeout-minutes: 170
+    timeout-minutes: ${{ matrix.t.limite || 170 }}
     strategy:
       fail-fast: false
       max-parallel: 8
@@ -39,6 +39,9 @@ jobs:
         with: {path: ~/vlm, key: 'e426-qwen3vl-${{ matrix.t.modelo }}-q4-b12015'}
       - if: matrix.t.modelo != ''
         run: bash scripts/e426_pesos.sh "$HOME/vlm" '${{ matrix.t.modelo }}'
+      - if: matrix.t.cache != ''
+        uses: actions/cache@v4
+        with: {path: 'cache-e444', key: 'e444-${{ matrix.t.cache }}-${{ github.run_id }}', restore-keys: 'e444-${{ matrix.t.cache }}-'}
       - name: Restaurar do cofre
         env: {GH_TOKEN: '${{ secrets.COFRE_TOKEN }}'}
         run: |

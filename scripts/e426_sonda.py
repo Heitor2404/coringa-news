@@ -24,6 +24,8 @@ def do_tema(consultas,*,max_categorias=6,max_arquivos=400):
             for z in api(list='search',srsearch=q,srnamespace=14,srlimit=4)['query']['search']:
                 if z['title'] not in cats:cats.append(z['title'])
             for x in linhas(generator='search',gsrsearch=q,gsrnamespace=6,gsrlimit=40):v[x['t']]=x
+            # vídeo é o que mais falta: busca própria por tipo (E444), sem depender do nome da categoria
+            for x in linhas(generator='search',gsrsearch=q+' filetype:video',gsrnamespace=6,gsrlimit=50):v.setdefault(x['t'],x)
         except RuntimeError as e:print('E426-ACERVO-FALHA',q,e,flush=True)
     for c in cats[:max_categorias]:
         try:

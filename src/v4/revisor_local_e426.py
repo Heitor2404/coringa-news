@@ -109,9 +109,7 @@ class Revisor:
             if len(f['times'])!=len(imagens):raise ValueError('E431_FRAME_TIMES')
             tempo=tempo.replace('about 2 seconds apart',f"at seconds {f['times']}")
         # os mesmos quadros servem a várias frases: a descrição cega é feita uma vez só
-        kc='cego:'+hashlib.sha256(json.dumps([VERSAO,self.modelo,q,[hashlib.sha256(i).hexdigest() for i in imagens]]).encode()).hexdigest()
-        if kc not in self.cache:self.cache[kc]=self.perguntar(imagens,P_CEGO.format(quadros=q),CEGO);self.chamadas+=1
-        cego=self.cache[kc]
+        cego=self.cego(imagens)
         if cego['readability']=='unclear' or cego['medium'] in('unclear','screen_text'):      # resultado já decidido: não gasta a segunda pergunta
             return {'schema':SCHEMA,'versao':VERSAO,'modelo':self.modelo,'classe':'recusa','motivo':'IMAGEM_ILEGIVEL','cego':cego,'juizo':{'problem':'unreadable'},'fonte':f,'imagens_sha256':[hashlib.sha256(i).hexdigest() for i in imagens],'publicar':False,'revisao_humana':'PENDENTE'}
         j=self.perguntar(imagens,P_JUIZO.format(fala=fala,mostrar=str(need.get('mostrar')).split('| Frase factual')[0].strip(' |'),sujeito=need.get('sujeito') or '',tempo=tempo,cego=json.dumps(cego,ensure_ascii=False),**f),JUIZO);self.chamadas+=1
@@ -120,6 +118,13 @@ class Revisor:
         if mov and c=='direta' and len(imagens)>1 and mudanca(imagens)<.004:c,m='contexto','QUADROS_SEM_MUDANCA'
         r={'schema':SCHEMA,'versao':VERSAO,'modelo':self.modelo,'classe':c,'motivo':m,'cego':cego,'juizo':j,'fonte':f,'imagens_sha256':[hashlib.sha256(i).hexdigest() for i in imagens],'publicar':False,'revisao_humana':'PENDENTE'}
         self.cache[k]=r;return self.conferir(r,need,imagens)
+    def cego(self,imagens):
+        """Descrição às cegas, uma vez por conjunto de quadros (a mesma chave que `julgar` usa)."""
+        q=f'They are {len(imagens)} frames of one moving video, in time order; say what changes from the first to the last.' if len(imagens)>1 else 'It is one still picture.'
+        kc='cego:'+hashlib.sha256(json.dumps([VERSAO,self.modelo,q,[hashlib.sha256(i).hexdigest() for i in imagens]]).encode()).hexdigest()
+        if kc not in self.cache:self.cache[kc]=self.perguntar(imagens,P_CEGO.format(quadros=q),CEGO);self.chamadas+=1
+        else:self.reusos+=1
+        return self.cache[kc]
     def simples(self,imagens,need,fala,f):
         """Só vale se as três respostas, dadas sem que uma veja a matéria da outra, concordarem."""
         m=str(need.get('mostrar')).split('| Frase factual')[0].strip(' |')

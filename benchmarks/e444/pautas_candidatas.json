@@ -1,0 +1,20 @@
+[
+ {"comando": "Quero um vídeo sobre o Telescópio Espacial James Webb", "consulta_en": "James Webb Space Telescope"},
+ {"comando": "Quero um vídeo sobre o rover Perseverance em Marte", "consulta_en": "Perseverance rover"},
+ {"comando": "Quero um vídeo sobre a Estação Espacial Internacional", "consulta_en": "International Space Station"},
+ {"comando": "Quero um vídeo sobre a missão Artemis I", "consulta_en": "Artemis I"},
+ {"comando": "Quero um vídeo sobre a erupção do Fagradalsfjall na Islândia", "consulta_en": "Fagradalsfjall"},
+ {"comando": "Quero um vídeo sobre a Represa Hoover", "consulta_en": "Hoover Dam"},
+ {"comando": "Quero um vídeo sobre o foguete Saturno V", "consulta_en": "Saturn V"},
+ {"comando": "Quero um vídeo sobre o Telescópio Espacial Hubble", "consulta_en": "Hubble Space Telescope"},
+ {"comando": "Quero um vídeo sobre o vulcão Etna", "consulta_en": "Mount Etna"},
+ {"comando": "Quero um vídeo sobre a borboleta-monarca", "consulta_en": "Monarch butterfly"},
+ {"comando": "Quero um vídeo sobre o eclipse solar de 2017", "consulta_en": "Solar eclipse of August 21, 2017"},
+ {"comando": "Quero um vídeo sobre a Grande Mancha Vermelha de Júpiter", "consulta_en": "Great Red Spot"},
+ {"comando": "Quero um vídeo sobre o ônibus espacial", "consulta_en": "Space Shuttle"},
+ {"comando": "Quero um vídeo sobre o Apollo 11", "consulta_en": "Apollo 11"},
+ {"comando": "Quero um vídeo sobre o Ingenuity, o helicóptero de Marte", "consulta_en": "Ingenuity helicopter"},
+ {"comando": "Quero um vídeo sobre o Falcon Heavy", "consulta_en": "Falcon Heavy"},
+ {"comando": "Quero um vídeo sobre a aurora boreal", "consulta_en": "Aurora borealis"},
+ {"comando": "Quero um vídeo sobre a erupção do Cumbre Vieja em La Palma", "consulta_en": "2021 Cumbre Vieja volcanic eruption"}
+]

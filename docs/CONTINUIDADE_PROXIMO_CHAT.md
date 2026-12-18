@@ -4589,3 +4589,59 @@ Falha estrutural detectada: o seletor E406 registrava os SVGs retrato integral c
 
 ## §1014 — E436.1 — corrigir restauração, sem reaquisição
 50174890799: pacote original verificado e cofre review-e436-aral-geometry-50171604989-1 confirmado. A restauração baixou os três objetos mas falhou no portão E426-GEOMETRIA-COMPROVANTE. Causa provável identificada: TemporaryDirectory no Python 3.13 retorna caminho absoluto; bridge exige relativo stage_atlas. Corrige para os.path.relpath, teste explícito de recuperação temporária e promoção, reporta erros reais da ponte. Não repetir download do artefato ou arquivamento já concluído; novo workflow recupera diretamente cofre. E437 run 50175597646 independente em andamento. Não declarar sucesso até prova real.
+
+## §E426-CL — 17/12/2026 — revisão local homologada, veto semântico e recuperação universal (Claude)
+Ramo `claude-e426-aquisicao-semantica-20261217`, partindo do E425 e integrando E431 e E437 do ChatGPT (sem merge em main, sem tocar NTC). R$ 0, CPU no Actions, nenhuma voz, nenhuma GPU, nenhuma chamada Gemini de visão, nada publicado.
+
+**Revisor multimodal local homologado** (`src/v4/revisor_local_e426.py`, `benchmarks/e426/homologacao.json`): Qwen3-VL-4B Q4_K_M + mmproj Q8_0, llama.cpp b12015, pesos fixados por SHA. Três perguntas: descrição cega (sem saber o pedido), confronto com o que a FONTE declara, e, quando o modelo não diz "demonstra", nova pergunta à imagem SEM texto da fonte. Quem decide é código. Gabarito de 66 provas reais de 4 pautas (`benchmarks/e426/gabarito.json`, rotulado por inspeção dos quadros):
+- 38/38 provas erradas recusadas; 12/12 aceites corretos; recuperação 43%. O revisor remoto, nos mesmos itens, aceitou 38 com 10 erros.
+- Reserva nunca usada em ajuste: Tonga+Aral 7/7 corretos; Corais 2/2 corretos e 17/17 recusas.
+- Tentativas reprovadas e NÃO usadas: Qwen3-VL-8B (0 aceites); juízo v3 (2 aceites errados); segunda via só com perguntas independentes (nenhum aceite a mais).
+- Recuperação de 43% é o limite atual: o motor perde provas boas, não ganha falsas. Gemini deixa de ser necessário para aprovar prova.
+
+**Veto semântico permanente** (`src/v4/veto_semantico_e426.py`, `benchmarks/e426/vetos_semanticos.json`): 10 SHAs que o Gemini aprovou erradamente, entre eles rodas de oração (n6_1), carneiro hidráulico (n4_2), bombeamento de enchente (n2_2), usina convencional como reversível (n8_1), válvula ilegível (n5_3), molusco como coral (corais n2_1). Alcance "sujeito" (a fonte é outra coisa) ou "pedido". Vale em `decidir`, antes de medir ângulos (`asset_first.choose`) e na ponte (com a cópia por tentativa do E429).
+
+**Hidro sem as falsas e sem nativos em quarentena:** CENTRAL_PROMISE_NOT_DEMONSTRATED (f2:1 e f4:1), capacidade de imagem 38 s. Os 67 s anteriores dependiam de prova falsa. As animações vetoriais de dois modos do ChatGPT (E432–E437) e a TVA (domínio público) são as candidatas para fechar o núcleo.
+
+**Recuperação universal** (`src/v4/recuperador_e426.py`, `scripts/e426_recuperar.py`):
+- frase sem prova → pedidos e consultas da própria pauta → o modelo só NOMEIA a coisa citada (inventar cena foi a causa medida de recusas) → acervo do tema por categorias do Commons (`benchmarks/e426/acervo/`) com triagem pelo sentido → busca por palavra só se faltar;
+- licença comercial ANTES do download; juízo local; revisão canônica com o mesmo modelo; necessidade nova `e426-*` só com as duas aprovando, e só "direta" conta para frase central;
+- partes paralelas por pauta + junção que nunca usa o mesmo original em duas frases; acervo já baixado entra sem novo download.
+
+**Um comando:** `python -m scripts.e426_documentario "Quero um vídeo sobre X" <saida>`: E411 → revisão local → recuperação → planejador canônico → prévia. Para em BLOQUEADO com as frases que faltam.
+
+**Animação existente:** `scripts/e426_animacao.py` passa pela rota canônica E406 (licença individual, janela, palco, ponte E314) com o revisor local. Busca por tema, com espera no limite de taxa (antes, um 429 cancelava a busca de todas as frases). TVA: janela que demonstra n3_2 encontrada; n2_2 recusado como usina convencional (correto).
+
+**Regressões corrigidas:** 6 testes do gerador nativo (quebrados pela quarentena E422) agora isolam a mecânica com fixture, e um teste garante que a quarentena real segue fechada. Erros ERR-136 a ERR-141 em `docs/memoria/erros.json`.
+
+**Rodada r5 (run 50183358727, 13 partes, R$ 0, 4B local, sem Gemini de visão):**
+| pauta | revisados | provados | núcleo ainda sem prova |
+|---|---|---|---|
+| Tonga | 104 | 0 | f8:1 (onda de pressão), f7:1 (ondas em meia-lua) |
+| Aral | 46 | 4 (contexto) | f9:1, f4:1 |
+| Corais | 129 | 4 (1 direta) | f5:1, f6:1, f1:1 |
+| Tibete | 33 | 4 (3 diretas) | nenhum |
+| Icebergs (comando único, 50167916914) | 46 | 0 | f1:1, f7:1, f12:1 |
+
+Diagnóstico medido (não é critério frouxo nem rígido demais, é a entrada):
+- Icebergs: os pedidos de cena vindos do texto E411 trazem fatos que nenhuma imagem demonstra ("só 10% visível") ou entidades trocadas (B-15 "em 2009 no Atlântico", A-68 "do Glaciar de Weddell em 2012"). O juiz recusou corretamente. Bloqueio = redação/pedido, não acervo.
+- Tonga: 27 de 69 recusas são IMAGEM_ILEGIVEL em mapas de propagação de tsunami e diferença de brilho de satélite; as ondas de gravidade SVS 31277 (que SÃO a onda de pressão) foram recusadas por terminologia ("gravity waves" ≠ "onda de pressão"). Perda de recuperação, não aceite falso.
+- Limite de API do cofre: restauração passou a uma listagem por tarefa (antes, até 9 páginas por pacote × 16 tarefas esgotaram o token em 1 min, run 50181097676).
+
+**Fechamento canônico (junção r5 → prévia; run 50196261775) e revalidação de TODA prova herdada pelo revisor local (run 50201073871):**
+| pauta | prévia antes da revalidação | depois | provas herdadas que caíram |
+|---|---|---|---|
+| Tibete | 59,9 s | 21,9 s (sha 4991ee1a…) | 21 (San Jose/Califórnia, Alpes, Fuji, cabine antiga, mesma visualização "2005" antes de "1993") |
+| Tonga | 42,1 s | 23,1 s (f112fea5…) | 4 |
+| Aral | 39,6 s | 25,3 s (5f537a25…) | 5 |
+| Corais | 7,6 s | 7,6 s (cd33224d…) | 1 |
+Nenhuma pauta chega a 60 s com prova honesta. Os segundos antigos dependiam de aprovações remotas que o revisor homologado não sustenta (na homologação, 9 recusas por IMAGEM_ILEGIVEL: 7 eram mesmo erradas, por isso a regra não foi afrouxada).
+
+**Regras novas (testes permanentes):**
+- ERR-142 `cronologia_mesma_origem` (`ponte_cobertura_filme.py`): janelas da mesma origem só avançam no tempo da origem, em ordem de filme.
+- ERR-143 `Recuperador.revalidar(herdadas=True)` + `scripts/e426_revalidar_fechar.sh`: prova herdada do revisor remoto é julgada de novo; direta rebaixada ou recusada cai.
+
+**Bloqueios restantes (ordem de impacto):**
+1. Recuperação do juiz local (43%) concentra perdas em satélite e visualização de dados (ILEGIVEL, terminologia "gravity waves" ≠ "onda de pressão"). Próximo passo medível: ampliar o gabarito com itens de satélite verdadeiros e testar um prompt de leitura de visualização, sem mexer no limiar.
+2. Pedidos de cena do comando único (texto E411) trazem fatos não visuais e entidades trocadas (icebergs: 0/46). Corrigir na redação: pedido = coisa visível + fato verificável separado.
+3. Hidro: parte r5-hidro-0 (recuperação + vetoriais de dois modos + TVA) ainda rodando no fechamento desta seção.

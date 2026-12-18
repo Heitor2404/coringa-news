@@ -320,3 +320,11 @@ def test_contexto_verdadeiro_so_cobre_frase_que_nao_e_central_nem_abertura():
     j = {0: {'classe': 'direta'}, 1: {'classe': 'contexto', 'motivo': 'SO_CONTEXTO_VERDADEIRO'}, 2: {'classe': 'contexto', 'motivo': 'SO_CONTEXTO_VERDADEIRO'},
          3: {'classe': 'contexto', 'motivo': 'ACAO_NAO_VISIVEL'}, 4: {'classe': 'recusa', 'motivo': 'FONTE_DECLARA_OUTRA_COISA'}}
     assert A.sequencia(rot, j) == [0, 1]
+
+
+def test_titulo_sem_termo_util_usa_o_que_se_ve():
+    it = _it(1)
+    it['titulo'], it['descricao'] = 'Verano 2005 Hoover Dam 269', ''
+    it['cego'] = {**it['cego'], 'main_subject': 'concrete dam wall', 'visible_action': 'water below'}
+    ps = [{'id': 'p1', 'texto': 'Hoover Dam was dedicated in 1935.'}, {'id': 'p2', 'texto': 'The concrete of Hoover Dam is still curing.'}]
+    assert [p['id'] for p in A.passagens_do_item(it, ps, assunto={'hoove', 'dam'})] == ['p2']

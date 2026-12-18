@@ -425,9 +425,14 @@ def passagens_do_item(it, ps, n=6, assunto=()):
     aparece em todas e não conta. Sem nenhum termo em comum a passagem não entra: run 50379702489 (Perseverance) teve
     10 de 13 frases recusadas por falar de outra coisa que não o arquivo (concurso do nome sobre uma foto qualquer)."""
     fonte = {t[:5] for t in termos(it['titulo'] + ' ' + it['descricao'])} - set(assunto)
-    alvo_ = fonte or ({t[:5] for t in termos(mostrar_en(it))} - set(assunto))
-    nota = lambda p: len(alvo_ & {t[:5] for t in termos(p['texto'])})
-    boas = [p for p in ps if nota(p) >= 1]
+    visto = {t[:5] for t in termos(mostrar_en(it))} - set(assunto)
+    boas = []
+    # o que a fonte declara primeiro; título sem termo útil ("Verano 2005 Hoover Dam 269") usa o que se vê
+    for alvo_ in (fonte, visto):
+        nota = lambda p, a=alvo_: len(a & {t[:5] for t in termos(p['texto'])})
+        boas = [p for p in ps if nota(p) >= 1]
+        if boas:
+            break
     return sorted(sorted(boas, key=lambda p: -nota(p))[:n], key=lambda p: int(p['id'][1:]))
 
 

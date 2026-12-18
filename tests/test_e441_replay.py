@@ -27,11 +27,16 @@ def test_replay_requires_exact_sample_and_scope(tmp_path,monkeypatch):
     with pytest.raises(ValueError,match='REVIEW_MISSING'):S.replay_review(archive,n,u,c,v,168)
 
 def test_wan_blocked_preflight_cannot_probe_provider(tmp_path,monkeypatch):
-    from tests.test_e415_integrado import entry
+    from scripts.media_contract_e418 import digest
     p=tmp_path/'source.mp4';p.write_bytes(b'fixture')
+    e={'kind':'video','cap':3.,'min':1.4,'window':{'source_in_seconds':0.},
+       'need':{'id':'n','necessidade':'registro','mostrar':'Mostrar barcos','papel_visual':'acao','fatos':['f1']},
+       'candidate':{'titulo':'Fishing boats','local_source':str(p),'licenca':'PD',
+                    'aquisicao':{'width':1280,'height':720,'duration_s':9.,'sha256':digest(p)}},
+       'framing':{'pontos':[{'at':0.,'area_essencial':[0,0,1,1]}]}}
     monkeypatch.setenv('CORINGA_RECUPERACAO_STORE',str(tmp_path/'cache'))
     monkeypatch.setenv('CORINGA_E415_WAN_FREE','1')
     monkeypatch.setattr(W.J,'Kaggle',lambda:pytest.fail('unexpected GPU'))
-    assert W.audit_only({'a':entry(p)})['rows'][0]['status']=='ELIGIBLE_NO_GENERATION'
-    report=W.from_environment({'a':entry(p)},allow_new=False)
+    assert W.audit_only({'a':e})['rows'][0]['status']=='ELIGIBLE_NO_GENERATION'
+    report=W.from_environment({'a':e},allow_new=False)
     assert report['new_attempts']==0 and report['rows'][0]['status']=='QUEUED_NO_NEW_GPU'

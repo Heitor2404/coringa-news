@@ -42,8 +42,15 @@ jobs:
           mkdir -p e441-input
           gh api repos/Heitor2404/coringa-news/actions/artifacts/17179595879/zip > e441-input/e440.zip
           echo 'bcdebc3f7cdb89dbb742693c5e20efb61b7c5a1eb4151970ee68ccaa05e23bbb  e441-input/e440.zip' | sha256sum -c -
-          unzip -p e441-input/e440.zip stage_documental/e412-full/e440-review.json > e441-input/e440-review.json
-          python -m json.tool e441-input/e440-review.json >/dev/null
+          python - <<'PY'
+          import zipfile,json
+          from pathlib import Path
+          with zipfile.ZipFile('e441-input/e440.zip') as z:
+              names=[n for n in z.namelist() if n in ('e412-full/e440-review.json','stage_documental/e412-full/e440-review.json')]
+              if len(names)!=1:raise ValueError('E441_ARTIFACT_PATH')
+              raw=z.read(names[0]);json.loads(raw)
+              Path('e441-input/e440-review.json').write_bytes(raw)
+          PY
       - name: Reconstruct canonical plan and diagnose opening without new model or GPU
         env:
           GH_TOKEN: ${{ secrets.COFRE_TOKEN }}

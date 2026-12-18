@@ -444,7 +444,7 @@ def escrever_por_item(red, res, ps, inv, log=print):
                'sujeito': {'type': 'string', 'minLength': 2, 'maxLength': 50}, 'interesse': {'enum': [1, 2, 3, 4, 5]}},
                'required': ['texto', 'passagem', 'sujeito', 'interesse'], 'additionalProperties': False}
         pedido, motivo = P_ITEM.format(assunto=res['assunto'], linha=linha(it), passagens='\n'.join(f"[{p['id']}] {p['texto']}" for p in pi), pmin=PAL[0], pmax=PAL[1], ja=json.dumps([b['texto'] for b in brutas][-25:], ensure_ascii=False)), None
-        for tentativa in (0, 1):
+        for tentativa in (0, 1, 2):
             try:
                 r = red._ask(pedido + (f'\nA resposta anterior foi recusada ({motivo}). Corrija.' if motivo else ''), schema=sch)
             except Exception as e:
@@ -463,7 +463,8 @@ def escrever_por_item(red, res, ps, inv, log=print):
                 break
             motivo = ', '.join(m) + f'; a frase precisa ter de {PAL[0]} a {PAL[1]} palavras, em português, sem códigos de arquivo'
         else:
-            r = r if r and not m else None
+            red.log.append({'acao': 'ITEM_RECUSADO', 'acervo': it['id'], 'texto': t, 'motivos': m})
+            r = None
         if not r:
             continue
         t = ' '.join(str(r.get('texto') or '').split()).strip(' "')

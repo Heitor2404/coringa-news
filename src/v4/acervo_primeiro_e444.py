@@ -410,7 +410,11 @@ def escrever_por_item(red, res, ps, inv, log=print):
     brutas = []
     sujeito = {t[:5] for t in termos(res['assunto_en'] + ' ' + res['assunto'])}
     for it in inv:
-        pi = passagens_do_item(it, ps, assunto=sujeito)
+        # passagem já usada sai da lista: o modelo pequeno ignora "não repita", o código não (run 50372479872: 10 frases, 7 com a mesma data)
+        usadas = {p for b in brutas for p in b['passagens']}
+        pi = passagens_do_item(it, [p for p in ps if p['id'] not in usadas], assunto=sujeito)
+        if not pi:
+            break
         sch = {'type': 'object', 'properties': {'texto': {'type': 'string', 'maxLength': 110}, 'passagem': {'enum': [p['id'] for p in pi]},
                'sujeito': {'type': 'string', 'minLength': 2, 'maxLength': 50}, 'interesse': {'enum': [1, 2, 3, 4, 5]}},
                'required': ['texto', 'passagem', 'sujeito', 'interesse'], 'additionalProperties': False}

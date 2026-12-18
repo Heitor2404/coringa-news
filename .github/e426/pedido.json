@@ -1,15 +1,37 @@
 {
- "rodada": "e444-d9",
+ "rodada": "e444-d10",
  "tarefas": [
   {
-   "rotulo": "d9-eclipse2017",
+   "rotulo": "d10-perseverance",
    "modelo": "4B",
    "node": "1",
    "limite": 350,
-   "cache": "eclipse2017",
-   "arquivar": "stage_documental/e444-eclipse2017",
-   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre o eclipse solar total de 21 de agosto de 2017\" stage_documental/e444-eclipse2017 290 --cache cache-e444/eclipse2017; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-eclipse2017/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-eclipse2017/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
+   "cache": "perseverance",
+   "arquivar": "stage_documental/e444-perseverance",
+   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre o rover Perseverance em Marte\" stage_documental/e444-perseverance 290 --cache cache-e444/perseverance; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-perseverance/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-perseverance/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
    "cofre": []
+  },
+  {
+   "rotulo": "d10g-perseverance",
+   "modelo": "4B",
+   "node": "1",
+   "limite": 350,
+   "cache": "perseverance",
+   "arquivar": "stage_documental/e444-perseverance",
+   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre o rover Perseverance em Marte\" stage_documental/e444-perseverance 290 --cache cache-e444/perseverance --escritor gratuito; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-perseverance/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-perseverance/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
+   "cofre": [],
+   "texto": "1"
+  },
+  {
+   "rotulo": "d10g-artemis",
+   "modelo": "4B",
+   "node": "1",
+   "limite": 350,
+   "cache": "artemis",
+   "arquivar": "stage_documental/e444-artemis",
+   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre a missão Artemis I\" stage_documental/e444-artemis 290 --cache cache-e444/artemis --escritor gratuito; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-artemis/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-artemis/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
+   "cofre": [],
+   "texto": "1"
   }
  ]
 }

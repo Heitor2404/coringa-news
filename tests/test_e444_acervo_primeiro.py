@@ -233,7 +233,7 @@ def test_rotas_universais_contam_no_portao_do_acervo():
     assert v['videos'] == 9 and v['viavel']
 
 
-def test_mesma_passagem_com_fatos_diferentes_fica_e_fato_repetido_sai():
+def test_cada_passagem_sustenta_uma_frase_so():
     ps = [{'id': 'p1', 'texto': 'O Perseverance pousou na cratera Jezero e coleta amostras de rocha.', 'url': 'u', 'titulo': 'P', 'lang': 'pt'}]
     its = [_it(1), _it(2), _it(3)]
     resp = {'a1': 'O Perseverance pousou na cratera Jezero.', 'a2': 'O Perseverance coleta amostras de rocha.', 'a3': 'O Perseverance pousou na cratera Jezero agora.'}
@@ -246,7 +246,7 @@ def test_mesma_passagem_com_fatos_diferentes_fica_e_fato_repetido_sai():
             return {'texto': resp[a], 'passagem': 'p1', 'sujeito': 'Perseverance', 'interesse': 3}
     red = A.Redator(P([]), max_chamadas=20)
     rot = A.escrever_por_item(red, {'assunto': 'Perseverance', 'assunto_en': 'Perseverance'}, ps, its)
-    assert sorted(f['acervo'] for f in rot['frases']) == ['a1', 'a2']
+    assert [f['acervo'] for f in rot['frases']] == ['a1']
 
 
 def test_dois_momentos_da_mesma_origem_seguem_o_tempo_da_origem():
@@ -271,3 +271,17 @@ def test_video_longo_rende_dois_momentos_distantes():
     inv = A.Inventario(Aq(), Rev(), resolver=lambda t, x: [{'pagina': 'k', 'tipo': 'video'}], quadros=lambda *a: [b'1', b'2'], janelas=lambda c, maximo: [10.0, 12.0, 30.0],
                        comercial=lambda c: True, mudanca=lambda f: .2, log=lambda *a: None).montar([_arq('Webb launch.webm')], 100)
     assert [(x['inicio_s'], x['janela']) for x in inv] == [(10.0, 0), (30.0, 1)]
+
+
+def test_passagem_usada_nao_volta_para_o_proximo_arquivo():
+    ps = [{'id': f'p{i}', 'texto': t, 'url': 'u', 'titulo': 'P', 'lang': 'pt'} for i, t in enumerate(['O rover decolou em 30 de julho de 2020.', 'O rover pousou na cratera Jezero.'], 1)]
+    vistos = []
+
+    class P(_Pedir):
+        def __call__(self, prompt, schema):
+            if 'vereditos' in schema['properties']:
+                return super().__call__(prompt, schema)
+            vistos.append(schema['properties']['passagem']['enum'])
+            return {'texto': 'O rover decolou em 30 de julho de 2020.' if len(vistos) == 1 else 'O rover pousou na cratera Jezero hoje.', 'passagem': schema['properties']['passagem']['enum'][0], 'sujeito': 'rover', 'interesse': 3}
+    A.escrever_por_item(A.Redator(P([]), max_chamadas=20), {'assunto': 'Rover', 'assunto_en': 'Rover'}, ps, [_it(1), _it(2)])
+    assert vistos[0] == ['p1', 'p2'] and vistos[1] == ['p2']

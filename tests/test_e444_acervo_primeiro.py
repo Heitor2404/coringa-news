@@ -285,3 +285,17 @@ def test_passagem_usada_nao_volta_para_o_proximo_arquivo():
             return {'texto': 'O rover decolou em 30 de julho de 2020.' if len(vistos) == 1 else 'O rover pousou na cratera Jezero hoje.', 'passagem': schema['properties']['passagem']['enum'][0], 'sujeito': 'rover', 'interesse': 3}
     A.escrever_por_item(A.Redator(P([]), max_chamadas=20), {'assunto': 'Rover', 'assunto_en': 'Rover'}, ps, [_it(1), _it(2)])
     assert vistos[0] == ['p1', 'p2'] and vistos[1] == ['p2']
+
+
+def test_homonimo_sai_antes_da_redacao_e_duvida_fica():
+    a, b, c = _it(1), _it(2), _it(3)
+    a['titulo'], b['titulo'], c['titulo'] = 'Hoover Dam Nevada', 'Alabama Rally Against Injustice protest in Hoover', 'Black Canyon concrete'
+    resp = {'Hoover Dam Nevada': 'yes', 'Alabama Rally Against Injustice protest in Hoover': 'no', 'Black Canyon concrete': 'unsure'}
+    cache, n = {}, []
+    def perguntar(im, t, s):
+        n.append(1)
+        return {'file_is_about': 'x', 'same_subject': resp[t.split('FILE title: ')[1].split(chr(10))[0]]}
+    ok, fora = A.mesma_entidade(perguntar, [a, b, c], 'Hoover Dam', 'Hoover Dam is a concrete dam in the Black Canyon', cache)
+    assert [x['id'] for x in ok] == ['a1', 'a3'] and [x['id'] for x in fora] == ['a2']
+    A.mesma_entidade(perguntar, [a, b, c], 'Hoover Dam', 'x', cache)
+    assert len(n) == 3                                   # cache: não pergunta de novo

@@ -203,6 +203,9 @@ def executar(comando, saida, minutos=320, cache=None, escritor='local'):
             if len(inv) < 18 or not any(A.em_movimento(x) for x in inv):
                 return fim('BLOQUEADO', ['INVENTARIO_INSUFICIENTE'], inventario=len(inv))
             cand = {a['chave']: a['candidato'] for a in aq.ativos}
+            en = next((a for a in res['principais'] if a['lang'] == 'en'), res['principais'][0])
+            inv, homonimos = A.mesma_entidade(lambda im, t, s: l(im, t, s, max_tokens=120), inv, res['assunto_en'], en['texto'][:600], cache_j)
+            nota('ENTIDADE', ficaram=len(inv), homonimos=[(x['titulo'][:60], x['entidade']['file_is_about'][:60]) for x in homonimos][:12])
 
             # 4. roteiro ancorado + 5. juízo de cada par com replanejamento
             pc = passagens_curtas(ps, inv, res['assunto_en'])

@@ -159,3 +159,8 @@ def test_alvo_usa_o_nome_proprio_e_nao_o_genero():
 def test_nomes_proprios_do_pedido_em_portugues():
     from scripts.e444_documentario import nomes_proprios
     assert nomes_proprios('Erupção do Fagradalsfjall na Islândia') == ['Fagradalsfjall', 'Islândia']
+
+
+def test_mes_da_data_nao_e_o_assunto():
+    """Run 50353651567: 'August' virou o termo forte do eclipse e o acervo caiu de 53 para 5 vídeos."""
+    assert A.alvo('Solar eclipse of August 21, 2017')['fortes'] == {'eclip'}

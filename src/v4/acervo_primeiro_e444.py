@@ -32,7 +32,8 @@ PAL = (6, 10)            # um plano de ~3,8 s cobre a frase inteira: a lacuna nu
 ALVO_PALAVRAS = int(MIN_FALA_S * TAXA) + 24
 GENERICOS = {'space', 'missi', 'progr', 'proje', 'syste', 'natio', 'inter', 'stati', 'teles', 'image', 'video', 'photo', 'file', 'nasa', 'earth',
              'wikip', 'commo', 'categ', 'histo', 'world', 'great', 'state', 'unite', 'erupt', 'volca', 'rover', 'rocke', 'missio', 'solar', 'mount',
-             'river', 'lake', 'ocean', 'islan', 'north', 'south', 'south', 'helic', 'satel'}
+             'river', 'lake', 'ocean', 'islan', 'north', 'south', 'south', 'helic', 'satel',
+             'janua', 'febru', 'march', 'april', 'june', 'july', 'augus', 'septe', 'octob', 'novem', 'decem'}
 
 
 # ───────────────────────── acervo do tema: só metadados ─────────────────────────

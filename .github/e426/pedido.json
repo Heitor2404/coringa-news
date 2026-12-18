@@ -1,18 +1,8 @@
 {
- "rodada": "e444-d2b",
+ "rodada": "e444-d3",
  "tarefas": [
   {
-   "rotulo": "d2-apollo11",
-   "modelo": "4B",
-   "node": "1",
-   "limite": 350,
-   "cache": "apollo11",
-   "arquivar": "stage_documental/e444-apollo11",
-   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre a missão Apollo 11\" stage_documental/e444-apollo11 290 --cache cache-e444/apollo11; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-apollo11/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-apollo11/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
-   "cofre": []
-  },
-  {
-   "rotulo": "d2-eclipse2017",
+   "rotulo": "d3-eclipse2017",
    "modelo": "4B",
    "node": "1",
    "limite": 350,

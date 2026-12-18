@@ -247,3 +247,27 @@ def test_mesma_passagem_com_fatos_diferentes_fica_e_fato_repetido_sai():
     red = A.Redator(P([]), max_chamadas=20)
     rot = A.escrever_por_item(red, {'assunto': 'Perseverance', 'assunto_en': 'Perseverance'}, ps, its)
     assert sorted(f['acervo'] for f in rot['frases']) == ['a1', 'a2']
+
+
+def test_dois_momentos_da_mesma_origem_seguem_o_tempo_da_origem():
+    a, b, c = _it(1), _it(2), _it(3)
+    b['sha256'] = a['sha256']
+    a['inicio_s'], b['inicio_s'] = 20.0, 4.0
+    por = {x['id']: x for x in (a, b, c)}
+    fs = [{'acervo': 'a1'}, {'acervo': 'a3'}, {'acervo': 'a2'}]
+    o = [f['acervo'] for f in A.em_ordem_da_origem(fs, por)]
+    assert o.index('a2') < o.index('a1') and sorted(o) == ['a1', 'a2', 'a3']
+
+
+def test_video_longo_rende_dois_momentos_distantes():
+    class Aq:
+        ativos = [{'chave': 'k', 'candidato': {'tipo': 'video', 'titulo': 'File:Webb launch.webm', 'aquisicao': {'sha256': 'f' * 64, 'duration_s': 40}, 'local_source': '/x.webm'}}]
+        tentados = {}
+        assunto_en = 'Webb'
+        def somar(self, c, q): pass
+        def adquirir(self, *a): pass
+    class Rev:
+        def cego(self, fr): return {'main_subject': 'rocket', 'visible_action': 'lifts off', 'readability': 'clear', 'medium': 'photo_or_video'}
+    inv = A.Inventario(Aq(), Rev(), resolver=lambda t, x: [{'pagina': 'k', 'tipo': 'video'}], quadros=lambda *a: [b'1', b'2'], janelas=lambda c, maximo: [10.0, 12.0, 30.0],
+                       comercial=lambda c: True, mudanca=lambda f: .2, log=lambda *a: None).montar([_arq('Webb launch.webm')], 100)
+    assert [(x['inicio_s'], x['janela']) for x in inv] == [(10.0, 0), (30.0, 1)]

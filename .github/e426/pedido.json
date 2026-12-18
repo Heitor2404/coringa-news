@@ -1,8 +1,8 @@
 {
- "rodada": "e444-d7",
+ "rodada": "e444-d8",
  "tarefas": [
   {
-   "rotulo": "d7-perseverance",
+   "rotulo": "d8-perseverance",
    "modelo": "4B",
    "node": "1",
    "limite": 350,
@@ -12,63 +12,13 @@
    "cofre": []
   },
   {
-   "rotulo": "d7-artemis",
-   "modelo": "4B",
-   "node": "1",
-   "limite": 350,
-   "cache": "artemis",
-   "arquivar": "stage_documental/e444-artemis",
-   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre a missão Artemis I\" stage_documental/e444-artemis 290 --cache cache-e444/artemis; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-artemis/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-artemis/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
-   "cofre": []
-  },
-  {
-   "rotulo": "d7-eclipse2017",
-   "modelo": "4B",
-   "node": "1",
-   "limite": 350,
-   "cache": "eclipse2017",
-   "arquivar": "stage_documental/e444-eclipse2017",
-   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre o eclipse solar total de 21 de agosto de 2017\" stage_documental/e444-eclipse2017 290 --cache cache-e444/eclipse2017; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-eclipse2017/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-eclipse2017/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
-   "cofre": []
-  },
-  {
-   "rotulo": "d7-webb",
-   "modelo": "4B",
-   "node": "1",
-   "limite": 350,
-   "cache": "webb",
-   "arquivar": "stage_documental/e444-webb",
-   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre o Telescópio Espacial James Webb\" stage_documental/e444-webb 290 --cache cache-e444/webb; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-webb/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-webb/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
-   "cofre": []
-  },
-  {
-   "rotulo": "d7-apollo11",
-   "modelo": "4B",
-   "node": "1",
-   "limite": 350,
-   "cache": "apollo11",
-   "arquivar": "stage_documental/e444-apollo11",
-   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre a missão Apollo 11\" stage_documental/e444-apollo11 290 --cache cache-e444/apollo11; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-apollo11/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-apollo11/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
-   "cofre": []
-  },
-  {
-   "rotulo": "d7-iss",
+   "rotulo": "d8-iss",
    "modelo": "4B",
    "node": "1",
    "limite": 350,
    "cache": "iss",
    "arquivar": "stage_documental/e444-iss",
    "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre a Estação Espacial Internacional\" stage_documental/e444-iss 290 --cache cache-e444/iss; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-iss/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-iss/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
-   "cofre": []
-  },
-  {
-   "rotulo": "d7-hoover",
-   "modelo": "4B",
-   "node": "1",
-   "limite": 350,
-   "cache": "hoover",
-   "arquivar": "stage_documental/e444-hoover",
-   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre a Represa Hoover\" stage_documental/e444-hoover 290 --cache cache-e444/hoover; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-hoover/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-hoover/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
    "cofre": []
   }
  ]

@@ -164,27 +164,31 @@ class Inventario:
                 continue
             c = a['candidato']
             tipo = c['tipo']
-            ini = None
+            inis = [None]
             if tipo != 'foto':
-                js = self.janelas({'aquisicao': c['aquisicao'], 'local_source': c['local_source']}, maximo=1) or [0.0]
-                ini = js[0]
-            try:
-                fr = self.quadros(c['local_source'], tipo, ini or 0)
-                cego = self.rev.cego(fr) if fr else None
-            except Exception as e:
-                self.recusas.append({'pagina': k, 'motivo': 'CEGO ' + type(e).__name__ + ':' + str(e)[:80]})
-                continue
-            if not cego or cego['readability'] == 'unclear' or cego['medium'] in ('unclear', 'screen_text'):
-                self.recusas.append({'pagina': k, 'motivo': 'ILEGIVEL', 'cego': cego})
-                continue
-            m = self.mudanca(fr) if len(fr) > 1 else 0.
-            itens.append({'id': f'a{len(itens) + 1}', 'chave': k, 'pagina': c.get('pagina'), 'tipo': tipo, 'titulo': nome({'t': c.get('titulo') or k}),
-                          'descricao': re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', str(c.get('descricao') or '')))[:220],
-                          'duracao_s': float(c['aquisicao'].get('duration_s') or 0), 'inicio_s': ini, 'mudanca': round(m, 4), 'cego': cego,
-                          'sha256': c['aquisicao']['sha256'], 'local_source': c['local_source'], 'arquivo': arquivo.get(k),
-                          'candidato': {a: b for a, b in c.items() if a not in ('revisao', 'decisao', 'janelas', 'juizos_locais')}})
+                js = self.janelas({'aquisicao': c['aquisicao'], 'local_source': c['local_source']}, maximo=3) or [0.0]
+                inis = [js[0]]
+                # vídeo longo: um segundo momento, longe do primeiro, vira outro item (no máximo dois por origem)
+                if float(c['aquisicao'].get('duration_s') or 0) >= 16:
+                    inis += [j for j in js[1:] if abs(j - js[0]) >= 6][:1]
+            for n, ini in enumerate(sorted(inis, key=lambda x: x or 0)):
+                try:
+                    fr = self.quadros(c['local_source'], tipo, ini or 0)
+                    cego = self.rev.cego(fr) if fr else None
+                except Exception as e:
+                    self.recusas.append({'pagina': k, 'motivo': 'CEGO ' + type(e).__name__ + ':' + str(e)[:80]})
+                    continue
+                if not cego or cego['readability'] == 'unclear' or cego['medium'] in ('unclear', 'screen_text'):
+                    self.recusas.append({'pagina': k, 'motivo': 'ILEGIVEL', 'cego': cego})
+                    continue
+                m = self.mudanca(fr) if len(fr) > 1 else 0.
+                itens.append({'id': f'a{len(itens) + 1}', 'chave': k, 'pagina': c.get('pagina'), 'tipo': tipo, 'titulo': nome({'t': c.get('titulo') or k}),
+                              'descricao': re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', str(c.get('descricao') or '')))[:220],
+                              'duracao_s': float(c['aquisicao'].get('duration_s') or 0), 'inicio_s': ini, 'janela': n, 'mudanca': round(m, 4), 'cego': cego,
+                              'sha256': c['aquisicao']['sha256'], 'local_source': c['local_source'], 'arquivo': arquivo.get(k),
+                              'candidato': {a: b for a, b in c.items() if a not in ('revisao', 'decisao', 'janelas', 'juizos_locais')}})
+                self.log('E444-INVENTARIO', json.dumps({k: itens[-1][k] for k in ('id', 'tipo', 'titulo', 'mudanca', 'inicio_s')}, ensure_ascii=False)[:300])
             feitos.add(c.get('pagina'))
-            self.log('E444-INVENTARIO', json.dumps({k: itens[-1][k] for k in ('id', 'tipo', 'titulo', 'mudanca')}, ensure_ascii=False)[:300])
         return itens
 
 
@@ -387,11 +391,14 @@ PASSAGENS (os únicos fatos permitidos):
 Escreva UMA frase falada, de {pmin} a {pmax} palavras, terminada em ponto, que diga um fato de UMA passagem sobre exatamente o que
 este arquivo mostra (a mesma coisa, lugar, missão ou acontecimento). Copie números, datas e nomes da passagem citada, sem converter.
 Se o arquivo for de outra missão, outro lugar, outra data ou outra coisa, ou se nenhuma passagem falar do que ele mostra, devolva texto vazio "".
+Não repita nenhum fato destas frases já escritas: {ja}
 interesse: 1 (banal) a 5 (surpreendente, bom para abrir o vídeo)."""
 
 
-def passagens_do_item(it, ps, n=5):
-    alvo_ = {t[:5] for t in termos(it['titulo'] + ' ' + it['descricao'] + ' ' + mostrar_en(it))}
+def passagens_do_item(it, ps, n=6, assunto=()):
+    """Passagens que falam do que ESTE arquivo mostra. O nome do assunto aparece em todas: não conta (run 50366942429,
+    Perseverance: todo arquivo recebia o parágrafo de abertura e as frases saíam repetidas)."""
+    alvo_ = {t[:5] for t in termos(it['titulo'] + ' ' + it['descricao'] + ' ' + mostrar_en(it))} - set(assunto)
     nota = lambda p: len(alvo_ & {t[:5] for t in termos(p['texto'])})
     return sorted(sorted(ps, key=lambda p: -nota(p))[:n], key=lambda p: int(p['id'][1:]))
 
@@ -401,12 +408,13 @@ def escrever_por_item(red, res, ps, inv, log=print):
     Depois a MESMA conferência do E411 (código + segundo passe) e a ordem do artigo (passagem citada) como linha do tempo."""
     pas = {p['id']: p for p in ps}
     brutas = []
+    sujeito = {t[:5] for t in termos(res['assunto_en'] + ' ' + res['assunto'])}
     for it in inv:
-        pi = passagens_do_item(it, ps)
+        pi = passagens_do_item(it, ps, assunto=sujeito)
         sch = {'type': 'object', 'properties': {'texto': {'type': 'string', 'maxLength': 110}, 'passagem': {'enum': [p['id'] for p in pi]},
                'sujeito': {'type': 'string', 'minLength': 2, 'maxLength': 50}, 'interesse': {'enum': [1, 2, 3, 4, 5]}},
                'required': ['texto', 'passagem', 'sujeito', 'interesse'], 'additionalProperties': False}
-        pedido, motivo = P_ITEM.format(assunto=res['assunto'], linha=linha(it), passagens='\n'.join(f"[{p['id']}] {p['texto']}" for p in pi), pmin=PAL[0], pmax=PAL[1]), None
+        pedido, motivo = P_ITEM.format(assunto=res['assunto'], linha=linha(it), passagens='\n'.join(f"[{p['id']}] {p['texto']}" for p in pi), pmin=PAL[0], pmax=PAL[1], ja=json.dumps([b['texto'] for b in brutas][-25:], ensure_ascii=False)), None
         for tentativa in (0, 1):
             try:
                 r = red._ask(pedido + (f'\nA resposta anterior foi recusada ({motivo}). Corrija.' if motivo else ''), schema=sch)
@@ -445,7 +453,7 @@ def escrever_por_item(red, res, ps, inv, log=print):
     fs = []
     tk = lambda f: {t[:5] for t in termos(f['texto'])}
     for f in sorted(ok, key=lambda f: -interesse.get(f['acervo'], 1)):
-        if any(g['passagens'] == f['passagens'] and len(tk(f) & tk(g)) >= .5 * min(len(tk(f)), len(tk(g))) for g in fs):
+        if any((g['passagens'] == f['passagens'] or tk(f) == tk(g)) and len(tk(f) & tk(g)) >= .5 * min(len(tk(f)), len(tk(g))) for g in fs):
             red.log.append({'acao': 'FATO_REPETIDO', 'texto': f['texto']})
             continue
         fs.append(f)
@@ -455,11 +463,25 @@ def escrever_por_item(red, res, ps, inv, log=print):
     if abre is not None:
         fs.remove(abre)
         fs.insert(0, abre)
+    fs = em_ordem_da_origem(fs, por)
     for f in sorted(fs, key=lambda f: -interesse.get(f['acervo'], 1))[:4]:
         f['central'] = True
     for f in fs:
         f.pop('interesse', None)
     return ED.garantir_centrais({'titulo': res['assunto'][:60], 'pergunta': '', 'promessa': '', 'frases': fs, 'origem': 'ACERVO_VERIFICADO_E444_POR_ITEM'})
+
+
+def em_ordem_da_origem(fs, por):
+    """Dois momentos da mesma origem aparecem na ordem do tempo da origem (a regra ERR-142 do planejador cortaria o outro).
+    O momento posterior passa a vir logo depois do anterior."""
+    out = list(fs)
+    for f in list(out):
+        irmas = [g for g in out if por[g['acervo']]['sha256'] == por[f['acervo']]['sha256'] and g is not f]
+        for g in irmas:
+            if out.index(g) < out.index(f) and (por[g['acervo']]['inicio_s'] or 0) > (por[f['acervo']]['inicio_s'] or 0):
+                out.remove(g)
+                out.insert(out.index(f) + 1, g)
+    return out
 
 
 # ───────────────────────── prova de cada par ─────────────────────────

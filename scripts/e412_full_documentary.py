@@ -233,7 +233,7 @@ def restore_voice(out):
         raise ValueError("E412_FULL_VOICE_ARCHIVE_BINDING")
     print("E412_FULL_ARCHIVED_VOICE_VERIFIED",flush=True)
 
-def resume_postvoice(voice_dir, *, archived_request=None):
+def resume_postvoice(voice_dir, *, archived_request=None, review_existing=None):
     """Rebuild the same authenticated selection once and consume the exact
     measured GPU take. Never call TTS or silently substitute another plan."""
     import shutil,wave
@@ -252,7 +252,8 @@ def resume_postvoice(voice_dir, *, archived_request=None):
     if dur<60:
         status(status="BLOCKED_REAL_VOICE_UNDER_60",duration_s=dur,minimum_s=60,voice_preserved=True)
         return
-    ctx=prepare(return_context=True)
+    os.environ['CORINGA_E406_SEM_NOVA_VOZ']='1'
+    ctx=prepare(return_context=True,review_existing=review_existing)
     if not ctx or read(PLAN)!=original:
         status(status="BLOCKED_EXACT_PLAN_DIVERGENCE",voice_preserved=True)
         return

@@ -59,13 +59,19 @@ def process(chosen,store,providers=(),*,max_new=1,allow_generation=False,index=N
     report["replan_required"]=bool(report["pending"])
     return report
 
-def from_environment(chosen,*,index=None):
+def from_environment(chosen,*,index=None,allow_new=True):
     root=os.getenv("CORINGA_RECUPERACAO_STORE")
     if not root:return None
     store=J.Store(Path(root))
-    approved=os.getenv("CORINGA_E415_WAN_FREE")=="1"
+    approved=allow_new is True and os.getenv("CORINGA_E415_WAN_FREE")=="1"
     def providers():
         if os.getenv("CAIXA_TETO_USD")!="0":raise ValueError("E415-WAN-COST")
         from scripts.e412_gpu_voice import other_gpu_active
         return [] if other_gpu_active() else [J.Kaggle()]
     return process(chosen,store,index=index,provider_factory=providers if approved else None,allow_generation=approved,max_new=1)
+
+def audit_only(chosen):
+    """Real selected windows, without any provider probe or cache mutation."""
+    return {'publish':False,'coverage_credit':False,'cost_usd':0,'new_attempts':0,
+            'rows':[{'shot':r['shot'],'key':r['key'],'benefit_s':r['benefit_s'],
+                     'status':'ELIGIBLE_NO_GENERATION'} for r in tasks(chosen)]}

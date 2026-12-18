@@ -422,6 +422,30 @@ def combinations(ids,chosen,words,*,opening=False,acao=False,medido_s=None,prova
     good=[(min(c,high),d,-m,s) for (m,hook,dn,pr),(c,d,s) in dp.items() if s and c>=low and (not opening or hook) and (not acao or dn) and (proof is None or pr)]
     return max(good,key=lambda x:x[:3]) if good else None
 
+def opening_ids(ids, chosen):
+    """The same filmed-motion requirement for every opening edit."""
+    first=next((i for i in ids if chosen[i]['kind']=='video' and
+                (chosen[i].get('need') or {}).get('evidencia_visual')=='movimento'),None)
+    return [first]+[i for i in ids if i!=first] if first is not None else None
+
+
+def opening_diagnostic(units, valid, chosen, tri, deps, option):
+    """Report the exact reviewed visual vs dependency vs timing bottleneck.
+    No evidence is promoted and no duration is fabricated."""
+    rows=[]
+    for k in units:
+        ids=valid.get(k,[])
+        filmed=[i for i in ids if opening_ids([i],{i:{**chosen[i],'need':tri[i]}})]
+        if not ids:reason='NO_ELIGIBLE_EVIDENCE'
+        elif not filmed:reason='NO_REVIEWED_FILMED_MOTION'
+        elif deps[k]:reason='SEMANTIC_DEPENDENCY'
+        elif option(k,True) is None:reason='TIMING_OR_REQUIRED_PROOF'
+        else:reason='ELIGIBLE'
+        rows.append({'unit':k,'status':reason,'filmed_ids':filmed,'dependencies':list(deps[k]),
+                     'reviewed_ids':list(ids),'filmed_capacity_s':round(sum(chosen[i]['cap'] for i in filmed),3)})
+    return {'publish':False,'rows':rows,'eligible_units':[r['unit'] for r in rows if r['status']=='ELIGIBLE']}
+
+
 def medir_candidato_proximo_minimo(words,taxa,minimum):
     """Only an explicitly authorized private natural-voice measurement.
     An estimate is not a measured film duration. The real >=60 s gate is
@@ -514,8 +538,6 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     def acao_de(k):return ('direta' if k in direta else True) if k in motion else False
     missing=core-{k for k,v in valid.items() if v}
     audit.update(verified_capacity_s=round(sum(x['cap'] for x in chosen.values()),3),missing_core_units=sorted(missing),reviewed_units=[k for k in u if valid.get(k)])
-    if missing:
-        audit['reason']='CENTRAL_PROMISE_NOT_DEMONSTRATED';return blocked(r,c,chosen,gate)
     chapters=[];covered=[];cap=0;words=0;skipped=[];deps=dependencias(case,u);ana=anaforicas(case,u)
     from src.v4.formatos import duracoes_medidas_e407 as DM
     def medido(ks):return DM.segundos([u[x]['text'] for x in ks])
@@ -530,6 +552,9 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     def option(k,opening=False):
         ids=valid.get(k,[])
         return combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},len(u[k]['text'].split()),opening=opening,acao=acao_de(k),medido_s=medido([k]),prova_ids=proofs.get(k)) if ids else None
+    audit['opening_diagnostic_e441']=opening_diagnostic(u,valid,chosen,tri,deps,option)
+    if missing:
+        audit['reason']='CENTRAL_PROMISE_NOT_DEMONSTRATED';return blocked(r,c,chosen,gate)
     # A valid independent filmed hook may occur later in the source order.
     # Move just that sentence (and the anaphoric chain that needs it as its
     # immediate antecedent) to the opening; do not discard earlier central
@@ -543,8 +568,8 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
     first_viable=next((k for k in u if not deps[k] and valid.get(k)),None)
     if hook and hook[0]!=first_viable:
         k,opt=hook;v=u[k];s=opt[3]
-        first=next(i for i in s if chosen[i]['kind']=='video' and tri[i]['evidencia_visual']=='movimento')
-        s=[first]+[i for i in s if i!=first]
+        s=opening_ids(s,{i:{**chosen[i],'need':tri[i]} for i in s})
+        if s is None:raise ValueError('E441-OPENING-MOTION')
         claims=[{'unit':k,'text':v['text'],'needs':list(s)}];needs=list(s);spoken=[v['text']];frames=opt[0];prev=k
         order=list(u)
         for j in order[order.index(k)+1:]:
@@ -595,8 +620,8 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
                 if opt is not None and set(opt[3])&set(valid[k]) and set(opt[3])&set(valid[j]):
                     s=list(opt[3])
                     if opening:
-                        first=next((i for i in s if chosen[i]['kind']=='video' and tri[i]['evidencia_visual']=='movimento'),None)
-                        if first is not None:s=[first]+[i for i in s if i!=first]
+                        ordered=opening_ids(s,{i:{**chosen[i],'need':tri[i]} for i in s})
+                        if ordered is not None:s=ordered
                     if not opening or s and chosen[s[0]]['kind']=='video':
                         texts=[u[x]['text'] for x in par]
                         selected+=s;spoken+=texts;used+=list(par);frames+=opt[0];cf.append(opt[0])
@@ -638,10 +663,9 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
                 skipped.append({'unit':k,'reason':'SEM_GANCHO_FILMADO' if opening else 'CAPACIDADE_TEMPORAL_INCOMPATIVEL'});continue
             s=opt[3]
             if opening:
-                first=next((i for i in s if chosen[i]['kind']=='video' and tri[i]['evidencia_visual']=='movimento'),None)
-                if first is None:
+                s=opening_ids(s,chosen_ids)
+                if s is None:
                     skipped.append({'unit':k,'reason':'SEM_GANCHO_FILMADO'});continue
-                s=[first]+[i for i in s if i!=first]
             texts=[u[x]['text'] for x in usados]+[v['text']]
             selected+=s;spoken+=texts;used+=usados+[k];frames+=opt[0];cf.append(opt[0])
             claims.append({'unit':k,'text':' '.join(texts),'needs':list(s),**({'units':usados+[k],'apoio':usados} if usados else {})})
@@ -653,6 +677,9 @@ def _choose_one(report,case,prepare,*,minimum=60,excluir=()):
             if all(not deps[x] or deps[x][0] in nunits[:nunits.index(x)] for x in apoio):
                 opt=combinations(ids,{i:{**chosen[i],'need':tri[i]} for i in ids},wcount(nunits),opening=len(chapters)==0 and len(claims)==1,acao=acao_de(k),medido_s=medido(nunits),prova_ids=proofs.get(k))
             else:opt=None
+            if opt is not None and len(chapters)==0 and len(claims)==1:
+                ordered=opening_ids(opt[3],{i:{**chosen[i],'need':tri[i]} for i in opt[3]})
+                opt=(*opt[:3],ordered) if ordered is not None else None
             if opt is not None:
                 selected=selected[:len(selected)-len(last['needs'])]+list(opt[3])
                 frames+=opt[0]-cf[-1];cf[-1]=opt[0]

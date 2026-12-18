@@ -201,7 +201,7 @@ def executar(comando, saida, minutos=320, cache=None, escritor='local'):
 
             # 4. roteiro ancorado + 5. juízo de cada par com replanejamento
             pc = passagens_curtas(ps, inv, res['assunto_en'])
-            red = A.Redator(pedir_local(l) if escritor == 'local' else pedir_gratuito_ou_local(l), max_chamadas=len(inv) + 8)
+            red = A.Redator(pedir_local(l) if escritor == 'local' else pedir_gratuito_ou_local(l), max_chamadas=2 * len(inv) + 8)
             roteiro = A.escrever_por_item(red, res, ps, inv, log=lambda *a: print(*a, flush=True))
             nota('ROTEIRO', titulo=roteiro['titulo'], frases=len(roteiro['frases']), palavras=ED.palavras(roteiro['frases']), chamadas=red.n,
                  avisos=[x for x in red.log if x.get('acao') != 'VALIDACAO'][:4], recusadas=[r for x in red.log for r in x.get('recusadas', [])][:8])

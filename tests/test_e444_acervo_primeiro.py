@@ -195,3 +195,28 @@ def test_redacao_por_arquivo_so_ve_passagens_dele_ordena_pelo_artigo_e_abre_com_
     rot = A.escrever_por_item(red, {'assunto': 'Fagradalsfjall', 'assunto_en': 'Fagradalsfjall'}, ps, [i1, i2, i3])
     assert [f['acervo'] for f in rot['frases']] == ['a2', 'a1'] and rot['frases'][0]['central']
     assert any(x.get('acao') == 'ITEM_SEM_FATO' and x['acervo'] == 'a3' for x in red.log)
+
+
+def test_item_recusado_por_forma_tem_uma_segunda_chance_e_ponto_final_e_completado():
+    """Run 50359455237: 23 de 25 frases caíram por falta de ponto final ou por copiar a linha do inventário."""
+    ps = [{'id': 'p1', 'texto': 'A lava encheu o vale de Geldingadalir.', 'url': 'u', 'titulo': 'F', 'lang': 'pt'}]
+    it = _it(1)
+    it['titulo'] = 'Geldingadalir lava'
+    respostas = [{'texto': 'a1 | VIDEO 12s | fonte: Geldingadalir lava | descrição da fonte: Lava flow', 'passagem': 'p1', 'sujeito': 'vale', 'interesse': 3},
+                 {'texto': 'A lava encheu o vale de Geldingadalir', 'passagem': 'p1', 'sujeito': 'vale', 'interesse': 3}]
+
+    class P(_Pedir):
+        def __call__(self, prompt, schema):
+            if 'vereditos' in schema['properties']:
+                return super().__call__(prompt, schema)
+            self.prompts.append((prompt, schema))
+            return respostas.pop(0)
+    red = A.Redator(P([]), max_chamadas=10)
+    rot = A.escrever_por_item(red, {'assunto': 'Fagradalsfjall', 'assunto_en': 'Fagradalsfjall'}, ps, [it])
+    assert [f['texto'] for f in rot['frases']] == ['A lava encheu o vale de Geldingadalir.']
+    assert 'foi recusada' in red.pedir.prompts[1][0]
+
+
+def test_inventario_do_cache_e_renumerado():
+    inv = A.Inventario(None, None, resolver=None, quadros=None, janelas=None, comercial=None, mudanca=None)
+    assert [x['id'] for x in inv.montar([], 10, anteriores=[_it(3), _it(7)])] == ['a1', 'a2']

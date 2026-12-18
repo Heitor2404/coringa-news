@@ -1,8 +1,8 @@
 {
- "rodada": "e444-d4",
+ "rodada": "e444-d5",
  "tarefas": [
   {
-   "rotulo": "d4-artemis",
+   "rotulo": "d5-artemis",
    "modelo": "4B",
    "node": "1",
    "limite": 350,
@@ -12,7 +12,7 @@
    "cofre": []
   },
   {
-   "rotulo": "d4-perseverance",
+   "rotulo": "d5-perseverance",
    "modelo": "4B",
    "node": "1",
    "limite": 350,
@@ -22,7 +22,7 @@
    "cofre": []
   },
   {
-   "rotulo": "d4-apollo11",
+   "rotulo": "d5-apollo11",
    "modelo": "4B",
    "node": "1",
    "limite": 350,
@@ -32,7 +32,7 @@
    "cofre": []
   },
   {
-   "rotulo": "d4-eclipse2017",
+   "rotulo": "d5-eclipse2017",
    "modelo": "4B",
    "node": "1",
    "limite": 350,
@@ -42,23 +42,13 @@
    "cofre": []
   },
   {
-   "rotulo": "d4-webb",
+   "rotulo": "d5-webb",
    "modelo": "4B",
    "node": "1",
    "limite": 350,
    "cache": "webb",
    "arquivar": "stage_documental/e444-webb",
    "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre o Telescópio Espacial James Webb\" stage_documental/e444-webb 290 --cache cache-e444/webb; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-webb/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-webb/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
-   "cofre": []
-  },
-  {
-   "rotulo": "d4-iss",
-   "modelo": "4B",
-   "node": "1",
-   "limite": 350,
-   "cache": "iss",
-   "arquivar": "stage_documental/e444-iss",
-   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre a Estação Espacial Internacional\" stage_documental/e444-iss 290 --cache cache-e444/iss; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-iss/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-iss/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
    "cofre": []
   }
  ]

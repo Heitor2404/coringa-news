@@ -115,8 +115,9 @@ class Inventario:
 
     def montar(self, escolhidos, prazo_s, anteriores=()):
         fim = self.relogio() + prazo_s
-        itens = [dict(x) for x in anteriores]
-        feitos = {x['pagina'] for x in itens}
+        # ids renumerados: o cache filtrado tem buracos e um id novo não pode colidir com um antigo
+        itens = [{**x, 'id': f'a{i + 1}'} for i, x in enumerate(anteriores)]
+        feitos = {x.get('pagina') for x in itens}
         chaves, arquivo = [], {}
         for x in escolhidos:
             try:
@@ -392,15 +393,35 @@ def escrever_por_item(red, res, ps, inv, log=print):
         sch = {'type': 'object', 'properties': {'texto': {'type': 'string', 'maxLength': 110}, 'passagem': {'enum': [p['id'] for p in pi]},
                'sujeito': {'type': 'string', 'minLength': 2, 'maxLength': 50}, 'interesse': {'enum': [1, 2, 3, 4, 5]}},
                'required': ['texto', 'passagem', 'sujeito', 'interesse'], 'additionalProperties': False}
-        try:
-            r = red._ask(P_ITEM.format(assunto=res['assunto'], linha=linha(it), passagens='\n'.join(f"[{p['id']}] {p['texto']}" for p in pi), pmin=PAL[0], pmax=PAL[1]), schema=sch)
-        except Exception as e:
-            red.log.append({'acao': 'ITEM_FALHOU', 'acervo': it['id'], 'motivo': str(e)[:120]})
+        pedido, motivo = P_ITEM.format(assunto=res['assunto'], linha=linha(it), passagens='\n'.join(f"[{p['id']}] {p['texto']}" for p in pi), pmin=PAL[0], pmax=PAL[1]), None
+        for tentativa in (0, 1):
+            try:
+                r = red._ask(pedido + (f'\nA resposta anterior foi recusada ({motivo}). Corrija.' if motivo else ''), schema=sch)
+            except Exception as e:
+                red.log.append({'acao': 'ITEM_FALHOU', 'acervo': it['id'], 'motivo': str(e)[:120]})
+                r = None
+                break
+            t = ' '.join(str(r.get('texto') or '').split()).strip(' "')
+            if t and t[-1] not in '.!?':
+                t += '.'                    # pontuação final é forma, não fato: o código completa
+            if not t:
+                break
+            b = {'texto': t, 'acervo': it['id'], 'passagens': [r['passagem']], 'sujeito': r['sujeito'], 'papel': 'contexto', 'central': False, 'reserva': False}
+            ok1, ruins1 = ancorar([b], [it])
+            m = ruins1[0]['motivos'] if ruins1 else ED.conferir_frase(ok1[0], pas, red.corpus(res, ps))
+            if not m:
+                break
+            motivo = ', '.join(m) + f'; a frase precisa ter de {PAL[0]} a {PAL[1]} palavras, em português, sem códigos de arquivo'
+        else:
+            r = r if r and not m else None
+        if not r:
             continue
-        t = ' '.join(str(r.get('texto') or '').split())
+        t = ' '.join(str(r.get('texto') or '').split()).strip(' "')
         if not t:
             red.log.append({'acao': 'ITEM_SEM_FATO', 'acervo': it['id']})
             continue
+        if t[-1] not in '.!?':
+            t += '.'
         brutas.append({'texto': t, 'acervo': it['id'], 'passagens': [r['passagem']], 'sujeito': r['sujeito'], 'papel': 'contexto', 'central': False, 'reserva': False,
                        'interesse': r['interesse']})
     interesse = {b['acervo']: b['interesse'] for b in brutas}

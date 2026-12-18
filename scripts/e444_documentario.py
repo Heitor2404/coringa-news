@@ -38,6 +38,35 @@ def passagens_curtas(ps, inv, assunto_en, limite=9000):
     return [p for p in ps if p['id'] in esc]
 
 
+def nomes_proprios(assunto):
+    import re
+    w = re.findall(r"[^\W\d_][\w'’-]+", assunto)
+    return [x for x in w[1:] if x[0].isupper() and len(x) > 3]
+
+
+def garantir_ingles(res, assunto, wiki):
+    """Acervo e consultas são em inglês: sem artigo em inglês, busca pelo nome próprio do pedido (Fagradalsfjall,
+    run 50349820343: o título português virou consulta no Commons e o acervo saiu com 0 vídeos)."""
+    from src.v4.autonomia_e411.pesquisa import termos
+    if any(a['lang'] == 'en' for a in res['principais']):
+        return res
+    alvo = {t[:5] for t in termos(assunto)}
+    for q in [' '.join(nomes_proprios(assunto)), *nomes_proprios(assunto)]:
+        if not q:
+            continue
+        try:
+            ts = wiki.buscar('en', q)
+        except Exception:
+            continue
+        for t in ts:
+            if alvo & {x[:5] for x in termos(t)}:
+                a = wiki.artigo('en', t)
+                if a and not a['desambiguacao']:
+                    import re
+                    return {**res, 'principais': res['principais'] + [a], 'assunto_en': re.sub(r'\s*\(.*?\)', '', a['titulo'])}
+    return res
+
+
 def pedir_local(l):
     def pedir(prompt, schema):
         for tokens in (4200, 7000):
@@ -131,13 +160,14 @@ def executar(comando, saida, minutos=320, cache=None, escritor='local'):
         res = PQ.resolver(assunto, wiki)
     except ValueError as e:
         return fim('BLOQUEADO', ['SEM_DOCUMENTO:' + str(e)])
+    res = garantir_ingles(res, assunto, wiki)
     ps = PQ.passagens(res)
     caso_id = PQ.slug(res['assunto_en'])
     nota('DOCUMENTOS', assunto=assunto, assunto_en=res['assunto_en'], artigos=res['artigos_interesse'], passagens=len(ps))
 
     # 2. acervo do tema (metadados, licença antes do download)
     al = A.alvo(res['assunto_en'], [assunto])
-    tema = do_tema([res['assunto_en'], assunto, *[a['titulo'] for a in res['relacionados']]], max_arquivos=500)
+    tema = do_tema(list(dict.fromkeys([res['assunto_en'], ' '.join(nomes_proprios(assunto)) or assunto, *[a['titulo'] for a in res['relacionados']]])), max_arquivos=500)
     gravar(est / 'acervo-tema.json', tema)
     via = A.viabilidade(tema['arquivos'], al, R.utilizavel)
     nota('ACERVO_TEMA', **via)

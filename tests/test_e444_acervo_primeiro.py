@@ -146,3 +146,16 @@ def test_par_usa_a_mesma_chave_de_cache_do_recuperador():
         assert len(chamadas) == n == 2
     finally:
         RV.mudanca = RV_m
+
+
+def test_alvo_usa_o_nome_proprio_e_nao_o_genero():
+    """Run 50349820343: sem artigo em inglês o título português virou consulta; e 'eruption' sozinho traria outro vulcão."""
+    al = A.alvo('2021 Fagradalsfjall eruption')
+    assert al['fortes'] == {'fagra'} and A.relevancia(_arq('Etna eruption 2021.webm'), al) == 0
+    al = A.alvo('International Space Station')
+    assert al['min'] == 2 and A.relevancia(_arq('Space Shuttle.webm'), al) == 0 and A.relevancia(_arq('International Space Station flyover.webm'), al) > 0
+
+
+def test_nomes_proprios_do_pedido_em_portugues():
+    from scripts.e444_documentario import nomes_proprios
+    assert nomes_proprios('Erupção do Fagradalsfjall na Islândia') == ['Fagradalsfjall', 'Islândia']

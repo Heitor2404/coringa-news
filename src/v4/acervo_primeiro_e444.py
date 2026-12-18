@@ -30,8 +30,9 @@ TAXA = 2.6
 MIN_FALA_S = 60.0
 PAL = (6, 10)            # um plano de ~3,8 s cobre a frase inteira: a lacuna nunca fica com resto
 ALVO_PALAVRAS = int(MIN_FALA_S * TAXA) + 24
-GENERICOS = {'space', 'missi', 'progr', 'proje', 'syste', 'natio', 'inter', 'stati', 'telesc', 'image', 'video', 'photo', 'file', 'nasa', 'earth',
-             'wikip', 'commo', 'categ', 'histo', 'world', 'great', 'state', 'unite'}
+GENERICOS = {'space', 'missi', 'progr', 'proje', 'syste', 'natio', 'inter', 'stati', 'teles', 'image', 'video', 'photo', 'file', 'nasa', 'earth',
+             'wikip', 'commo', 'categ', 'histo', 'world', 'great', 'state', 'unite', 'erupt', 'volca', 'rover', 'rocke', 'missio', 'solar', 'mount',
+             'river', 'lake', 'ocean', 'islan', 'north', 'south', 'south', 'helic', 'satel'}
 
 
 # ───────────────────────── acervo do tema: só metadados ─────────────────────────
@@ -42,17 +43,19 @@ def nome(x):
 
 
 def alvo(assunto_en, extra=()):
-    """Radicais que identificam o ASSUNTO (não o gênero): 'space', 'mission' e afins não bastam sozinhos."""
+    """Radicais que identificam o ASSUNTO (não o gênero). Nome próprio não genérico manda ("2021 Fagradalsfjall eruption" ->
+    fagra); sem nenhum ("International Space Station"), valem os termos todos, mas é preciso casar dois."""
     a = [t[:5] for t in termos(assunto_en)]
-    fortes = [t for t in a if t not in GENERICOS] or a
-    return {'fortes': set(fortes), 'todos': set(a) | {t[:5] for q in extra for t in termos(q)}}
+    cap = {w[:5] for w in (dobrar(x) for x in re.findall(r"[^\W\d_][\w'’-]+", assunto_en) if x[0].isupper()) if len(w) > 2}
+    fortes = [t for t in a if t in cap and t not in GENERICOS] or [t for t in a if t not in GENERICOS]
+    return {'fortes': set(fortes or a), 'min': 1 if fortes else min(2, len(set(a))), 'todos': set(a) | {t[:5] for q in extra for t in termos(q)}}
 
 
 def relevancia(x, al):
     tt = {t[:5] for t in termos(nome(x))}
     td = {t[:5] for t in termos(str(x.get('desc') or x.get('descricao') or ''))}
     forte = len(al['fortes'] & tt) + .5 * len(al['fortes'] & td)
-    return 0. if not forte else forte * 2 + len(al['todos'] & tt) + .25 * len(al['todos'] & td)
+    return 0. if forte < al.get('min', 1) else forte * 2 + len(al['todos'] & tt) + .25 * len(al['todos'] & td)
 
 
 def video(x):

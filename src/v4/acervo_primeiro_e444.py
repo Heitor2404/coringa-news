@@ -48,7 +48,7 @@ def alvo(assunto_en, extra=()):
     fagra); sem nenhum ("International Space Station"), valem os termos todos, mas é preciso casar dois."""
     a = [t[:5] for t in termos(assunto_en)]
     cap = {w[:5] for w in (dobrar(x) for x in re.findall(r"[^\W\d_][\w'’-]+", assunto_en) if x[0].isupper()) if len(w) > 2}
-    fortes = [t for t in a if t in cap and t not in GENERICOS] or [t for t in a if t not in GENERICOS]
+    fortes = [t for t in a if t in cap and t not in GENERICOS and not t.isdigit()] or [t for t in a if t not in GENERICOS and not t.isdigit()]
     return {'fortes': set(fortes or a), 'min': 1 if fortes else min(2, len(set(a))), 'todos': set(a) | {t[:5] for q in extra for t in termos(q)}}
 
 

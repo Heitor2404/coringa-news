@@ -421,11 +421,14 @@ interesse: 1 (banal) a 5 (surpreendente, bom para abrir o vídeo)."""
 
 
 def passagens_do_item(it, ps, n=6, assunto=()):
-    """Passagens que falam do que ESTE arquivo mostra. O nome do assunto aparece em todas: não conta (run 50366942429,
-    Perseverance: todo arquivo recebia o parágrafo de abertura e as frases saíam repetidas)."""
-    alvo_ = {t[:5] for t in termos(it['titulo'] + ' ' + it['descricao'] + ' ' + mostrar_en(it))} - set(assunto)
+    """Passagens que falam do que ESTE arquivo mostra, segundo a própria fonte (título e descrição). O nome do assunto
+    aparece em todas e não conta. Sem nenhum termo em comum a passagem não entra: run 50379702489 (Perseverance) teve
+    10 de 13 frases recusadas por falar de outra coisa que não o arquivo (concurso do nome sobre uma foto qualquer)."""
+    fonte = {t[:5] for t in termos(it['titulo'] + ' ' + it['descricao'])} - set(assunto)
+    alvo_ = fonte or ({t[:5] for t in termos(mostrar_en(it))} - set(assunto))
     nota = lambda p: len(alvo_ & {t[:5] for t in termos(p['texto'])})
-    return sorted(sorted(ps, key=lambda p: -nota(p))[:n], key=lambda p: int(p['id'][1:]))
+    boas = [p for p in ps if nota(p) >= 1]
+    return sorted(sorted(boas, key=lambda p: -nota(p))[:n], key=lambda p: int(p['id'][1:]))
 
 
 def escrever_por_item(red, res, ps, inv, log=print):
@@ -439,7 +442,8 @@ def escrever_por_item(red, res, ps, inv, log=print):
         usadas = {p for b in brutas for p in b['passagens']}
         pi = passagens_do_item(it, [p for p in ps if p['id'] not in usadas], assunto=sujeito)
         if not pi:
-            break
+            red.log.append({'acao': 'ITEM_SEM_PASSAGEM', 'acervo': it['id']})
+            continue
         sch = {'type': 'object', 'properties': {'texto': {'type': 'string', 'maxLength': 110}, 'passagem': {'enum': [p['id'] for p in pi]},
                'sujeito': {'type': 'string', 'minLength': 2, 'maxLength': 50}, 'interesse': {'enum': [1, 2, 3, 4, 5]}},
                'required': ['texto', 'passagem', 'sujeito', 'interesse'], 'additionalProperties': False}

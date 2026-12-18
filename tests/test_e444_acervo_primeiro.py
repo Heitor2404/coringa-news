@@ -180,7 +180,9 @@ def test_redacao_por_arquivo_so_ve_passagens_dele_ordena_pelo_artigo_e_abre_com_
           {'id': 'p2', 'texto': 'Turistas caminharam até a lava do Fagradalsfjall.', 'url': 'u', 'titulo': 'F', 'lang': 'pt'},
           {'id': 'p3', 'texto': 'A lava encheu o vale de Geldingadalir.', 'url': 'u', 'titulo': 'F', 'lang': 'pt'}]
     i1, i2, i3 = _it(1, 'foto', 0), _it(2), _it(3)
-    i1['titulo'], i2['titulo'], i3['titulo'] = 'Tourists Fagradalsfjall', 'Geldingadalir lava', 'Unrelated ship'
+    i1['titulo'], i2['titulo'], i3['titulo'] = 'Turistas caminharam Fagradalsfjall', 'Geldingadalir vale encheu', 'Unrelated ship'
+    for x in (i1, i2, i3):
+        x['descricao'] = ''
     resp = {'a1': {'texto': 'Turistas caminharam até a lava do Fagradalsfjall.', 'passagem': 'p2', 'sujeito': 'Fagradalsfjall', 'interesse': 2},
             'a2': {'texto': 'A lava encheu o vale de Geldingadalir.', 'passagem': 'p3', 'sujeito': 'Geldingadalir', 'interesse': 5},
             'a3': {'texto': '', 'passagem': 'p1', 'sujeito': 'navio', 'interesse': 1}}
@@ -194,7 +196,7 @@ def test_redacao_por_arquivo_so_ve_passagens_dele_ordena_pelo_artigo_e_abre_com_
     red = A.Redator(P([]), max_chamadas=10)
     rot = A.escrever_por_item(red, {'assunto': 'Fagradalsfjall', 'assunto_en': 'Fagradalsfjall'}, ps, [i1, i2, i3])
     assert [f['acervo'] for f in rot['frases']] == ['a2', 'a1'] and rot['frases'][0]['central']
-    assert any(x.get('acao') == 'ITEM_SEM_FATO' and x['acervo'] == 'a3' for x in red.log)
+    assert any(x.get('acao') in ('ITEM_SEM_FATO', 'ITEM_SEM_PASSAGEM') and x['acervo'] == 'a3' for x in red.log)
 
 
 def test_item_recusado_por_forma_tem_uma_segunda_chance_e_ponto_final_e_completado():
@@ -236,6 +238,8 @@ def test_rotas_universais_contam_no_portao_do_acervo():
 def test_cada_passagem_sustenta_uma_frase_so():
     ps = [{'id': 'p1', 'texto': 'O Perseverance pousou na cratera Jezero e coleta amostras de rocha.', 'url': 'u', 'titulo': 'P', 'lang': 'pt'}]
     its = [_it(1), _it(2), _it(3)]
+    for x in its:
+        x['descricao'] = 'cratera Jezero amostras rocha'
     resp = {'a1': 'O Perseverance pousou na cratera Jezero.', 'a2': 'O Perseverance coleta amostras de rocha.', 'a3': 'O Perseverance pousou na cratera Jezero agora.'}
 
     class P(_Pedir):
@@ -283,7 +287,10 @@ def test_passagem_usada_nao_volta_para_o_proximo_arquivo():
                 return super().__call__(prompt, schema)
             vistos.append(schema['properties']['passagem']['enum'])
             return {'texto': 'O rover decolou em 30 de julho de 2020.' if len(vistos) == 1 else 'O rover pousou na cratera Jezero hoje.', 'passagem': schema['properties']['passagem']['enum'][0], 'sujeito': 'rover', 'interesse': 3}
-    A.escrever_por_item(A.Redator(P([]), max_chamadas=20), {'assunto': 'Rover', 'assunto_en': 'Rover'}, ps, [_it(1), _it(2)])
+    its = [_it(1), _it(2)]
+    for x in its:
+        x['descricao'] = 'decolou julho pousou cratera Jezero'
+    A.escrever_por_item(A.Redator(P([]), max_chamadas=20), {'assunto': 'Rover', 'assunto_en': 'Rover'}, ps, its)
     assert vistos[0] == ['p1', 'p2'] and vistos[1] == ['p2']
 
 
@@ -299,3 +306,10 @@ def test_homonimo_sai_antes_da_redacao_e_duvida_fica():
     assert [x['id'] for x in ok] == ['a1', 'a3'] and [x['id'] for x in fora] == ['a2']
     A.mesma_entidade(perguntar, [a, b, c], 'Hoover Dam', 'x', cache)
     assert len(n) == 3                                   # cache: não pergunta de novo
+
+
+def test_passagem_sem_termo_da_fonte_do_arquivo_nao_entra():
+    it = _it(1)
+    it['titulo'], it['descricao'] = 'Perseverance Landing Skycrane', ''
+    ps = [{'id': 'p1', 'texto': 'NASA chose the name Perseverance in a student contest.'}, {'id': 'p2', 'texto': 'A skycrane lowered Perseverance to the surface.'}]
+    assert [p['id'] for p in A.passagens_do_item(it, ps, assunto={'perse'})] == ['p2']

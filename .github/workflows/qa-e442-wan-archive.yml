@@ -40,7 +40,6 @@ jobs:
       CAIXA_TETO_USD: '0'
       CORINGA_E415_WAN_FREE: '1'
       CORINGA_RECUPERACAO_STORE: ${{ github.workspace }}/.e442-wan-store
-      KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-private
       HF_HUB_DISABLE_TELEMETRY: '1'
     steps:
       - uses: actions/checkout@v4
@@ -62,6 +61,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-private
         run: |
           mkdir -p -m 700 "$KAGGLE_CONFIG_DIR"
           python -m scripts.e442_wan_real_probe stage_documental/e442-wan

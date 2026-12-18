@@ -96,7 +96,7 @@ def viabilidade(arquivos, al, utilizavel, outras=()):
             'viavel': v >= 8 and len(rel) >= 30}
 
 
-def escolher(arquivos, al, utilizavel, n=44, max_por_serie=2):
+def escolher(arquivos, al, utilizavel, n=80, max_por_serie=2):
     """Vídeos primeiro, mais pertinentes primeiro; no máximo dois arquivos da mesma série (parte 1, parte 2...)."""
     rel = sorted((x for x in arquivos if utilizavel(x) and relevancia(x, al) > 0), key=lambda x: (not video(x), -relevancia(x, al), nome(x)))
     serie, out = {}, []
@@ -440,13 +440,14 @@ def escrever_por_item(red, res, ps, inv, log=print):
     interesse = {b['acervo']: b['interesse'] for b in brutas}
     ok, ruins = red._conferir(brutas, inv, pas, red.corpus(res, ps))
     red.log.append({'acao': 'POR_ITEM', 'escritas': len(brutas), 'aceitas': len(ok), 'recusadas': ruins[:12]})
-    # mesma passagem não vira duas frases: fica a de maior interesse
-    vistos, fs = set(), []
+    # o mesmo fato não vira duas frases: mesma passagem E metade dos termos em comum (run 50363179517: a regra só pela
+    # passagem cortou 9 frases boas para 3, porque vários arquivos citam o parágrafo de abertura do artigo)
+    fs = []
+    tk = lambda f: {t[:5] for t in termos(f['texto'])}
     for f in sorted(ok, key=lambda f: -interesse.get(f['acervo'], 1)):
-        k = (tuple(f['passagens']), f['texto'][:30])
-        if f['passagens'][0] in vistos and any(g['passagens'] == f['passagens'] for g in fs):
+        if any(g['passagens'] == f['passagens'] and len(tk(f) & tk(g)) >= .5 * min(len(tk(f)), len(tk(g))) for g in fs):
+            red.log.append({'acao': 'FATO_REPETIDO', 'texto': f['texto']})
             continue
-        vistos.add(f['passagens'][0])
         fs.append(f)
     por = {x['id']: x for x in inv}
     fs.sort(key=lambda f: int(f['passagens'][0][1:]))

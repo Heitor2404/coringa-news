@@ -231,3 +231,19 @@ def test_rotas_universais_contam_no_portao_do_acervo():
     assert not A.viabilidade(arqs, al, _ok)['viavel']
     v = A.viabilidade(arqs, al, _ok, [c for c in outras if A.relevancia(A.de_rota(c), al) > 0])
     assert v['videos'] == 9 and v['viavel']
+
+
+def test_mesma_passagem_com_fatos_diferentes_fica_e_fato_repetido_sai():
+    ps = [{'id': 'p1', 'texto': 'O Perseverance pousou na cratera Jezero e coleta amostras de rocha.', 'url': 'u', 'titulo': 'P', 'lang': 'pt'}]
+    its = [_it(1), _it(2), _it(3)]
+    resp = {'a1': 'O Perseverance pousou na cratera Jezero.', 'a2': 'O Perseverance coleta amostras de rocha.', 'a3': 'O Perseverance pousou na cratera Jezero agora.'}
+
+    class P(_Pedir):
+        def __call__(self, prompt, schema):
+            if 'vereditos' in schema['properties']:
+                return super().__call__(prompt, schema)
+            a = 'a' + prompt.split('ARQUIVO que estará na tela: a')[1].split(' ')[0]
+            return {'texto': resp[a], 'passagem': 'p1', 'sujeito': 'Perseverance', 'interesse': 3}
+    red = A.Redator(P([]), max_chamadas=20)
+    rot = A.escrever_por_item(red, {'assunto': 'Perseverance', 'assunto_en': 'Perseverance'}, ps, its)
+    assert sorted(f['acervo'] for f in rot['frases']) == ['a1', 'a2']

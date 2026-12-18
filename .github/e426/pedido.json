@@ -1,66 +1,61 @@
 {
- "rodada": "fech5",
+ "rodada": "reval5",
  "tarefas": [
   {
-   "rotulo": "f5-tonga",
+   "rotulo": "v5-tonga",
    "modelo": "4B",
    "node": "1",
    "cofre": [
     {
-     "tag": "review-e415-dirigida-r4-hunga-tonga-50131667587-1",
-     "arquivo": "dirigida-hunga_tonga_2022.zip",
-     "em": "tonga0"
+     "tag": "review-e426-f5-tonga-50196261775-1",
+     "arquivo": "estagio.zip",
+     "em": "fin"
     }
    ],
    "arquivar": "stage_documental/e426-tonga-final",
-   "comando": "bash scripts/e426_fechar.sh tonga 50183358727 3 entrada"
+   "comando": "bash scripts/e426_revalidar_fechar.sh tonga entrada/fin"
   },
   {
-   "rotulo": "f5-aral",
+   "rotulo": "v5-aral",
    "modelo": "4B",
    "node": "1",
    "cofre": [
     {
-     "tag": "review-e409-claude-dirigida-r2-mar-de-aral-49446445020-1",
-     "arquivo": "dirigida-mar_de_aral.zip",
-     "em": "aral0"
+     "tag": "review-e426-f5-aral-50196261775-1",
+     "arquivo": "estagio.zip",
+     "em": "fin"
     }
    ],
    "arquivar": "stage_documental/e426-aral-final",
-   "comando": "bash scripts/e426_fechar.sh aral 50183358727 3 entrada"
+   "comando": "bash scripts/e426_revalidar_fechar.sh aral entrada/fin"
   },
   {
-   "rotulo": "f5-corais",
+   "rotulo": "v5-corais",
    "modelo": "4B",
    "node": "1",
    "cofre": [
     {
-     "tag": "review-e411-integrated-sources-49576173688-1",
-     "arquivo": "e411-selected-private.zip",
-     "em": "corais0"
-    },
-    {
-     "tag": "review-e412-integrated-49634429732-1",
-     "arquivo": "e412-integrated.zip",
-     "em": "corais1"
+     "tag": "review-e426-f5-corais-50196261775-1",
+     "arquivo": "estagio.zip",
+     "em": "fin"
     }
    ],
    "arquivar": "stage_documental/e426-corais-final",
-   "comando": "bash scripts/e426_fechar.sh corais 50183358727 4 entrada"
+   "comando": "bash scripts/e426_revalidar_fechar.sh corais entrada/fin"
   },
   {
-   "rotulo": "f5-tibete",
+   "rotulo": "v5-tibete",
    "modelo": "4B",
    "node": "1",
    "cofre": [
     {
-     "tag": "review-e426-rec-tibete-50164795778-1",
+     "tag": "review-e426-f5-tibete-50196261775-1",
      "arquivo": "estagio.zip",
-     "em": "tib0"
+     "em": "fin"
     }
    ],
    "arquivar": "stage_documental/e426-tibete-final",
-   "comando": "bash scripts/e426_fechar.sh tibete 50183358727 2 entrada"
+   "comando": "bash scripts/e426_revalidar_fechar.sh tibete entrada/fin"
   }
  ]
 }

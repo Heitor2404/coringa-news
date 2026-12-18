@@ -104,6 +104,22 @@ def juntar(pauta,raiz,saida,pastas):
                     c['local_source']=str(d)
     for n,x in(('revisao.json',r),('juizos-e426.json',cache),('diario-e426.json',diario),('juncao-e426.json',rec)):gravar(saida/n,x)
     print('E426-JUNCAO',pauta,json.dumps(rec,ensure_ascii=False)[:800],'faltam',[x['unidade'] for x in R.lacunas(r)],flush=True);return r
+def revalidar_estagio(pauta,estagio):
+    """E426: toda prova herdada do estágio passa pelo revisor local homologado (no lugar, sem baixar nada)."""
+    from scripts.e426_modelo_local import Local,identidade
+    from src.v4 import recuperador_e426 as R
+    from src.v4.revisor_local_e426 import Revisor
+    e=Path(estagio);r=ler(e/'revisao.json');vlm=os.environ['VLM'];cache=ler(e/'juizos-e426.json') if (e/'juizos-e426.json').is_file() else {}
+    cert=Path('benchmarks/e426/homologacao.json');homol=cert.is_file() and ler(cert).get('modelo')==identidade(vlm) and ler(cert).get('aprovado') is True
+    t0=time.monotonic()
+    with Local(vlm,Path('out')/'servidor.log') as l:
+        rev=Revisor(lambda im,t,s:l(im,t,s),modelo=identidade(vlm),cache=cache)
+        c=R.Recuperador(r,e,local=l,revisor=rev,aquisidor=None,homologado=homol,prazo_s=0,diario=[],acervo=[])
+        caiu=c.revalidar(herdadas=True)
+    gravar(e/'revisao.json',r);gravar(e/'juizos-e426.json',cache);res={'pauta':pauta,'caiu':caiu,'notas':c.log,'tempo_s':round(time.monotonic()-t0),'chamadas':len(l.tempos)}
+    gravar(e/'revalidacao-e426.json',res);gravar(Path('out')/'revalidacao-e426.json',res);print('E426-REVALIDACAO',json.dumps({k:v for k,v in res.items() if k!='notas'},ensure_ascii=False),flush=True)
+
 if __name__=='__main__':
     if sys.argv[1]=='juntar':juntar(*sys.argv[2:6])
+    elif sys.argv[1]=='revalidar':revalidar_estagio(*sys.argv[2:4])
     else:executar(sys.argv[1],sys.argv[2],sys.argv[3],float(sys.argv[4]) if len(sys.argv)>4 else 100,*sys.argv[5:7])

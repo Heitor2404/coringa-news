@@ -168,3 +168,58 @@ def test_quadro_ilegivel_nao_gasta_segunda_pergunta_e_conjunto_cabe_no_contexto(
     import cv2,numpy as np
     from scripts.e426_modelo_local import reduzir
     b=cv2.imencode('.jpg',np.zeros((1920,1080,3),np.uint8))[1].tobytes();assert [cv2.imdecode(np.frombuffer(x,np.uint8),1).shape[:2] for x in reduzir([b,b])]==[(560,315)]*2
+
+
+# ---- E426 r5: cronologia da mesma origem e revalidação de provas herdadas ----
+def test_mesma_origem_nunca_volta_no_tempo():
+    """Run 50196261775 (Tonga): mesma sequência de satélite em 1,5 → 25,3 → 13,0 → 32,0 s; o 13,0 sai."""
+    from src.v4.formatos.ponte_cobertura_filme import cronologia_mesma_origem
+    v=lambda sha,ini:{'kind':'video','candidate':{'aquisicao':{'sha256':sha}},'window':{'source_in_seconds':ini}}
+    chosen={'n1_1':v('A',1.5),'n1_2':v('A',25.3),'n5_1':{'kind':'photo'},'n6_1':v('A',13.0),'n6_2':v('A',32.0),'n7_1':v('B',0.0),'n9_2':v('C',65.7),'n11_1':v('C',20.95)}
+    ordem=['n1_1','n1_2','n5_1','n6_1','n6_2','n7_1','n9_2','n11_1','n12']
+    assert cronologia_mesma_origem(ordem,chosen)==['n6_1','n11_1']
+    # origens diferentes, fotos e a mesma janela repetida a partir do mesmo ponto não são regressão
+    assert cronologia_mesma_origem(['a','b','c'],{'a':v('X',5),'b':v('Y',0),'c':v('X',5)})==[]
+
+
+def _relatorio_herdado(tmp_path,grau):
+    f=tmp_path/'o.jpg';f.write_bytes(b'x')
+    c={'tipo':'foto','titulo':'San Jose Airplane Window','local_source':str(f),'aquisicao':{'sha256':'s'*64},
+       'decisao':{'estado':'PERTINENTE_PRIVADO','grau_evidencia':grau},'selecao_janela':{'grau_evidencia':grau}}
+    case={'editorial_asset_first':{'review_units':{'n9_2':'f9:2'},'complement_units':{}},'units':{}}
+    return {'case':case,'triagem':[{'id':'n9_2','mostrar':'Avião sobre as montanhas do Tibete'}],
+            'cobertura':[{'necessidade_id':'n9_2','estado':'CANDIDATO_PRIVADO_REVISADO','selecionado':'x','rodadas':[{'pesquisa':{'candidatos':[c]}}]}]},c
+
+
+class _Rev:
+    def __init__(self,classe):self.classe=classe;self.reusos=0;self.vistos=0
+    def julgar(self,im,need,fala,c):
+        self.vistos+=1;return {'classe':self.classe,'motivo':'FONTE_DECLARA_OUTRA_COISA' if self.classe=='recusa' else 'OK','modelo':'m','versao':'v','cego':{},'juizo':{}}
+
+
+def _revalidar(monkeypatch,tmp_path,classe,grau,herdadas=True):
+    import scripts.e426_homologar as H
+    from src.v4 import recuperador_e426 as R
+    monkeypatch.setattr(H,'quadros_de',lambda *a,**k:[b'q'])
+    monkeypatch.setattr(R,'falas',lambda case:{'f9:2':'O avião cruza as montanhas.'})
+    monkeypatch.setattr(R.VETO,'opcoes',lambda r:None)
+    r,c=_relatorio_herdado(tmp_path,grau);rev=_Rev(classe)
+    rc=R.Recuperador.__new__(R.Recuperador);rc.r=r;rc.rev=rev;rc.homologado=True;rc.log=[]
+    return rc.revalidar(herdadas=herdadas),c,rev
+
+
+def test_prova_herdada_do_revisor_remoto_cai_quando_o_juiz_local_recusa(monkeypatch,tmp_path):
+    caiu,c,_=_revalidar(monkeypatch,tmp_path,'recusa','direta')
+    assert caiu==['n9_2'] and c['decisao']['estado']=='INSUFICIENTE' and c['decisao']['motivo']=='E426-REVALIDACAO'
+    assert c['juizos_locais'][-1]['revalidacao'] is True
+
+
+def test_direta_herdada_rebaixada_a_contexto_cai_e_contexto_herdado_fica(monkeypatch,tmp_path):
+    assert _revalidar(monkeypatch,tmp_path,'contexto','direta')[0]==['n9_2']
+    caiu,c,_=_revalidar(monkeypatch,tmp_path,'contexto','contexto')
+    assert caiu==[] and c['decisao']['estado']=='PERTINENTE_PRIVADO'
+
+
+def test_sem_herdadas_prova_remota_nao_e_julgada_de_novo(monkeypatch,tmp_path):
+    caiu,c,rev=_revalidar(monkeypatch,tmp_path,'recusa','direta',herdadas=False)
+    assert caiu==[] and rev.vistos==0

@@ -227,20 +227,40 @@ class Recuperador:
                 elif e=='RECUSADO_LOCAL' and c['tipo']!='foto' and 'FONTE_DECLARA' in m:break
         if not ganho:falhou.extend(t['shot_pt'] for t in tiros)
         return ganho
-    def revalidar(self):
-        """Aceite de rodada anterior passa pela regra atual (o juízo guardado é reusado; só a conferência nova custa)."""
+    def revalidar(self,herdadas=False):
+        """Aceite anterior passa pela regra atual.
+
+        Sem `herdadas`, só os aceites locais de rodada anterior (juízo guardado reusado). Com `herdadas`,
+        TODA prova já aprovada (inclusive pelo revisor remoto) é julgada de novo pelo revisor homologado:
+        run 50196261775 levou ao Tibete "San Jose Airplane Window" e "Airplane flying over the Alps" como
+        prova DIRETA (subúrbio da Califórnia sob "avião sobre montanhas do Tibete"). Contexto continua
+        contexto: só cai o que o juízo recusa, ou a "direta" que o juízo rebaixa.
+        """
         from scripts.e426_homologar import quadros_de
         un=de_unidade(self.r['case']);t=falas(self.r['case']);tri={n['id']:n for n in self.r['triagem']};caiu=[]
         for q in self.r['cobertura']:
+            if q['necessidade_id'] not in tri:continue
             for z in q.get('rodadas') or []:
                 for c in z['pesquisa']['candidatos']:
-                    if not c.get('juizos_locais') or (c.get('decisao') or {}).get('estado')!='PERTINENTE_PRIVADO':continue
-                    u=c['juizos_locais'][-1];j=self.rev.julgar(quadros_de(c['local_source'],c['tipo'],u.get('inicio_s') or 0),tri[q['necessidade_id']],t[un[q['necessidade_id']]],c)
-                    if j['classe']=='direta':u.update(homologado=self.homologado,motivo=j['motivo']);continue
-                    c['decisao']={**c['decisao'],'estado':'INSUFICIENTE','motivo':'E426-REVALIDACAO','detalhe':j['motivo']};c.pop('selecao_janela',None)
+                    d=c.get('decisao') or {}
+                    if d.get('estado')!='PERTINENTE_PRIVADO':continue
+                    if not c.get('juizos_locais') and not herdadas:continue
+                    if not c.get('local_source') or not Path(c['local_source']).is_file():continue
+                    grau=(c.get('selecao_janela') or {}).get('grau_evidencia') or d.get('grau_evidencia') or 'direta'
+                    ini=(c['juizos_locais'][-1].get('inicio_s') if c.get('juizos_locais') else (c.get('selecao_janela') or {}).get('source_in_seconds')) or 0
+                    j=self.rev.julgar(quadros_de(c['local_source'],c['tipo'],ini),tri[q['necessidade_id']],t.get(un.get(q['necessidade_id']),''),c)
+                    reg={'sha256':(c.get('aquisicao') or {}).get('sha256'),'inicio_s':ini,'pedido':tri[q['necessidade_id']].get('mostrar'),'classe':j['classe'],'motivo':j['motivo'],
+                         'modelo':j['modelo'],'versao':j['versao'],'homologado':self.homologado,'cego':j['cego'],'juizo':j['juizo'],'revalidacao':True}
+                    c.setdefault('juizos_locais',[]).append(reg)
+                    if j['classe']=='direta' or (j['classe']=='contexto' and grau=='contexto'):continue
+                    c['decisao']={**d,'estado':'INSUFICIENTE','motivo':'E426-REVALIDACAO','detalhe':j['motivo']};c.pop('selecao_janela',None)
                     for w in c.get('janelas') or []:
                         if w.get('decisao'):w['decisao']={**w['decisao'],'estado':'INSUFICIENTE'}
-                    q.pop('selecionado',None);q['estado']='LACUNA_PENDENTE';caiu.append(q['necessidade_id']);self.nota(etapa='REVALIDACAO',necessidade=q['necessidade_id'],titulo=c.get('titulo'),motivo=j['motivo'])
+                    q.pop('selecionado',None);q['estado']='LACUNA_PENDENTE';caiu.append(q['necessidade_id'])
+                    self.nota(etapa='REVALIDACAO',necessidade=q['necessidade_id'],titulo=c.get('titulo'),grau=grau,classe=j['classe'],motivo=j['motivo'])
+        if caiu:
+            from src.v4 import veto_semantico_e426 as V
+            V.opcoes(self.r)
         return caiu
     def resumo(self):
         ls=lacunas(self.r);return {'publicar':False,'lacunas':ls,'provados':sum(x.get('estado')=='PROVADO' for x in self.log),'revisados':sum(x.get('etapa')=='REVISAO' for x in self.log),'cont':dict(self.aq.cont),'juizos_reusados':self.rev.reusos}

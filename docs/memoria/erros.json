@@ -3544,6 +3544,52 @@
    "estado": "corrigido",
    "referencia": "§E426-CL",
    "verificavel": true
+  },
+  {
+   "id": "ERR-142",
+   "titulo": "Mesma origem volta no tempo entre planos (Tonga 25,3→13,0 s; Tibete \"2005\" antes de \"1993\")",
+   "sintoma": "Mesma origem volta no tempo entre planos (Tonga 25,3→13,0 s; Tibete \"2005\" antes de \"1993\")",
+   "causa_raiz": "A exclusividade de janelas só proibia sobreposição; janelas da mesma origem podiam aparecer fora da ordem do tempo da origem.",
+   "arquivos": [
+    "src/v4/formatos/ponte_cobertura_filme.py"
+   ],
+   "correcao": "cronologia_mesma_origem(): em ordem de filme, janela da mesma origem só avança; o plano que volta sai com E426-CRONOLOGIA-MESMA-ORIGEM.",
+   "testes": [
+    "tests/test_e426_motor.py::test_mesma_origem_nunca_volta_no_tempo"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-18",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E426-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-143",
+   "titulo": "Prova aprovada pelo revisor remoto herdada sem nova revisão (San Jose/Alpes como Tibete)",
+   "sintoma": "Prova aprovada pelo revisor remoto herdada sem nova revisão (San Jose/Alpes como Tibete)",
+   "causa_raiz": "revalidar() só julgava de novo aceites do próprio revisor local; provas antigas do Gemini (10 de 38 aceites errados na homologação) seguiam como diretas.",
+   "arquivos": [
+    "src/v4/recuperador_e426.py",
+    "scripts/e426_recuperar.py",
+    "scripts/e426_revalidar_fechar.sh"
+   ],
+   "correcao": "revalidar(herdadas=True) julga toda prova PERTINENTE_PRIVADO com o revisor homologado; direta rebaixada ou recusada cai; contexto herdado só fica se o juízo der contexto.",
+   "testes": [
+    "tests/test_e426_motor.py::test_prova_herdada_do_revisor_remoto_cai_quando_o_juiz_local_recusa"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-18",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E426-CL",
+   "verificavel": true
   }
  ]
 }

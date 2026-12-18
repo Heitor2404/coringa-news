@@ -40,8 +40,8 @@ jobs:
       - if: matrix.t.modelo != ''
         run: bash scripts/e426_pesos.sh "$HOME/vlm" '${{ matrix.t.modelo }}'
       - if: matrix.t.cache != ''
-        uses: actions/cache@v4
-        with: {path: 'cache-e444', key: 'e444-${{ matrix.t.cache }}-${{ github.run_id }}', restore-keys: 'e444-${{ matrix.t.cache }}-'}
+        uses: actions/cache/restore@v4
+        with: {path: 'cache-e444', key: 'e444-${{ matrix.t.cache }}-${{ github.run_id }}-${{ matrix.t.rotulo }}', restore-keys: 'e444-${{ matrix.t.cache }}-'}
       - name: Restaurar do cofre
         env: {GH_TOKEN: '${{ secrets.COFRE_TOKEN }}'}
         run: |
@@ -62,6 +62,10 @@ jobs:
           CORINGA_E405_CANONICAL: '1'
         run: |
           set -o pipefail; export VLM="$HOME/vlm"; bash -c '${{ matrix.t.comando }}' 2>&1 | tee out/log.txt
+      - name: Guardar cache persistente (mesmo se a execucao falhar)
+        if: always() && matrix.t.cache != ''
+        uses: actions/cache/save@v4
+        with: {path: 'cache-e444', key: 'e444-${{ matrix.t.cache }}-${{ github.run_id }}-${{ matrix.t.rotulo }}'}
       - name: Arquivar no cofre
         if: always() && matrix.t.arquivar != ''
         env: {GH_TOKEN: '${{ secrets.COFRE_TOKEN }}'}

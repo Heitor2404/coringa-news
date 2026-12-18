@@ -1,24 +1,14 @@
 {
- "rodada": "e444-d8",
+ "rodada": "e444-d9",
  "tarefas": [
   {
-   "rotulo": "d8-perseverance",
+   "rotulo": "d9-eclipse2017",
    "modelo": "4B",
    "node": "1",
    "limite": 350,
-   "cache": "perseverance",
-   "arquivar": "stage_documental/e444-perseverance",
-   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre o rover Perseverance em Marte\" stage_documental/e444-perseverance 290 --cache cache-e444/perseverance; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-perseverance/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-perseverance/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
-   "cofre": []
-  },
-  {
-   "rotulo": "d8-iss",
-   "modelo": "4B",
-   "node": "1",
-   "limite": 350,
-   "cache": "iss",
-   "arquivar": "stage_documental/e444-iss",
-   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre a Estação Espacial Internacional\" stage_documental/e444-iss 290 --cache cache-e444/iss; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-iss/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-iss/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
+   "cache": "eclipse2017",
+   "arquivar": "stage_documental/e444-eclipse2017",
+   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre o eclipse solar total de 21 de agosto de 2017\" stage_documental/e444-eclipse2017 290 --cache cache-e444/eclipse2017; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-eclipse2017/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-eclipse2017/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
    "cofre": []
   }
  ]

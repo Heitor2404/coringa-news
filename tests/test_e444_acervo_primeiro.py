@@ -221,3 +221,13 @@ def test_inventario_do_cache_e_renumerado():
     aq = type('Aq', (), {'ativos': [], 'tentados': {}, 'adquirir': lambda *a: []})()
     inv = A.Inventario(aq, None, resolver=None, quadros=None, janelas=None, comercial=None, mudanca=None)
     assert [x['id'] for x in inv.montar([], 10, anteriores=[_it(3), _it(7)])] == ['a1', 'a2']
+
+
+def test_rotas_universais_contam_no_portao_do_acervo():
+    """Run 50363179517 (Apollo 11): o Commons tinha só 4 vídeos HD; NASA e Internet Archive entram no mesmo portão."""
+    al = A.alvo('Apollo 11')
+    arqs = [_arq(f'Apollo 11 photo {i}.jpg', 'image/jpeg') for i in range(30)] + [_arq(f'Apollo 11 film {i}.webm') for i in range(4)]
+    outras = [{'titulo': f'Apollo 11 launch restored {i}', 'tipo': 'video', 'fonte': 'nasa_video'} for i in range(5)] + [{'titulo': 'Apollo 12 landing', 'tipo': 'video'}]
+    assert not A.viabilidade(arqs, al, _ok)['viavel']
+    v = A.viabilidade(arqs, al, _ok, [c for c in outras if A.relevancia(A.de_rota(c), al) > 0])
+    assert v['videos'] == 9 and v['viavel']

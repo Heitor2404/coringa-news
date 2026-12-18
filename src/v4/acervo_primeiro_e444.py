@@ -76,14 +76,20 @@ def relevancia(x, al):
     return 0. if forte < al.get('min', 1) else forte * 2 + len(al['todos'] & tt) + .25 * len(al['todos'] & td)
 
 
+def de_rota(c):
+    """Candidato de outra rota no formato das linhas do Commons (para a mesma relevância e o mesmo portão)."""
+    return {'t': str(c.get('titulo') or c.get('source_title') or ''), 'desc': str(c.get('descricao') or ''), 'mime': 'video/mp4' if c.get('tipo') == 'video' else 'image/jpeg'}
+
+
 def video(x):
     m = str(x.get('mime') or '')
     return 'video' in m or 'ogg' in m
 
 
-def viabilidade(arquivos, al, utilizavel):
-    """Quantos arquivos de uso comercial falam do assunto. Uma frase = um arquivo distinto, então o portão é contagem."""
-    us = [x for x in arquivos if utilizavel(x)]
+def viabilidade(arquivos, al, utilizavel, outras=()):
+    """Quantos arquivos de uso comercial falam do assunto. Uma frase = um arquivo distinto, então o portão é contagem.
+    `outras`: candidatos das rotas universais já com licença comercial conferida (contam como utilizáveis)."""
+    us = [x for x in arquivos if utilizavel(x)] + [de_rota(c) for c in outras]
     rel = [x for x in us if relevancia(x, al) > 0]
     v = sum(video(x) for x in rel)
     return {'arquivos': len(arquivos), 'utilizaveis': len(us), 'relevantes': len(rel), 'videos': v, 'fotos': len(rel) - v,
@@ -113,7 +119,9 @@ class Inventario:
         self.comercial, self.mudanca, self.relogio, self.log = comercial, mudanca, relogio, log
         self.recusas = []
 
-    def montar(self, escolhidos, prazo_s, anteriores=()):
+    def montar(self, escolhidos, prazo_s, anteriores=(), diretos=()):
+        """`escolhidos`: linhas do acervo do tema (Commons, resolvidas aqui); `diretos`: candidatos já no pool do aquisidor
+        vindos das outras rotas universais (NASA, Internet Archive, bancos com licença), com licença conferida."""
         fim = self.relogio() + prazo_s
         # ids renumerados: o cache filtrado tem buracos e um id novo não pode colidir com um antigo
         itens = [{**x, 'id': f'a{i + 1}'} for i, x in enumerate(anteriores)]
@@ -135,6 +143,11 @@ class Inventario:
                 self.aq.somar(c, self.aq.assunto_en)
                 chaves.append(k)
                 arquivo[k] = x['t']
+        for c in diretos:
+            k = c.get('pagina') or c.get('url')
+            if k and k not in feitos and k not in chaves and self.comercial(c):
+                chaves.insert(0, k) if c.get('tipo') == 'video' else chaves.append(k)
+                arquivo[k] = c.get('titulo')
         # downloads em paralelo, com os portões de direitos, ocupação e janela distinta do E411
         for i in range(0, len(chaves), 6):
             if self.relogio() > fim:

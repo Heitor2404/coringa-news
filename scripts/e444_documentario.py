@@ -169,8 +169,15 @@ def executar(comando, saida, minutos=320, cache=None, escritor='local'):
     al = A.alvo(res['assunto_en'], [assunto])
     tema = do_tema(list(dict.fromkeys([res['assunto_en'], ' '.join(nomes_proprios(assunto)) or assunto, *[a['titulo'] for a in res['relacionados']]])), max_arquivos=500)
     gravar(est / 'acervo-tema.json', tema)
-    via = A.viabilidade(tema['arquivos'], al, R.utilizavel)
-    nota('ACERVO_TEMA', **via)
+    # rotas universais (NASA, Internet Archive, bancos com licença, páginas públicas): mesmo aquisidor, mesmo portão de licença
+    aq = Aquisidor(est, res['assunto_en'], teto_bytes=3_500_000_000)
+    try:
+        aq.buscar(list(dict.fromkeys([res['assunto_en'], ' '.join(nomes_proprios(assunto)) or res['assunto_en']])), ('video', 'foto'))
+    except Exception as e:
+        nota('ROTAS_FALHA', motivo=type(e).__name__ + ':' + str(e)[:120])
+    outras = [p['c'] for p in aq.pool.values() if not str(p['c'].get('fonte') or '').startswith('commons') and R.comercial(p['c']) and A.relevancia(A.de_rota(p['c']), al) > 0]
+    via = A.viabilidade(tema['arquivos'], al, R.utilizavel, outras)
+    nota('ACERVO_TEMA', **via, outras_rotas={f: sum(c.get('fonte') == f for c in outras) for f in {c.get('fonte') for c in outras}}, buscas=aq.resumo().get('erros_busca'))
     if not via['viavel']:
         return fim('BLOQUEADO', ['ACERVO_INSUFICIENTE'], viabilidade=via)
     escolhidos = A.escolher(tema['arquivos'], al, R.utilizavel)
@@ -180,8 +187,6 @@ def executar(comando, saida, minutos=320, cache=None, escritor='local'):
     vlm = os.environ['VLM']
     cert = Path('benchmarks/e426/homologacao.json')
     homol = cert.is_file() and ler(cert).get('modelo') == identidade(vlm) and ler(cert).get('aprovado') is True
-    aq = Aquisidor(est, res['assunto_en'], teto_bytes=3_500_000_000)
-    R.semear(aq, [])
     with Local(vlm, Path('out') / 'servidor.log', ctx=16384, timeout=1500) as l:
         rev = Revisor(lambda im, t, s: l(im, t, s), modelo=identidade(vlm), cache=cache_j)
         try:
@@ -191,7 +196,7 @@ def executar(comando, saida, minutos=320, cache=None, escritor='local'):
             # já baixado e descrito numa execução anterior: entra sem rede (semear exige o SHA e a licença do recibo)
             R.semear(aq, [{**it['candidato'], 'local_source': it['local_source']} for it in anteriores if it.get('candidato')])
             novos = [x for x in escolhidos if x['t'] not in {it.get('arquivo') for it in anteriores}]
-            inv = inv_.montar(novos, max(600, min(prazo() * .35, 5400)), anteriores=[{**it, 'candidato': {**it['candidato'], 'local_source': it['local_source']}} for it in anteriores if any(a['chave'] == it['chave'] for a in aq.ativos)])
+            inv = inv_.montar(novos, max(600, min(prazo() * .35, 5400)), diretos=outras, anteriores=[{**it, 'candidato': {**it['candidato'], 'local_source': it['local_source']}} for it in anteriores if any(a['chave'] == it['chave'] for a in aq.ativos)])
             guardar_cache(cache, inv, cache_j)
             nota('INVENTARIO', itens=len(inv), videos=sum(x['tipo'] != 'foto' for x in inv), com_acao=sum(A.em_movimento(x) for x in inv),
                  recusas=len(inv_.recusas), motivos=sorted({r['motivo'][:40] for r in inv_.recusas})[:10], aquisicao=aq.resumo())

@@ -218,5 +218,6 @@ def test_item_recusado_por_forma_tem_uma_segunda_chance_e_ponto_final_e_completa
 
 
 def test_inventario_do_cache_e_renumerado():
-    inv = A.Inventario(None, None, resolver=None, quadros=None, janelas=None, comercial=None, mudanca=None)
+    aq = type('Aq', (), {'ativos': [], 'tentados': {}, 'adquirir': lambda *a: []})()
+    inv = A.Inventario(aq, None, resolver=None, quadros=None, janelas=None, comercial=None, mudanca=None)
     assert [x['id'] for x in inv.montar([], 10, anteriores=[_it(3), _it(7)])] == ['a1', 'a2']

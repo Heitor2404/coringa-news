@@ -240,7 +240,10 @@ def executar(comando, saida, minutos=320, cache=None, escritor='local'):
                     continue
                 it = por[f['acervo']]
                 c = cand[it['chave']]
-                e, m, cc, need = rc.provar(lac[u], A.tiro(it), c, c['aquisicao'], c['local_source'], it['inicio_s'], 0)
+                try:
+                    e, m, cc, need = rc.provar(lac[u], A.tiro(it), c, c['aquisicao'], c['local_source'], it['inicio_s'], 0, aceitar_contexto=True)
+                except Exception as x:          # revisão canônica sem janela admissível etc.: a frase fica sem prova, o resto segue
+                    e, m, cc, need = 'FALHA_REVISAO', type(x).__name__ + ':' + str(x)[:160], None, None
                 rc.nota(etapa='REVISAO', unidade=u, titulo=it['titulo'][:80], sha256=it['sha256'], inicio=it['inicio_s'], estado=e, motivo=m, origem='E444_PAR')
                 if e == 'PROVADO':
                     rc.anexar(need, u, cc)

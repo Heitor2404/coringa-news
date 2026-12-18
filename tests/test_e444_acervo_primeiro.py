@@ -313,3 +313,10 @@ def test_passagem_sem_termo_da_fonte_do_arquivo_nao_entra():
     it['titulo'], it['descricao'] = 'Perseverance Landing Skycrane', ''
     ps = [{'id': 'p1', 'texto': 'NASA chose the name Perseverance in a student contest.'}, {'id': 'p2', 'texto': 'A skycrane lowered Perseverance to the surface.'}]
     assert [p['id'] for p in A.passagens_do_item(it, ps, assunto={'perse'})] == ['p2']
+
+
+def test_contexto_verdadeiro_so_cobre_frase_que_nao_e_central_nem_abertura():
+    rot = {'frases': [{'central': True}, {'central': False}, {'central': True}, {'central': False}, {'central': False}]}
+    j = {0: {'classe': 'direta'}, 1: {'classe': 'contexto', 'motivo': 'SO_CONTEXTO_VERDADEIRO'}, 2: {'classe': 'contexto', 'motivo': 'SO_CONTEXTO_VERDADEIRO'},
+         3: {'classe': 'contexto', 'motivo': 'ACAO_NAO_VISIVEL'}, 4: {'classe': 'recusa', 'motivo': 'FONTE_DECLARA_OUTRA_COISA'}}
+    assert A.sequencia(rot, j) == [0, 1]

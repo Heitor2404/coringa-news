@@ -157,7 +157,7 @@ class Recuperador:
         r['cobertura'].append({'necessidade_id':need['id'],'fatos':need['fatos'],'estado':'CANDIDATO_PRIVADO_REVISADO','publicar':False,'pronto_para_render':False,'tentativas':1,
             'rodadas':[{'rodada':1,'pesquisa':{'id':need['id'],'buscas':[],'candidatos':[c]},'cobertura':{'tentativas':1,'trilha':[]}}],'selecionado':[c['fonte'],c.get('source_id') or c['url']]})
         VETO.opcoes(r)
-    def provar(self,l,tiro,c,meta,f,inicio,n):
+    def provar(self,l,tiro,c,meta,f,inicio,n,aceitar_contexto=False):
         """Juízo local + revisão canônica. Devolve (estado, motivo, candidato, necessidade)."""
         from scripts.e426_homologar import quadros_de
         need=self.necessidade(l,tiro,n);c=copy.deepcopy(c);c.update(aquisicao=meta,local_source=str(f))
@@ -167,7 +167,9 @@ class Recuperador:
         if not fr:return 'SEM_QUADRO','',None,None
         if c['tipo']=='foto' and need['evidencia_visual']=='movimento':need.update(evidencia_visual='estatica',papel_visual='detalhe')
         j=self.rev.julgar(fr,need,l['fala'],c);c.setdefault('juizos_locais',[]).append({'sha256':meta['sha256'],'inicio_s':inicio,'pedido':need['mostrar'],'classe':j['classe'],'motivo':j['motivo'],'modelo':j['modelo'],'versao':j['versao'],'homologado':self.homologado,'cego':j['cego'],'juizo':j['juizo']})
-        if j['classe']!='direta':return 'RECUSADO_LOCAL',j['motivo']+' | '+str(j['juizo'].get('problem'))[:120],None,None
+        # E444: frase NÃO central pode ser coberta por imagem verdadeira do assunto (contexto), como o planejador canônico já admite
+        if j['classe']=='contexto' and aceitar_contexto and not l['nucleo'] and j['motivo']=='SO_CONTEXTO_VERDADEIRO':need.update(papel_visual='contexto')
+        elif j['classe']!='direta':return 'RECUSADO_LOCAL',j['motivo']+' | '+str(j['juizo'].get('problem'))[:120],None,None
         c=self.canonica(need,c,inicio);d=c.get('decisao') or {}
         if d.get('estado')!='PERTINENTE_PRIVADO':return 'RECUSADO_CANONICO',d.get('motivo'),None,None
         if l['nucleo'] and d.get('grau_evidencia')!='direta':return 'RECUSADO_CANONICO','CONTEXTO_NAO_PROVA_FRASE_CENTRAL',None,None

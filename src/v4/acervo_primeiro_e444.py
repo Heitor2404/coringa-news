@@ -96,7 +96,7 @@ def viabilidade(arquivos, al, utilizavel, outras=()):
             'viavel': v >= 8 and len(rel) >= 30}
 
 
-def escolher(arquivos, al, utilizavel, n=80, max_por_serie=2):
+def escolher(arquivos, al, utilizavel, n=140, max_por_serie=2):
     """Vídeos primeiro, mais pertinentes primeiro; no máximo dois arquivos da mesma série (parte 1, parte 2...)."""
     rel = sorted((x for x in arquivos if utilizavel(x) and relevancia(x, al) > 0), key=lambda x: (not video(x), -relevancia(x, al), nome(x)))
     serie, out = {}, []
@@ -564,8 +564,11 @@ def provar_roteiro(red, rev, quadros, res, ps, roteiro, inv, candidatos, rodadas
 
 
 def sequencia(roteiro, juizos):
-    """Ordem final: só frases com prova direta; reserva provada entra no seu lugar."""
-    return [i for i, f in enumerate(roteiro['frases']) if (juizos.get(i) or {}).get('classe') == 'direta']
+    """Ordem final: frases com prova direta; frase não central e que não abre também entra com imagem verdadeira do
+    assunto (SO_CONTEXTO_VERDADEIRO), como o planejador canônico admite para unidades fora do núcleo."""
+    ok = lambda i, f: (juizos.get(i) or {}).get('classe') == 'direta' or (
+        i > 0 and not f['central'] and (juizos.get(i) or {}).get('motivo') == 'SO_CONTEXTO_VERDADEIRO')
+    return [i for i, f in enumerate(roteiro['frases']) if ok(i, f)]
 
 
 def fala_s(roteiro, seq):

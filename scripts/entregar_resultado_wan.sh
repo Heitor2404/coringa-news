@@ -4,7 +4,8 @@
 set -euo pipefail
 src=$(realpath "$1"); label=$2; root=$(git rev-parse --show-toplevel)
 branch="claude-e412-wan-resultado-$label"; tmp=$(mktemp -d); export GNUPGHOME=$tmp/gpg; mkdir -m700 "$GNUPGHOME"
-gpg --batch --quiet --import "$root/.github/piloto/chave_publica_wan.asc"
+# chave de quem vai ler: a sessão que opera define CHAVE_ENTREGA (padrão: a da sessão Claude E412)
+key="$root/${CHAVE_ENTREGA:-.github/piloto/chave_publica_wan.asc}"
 # E415: filme integral passa do limite do ramo. Entrega uma cópia 1080x1920 mais leve e declara isso;
 # os portões já mediram o master, que não é substituído nem regravado.
 if (( $(du -sb "$src" | cut -f1) > 40000000 )); then
@@ -16,7 +17,7 @@ if (( $(du -sb "$src" | cut -f1) > 40000000 )); then
   done < <(find "$src" -name '*.mp4' -print0)
 fi
 mkdir "$tmp/o"
-tar -C "$src" -czf - . | gpg --batch --quiet --trust-model always -r coringa-wan-sessao -o "$tmp/o/resultado.tar.gz.gpg" -e
+tar -C "$src" -czf - . | gpg --batch --quiet --trust-model always --recipient-file "$key" -o "$tmp/o/resultado.tar.gz.gpg" -e
 size=$(stat -c%s "$tmp/o/resultado.tar.gz.gpg"); (( size < 45000000 )) || { echo "resultado grande demais: $size"; exit 1; }
 echo "run ${GITHUB_RUN_ID:-local}" > "$tmp/o/LEIA.txt"
 cd "$tmp/o"; git init -q -b "$branch"; git add .

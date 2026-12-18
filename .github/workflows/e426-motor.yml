@@ -70,5 +70,5 @@ jobs:
           bash scripts/arquivar_cofre_review.sh "review-e426-${{ matrix.t.rotulo }}-${GITHUB_RUN_ID}-1" estagio.zip
       - name: Entrega cifrada
         if: always()
-        env: {GH_TOKEN: '${{ github.token }}'}
+        env: {GH_TOKEN: '${{ github.token }}', CHAVE_ENTREGA: '${{ vars.CHAVE_ENTREGA_E444 }}'}
         run: bash scripts/entregar_resultado_wan.sh out 'e426-${{ matrix.t.rotulo }}'

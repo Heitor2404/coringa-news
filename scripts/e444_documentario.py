@@ -176,6 +176,7 @@ def executar(comando, saida, minutos=320, cache=None, escritor='local'):
     escolhidos = A.escolher(tema['arquivos'], al, R.utilizavel)
 
     anteriores, cache_j = restaurar_cache(cache, est)
+    anteriores = [it for it in anteriores if A.relevancia({'t': it.get('arquivo') or it['titulo'], 'desc': it.get('descricao')}, al) > 0]      # regra nova vale para o cache
     vlm = os.environ['VLM']
     cert = Path('benchmarks/e426/homologacao.json')
     homol = cert.is_file() and ler(cert).get('modelo') == identidade(vlm) and ler(cert).get('aprovado') is True
@@ -200,22 +201,22 @@ def executar(comando, saida, minutos=320, cache=None, escritor='local'):
 
             # 4. roteiro ancorado + 5. juízo de cada par com replanejamento
             pc = passagens_curtas(ps, inv, res['assunto_en'])
-            red = A.Redator(pedir_local(l) if escritor == 'local' else pedir_gratuito_ou_local(l))
-            roteiro = red.escrever(res, pc, inv)
+            red = A.Redator(pedir_local(l) if escritor == 'local' else pedir_gratuito_ou_local(l), max_chamadas=len(inv) + 8)
+            roteiro = A.escrever_por_item(red, res, ps, inv, log=lambda *a: print(*a, flush=True))
             nota('ROTEIRO', titulo=roteiro['titulo'], frases=len(roteiro['frases']), palavras=ED.palavras(roteiro['frases']), chamadas=red.n,
                  avisos=[x for x in red.log if x.get('acao') != 'VALIDACAO'][:4], recusadas=[r for x in red.log for r in x.get('recusadas', [])][:8])
-            juizos = A.provar_roteiro(red, rev, quadros_de, res, pc, roteiro, inv, cand, log=lambda *a: print(*a, flush=True))
+            juizos = A.provar_roteiro(red, rev, quadros_de, res, pc, roteiro, inv, cand, rodadas=0, log=lambda *a: print(*a, flush=True))
             guardar_cache(cache, inv, cache_j)
             seq = A.sequencia(roteiro, juizos)
             nota('PARES', diretas=len(seq), total=len(roteiro['frases']), fala_s=round(A.fala_s(roteiro, seq), 1),
                  motivos={m: sum(1 for j in juizos.values() if j['motivo'] == m) for m in {j['motivo'] for j in juizos.values()}})
             gravar(saida / 'roteiro-e444.json', {'roteiro': roteiro, 'juizos': {str(i): {k: j.get(k) for k in ('classe', 'motivo', 'juizo', 'cego')} for i, j in juizos.items()},
-                                                 'sequencia': seq, 'inventario': inv, 'passagens': pc, 'res': {k: res[k] for k in ('assunto', 'assunto_en', 'artigos_interesse')}})
+                                                 'sequencia': seq, 'inventario': inv, 'redator': red.log, 'passagens': [p for p in ps if any(p['id'] in f['passagens'] for f in roteiro['frases'])], 'res': {k: res[k] for k in ('assunto', 'assunto_en', 'artigos_interesse')}})
             if len(seq) < 4:
                 return fim('BLOQUEADO', ['PARES_INSUFICIENTES'], diretas=len(seq))
 
             # 6. caso canônico com as frases provadas, na ordem
-            caso = ED.compilar(caso_id, res, pc, roteiro, sequencia=seq)
+            caso = ED.compilar(caso_id, res, ps, roteiro, sequencia=seq)
             caso['planning_status'] = 'E444_ACERVO_VERIFICADO_SEM_VOZ'
             gravar(saida / 'caso.json', caso)
             ED.validar_caso(caso)

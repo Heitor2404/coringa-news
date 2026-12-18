@@ -164,3 +164,34 @@ def test_nomes_proprios_do_pedido_em_portugues():
 def test_mes_da_data_nao_e_o_assunto():
     """Run 50353651567: 'August' virou o termo forte do eclipse e o acervo caiu de 53 para 5 vídeos."""
     assert A.alvo('Solar eclipse of August 21, 2017')['fortes'] == {'eclip'}
+
+
+def test_instancia_errada_da_mesma_serie_fica_fora_do_acervo():
+    """Run 50349820343 (Artemis I): o inventário trouxe Artemis II e o juiz recusou as duas frases (FONTE_DECLARA_OUTRA_COISA)."""
+    al = A.alvo('Artemis I')
+    assert A.relevancia(_arq('Artemis II Splashdown.webm'), al) == 0 and A.relevancia(_arq('Artemis 2 crew.jpg', 'image/jpeg'), al) == 0
+    assert A.relevancia(_arq('Artemis I launch.webm'), al) > 0 and A.relevancia(_arq('Artemis 1 stacking.webm'), al) > 0
+    al = A.alvo('Apollo 11')
+    assert A.relevancia(_arq('Apollo 12 launch.ogv'), al) == 0 and A.relevancia(_arq('Apollo 11 launch.ogv'), al) > 0
+
+
+def test_redacao_por_arquivo_so_ve_passagens_dele_ordena_pelo_artigo_e_abre_com_video():
+    ps = [{'id': 'p1', 'texto': 'A erupção do Fagradalsfjall começou em março de 2021.', 'url': 'u', 'titulo': 'F', 'lang': 'pt'},
+          {'id': 'p2', 'texto': 'Turistas caminharam até a lava do Fagradalsfjall.', 'url': 'u', 'titulo': 'F', 'lang': 'pt'},
+          {'id': 'p3', 'texto': 'A lava encheu o vale de Geldingadalir.', 'url': 'u', 'titulo': 'F', 'lang': 'pt'}]
+    i1, i2, i3 = _it(1, 'foto', 0), _it(2), _it(3)
+    i1['titulo'], i2['titulo'], i3['titulo'] = 'Tourists Fagradalsfjall', 'Geldingadalir lava', 'Unrelated ship'
+    resp = {'a1': {'texto': 'Turistas caminharam até a lava do Fagradalsfjall.', 'passagem': 'p2', 'sujeito': 'Fagradalsfjall', 'interesse': 2},
+            'a2': {'texto': 'A lava encheu o vale de Geldingadalir.', 'passagem': 'p3', 'sujeito': 'Geldingadalir', 'interesse': 5},
+            'a3': {'texto': '', 'passagem': 'p1', 'sujeito': 'navio', 'interesse': 1}}
+
+    class P(_Pedir):
+        def __call__(self, prompt, schema):
+            if 'vereditos' in schema['properties']:
+                return super().__call__(prompt, schema)
+            self.prompts.append((prompt, schema))
+            return resp['a' + prompt.split('ARQUIVO que estará na tela: a')[1].split(' ')[0]]
+    red = A.Redator(P([]), max_chamadas=10)
+    rot = A.escrever_por_item(red, {'assunto': 'Fagradalsfjall', 'assunto_en': 'Fagradalsfjall'}, ps, [i1, i2, i3])
+    assert [f['acervo'] for f in rot['frases']] == ['a2', 'a1'] and rot['frases'][0]['central']
+    assert any(x.get('acao') == 'ITEM_SEM_FATO' and x['acervo'] == 'a3' for x in red.log)

@@ -1,14 +1,64 @@
 {
- "rodada": "e444-d3b",
+ "rodada": "e444-d4",
  "tarefas": [
   {
-   "rotulo": "d3b-eclipse2017",
+   "rotulo": "d4-artemis",
+   "modelo": "4B",
+   "node": "1",
+   "limite": 350,
+   "cache": "artemis",
+   "arquivar": "stage_documental/e444-artemis",
+   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre a missão Artemis I\" stage_documental/e444-artemis 290 --cache cache-e444/artemis; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-artemis/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-artemis/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
+   "cofre": []
+  },
+  {
+   "rotulo": "d4-perseverance",
+   "modelo": "4B",
+   "node": "1",
+   "limite": 350,
+   "cache": "perseverance",
+   "arquivar": "stage_documental/e444-perseverance",
+   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre o rover Perseverance em Marte\" stage_documental/e444-perseverance 290 --cache cache-e444/perseverance; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-perseverance/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-perseverance/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
+   "cofre": []
+  },
+  {
+   "rotulo": "d4-apollo11",
+   "modelo": "4B",
+   "node": "1",
+   "limite": 350,
+   "cache": "apollo11",
+   "arquivar": "stage_documental/e444-apollo11",
+   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre a missão Apollo 11\" stage_documental/e444-apollo11 290 --cache cache-e444/apollo11; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-apollo11/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-apollo11/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
+   "cofre": []
+  },
+  {
+   "rotulo": "d4-eclipse2017",
    "modelo": "4B",
    "node": "1",
    "limite": 350,
    "cache": "eclipse2017",
    "arquivar": "stage_documental/e444-eclipse2017",
    "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre o eclipse solar total de 21 de agosto de 2017\" stage_documental/e444-eclipse2017 290 --cache cache-e444/eclipse2017; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-eclipse2017/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-eclipse2017/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
+   "cofre": []
+  },
+  {
+   "rotulo": "d4-webb",
+   "modelo": "4B",
+   "node": "1",
+   "limite": 350,
+   "cache": "webb",
+   "arquivar": "stage_documental/e444-webb",
+   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre o Telescópio Espacial James Webb\" stage_documental/e444-webb 290 --cache cache-e444/webb; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-webb/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-webb/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
+   "cofre": []
+  },
+  {
+   "rotulo": "d4-iss",
+   "modelo": "4B",
+   "node": "1",
+   "limite": 350,
+   "cache": "iss",
+   "arquivar": "stage_documental/e444-iss",
+   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre a Estação Espacial Internacional\" stage_documental/e444-iss 290 --cache cache-e444/iss; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-iss/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-iss/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
    "cofre": []
   }
  ]

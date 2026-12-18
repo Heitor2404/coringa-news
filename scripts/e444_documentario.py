@@ -125,7 +125,7 @@ def guardar_cache(cache, inv, juizos):
     gravar(c / 'juizos.json', juizos)
 
 
-def executar(comando, saida, minutos=320, cache=None, escritor='local'):
+def executar(comando, saida, minutos=320, cache=None, escritor='gratuito'):
     from scripts.e413_consolidar import executar as consolidar
     from scripts.e426_documentario import estado_final, relatorio_inicial
     from scripts.e426_homologar import quadros_de
@@ -223,16 +223,22 @@ def executar(comando, saida, minutos=320, cache=None, escritor='local'):
             if len(seq) < 4:
                 return fim('BLOQUEADO', ['PARES_INSUFICIENTES'], diretas=len(seq))
 
-            # 6. caso canônico com as frases provadas, na ordem
-            caso = ED.compilar(caso_id, res, ps, roteiro, sequencia=seq)
-            caso['planning_status'] = 'E444_ACERVO_VERIFICADO_SEM_VOZ'
-            gravar(saida / 'caso.json', caso)
-            ED.validar_caso(caso)
-            rep = relatorio_inicial(caso, est)
+            # 6. caso canônico com as frases provadas, na ordem (duas passagens: a revisão canônica decide quem fica)
+            for i in seq:
+                if juizos[i]['classe'] != 'direta':
+                    roteiro['frases'][i]['central'] = False          # contexto nunca sustenta a promessa
             por = {x['id']: x for x in inv}
+
+            def montar_caso(sq):
+                c_ = ED.compilar(caso_id, res, ps, roteiro, sequencia=sq)
+                c_['planning_status'] = 'E444_ACERVO_VERIFICADO_SEM_VOZ'
+                ED.validar_caso(c_)
+                return c_, relatorio_inicial(c_, est)
+
+            caso, rep = montar_caso(seq)
             rc = R.Recuperador(rep, est, local=l, revisor=rev, aquisidor=aq, homologado=homol, prazo_s=max(300, prazo() - 2400), diario=[], acervo=tema['arquivos'])
             lac = {x['unidade']: x for x in R.lacunas(rep)}
-            anexadas = 0
+            provados = {}
             for i in seq:
                 f = roteiro['frases'][i]
                 u = f'f{i + 1}:1'
@@ -246,9 +252,30 @@ def executar(comando, saida, minutos=320, cache=None, escritor='local'):
                     e, m, cc, need = 'FALHA_REVISAO', type(x).__name__ + ':' + str(x)[:160], None, None
                 rc.nota(etapa='REVISAO', unidade=u, titulo=it['titulo'][:80], sha256=it['sha256'], inicio=it['inicio_s'], estado=e, motivo=m, origem='E444_PAR')
                 if e == 'PROVADO':
-                    rc.anexar(need, u, cc)
-                    rc.usos.add(it['sha256'])
+                    provados[i] = (need, cc, (cc.get('decisao') or {}).get('grau_evidencia'))
+            # segunda passagem: só as frases que a revisão canônica aprovou; abertura e promessa escolhidas ENTRE elas
+            seq = [i for i in seq if i in provados]
+            fs = roteiro['frases']
+            for i in seq:
+                fs[i]['central'] = False
+            diretas = [i for i in seq if provados[i][2] == 'direta' and juizos[i]['classe'] == 'direta']
+            abre = next((i for i in diretas if A.em_movimento(por[fs[i]['acervo']])), diretas[0] if diretas else None)
+            if abre is not None:
+                seq.remove(abre)
+                seq.insert(0, abre)
+                for i in [abre] + [i for i in diretas if i != abre][:3]:
+                    fs[i]['central'] = True
+            nota('CANONICA_1', provadas=len(seq), diretas=len(diretas), abertura=abre)
+            anexadas = 0
+            if seq:
+                caso, rep = montar_caso(seq)
+                rc = R.Recuperador(rep, est, local=l, revisor=rev, aquisidor=aq, homologado=homol, prazo_s=max(300, prazo() - 2400), diario=rc.log, acervo=tema['arquivos'])
+                for i in seq:
+                    need, cc, _ = provados[i]
+                    rc.anexar(need, f'f{i + 1}:1', cc)
+                    rc.usos.add((cc.get('aquisicao') or {}).get('sha256'))
                     anexadas += 1
+            gravar(saida / 'caso.json', caso)
             nota('CANONICA', anexadas=anexadas, de=len(seq), lacunas=[x['unidade'] for x in R.lacunas(rep)])
             # 7. o que ainda faltar passa pela recuperação universal E426 (mesmo motor, mesmo revisor)
             if R.lacunas(rep) and prazo() > 2700:

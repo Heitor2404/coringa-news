@@ -57,7 +57,7 @@ def inspect(n,c,start,ask):
         m={"id":c.get("source_id"),"expected_sha256":a["sha256"],"width":a["width"],"height":a["height"],"duration_s":None,"local_source":str(f)}
         q=R.revisar_foto(m,im,n,ask);c.update(revisao=q,decisao=R.decidir(n,c,q,tipo="foto"))
     else:
-        ev={};revisar_video(c,n,a,f,[start],ask,ev,frame,DE,AD,R,CTX)
+        ev={};revisar_video(c,n,a,f,list(start) if isinstance(start,(list,tuple)) else [start],ask,ev,frame,DE,AD,R,CTX)
         for w in c.get("janelas",[]):
             q=w.get("pacote",{}).get("revisao_assistida")
             if q:q["provedor"]="local_qwen3_vl_shadow"

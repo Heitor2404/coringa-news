@@ -179,7 +179,15 @@ class Recuperador:
         from scripts.e412_local_schema import response_schema
         def ask(prompt,imagens):
             return self.local(list(imagens),prompt+'\nResponda exclusivamente no formato JSON imposto. Frases curtas e concretas. Use null se incerto.',response_schema(prompt,len(imagens)),max_tokens=1600)
-        j=c.get('juizos_locais');r=inspect(need,{k:v for k,v in c.items() if k!='juizos_locais'},inicio,ask);r['juizos_locais']=j;r['revisor']='local_e426';return r
+        ini=inicio
+        if c.get('tipo')!='foto':
+            # E444: a janela julgada vem primeiro; se o portão de admissibilidade (corte, reinício) a recusar, as outras
+            # janelas de mais mudança concorrem (run 50398314944: 2 de 9 pares caíram só por SEM_JANELA_ADMISSIVEL)
+            from src.v4.formatos import fila_evidencia_e415 as FE
+            try:outros=[t for t in FE.janelas({'aquisicao':c['aquisicao'],'local_source':c['local_source']},maximo=4) or [] if t!=inicio]
+            except Exception:outros=[]
+            ini=([inicio] if inicio is not None else [])+outros or [0.0]
+        j=c.get('juizos_locais');r=inspect(need,{k:v for k,v in c.items() if k!='juizos_locais'},ini,ask);r['juizos_locais']=j;r['revisor']='local_e426';return r
     def rodar(self,nativas=(),rodadas=3,por_frase=4,so=None):
         from src.v4.formatos import fila_evidencia_e415 as FE
         falhou={}

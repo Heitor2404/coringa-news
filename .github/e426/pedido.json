@@ -1,5 +1,5 @@
 {
- "rodada": "e444-d2",
+ "rodada": "e444-d2b",
  "tarefas": [
   {
    "rotulo": "d2-apollo11",
@@ -8,7 +8,7 @@
    "limite": 350,
    "cache": "apollo11",
    "arquivar": "stage_documental/e444-apollo11",
-   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre o Telescópio Espacial James Webb\" stage_documental/e444-apollo11 290 --cache cache-e444/apollo11; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-apollo11/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-apollo11/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
+   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre a missão Apollo 11\" stage_documental/e444-apollo11 290 --cache cache-e444/apollo11; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-apollo11/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-apollo11/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
    "cofre": []
   },
   {
@@ -18,7 +18,7 @@
    "limite": 350,
    "cache": "eclipse2017",
    "arquivar": "stage_documental/e444-eclipse2017",
-   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre o Telescópio Espacial James Webb\" stage_documental/e444-eclipse2017 290 --cache cache-e444/eclipse2017; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-eclipse2017/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-eclipse2017/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
+   "comando": "python -m scripts.e444_documentario \"Quero um vídeo sobre o eclipse solar total de 21 de agosto de 2017\" stage_documental/e444-eclipse2017 290 --cache cache-e444/eclipse2017; for f in estado.json roteiro-e444.json diario-e444.json caso.json; do cp stage_documental/e444-eclipse2017/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json; do cp stage_documental/e444-eclipse2017/previa/$f out/ 2>/dev/null; done; test -f out/estado.json",
    "cofre": []
   }
  ]

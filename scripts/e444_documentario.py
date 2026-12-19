@@ -67,6 +67,32 @@ def garantir_ingles(res, assunto, wiki):
     return res
 
 
+def janelas_admissiveis(c, maximo=3, dur=3.8):
+    """Janelas que a revisão canônica vai aceitar: dentro de um plano da MESMA varredura de cortes que ela usa
+    (`amostragem_documental.varrer`). Run 50398314944: todas as janelas de vídeo do inventário caíram na revisão
+    canônica por SEM_JANELA_ADMISSIVEL, porque eram escolhidas por outro detector. Entre os planos longos, mais mudança primeiro."""
+    from src.v4.formatos import amostragem_documental as AD, fila_evidencia_e415 as FE
+    a = c['aquisicao']
+    try:
+        scan = AD.varrer(c['local_source'], a['duration_s'], largura_origem=a.get('width'), altura_origem=a.get('height'))
+    except Exception:
+        scan = None
+    if not scan:
+        return []
+    ex = {'varredura_local': {k: v for k, v in scan.items() if k != 'pares'}}
+    ex['varredura_local']['tempos_cortes'] = [q['t'] for q in scan['pares'] if q.get('corte') or q.get('corte_inferido')]
+    pref = FE.janelas(c, maximo=6) or []
+    cands = [t for t in pref] + [round(x + .3, 2) for x, y in sorted(scan.get('planos') or [], key=lambda p: p[0] - p[1])]
+    out = []
+    for t in cands:
+        span = min(dur, a['duration_s'] - t - .05)
+        if span >= 1.4 and AD.janela_acao_admissivel(ex, t, span) and all(abs(t - o) >= 6 for o in out):
+            out.append(t)
+        if len(out) >= maximo:
+            break
+    return out
+
+
 def pedir_local(l):
     def pedir(prompt, schema):
         for tokens in (4200, 7000):
@@ -183,6 +209,8 @@ def executar(comando, saida, minutos=320, cache=None, escritor='gratuito'):
     escolhidos = A.escolher(tema['arquivos'], al, R.utilizavel)
 
     anteriores, cache_j = restaurar_cache(cache, est)
+    # janelas de vídeo escolhidas antes do detector canônico (E444 v1) são refeitas
+    anteriores = [it for it in anteriores if it['tipo'] == 'foto' or it.get('janelas_v') == 2]
     anteriores = [it for it in anteriores if A.relevancia({'t': it.get('arquivo') or it['titulo'], 'desc': it.get('descricao')}, al) > 0]      # regra nova vale para o cache
     vlm = os.environ['VLM']
     cert = Path('benchmarks/e426/homologacao.json')
@@ -191,7 +219,7 @@ def executar(comando, saida, minutos=320, cache=None, escritor='gratuito'):
         rev = Revisor(lambda im, t, s: l(im, t, s), modelo=identidade(vlm), cache=cache_j)
         try:
             # 3. inventário verificado
-            inv_ = A.Inventario(aq, rev, resolver=R.resolver_commons, quadros=quadros_de, janelas=FE.janelas, comercial=R.comercial, mudanca=mudanca,
+            inv_ = A.Inventario(aq, rev, resolver=R.resolver_commons, quadros=quadros_de, janelas=janelas_admissiveis, comercial=R.comercial, mudanca=mudanca,
                                 log=lambda *a: print(*a, flush=True))
             # já baixado e descrito numa execução anterior: entra sem rede (semear exige o SHA e a licença do recibo)
             R.semear(aq, [{**it['candidato'], 'local_source': it['local_source']} for it in anteriores if it.get('candidato')])

@@ -166,7 +166,10 @@ class Inventario:
             tipo = c['tipo']
             inis = [None]
             if tipo != 'foto':
-                js = self.janelas({'aquisicao': c['aquisicao'], 'local_source': c['local_source']}, maximo=3) or [0.0]
+                js = self.janelas({'aquisicao': c['aquisicao'], 'local_source': c['local_source']}, maximo=3) or []
+                if not js:
+                    self.recusas.append({'pagina': k, 'motivo': 'SEM_JANELA_ADMISSIVEL'})
+                    continue
                 inis = [js[0]]
                 # vídeo longo: um segundo momento, longe do primeiro, vira outro item (no máximo dois por origem)
                 if float(c['aquisicao'].get('duration_s') or 0) >= 16:
@@ -184,7 +187,7 @@ class Inventario:
                 m = self.mudanca(fr) if len(fr) > 1 else 0.
                 itens.append({'id': f'a{len(itens) + 1}', 'chave': k, 'pagina': c.get('pagina'), 'tipo': tipo, 'titulo': nome({'t': c.get('titulo') or k}),
                               'descricao': re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', str(c.get('descricao') or '')))[:220],
-                              'duracao_s': float(c['aquisicao'].get('duration_s') or 0), 'inicio_s': ini, 'janela': n, 'mudanca': round(m, 4), 'cego': cego,
+                              'duracao_s': float(c['aquisicao'].get('duration_s') or 0), 'inicio_s': ini, 'janela': n, 'janelas_v': 2, 'mudanca': round(m, 4), 'cego': cego,
                               'sha256': c['aquisicao']['sha256'], 'local_source': c['local_source'], 'arquivo': arquivo.get(k),
                               'candidato': {a: b for a, b in c.items() if a not in ('revisao', 'decisao', 'janelas', 'juizos_locais')}})
                 self.log('E444-INVENTARIO', json.dumps({k: itens[-1][k] for k in ('id', 'tipo', 'titulo', 'mudanca', 'inicio_s')}, ensure_ascii=False)[:300])

@@ -328,3 +328,13 @@ def test_titulo_sem_termo_util_usa_o_que_se_ve():
     it['cego'] = {**it['cego'], 'main_subject': 'concrete dam wall', 'visible_action': 'water below'}
     ps = [{'id': 'p1', 'texto': 'Hoover Dam was dedicated in 1935.'}, {'id': 'p2', 'texto': 'The concrete of Hoover Dam is still curing.'}]
     assert [p['id'] for p in A.passagens_do_item(it, ps, assunto={'hoove', 'dam'})] == ['p2']
+
+
+def test_janela_do_inventario_e_a_que_a_revisao_canonica_admite(monkeypatch):
+    """Run 50398314944: todas as janelas de vídeo caíram na revisão canônica (SEM_JANELA_ADMISSIVEL)."""
+    from scripts import e444_documentario as D
+    from src.v4.formatos import amostragem_documental as AD, fila_evidencia_e415 as FE
+    monkeypatch.setattr(AD, 'varrer', lambda *a, **k: {'planos': [(0, 5.0), (5.0, 30.0)], 'pares': [], 'modo': 'continuo', 'maior_lacuna_s': .2, 'fps': 4})
+    monkeypatch.setattr(FE, 'janelas', lambda c, maximo: [3.0, 12.0])            # 3,0 cruza o corte em 5,0
+    js = D.janelas_admissiveis({'aquisicao': {'duration_s': 30.0}, 'local_source': '/x.mp4'})
+    assert 3.0 not in js and js[0] == 12.0 and all(5.0 <= t and t + 3.8 <= 30.0 for t in js)

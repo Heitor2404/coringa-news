@@ -4645,3 +4645,49 @@ Nenhuma pauta chega a 60 s com prova honesta. Os segundos antigos dependiam de a
 1. Recuperação do juiz local (43%) concentra perdas em satélite e visualização de dados (ILEGIVEL, terminologia "gravity waves" ≠ "onda de pressão"). Próximo passo medível: ampliar o gabarito com itens de satélite verdadeiros e testar um prompt de leitura de visualização, sem mexer no limiar.
 2. Pedidos de cena do comando único (texto E411) trazem fatos não visuais e entidades trocadas (icebergs: 0/46). Corrigir na redação: pedido = coisa visível + fato verificável separado.
 3. Hidro: parte r5-hidro-0 (recuperação + vetoriais de dois modos + TVA) ainda rodando no fechamento desta seção.
+
+## §E444-CL — 18–19/12/2026 — documentário escrito a partir do acervo verificado; encerramento da frente Claude
+Ramo `claude-e426-aquisicao-semantica-20261217` (sem merge, sem main, sem NTC, sem alterar o ramo ChatGPT). R$ 0: CPU no Actions, sem GPU, sem voz, sem publicação. Interface única de operação: `docs/v4/OPERACAO_FRENTE_CLAUDE.md`.
+
+**Mudança estrutural.** O roteiro agora nasce do acervo (`src/v4/acervo_primeiro_e444.py`, `scripts/e444_documentario.py`):
+1. documentos;
+2. acervo do tema com licença conferida antes do download (Commons + rotas universais NASA/Archive/bancos);
+3. inventário baixado e descrito às cegas;
+4. desambiguação de entidade;
+5. uma frase por arquivo, só com passagens que partilham termo com a fonte do arquivo, sem repetir passagem;
+6. conferência de número/nome e segundo passe;
+7. juízo homologado do par;
+8. duas passagens canônicas (abertura e promessa escolhidas entre as aprovadas);
+9. planejador e compositor canônicos.
+
+Mais: seletor de pautas (`scripts/e444_pautas.py`, acervo × visualizações reais da Wikipédia), cache persistente salvo mesmo em falha, chave de entrega configurável (`CHAVE_ENTREGA_E444`), redator padrão = cota gratuita com queda automática para o modelo local (medida: a cota esgotou em execução real e o motor seguiu no local).
+
+**Erros corrigidos com teste:** ERR-144 a ERR-149 (roteiro antes do acervo, instância errada da série, homônimos, fato repetido, janela não admissível na revisão canônica, núcleo marcado antes da revisão). Testes: `tests/test_e444_acervo_primeiro.py` (25) + `tests/test_e426_motor.py` (40).
+
+**Resultados reais (pautas inéditas, uma execução por linha; runs 50388473763, 50398314944, 50405xxxxx…):**
+| pauta | frases escritas | pares aprovados no juízo (fala) | aprovados na revisão canônica (diretas) | capacidade do planejador | bloqueio |
+|---|---|---|---|---|---|
+| Apollo 11 (d16) | 37 | 18 (55,8 s) | 15 (3) | 45,6 s | abertura sem vídeo direto |
+| Represa Hoover (d15) | 39 | 20 (64,2 s) | 17 (6) | 41,8 s (prévia 30,4 s) | abertura sem vídeo; 6 planos com área de evidência pequena |
+| Artemis I (d15) | 40 | 14 (43,8 s) | 7 (4) | 19,0 s | abertura sem vídeo direto |
+| Golden Gate (d17) | 46 | 13 (40,0 s) | 6 (1) | 15,2 s | abertura sem vídeo direto |
+| Perseverance (d16) | 35 | 13 (38,8 s) | 6 (2) | 11,4 s | revisão canônica de vídeo com formato inválido |
+| Eclipse 2017 (d14) | 27 | 8 (26,2 s) | 6 (3) | prévia 7,6 s | abertura |
+| ISS, Fagradalsfjall, James Webb | — | — | — | — | portão de acervo (vídeos HD < 8): bloqueio honesto em segundos |
+
+Evolução medida na mesma pauta (Perseverance): 1 → 2 → 3 → 5 → 9 → 13 pares; Apollo 11: 0 → 8 → 14 → 18. Nenhum aceite falso foi introduzido: juiz homologado inalterado (38/38 erradas recusadas no gabarito).
+
+**Nenhuma das pautas chegou a `PRONTO_PARA_VOZ_APROVADA` (≥ 60 s com núcleo provado).** Os três planejamentos mais completos (Apollo 11, Hoover, Artemis I) estão no cofre como `review-e426-<rótulo>-<run>-1/estagio.zip`, com `estado.json`, `roteiro-e444.json`, `caso.json`, `estagio/` e `previa/`. Estão prontos para o compositor, mas sem o portão de 60 s.
+
+**Bloqueios restantes, em ordem de impacto (medidos):**
+1. **Abertura filmada.**
+   - Nas pautas com prova suficiente, a abertura cai em foto, porque nenhum vídeo recebeu "direta" da revisão canônica (`EVIDENCIA_SEM_MOVIMENTO_PARA_ACAO`).
+   - Os vídeos HD de uso comercial são poucos depois dos portões de qualidade (720p é recusado pelo mínimo de 864 px), direitos e ocupação vertical: Apollo 11 tem 3 a 5 vídeos no inventário de 55 a 92 itens.
+   - A revisão canônica de vídeo (E412 local) ainda devolve formato inválido (`FORMATO_EVIDENCIA_DIRETA_INVALIDO`, `E412-LOCAL-BATCH-SCOPE`) em parte das janelas.
+2. **Revisão canônica de foto.** Aprova com grau "direta" só 20–35% do que o juiz homologado aprova, porque julga sem o texto da fonte. O contexto cobre o que não é núcleo, mas o planejador ainda corta planos por área de evidência pequena (E409).
+3. **Capacidade.** O teto é de 3,8 s por plano, então 60 s exigem cerca de 16 planos aprovados e distintos. O máximo alcançado foi 15 (Apollo 11).
+
+**Próximo passo de maior retorno (para quem assumir):**
+- Ampliar fontes de vídeo 1080p comercial por pauta: NASA images-api com variante `~orig`, que hoje falha por `LIMITE_CONTENT_LENGTH`, e Pexels/Pixabay para planos genéricos.
+- Corrigir o formato da resposta da revisão canônica de vídeo do modelo local.
+- Nada disso exige afrouxar critério.

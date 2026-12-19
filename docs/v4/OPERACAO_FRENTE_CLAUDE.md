@@ -5,7 +5,7 @@ A frente entrega ao compositor canônico um **estágio** (`revisao.json` + `orig
 transforma em plano, prévia muda e portões. Arte, composição, voz e fiscal final são da frente ChatGPT.
 
 Custo: R$ 0. Tudo roda em CPU no GitHub Actions. Não há GPU, voz, publicação, Gemini de visão nem serviço pago.
-O texto do roteiro usa o modelo local por padrão.
+O texto do roteiro usa a cota gratuita quando há chave (`texto: "1"` no pedido) e cai sozinho no modelo local; `--escritor local` força o local.
 
 ## 1. Comando único
 
@@ -113,6 +113,11 @@ Memória: `python -m src.v3.memoria conferir`.
 | prazo | para com o estado parcial gravado; o cache guarda tudo para a próxima execução |
 | limite de API do cofre | uma listagem por tarefa (`/tmp/rel.json`) |
 
-## 7. Limitações conhecidas
+## 7. Limitações conhecidas (medidas em 19/12/2026)
 
-Ver a seção E444 em `docs/CONTINUIDADE_PROXIMO_CHAT.md` (resultados medidos e o que ainda bloqueia).
+- Nenhuma pauta chegou a 60 s com núcleo provado. O melhor resultado é o Apollo 11: 18 pares, 15 aprovados na revisão canônica, 45,6 s de capacidade.
+- O bloqueio comum é a abertura filmada: faltam vídeos HD comerciais que recebam "direta" na revisão canônica.
+- O redator local (Qwen3-VL-4B) escreve menos frases úteis que a cota gratuita: 13 a 16 contra 25 a 53 por pauta. Quando a cota esgota, o motor continua no local.
+- A revisão canônica de vídeo do modelo local às vezes devolve formato inválido.
+
+Detalhe e próximos passos: seção §E444-CL em `docs/CONTINUIDADE_PROXIMO_CHAT.md`.

@@ -3590,6 +3590,142 @@
    "estado": "corrigido",
    "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E426-CL",
    "verificavel": true
+  },
+  {
+   "id": "ERR-144",
+   "titulo": "Roteiro escrito antes do acervo: pedidos de cena não visuais e entidades trocadas (icebergs 0/46, Tonga 0/104)",
+   "sintoma": "Roteiro escrito antes do acervo: pedidos de cena não visuais e entidades trocadas (icebergs 0/46, Tonga 0/104)",
+   "causa_raiz": "O redator via só títulos de arquivo; a cena pedida nascia do texto e não do que existe.",
+   "arquivos": [
+    "src/v4/acervo_primeiro_e444.py",
+    "scripts/e444_documentario.py"
+   ],
+   "correcao": "Inventário baixado e descrito às cegas antes da redação; cada frase escolhe um arquivo verificado; esquema JSON só aceita IDs reais.",
+   "testes": [
+    "tests/test_e444_acervo_primeiro.py::test_ancorar_deriva_a_cena_do_arquivo_e_recusa_repeticao_e_frase_longa"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-19",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E444-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-145",
+   "titulo": "Instância errada da mesma série no acervo (Artemis II no lugar de Artemis I; Apollo 12)",
+   "sintoma": "Instância errada da mesma série no acervo (Artemis II no lugar de Artemis I; Apollo 12)",
+   "causa_raiz": "Relevância só pelo radical do nome.",
+   "arquivos": [
+    "src/v4/acervo_primeiro_e444.py"
+   ],
+   "correcao": "designadores(): número após o nome identifica a instância.",
+   "testes": [
+    "tests/test_e444_acervo_primeiro.py::test_instancia_errada_da_mesma_serie_fica_fora_do_acervo"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-19",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E444-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-146",
+   "titulo": "Homônimos no inventário (Hoover, Alabama; Hoover Dam de Ohio; perseverance como palavra)",
+   "sintoma": "Homônimos no inventário (Hoover, Alabama; Hoover Dam de Ohio; perseverance como palavra)",
+   "causa_raiz": "Nenhuma checagem de entidade antes da redação.",
+   "arquivos": [
+    "src/v4/acervo_primeiro_e444.py"
+   ],
+   "correcao": "mesma_entidade(): pergunta só de texto ao modelo local contra a definição do artigo; \"no\" sai, dúvida fica para o juízo.",
+   "testes": [
+    "tests/test_e444_acervo_primeiro.py::test_homonimo_sai_antes_da_redacao_e_duvida_fica"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-19",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E444-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-147",
+   "titulo": "Mesmo fato repetido em várias frases (7 de 10 com a mesma data)",
+   "sintoma": "Mesmo fato repetido em várias frases (7 de 10 com a mesma data)",
+   "causa_raiz": "O modelo pequeno ignora \"não repita\".",
+   "arquivos": [
+    "src/v4/acervo_primeiro_e444.py"
+   ],
+   "correcao": "Passagem usada sai da lista do próximo arquivo; passagem só entra se partilha termo com a fonte do arquivo.",
+   "testes": [
+    "tests/test_e444_acervo_primeiro.py::test_passagem_usada_nao_volta_para_o_proximo_arquivo"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-19",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E444-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-148",
+   "titulo": "Janela de vídeo do inventário recusada pela revisão canônica (SEM_JANELA_ADMISSIVEL em 100% dos vídeos)",
+   "sintoma": "Janela de vídeo do inventário recusada pela revisão canônica (SEM_JANELA_ADMISSIVEL em 100% dos vídeos)",
+   "causa_raiz": "Janela escolhida por um detector de cortes diferente do canônico.",
+   "arquivos": [
+    "scripts/e444_documentario.py",
+    "src/v4/recuperador_e426.py",
+    "scripts/e412_local_lab.py"
+   ],
+   "correcao": "janelas_admissiveis(): mesma varredura (amostragem_documental.varrer) e mesmo portão; revisão canônica tenta outras janelas.",
+   "testes": [
+    "tests/test_e444_acervo_primeiro.py::test_janela_do_inventario_e_a_que_a_revisao_canonica_admite"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-19",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E444-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-149",
+   "titulo": "Núcleo marcado antes da revisão: frase central recusada bloqueava o plano inteiro",
+   "sintoma": "Núcleo marcado antes da revisão: frase central recusada bloqueava o plano inteiro",
+   "causa_raiz": "Centrais escolhidas por interesse antes do juízo e da revisão canônica.",
+   "arquivos": [
+    "scripts/e444_documentario.py",
+    "src/v4/acervo_primeiro_e444.py"
+   ],
+   "correcao": "Duas passagens canônicas: abertura e promessa escolhidas entre as frases aprovadas; contexto nunca é central.",
+   "testes": [
+    "tests/test_e444_acervo_primeiro.py::test_contexto_verdadeiro_so_cobre_frase_que_nao_e_central_nem_abertura"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-19",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E444-CL",
+   "verificavel": true
   }
  ]
 }

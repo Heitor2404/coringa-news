@@ -4664,7 +4664,7 @@ Mais: seletor de pautas (`scripts/e444_pautas.py`, acervo × visualizações rea
 
 **Erros corrigidos com teste:** ERR-144 a ERR-149 (roteiro antes do acervo, instância errada da série, homônimos, fato repetido, janela não admissível na revisão canônica, núcleo marcado antes da revisão). Testes: `tests/test_e444_acervo_primeiro.py` (25) + `tests/test_e426_motor.py` (40).
 
-**Resultados reais (pautas inéditas, uma execução por linha; runs 50388473763, 50398314944, 50405xxxxx…):**
+**Resultados reais (pautas inéditas; d14 = run 50402983656, d15 = 50410272741, d16 = 50425113798, d17 = 50428276981):**
 | pauta | frases escritas | pares aprovados no juízo (fala) | aprovados na revisão canônica (diretas) | capacidade do planejador | bloqueio |
 |---|---|---|---|---|---|
 | Apollo 11 (d16) | 37 | 18 (55,8 s) | 15 (3) | 45,6 s | abertura sem vídeo direto |

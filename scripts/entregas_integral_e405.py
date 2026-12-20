@@ -38,6 +38,8 @@ def review_scope(n,m,case_id):
     return m
 
 def map_render(n,m,root,transport):
+    from src.v4.formatos.direcao_visual_e422 import propagation_requirement,PROPAGATION_ERROR
+    if propagation_requirement(n):raise ValueError(PROPAGATION_ERROR)
     # Exact registered geometry wins over a generic place marker.
     from src.v4.formatos.geometria_registrada_e426 import match
     if match(n,m):
@@ -271,6 +273,11 @@ def prepare(report,operation,root,*,map_producer,fetch,animation_search=None,geo
     atlas={};audit=[]
     for i,n in needs.items():
         if rows[i]['estado']!='DELEGAR_ATLAS' or rows[i].get('bloqueio_factual'):continue
+        from src.v4.formatos.direcao_visual_e422 import propagation_requirement,PROPAGATION_ERROR,PROPAGATION_ROUTE
+        if propagation_requirement(n,case):
+            audit.append({'id':i,'status':'ATLAS_BLOQUEADO','reason':PROPAGATION_ERROR,
+                          'required':'PROPAGATION','next':PROPAGATION_ROUTE,'coverage_credit':False})
+            continue
         try:
             m=spec.get(i)
             if m is None and geography_resolver is not None:m=geography_resolver(n,case,root)

@@ -4,8 +4,56 @@ The returned obligations are for the existing planner/reviewer, not coverage.
 from .escala_cartografica_e409 import norm
 import re
 
+# A moving camera between two pins is not a time-evolving physical field.
+# Recognize the mapped action before interpreting "between" as relation.
+_PROPAGATION=re.compile(r'\b(?:propag\w*|se espalh\w*|se alastr\w*|dissemin\w*|spreading|spread|propagat\w*)\b')
+_PHENOMENON=re.compile(r'\b(?:tsunamis?|ondas?|waves?|estrondo|sonic boom|choque|shock|som|sound|pressao atmosferica|atmospheric pressure|incendios?|wildfires?|fogo|fire|fumaca|smoke|lava|cinzas?|ash|enchentes?|floods?|inundacoes?|radioatividade|radiation|derramamento|oil spill|mancha de oleo|virus|contagio|epidemia|disease|avalanche|pluma|plume)\b')
+_MOTION=re.compile(r'\b(?:cruz\w*|atravess\w*|percorr\w*|viaj\w*|avanc\w*|alcanc\w*|ating\w*|cheg\w*|espalh\w*|alastr\w*|dispers\w*|desloc\w*|expand\w*|carreg\w*|migr\w*|cross\w*|travel\w*|reach\w*|advanc\w*|arriv\w*|mov\w*|expand\w*|dispers\w*)\b')
+_SOUND_DISTANCE=re.compile(r'\b(?:ouvid\w*|heard)\b.{0,60}\b(?:ate|as far|across)\b')
+_PHYSICAL_OBJECTIVES={'propagacao','propagation','simulacao fisica','physical simulation','campo espaciotemporal','spatiotemporal field'}
+
+def phenomenon_propagation(text):
+    """Detection is conservative and semantic, not a source or a simulation."""
+    t=norm(text or '')
+    return bool(_PROPAGATION.search(t) or
+                (_PHENOMENON.search(t) and (_MOTION.search(t) or _SOUND_DISTANCE.search(t))))
+
+def propagation_requirement(need,case=None):
+    """Bind a geographic visual assignment to its actual factual claim.
+
+    The registering brief can say "localizar A em relação a B" while the
+    associated fact says that a tsunami crossed the ocean. The apparent
+    geographic relation does not satisfy that physical claim. An independent
+    location fact (where an object is located) remains an ordinary map.
+    No case-specific IDs, coordinates or event assumptions are used.
+    """
+    if not isinstance(need,dict):return False
+    objectives=(need.get('objetivo_geografico'),(need.get('solicitacao_atlas') or {}).get('objetivo'))
+    if need.get('map_required_action')=='PROPAGATION' or any(norm(v) in _PHYSICAL_OBJECTIVES for v in objectives):
+        return True
+    if phenomenon_propagation(need.get('mostrar')):return True
+    if not isinstance(case,dict):return False
+    facts=set(need.get('fatos') or [])
+    for f in case.get('fatos') or []:
+        if not isinstance(f,dict) or f.get('id') not in facts:continue
+        reviewed=f.get('curadoria_documental') or {}
+        if any(phenomenon_propagation(v) for v in (f.get('descricao'),f.get('texto'),f.get('text'),f.get('afirmacao'),f.get('speech'),reviewed.get('texto_revisado'))):
+            return True
+    # Newer chapter plans also bind claim text directly to visual needs.
+    # Do not classify the whole chapter: a distinct location-only claim may
+    # coexist with a separate physical propagation lesson in the same chapter.
+    for ch in case.get('chapters') or []:
+        for cl in ch.get('claims') or []:
+            if need.get('id') not in (cl.get('needs') or []):continue
+            if any(phenomenon_propagation(cl.get(k)) for k in ('text','texto','speech','descricao','afirmacao')):return True
+    return False
+
+PROPAGATION_ROUTE='REQUIRE_SOURCE_BOUND_SPATIOTEMPORAL_ANIMATION'
+PROPAGATION_ERROR='E447-ATLAS-PROPAGATION-NO-SIMULATION'
+
 def map_intent(text):
     t=norm(text)
+    if phenomenon_propagation(t):return 'PROPAGATION' 
     if re.search(r'\b(em relacao|entre|relative to|between|in relation to)\b',t):
         return 'RELATION'
     if re.search(r'\b(percurso|trajeto|curso|contorno|extensao|tracado|flow|course|route|outline)\b',t) and re.search(r'\b(rio|rios|canal|canais|river|rivers|channel|canal|montanha|cordilheira|mountain)\b',t):
@@ -17,6 +65,7 @@ def map_intent(text):
     return 'LOCATE'
 
 def map_action(proof):
+    # A point/route/relief map cannot mint PROPAGATION by metadata.
     if proof.get('river_context') or proof.get('route_geometry_receipt'):return 'GEOMETRY'
     if proof.get('relief_comparison'):return 'RELIEF'
     if proof.get('relation_context'):return 'RELATION'
@@ -41,6 +90,10 @@ def sequence_findings(shots):
         d=s.get('atlas_direcao') or {}
         required=map_intent(s.get('headline',''))
         actual=d.get('visual_action','LOCATE')
+        if required=='PROPAGATION' or d.get('required_action')=='PROPAGATION' or actual=='PROPAGATION':
+            rows.append({'codigo':PROPAGATION_ERROR,'ids':[s['id']],
+                         'required':'PROPAGATION','actual':actual,'action':PROPAGATION_ROUTE})
+            continue
         if required in ('GEOMETRY','RELATION','RELIEF') and actual!=required:
             rows.append({'codigo':'E422-MAPA-SEM-ACAO-COMPROVADA','ids':[s['id']],
                          'required':required,'actual':actual,'action':'SOURCE_BOUND_MAP_REPLAN'})

@@ -1,0 +1,51 @@
+name: E447 - source-bound propagation, explanatory map and private proof
+on:
+  push:
+    branches: [chatgpt-e414-integracao-20261217]
+    paths: ['.github/workflows/qa-e447-phenomenon.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  CAIXA_TETO_USD: '0'
+  USAR_CLAUDE: '0'
+  CORINGA_E415_WAN_FREE: '0'
+  CORINGA_SEM_COTA_DOCUMENTAL: '1'
+jobs:
+  phenomenon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - run: |
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt pytest numpy pillow opencv-python-headless beautifulsoup4 pyyaml cairosvg numba
+          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core)
+      - uses: ./.github/actions/setup-media-e418
+      - name: Propagation semantic obligations and canonical map regression
+        run: |
+          python -m pytest -q tests/test_phenomenon_contract_e447.py tests/test_e447_phenomenon_preview.py tests/test_direcao_visual_e422.py tests/test_ponte_mapa_atlas_filme.py tests/test_relation_camera_e446.py tests/test_e415_integrado.py tests/test_e425_art.py
+      - uses: actions/cache@v4
+        with:
+          path: .cache/e447/source.webm
+          key: e447-noaa-most-4d885480277d967ca7808b0c498cb99590473a16b097bbfe1e8f458b3d29af81
+      - name: Render actual NOAA scientific simulation, with observed measurement
+        run: python -m scripts.e447_phenomenon_preview stage_documental/e447-phenomenon --source .cache/e447/source.webm
+      - name: Archive verified diagnostic and deliver privately
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          d=stage_documental/e447-phenomenon
+          bash scripts/arquivar_cofre_review.sh "review-e447-phenomenon-${GITHUB_RUN_ID}-1" "$d/phenomenon.mp4" "$d/phenomenon-proof.json" "$d/contact.jpg"
+          python -m scripts.e447_phenomenon_preview "$d" --send
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e447-phenomenon-diagnostic
+          path: stage_documental/e447-phenomenon/
+          retention-days: 7

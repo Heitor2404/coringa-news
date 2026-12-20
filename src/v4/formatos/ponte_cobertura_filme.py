@@ -623,6 +623,14 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
     for i in ids:
         n=tri[i];r=rows.get(i) or {}
         if r.get('estado')=='DELEGAR_ATLAS' and n.get('necessidade')=='territorio':
+            from .direcao_visual_e422 import propagation_requirement,PROPAGATION_ERROR,PROPAGATION_ROUTE
+            if propagation_requirement(n,case):
+                # Do not allocate time or credit to an existing cached marker
+                # or camera clip. The current ATLAS renderer does not simulate
+                # source-bound spatiotemporal physics; replan with reviewed
+                # scientific animation, never infer propagation from two pins.
+                issues.append({'id':i,'motivo':PROPAGATION_ERROR,'required':'PROPAGATION',
+                               'proximo':PROPAGATION_ROUTE});continue
             m=atlas.get(i) or {}
             if m.get('necessidade_id')!=i or m.get('fatos')!=n['fatos'] or m.get('mostrar')!=n['mostrar'] or m.get('origem')!='CURADORIA_GEOGRAFICA_VERIFICADA':
                 issues.append({'id':i,'motivo':'ATLAS_SEM_VINCULO_GEOGRAFICO'});continue

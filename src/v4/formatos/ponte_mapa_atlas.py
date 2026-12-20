@@ -375,6 +375,10 @@ def inserir_no_filme(plano_filme:dict, shot_id:str, clip:Path, comprovante:Path,
     if len(alvo)!=1:
         raise ValueError("identificador de cena não é único")
     shot=alvo[0]
+    from .direcao_visual_e422 import propagation_requirement,PROPAGATION_ERROR
+    needs=[n for n in p.get('necessidades_direcao') or [] if n.get('id')==shot_id]
+    if propagation_requirement({'mostrar':shot.get('headline')}) or any(propagation_requirement(n) for n in needs):
+        raise ValueError(PROPAGATION_ERROR)
     span=float(shot["end"])-float(shot["start"])
     if abs(span-float(rel["duracao_s"]))>.06:
         raise ValueError("duração do mapa não corresponde à cena; retemporizar ANTES de renderizar")
@@ -420,6 +424,12 @@ def validar_comprovante(media:dict) -> list[str]:
         q=json.loads(pr.read_text(encoding="utf-8"))
     except (OSError,ValueError):
         return ["comprovante ATLAS inválido"]
+    from .direcao_visual_e422 import propagation_requirement,PROPAGATION_ERROR
+    # Reject claims of physics in a point/route-map receipt. No ad-hoc
+    # "simulation proof" metadata can turn this renderer into a field model.
+    if (propagation_requirement(media) or propagation_requirement({'mostrar':(q.get('geographic_obligation') or {}).get('show')})
+            or q.get('visual_action')=='PROPAGATION' or q.get('phenomenon_proof') or q.get('phenomenon_context')):
+        errors.append(PROPAGATION_ERROR)
     if q.get("renderer")!="ATLAS/Formato/PalcoMapa/MapLibre" or q.get("status")!="PRONTO_PARA_REVISAO_HUMANA":
         errors.append("não é render ATLAS MapLibre aprovado no preflight técnico")
     if q.get("aprovacao_humana")!="PENDENTE" or q.get("publicado") is not False:

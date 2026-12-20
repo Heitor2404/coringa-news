@@ -1,3 +1,4 @@
+import type { CinematicRequest } from './CinematicMapCameraE444';
 import type { MarcoProgresso, Interpolacao } from './TempoVisualE200';
 // Contrato dos FORMATOS (ATLAS / DOSSIÊ). Python monta, valida e faz o preflight; aqui só se desenha, de forma
 // determinística (tudo é função do quadro). Posições vêm prontas em caixas (slots) calculadas no Python.
@@ -44,6 +45,7 @@ export type FormatoProps = {
   neo_global_style?: boolean;
   neo_route_overview?: boolean;
   neo_benchmark?: boolean; // private native viewport; not a production preset
+  e444_camera?: CinematicRequest; // automatically bounded, no factual trajectory
   e425_arrival?: {nome:string;lonlat:[number,number];t:number;origin:string};
   e422_relation?: {names:string[]}; // verified named endpoints; geographic relationship, not a measured route
   e409_river_reveals?: {nome:string; t0:number; t1:number}[]; // observed named geometry, private documentary context

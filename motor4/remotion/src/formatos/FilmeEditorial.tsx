@@ -1,3 +1,4 @@
+import {SignalsE444,validSignals,type SignalReceipt} from './SignalsE444';
 import {silentIntegralLayoutE411} from './SilentIntegralLayoutE411';
 import {surfaceGeometry, type Surface} from './surfacePresentationE410';
 import {TelaE414, telaValida, type Tela} from './telaE414';
@@ -25,6 +26,7 @@ import {AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, staticFile, useCurre
 
 export type Cue = {at: number; label: string; kind?: 'callout' | 'fact'; x?: number; y?: number; action?: 'closed' | 'water_enter' | 'rise' | 'equalize' | 'release' | 'enter' | 'seal' | 'valves' | 'open' | 'exit'};
 export type FilmShot = {
+  documentary_signals_e444?:SignalReceipt;
   documentary_silent_integral_e411?:true; // silent diagnostic only, preserve full source and credits
   visualizacao_de_dados?:boolean;
   documentary_tela_e414?:Tela; // E414 single vertical screen authority for real media
@@ -1717,6 +1719,9 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       last=v.end_frame;
     }
   }
+  for(const s of shots.filter(s=>s.documentary_signals_e444)){
+    if(!preview||!private_review_only||legacyQA||documentary_contract_version!=='coringa.aderencia.e405.v1'||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||!scene_narration_asset||!documentary_hide_closed_captions||!telaAtiva(s)||s.documentary_recovery_preview||!validSignals(s.documentary_signals_e444!,s,documentary_captions))throw Error('E444-SIGNAL-CONTRACT');
+  }
   for(const s of shots.filter(s=>s.documentary_observed_focus)){
     const v=s.documentary_observed_focus!,at=v.anchor.at;
     if(!preview||!private_review_only||legacyQA||documentary_contract_version!=='coringa.aderencia.e405.v1'||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||!scene_narration_asset||!['photo','video','atlas_map','animation_clip'].includes(s.type)||v.schema!=='coringa.focus.observed.private.v1'||v.publish!==false||v.asset!==s.asset||!s.asset?.endsWith(v.sha256+(s.type==='photo'?'.jpg':'.mp4'))||!(/^[a-f0-9]{64}$/).test(v.sha256)||v.review.sha256!==v.sha256||v.review.need_id!==s.id||(s.type!=='photo'&&v.review.target_motion!=='STATIC_SCREEN_TARGET_REVIEWED')||s.documentary_explanatory_focus||s.documentary_motion_supplement||v.anchor.publish!==false||!Number.isFinite(at)||!Number.isFinite(v.window.from)||!Number.isFinite(v.window.until)||v.window.from<0||v.window.from>at||v.window.until<at+1.4-1e-8||v.window.until>s.end-s.start+1e-8||!documentary_captions?.some(g=>g.start<=s.start+at+.034&&g.end>s.start+at&&g.words.some(w=>w.w===v.anchor.word)))throw Error('E407-OBSERVED-FOCUS');
@@ -1858,6 +1863,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     {shot>=0&&<FilmShotView shot={shots[shot]} total={duracao} index={shot} subtitleMode={subtitle_mode||Boolean(documentary_captions?.length&&shots[shot].type!=='scene_graph')} legacyVisualPreview={Boolean(preview&&private_review_only&&reference_style_preview)} portraitExperiment={Boolean(preview&&private_review_only&&portrait_experiment)} mediaFirst={Boolean(preview&&private_review_only&&(documentary_captions?.length||documentary_media_preview))} textProbe={documentary_text_probe}/>}
     {shot>=0&&shots[shot].documentary_motion_supplement&&<MotionSupplement shot={shots[shot]} now={t} probe={documentary_text_probe}/>}
     {shot>=0&&shots[shot].documentary_observed_focus&&<ObservedFocus shot={shots[shot]} now={t}/>}
+    {shot>=0&&shots[shot].documentary_signals_e444&&<SignalsE444 receipt={shots[shot].documentary_signals_e444!} frame={Math.round((t-shots[shot].start)*30)}/>}
     {docCap&&shots[shot].type==='animation_clip'&&!cleanAnimation(shots[shot])&&(()=>{throw new Error('E213-LEGENDA-NAO-RECERTIFICADA')})()}
     {docCap&&cleanAnimation(shots[shot])&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={cleanAnimationLayout(shots[shot]).slots.subtitle} text={docCap.words.map(captionDisplay).join(' ')} probe={documentary_text_probe} layoutOverride={cleanAnimationLayout(shots[shot])}>{documentaryCaptionWords(docCap.words,documentary_contract_version==='coringa.aderencia.e405.v1',t,shots[shot].documentary_cinema_style===true)}</MeasuredDocText>}
     {docCap&&realMedia(shots[shot])&&!shots[shot].documentary_atlas_taiwan&&!shots[shot].documentary_causal_stage&&!shots[shot].documentary_chart_trial&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={detailZoomActive(shots[shot],t)?DETAIL_ZOOM_SLOTS.subtitle:pairActive(shots[shot],t)?DOC_MEDIA.subtitle:documentaryLayout(shots[shot]).slots.subtitle}

@@ -17,6 +17,7 @@ import type { FormatoProps, PalcoKey } from './tipos';
 import { progresso, progressoMarcos } from './TempoVisualE200';
 import { cruise, smoothAngle } from './GlobalMapMotionE396D';
 import { solveMapLabels } from './MapLabelLayoutE409';
+import { cameraAngles,projectedBounds,selectStrength,validRequest,viewportCovered,wrapNear } from './CinematicMapCameraE444';
 
 export const palcoEm = (pk: PalcoKey[], t: number) => {
   let i = 0;
@@ -159,6 +160,53 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
   const pitch=terrain?terrain.pitch*cruise((t-terrain.start)/(terrain.end-terrain.start)):0;
   const bearing=terrain?terrain.bearing*cruise((t-terrain.start)/(terrain.end-terrain.start)):0;
   const terrainEnabled=useRef(false);
+  const requested=P.e444_camera;
+  // The private ATLAS bridge creates this only after verifying named endpoints.
+  // A geometry/facility or DEM proof has a different (existing) projection contract.
+  const cinematic=requested&&validRequest(requested)&&P.documentary_layout&&!neo&&!panel&&
+    !P.facility_clean_layout&&!riverReveals.length&&!P.rotas?.length&&!P.destaques?.length&&
+    P.palco.length===1&&P.e422_relation?.names.join('|')===requested.names.join('|')&&
+    P.rotulos?.length===2&&P.rotulos.every(r=>r.estilo==='ponto'&&requested.names.includes(r.nome))
+    ?requested:undefined;
+  const strength=useRef(0);
+  function fitCinematic(m:ML.Map):number{
+    if(!cinematic)return 0;
+    const safe=(P as any).seguro;
+    if(!safe)return 0;
+    try{
+      return selectStrength(Math.ceil(cinematic.duration*fps),(a,f)=>{
+        const at=cinematic.start+f/fps, base=cameraEm(P.palco,at,vw,vh);
+        const angles=cameraAngles(cinematic,at,a);
+        m.jumpTo({center:base.centro,zoom:base.zoom,...angles});
+        const center=m.getCenter();
+        if(Math.abs(m.getZoom()-base.zoom)>1e-5||
+          Math.abs(wrapNear(center.lng,base.centro[0])-base.centro[0])>1e-5||
+          Math.abs(center.lat-base.centro[1])>1e-5||
+          !viewportCovered(m,rasters,base.zoom,vw,vh))return false;
+        const active=(P.rotulos??[]).filter(r=>vis(at,r.t0,r.t1)>0);
+        const project=(ll:[number,number])=>m.project([wrapNear(ll[0],center.lng),ll[1]]);
+        const pins=active.map(r=>project(r.lonlat));
+        if(pins.some(p=>p.x<48||p.x>vw-48||p.y<120||p.y>vh-120))return false;
+        if(P.e425_arrival&&at>=P.e425_arrival.t){
+          const p=project(P.e425_arrival.lonlat);
+          if(p.x<80||p.x>vw-80||p.y<160||p.y>1710)return false;
+        }
+        const r=P.palco[0].roi;
+        if(r&&at>=((P.e425_arrival?.t)??(cinematic.duration*.5))){
+          const b=projectedBounds([[r[0],r[1]],[r[0],r[3]],[r[2],r[1]],[r[2],r[3]]].map(v=>project(v as [number,number])));
+          if(!b||b.x<0||b.y<0||b.x+b.w>vw||b.y+b.h>vh)return false;
+        }
+        return !!solveMapLabels(active.map((r,i)=>({x:pins[i].x+30,y:pins[i].y-28,w:Math.max(r.nome.length*32*.68+44,r.nome.length*30*.86+50),h:56})),pins,safe);
+      });
+    }catch(e){
+      console.log('E444_CAMERA_FALLBACK',String(e));
+      return 0;
+    }finally{
+      const base=cameraEm(P.palco,0,vw,vh);
+      m.jumpTo({center:base.centro,zoom:base.zoom,pitch:0,bearing:0});
+    }
+  }
+
 
   useEffect(() => {
     const c0 = cameraEm(P.palco, 0, vw, vh);
@@ -208,7 +256,13 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
       m = new ml.Map({ container: ref.current!, style: { version: 8, sources, layers } as any, center: c0.centro, zoom: c0.zoom, interactive: false,
         fadeDuration: 0, attributionControl: false, maxZoom: 18, canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true } as any } as any);
       m.on('error', (e: any) => console.log('MAPLIBRE_ERRO', String(e && (e.error?.message || e.message || e))));
-      m.on('load', () => { (window as any).__mapa = m; setMap(m); continueRender(h0); });
+      m.on('load', () => {
+        if(!m)return;
+        strength.current=fitCinematic(m);
+        (window as any).__coringaCameraE444={mode:strength.current>0?'PERSPECTIVE':'PLANAR',strength:strength.current};
+        if(cinematic)console.log('E444_CAMERA_PATH',strength.current);
+        (window as any).__mapa = m; setMap(m); continueRender(h0);
+      });
     });
     return () => { m && m.remove(); };
   }, []);
@@ -247,7 +301,10 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
     } else if(terrain && t<terrain.start && terrainEnabled.current){
       map.setTerrain(null);map.removeSource('neo_dem');terrainEnabled.current=false;
     }
-    map.jumpTo({ center: c.centro, zoom: c.zoom, ...(terrain?{pitch,bearing}:{}) });
+    const angles=cinematic?cameraAngles(cinematic,t,strength.current):undefined;
+    map.jumpTo({ center: c.centro, zoom: c.zoom, ...(terrain?{pitch,bearing}:angles??{}) });
+    if(cinematic)(window as any).__coringaCameraE444={mode:strength.current>0?'PERSPECTIVE':'PLANAR',
+      strength:strength.current,frame,pitch:map.getPitch(),bearing:map.getBearing()};
     rasters.forEach(r => map.setPaintProperty(`r_${r.nome}`, 'raster-opacity', opacityRaster(c.zoom, r.de, r.ate)));
     map.setPaintProperty('grat', 'line-opacity', neo ? 0 : .09 * clamp((7.6 - c.zoom) / 1.2));
     (P.destaques || []).forEach((d, i) => {
@@ -294,7 +351,15 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
             throw Error('E409-WIDE-PANEL-PROJECTION');
         }
       }
-      if(terrain&&t>=terrain.end){const z=map.queryTerrainElevation(c.centro);if(z==null||!Number.isFinite(z))throw Error('E396E-DEM-NOT-LOADED');}setPronto(frame);});
+      if(terrain&&t>=terrain.end){const z=map.queryTerrainElevation(c.centro);if(z==null||!Number.isFinite(z))throw Error('E396E-DEM-NOT-LOADED');}
+      if(cinematic){
+        const actual={frame,pitch:map.getPitch(),bearing:map.getBearing(),strength:strength.current};
+        const expected=cameraAngles(cinematic,t,strength.current);
+        if(Math.abs(actual.pitch-expected.pitch)>.01||Math.abs(actual.bearing-expected.bearing)>.01)
+          throw Error('E444_CAMERA_RENDER_DRIFT');
+        console.log('E444_CAMERA_FRAME '+JSON.stringify(actual));
+      }
+      setPronto(frame);});
     map.triggerRepaint();
   }, [map, frame]);
 
@@ -307,7 +372,7 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
   const proj = (ll: [number, number]) => panel ? (()=> {
     const lon=ll[0]+360*Math.round((c.centro[0]-ll[0])/360), ws=512*2**c.zoom;
     return {x:panelX+vw/2+(mercX(lon)-mercX(c.centro[0]))*ws,y:panelY+vh/2+(mercY(ll[1])-mercY(c.centro[1]))*ws};
-  })() : global && !terrain ? {x:vw/2+(mercX(ll[0])-mercX(c.centro[0]))*512*2**c.zoom,y:vh/2+(mercY(ll[1])-mercY(c.centro[1]))*512*2**c.zoom} : (map ? map.project(ll) : { x: -999, y: -999 });
+  })() : global && !terrain ? {x:vw/2+(mercX(ll[0])-mercX(c.centro[0]))*512*2**c.zoom,y:vh/2+(mercY(ll[1])-mercY(c.centro[1]))*512*2**c.zoom} : (map ? map.project(cinematic&&strength.current>0?[wrapNear(ll[0],map.getCenter().lng),ll[1]]:ll) : { x: -999, y: -999 });
   const rots = (P.rotulos || []).filter(r => {if(!panel&&vis(t,r.t0,r.t1)<=0)return false;if(!neo)return true;const p=proj(r.lonlat);return p.x>65&&p.x<vw-65&&p.y>65&&p.y<vh-100;});
   const caixas = rots.map(r => { const p = proj(r.lonlat); const fs = e396e ? 22 : neo ? 20 : r.estilo === 'oceano' ? 30 : 32; const w = r.nome.length * fs * .68 + 44;
     return r.estilo === 'ponto' ? { x: p.x + 30, y: p.y - 28, w, h: 56 } : { x: p.x - w / 2, y: p.y - 24, w, h: 48 }; });
@@ -323,12 +388,16 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
   // Native documentary map: multi-point labels must not collide AFTER
   // applying safe areas. The isolated E409 locator proof exposed this defect.
   // MapLibre has no meaningful projected point until its load event.
-  const multiDoc=!!map && P.documentary_layout===true && S && rots.length>0 && rots.every(r=>r.estilo==='ponto');
+  const multiDoc=!!map && (!cinematic||pronto===frame) && P.documentary_layout===true && S && rots.length>0 && rots.every(r=>r.estilo==='ponto');
   const resolved=multiDoc?solveMapLabels(caixas.map((q,i)=>({...q,w:Math.max(q.w,rots[i].nome.length*30*.86+50)})),rots.map(r=>proj(r.lonlat)),S):null;
   if(multiDoc&&!resolved)throw Error('E409-ATLAS-MULTI-LABEL-NO-SAFE-LAYOUT');
   const pos=resolved??legacyPos;
   // território do beat em tela (para a medição nos quadros renderizados: nada de camada por cima)
-  const roi = ka.roi && map ? (() => { const a = proj([ka.roi![0], ka.roi![3]]), b = proj([ka.roi![2], ka.roi![1]]); return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }; })() : null;
+  const roi = ka.roi && map ? (() => {
+    const [w,s,e,n]=ka.roi!;
+    if(!cinematic||strength.current===0){const a=proj([w,n]),b=proj([e,s]);return{x:a.x,y:a.y,w:b.x-a.x,h:b.y-a.y};}
+    return projectedBounds([proj([w,n]),proj([e,n]),proj([e,s]),proj([w,s])]);
+  })() : null;
   const esc = escalaGrafica(c.centro[1], c.zoom);
   // créditos cartográficos AUTOMÁTICOS: só das camadas visíveis neste quadro (manifesto motor4/formatos/dados/atribuicoes.json)
   const CR = P.creditos?.datasets || {};
@@ -396,8 +465,10 @@ export const PalcoMapa: React.FC<{ P: FormatoProps; opac: number }> = ({ P, opac
         const ends=rots.filter(r=>names.slice(1).includes(r.nome));
         if(!ends.length)return null;
         return <svg width={W} height={H} style={{position:'absolute',inset:0,pointerEvents:'none'}} aria-label="Relação geográfica, não trajetória medida">
-          {ends.map(r=>{const b=proj(r.lonlat),v=vis(t,r.t0,r.t1);if(b.x<0||b.y<0||b.x>W||b.y>H)return null;
-            return <line key={r.nome} x1={a.x} y1={a.y} x2={a.x+(b.x-a.x)*v} y2={a.y+(b.y-a.y)*v} stroke="#F4D16D" strokeWidth={2.5} strokeDasharray="7 9" opacity={.72*v}/>;})}
+          {ends.map(r=>{const b=proj(r.lonlat),v=Math.min(vis(t,r.t0,r.t1),vis(t,root.t0,root.t1));
+            if(b.x<0||b.y<0||b.x>W||b.y>H)return null;
+            const g=easeIO(clamp((t-Math.max(root.t0,r.t0))/.65));
+            return <line key={r.nome} x1={a.x} y1={a.y} x2={a.x+(b.x-a.x)*g} y2={a.y+(b.y-a.y)*g} stroke="#F4D16D" strokeWidth={2.5} strokeDasharray="7 9" opacity={.72*v}/>;})}
           <text x={W/2} y={Math.max(80,Math.min(1620,(S?.base??1660)-34))} fill="#F5F2EB" textAnchor="middle" fontSize={18} fontWeight={700} stroke="#102030" strokeWidth={3} paintOrder="stroke">RELAÇÃO GEOGRÁFICA · NÃO TRAJETO</text>
         </svg>;
       })()}

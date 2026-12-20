@@ -1,0 +1,9 @@
+# E446 — reprovação artística real e correção permanente (20/12/2026)
+
+O proprietário recusou as prévias Telegram 998 e 999. Os anexos recebidos são as versões transcodificadas (512×910) de E443 (61 quadros, 2,033s) e E445 (150 quadros, 5s). O veto liga o SHA do original entregue e o SHA da cópia observada, não a fonte NOAA ou a geometria Natural Earth.
+
+**Wan:** água/espuma aparece abaixo das cordas e do convés, parecendo inundação. A região protegida pode estar preservada e ainda assim a extensão inventar um evento. Métrica de núcleo preservado, preto, costura, movimento e PTS não prova continuidade física. Manter o arquivo original de evidência; não voltar a oferecer a expansão reprovada, nem escalar a GPU automaticamente sobre a mesma janela. A revisão independente compara a fonte e a expansão, e deve recusar estruturas/material/eventos/objetos/perspectiva incoerentes ou dúvida; sem revisão aceita não anexar.
+
+**Mapa:** o layout de escala ampla faz o rótulo de Tonga ficar distante do pino, o conector excessivo compete com a linha pontilhada, e a câmera acelera enquanto as legendas surgem/desaparecem. O delta médio adjacente de luminância medido não sustenta uma alegação de salto isolado de quadro: pico 6,24 no quadro 42, p95 5,90 no original de 150 quadros (reescala 128×228). O efeito visual foi reprovado mesmo sendo tecnicamente verificável. Não forçar 2,5D em relação ampla se prejudicar legibilidade; usar enquadramento estável para os dois pontos, rótulos ligados de perto, relação geográfica sem inventar percurso e movimento progressivo. A nova prévia é apenas para avaliação, não aprovação comercial.
+
+Veto de hash na rota de entrega canônica e diagnóstica, no cache/ponte de expansão e na cartografia. Sem nova GPU, Gemini, voz, acervo ou publicação. Preservar a branch do Claude e a main. Uma execução consolidada para regressões e prova real de mapa. O novo resultado ainda precisa de julgamento humano.

@@ -5,6 +5,7 @@ import json,os,sys,subprocess,tempfile
 from pathlib import Path
 import numpy as np
 from scripts import media_contract_e418 as MC
+from src.v4.formatos.art_rejection_e446 import is_rejected
 TAG='review-e442-wan-master-50327037916-1'
 SOURCE='e341bba65deafbf5857f7913af45cef74de2effe0e431323884e88f88574443b'
 MASTER='de5f98c29d8957ae891bc94701070e40c9809ce1cb52835c9e95062330b4bd5f'
@@ -102,6 +103,7 @@ def restore_reviewed_cache(store,open_archive=None):
     """Explicit recovery of the exact previously audited LAB asset.
     Never a substitute for reviewing a documentary shot against its actual fact.
     """
+    if is_rejected(MASTER):raise ValueError('E446_WAN_OWNER_REJECTED')
     if open_archive is None:
         from scripts.restaurar_geometria_e436 import transport
         open_archive=transport
@@ -122,6 +124,8 @@ def restore_reviewed_cache(store,open_archive=None):
             if folder.exists():raise ValueError('E443_REVIEW_CONFLICT')
             os.rename(stage,folder)
     validate_qa(qa,folder)
+    from scripts.wan_semantic_e446 import approved
+    if not approved(folder,r):raise ValueError('E446_WAN_SEMANTIC_REVIEW_REQUIRED')
     return r
 
 def validate_qa(qa,folder):
@@ -135,3 +139,4 @@ def validate_qa(qa,folder):
 
 if __name__=='__main__':
     root=Path(sys.argv[1]);restore(root/'archive');inspect(root/'archive',root/'review')
+

@@ -186,7 +186,13 @@ def mapclip(ch,span,*,plano_resolvido=None,documentary_layout=False):
     p=plano_resolvido if plano_resolvido is not None else mapplan(ch,span)
     prep=B.preparar(p,0,span,MAP,PUBLIC,documentary_layout=documentary_layout,facility_detail=ch.get('facility_detail') if documentary_layout else None,relation_context=ch.get('relation_context') if documentary_layout else None)
     clip=MAP/'mapa.mp4'
-    if prep.get('camera_request_e444'):
+    if prep.get('relation_request_e446'):
+        log=MAP/'relation-render-e446.json'
+        subprocess.run(['node','scripts/render_relation_map_e446.mjs',
+                        str((MAP/'props_atlas_formato.json').resolve()),str(clip.resolve()),str(log.resolve())],
+                       cwd='motor4',check=True,timeout=480)
+        prep['relation_render_e446']=json.loads(log.read_text(encoding='utf8'))
+    elif prep.get('camera_request_e444'):
         # Canonical cinematic camera receipt is captured from actual MapLibre
         # frames, not the planned pitch or a screenshot of a different render.
         log=MAP/'camera-render-e444.json'

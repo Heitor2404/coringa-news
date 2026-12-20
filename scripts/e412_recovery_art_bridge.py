@@ -29,6 +29,9 @@ def attach(props,shot_id,candidate,public_root,expected_sha,*,profile='strict',m
     candidate=Path(candidate).resolve()
     if not re.fullmatch("[0-9a-f]{64}",expected_sha) or digest(candidate)!=expected_sha:
         raise ValueError("E412-RECOVERY-CANDIDATE-HASH")
+    from src.v4.formatos.art_rejection_e446 import is_rejected
+    if is_rejected(expected_sha):raise ValueError("E446_WAN_OWNER_REJECTED")
+    if profile=="wan-regenerated":raise ValueError("E446_WAN_CANONICAL_MASTER_REQUIRED")
     w,h,fps,count=probe(candidate)
     start=float(shot.get("source_in_seconds",0));span=float(shot["end"]-shot["start"])
     if (w,h,fps)!=(*FINAL,FPS) or not 5<=count<=81 or count%4!=1 or not 0<span<=count/FPS or count/FPS-span>=4/FPS+1e-6:
@@ -55,3 +58,4 @@ def attach(props,shot_id,candidate,public_root,expected_sha,*,profile='strict',m
     shot["documentary_recovery_preview"]={"asset":"film_editorial/"+dest.name,"sha256":expected_sha,"source_sha256":m[1],
         "source_in_seconds":start,"duration_s":count/FPS,"protected_pixels":profile=="strict","profile":profile,"coverage_credit":False,"publish":False}
     return {"shot":shot_id,**shot["documentary_recovery_preview"],"review":"PENDING","generator_attested":False}
+

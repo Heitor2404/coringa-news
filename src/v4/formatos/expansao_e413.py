@@ -28,9 +28,11 @@ def quadros(span):
     return max(5,4*math.ceil((math.ceil(span*FPS)-1)/4)+1)
 
 class Indice:
-    """Masters 1080x1920 prontos, por fonte e janela. Só aceita recibo íntegro."""
+    """Masters técnicos separados dos masters aprovados para composição privada."""
     def __init__(self,raiz=None):
-        self.itens=[]
+        self.itens=[];self.tecnicos=[];self.rejeitados=[]
+        from .art_rejection_e446 import is_rejected
+        from scripts.wan_semantic_e446 import approved
         from scripts.visual_recovery_executor import digest
         for p in sorted(Path(raiz).glob('cache/*/master.json')) if raiz else []:
             try:
@@ -42,19 +44,30 @@ class Indice:
                     and math.isfinite(r['start_s']) and r['start_s']>=0
                     and abs(r['duration_s']-r['frames']/30)<.00001
                     and re.fullmatch('[0-9a-f]{64}',r['source_sha256'])
-                    and digest(f)==r['sha256']):self.itens.append({**r,'path':str(f)})
+                    and digest(f)==r['sha256']):
+                    row={**r,'path':str(f)}
+                    if is_rejected(r['sha256']):self.rejeitados.append(row)
+                    else:
+                        self.tecnicos.append(row)
+                        if approved(p.parent,r):self.itens.append(row)
             except (OSError,ValueError,KeyError,TypeError):continue
     def buscar(self,sha,inicio,span):
         """Uma janela pronta serve a qualquer corte contido nela (reuso entre episódios)."""
-        ok=[r for r in self.itens if r['source_sha256']==sha and r['start_s']<=inicio+1e-3 and r['start_s']+r['duration_s']>=inicio+span-1e-3]
+        return self._janela(self.itens,sha,inicio,span)
+    def buscar_tecnico(self,sha,inicio,span):
+        return self._janela(self.tecnicos,sha,inicio,span)
+    @staticmethod
+    def _janela(itens,sha,inicio,span):
+        ok=[r for r in itens if r['source_sha256']==sha and r['start_s']<=inicio+1e-3 and r['start_s']+r['duration_s']>=inicio+span-1e-3]
         return min(ok,key=lambda r:r['duration_s']) if ok else None
 
 def prompt(need):
     q=next((x for x in (need.get('consultas_en') or (need.get('pesquisa') or {}).get('consultas_en') or []) if isinstance(x,str)),'')
-    return (f"Documentary footage, {q}. " if q else 'Documentary footage. ')+'The same real scene continues naturally above and below the original frame: matching sky, ground, water, light and perspective. Realistic, continuous single shot, natural colors, no text, no people added.'
+    return (f"Documentary footage, {q}. " if q else 'Documentary footage. ')+'Continue only the visible physical structures and materials at each original edge, preserving depth, occlusion, perspective, light and motion. Do not invent new objects, surfaces, openings or environmental changes. Do not introduce water, sky, ground or floor where physical boundaries do not support them. Never put water or other environmental materials inside intact structures. When the continuation is ambiguous, remain conservative. Never imply damage, flooding or a new event. Natural continuous real footage; no text or people added.'
 
 def pedido(entry,local_source,credito):
     a=entry['candidate']['aquisicao'];n=entry['need'];w=entry['window']
     return {'operation':'outpaint','blend':'regenera','providers':'kaggle,cpu','frames':min(MAX_Q,quadros(entry['cap'])),'seed':42,
             'start':w['source_in_seconds'],'source_path':local_source,'source_sha256':a['sha256'],'license':credito,'prompt':prompt(n),
             'need':n['id'],'facts':n['fatos'],'cap_s':entry['cap'],'publish':False,'coverage_credit':False}
+

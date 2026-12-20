@@ -1,0 +1,53 @@
+name: E446 - owner art veto, physical continuity and readable cartography
+on:
+  push:
+    branches: [chatgpt-e414-integracao-20261217]
+    paths: ['.github/workflows/qa-e446-art-rejection.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  CAIXA_TETO_USD: '0'
+  USAR_CLAUDE: '0'
+  CORINGA_E415_WAN_FREE: '0'
+  CORINGA_SEM_COTA_DOCUMENTAL: '1'
+jobs:
+  corrected:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - run: |
+          npm ci --prefix motor4 --no-audit --no-fund
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt pytest numpy pillow opencv-python-headless beautifulsoup4 pyyaml cairosvg numba
+      - uses: ./.github/actions/setup-media-e418
+      - name: Owner rejection, exact artifact/cache checks, map and related regression
+        run: |
+          python -m pytest -q tests/test_art_rejection_e446.py tests/test_wan_semantic_e446.py tests/test_relation_camera_e446.py tests/test_e442.py tests/test_e443_wan_review.py scripts/test_e412_recovery_art_bridge.py tests/test_e413_estrutura.py tests/test_e415_integrado.py tests/test_e445_diagnostic_delivery.py tests/test_ponte_mapa_atlas_filme.py tests/test_direcao_visual_e422.py tests/test_e424_direction.py tests/test_e425_art.py tests/test_camera_cartografica_e444.py
+          npx --prefix motor4 --no-install tsc --noEmit --project motor4/remotion/tsconfig.json
+          node --experimental-strip-types --test motor4/tests/test-relation-camera-e446.mjs
+      - name: Render only corrected geographic relation using existing source raster
+        run: python -m scripts.e446_map_preview stage_atlas/e446-map
+      - name: Record and send new diagnostic only to the private destination
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          CORINGA_ORCAMENTO_TOKEN: ${{ secrets.COFRE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          d=stage_atlas/e446-map
+          bash scripts/arquivar_cofre_review.sh "review-e446-map-${GITHUB_RUN_ID}-1" "$d/mapa.mp4" "$d/props_atlas_formato.json" "$d/comprovante_atlas.json" "$d/relation-render-e446.json" "$d/status.json" "$d/contact.jpg"
+          python -m scripts.e445_diagnostic_delivery stage_documental/e446-map-delivery --map-root "$d"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e446-corrected-private-map
+          path: |
+            stage_atlas/e446-map/
+            stage_documental/e446-map-delivery/delivery.json
+          retention-days: 7

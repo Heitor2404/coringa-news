@@ -234,11 +234,11 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
             from .direcao_visual_e422 import arrival_event
             if arrival_event(atlas) is None:raise ValueError('E425-ARRIVAL-NOT-VERIFIED')
             props['e425_arrival']=atlas['e425_arrival']
-        # A new cinematographic camera is requested only for source-bound
-        # geographic relations. It does not change any factual or rights gate.
-        from .camera_cartografica_e444 import request
-        camera_request=request(props,relation_context,start=start,duration=dur)
-        if camera_request is not None:props['e444_camera']=camera_request
+        # E445 was rejected by the owner. Only source-bound, proven local
+        # labels and a meaningful planar push are requested on E415 scenes.
+        from .relation_camera_e446 import request
+        relation_request=request(atlas,props,start=start,duration=dur)
+        if relation_request is not None:props['e446_relation']=relation_request
     jwrite(pasta/"props_atlas_formato.json",props)
     k={"schema":1,"renderer":"ATLAS/Formato/PalcoMapa/MapLibre",
        "palco_original":"Formato","atlas_sha256":hashlib.sha256(json.dumps(atlas,sort_keys=True).encode()).hexdigest(),
@@ -246,7 +246,7 @@ def preparar(atlas: dict, start:float, dur:float, pasta:Path, public:Path, *, do
        "inicio_s":start,"duracao_s":dur,
        "frame_inicio":int(round(start*30)),"frame_fim_inclusivo":int(round((start+dur)*30))-1,
        "quadro_alvo":[1080,1920],"fps":30,
-       "mapeamento":proof,"river_context":river_receipt,"relation_context":relation_context,"arrival_context":props.get("e425_arrival"),"camera_request_e444":props.get("e444_camera"),"raster_tiles":tiles_receipt,"documentary_layout":bool(documentary_layout),
+       "mapeamento":proof,"river_context":river_receipt,"relation_context":relation_context,"arrival_context":props.get("e425_arrival"),"camera_request_e444":props.get("e444_camera"),"relation_request_e446":props.get("e446_relation"),"raster_tiles":tiles_receipt,"documentary_layout":bool(documentary_layout),
        "editorial_title_baked":False if documentary_layout else None,
        "facility_clean_layout":props.get("facility_clean_layout") is True,
        "facility_locator_receipt":locator_receipt,
@@ -263,6 +263,8 @@ def confirmar(preparo:dict, mp4:Path, pasta:Path) -> dict:
         raise ValueError("clipe ATLAS ausente: "+str(mp4))
     if mp4.stat().st_size==0:
         raise ValueError("clipe ATLAS vazio: "+str(mp4))
+    from .art_rejection_e446 import is_rejected
+    if is_rejected(sha256(mp4)):raise ValueError("E446-MAPA-REJEITADO-PELO-USUARIO")
     # Compressed byte size does not establish whether a map is valid.
     # Verify the complete decoded stream below instead of a fixed byte floor.
     if preparo.get("renderer")!="ATLAS/Formato/PalcoMapa/MapLibre":
@@ -329,6 +331,12 @@ def confirmar(preparo:dict, mp4:Path, pasta:Path) -> dict:
         if not pp.is_file() or sha256(pp)!=preparo.get("props_sha256"):
             raise ValueError("E444-CAMERA-PROPS-SHA")
         validate_render(preparo["camera_request_e444"],preparo.get("camera_render_e444"),
+                        props_sha=preparo["props_sha256"],video_sha=sha256(mp4),expected=expected)
+    if preparo.get("relation_request_e446"):
+        from .relation_camera_e446 import validate_render
+        pp=Path(pasta)/"props_atlas_formato.json"
+        if not pp.is_file() or sha256(pp)!=preparo.get("props_sha256"):raise ValueError("E446-RELATION-PROPS-SHA")
+        validate_render(preparo["relation_request_e446"],preparo.get("relation_render_e446"),
                         props_sha=preparo["props_sha256"],video_sha=sha256(mp4),expected=expected)
     rel={**preparo,"status":"PRONTO_PARA_REVISAO_HUMANA",
          "video_sha256":sha256(mp4),"video_bytes":mp4.stat().st_size,
@@ -416,6 +424,8 @@ def validar_comprovante(media:dict) -> list[str]:
         errors.append("não é render ATLAS MapLibre aprovado no preflight técnico")
     if q.get("aprovacao_humana")!="PENDENTE" or q.get("publicado") is not False:
         errors.append("comprovante com estado editorial incoerente")
+    from .art_rejection_e446 import is_rejected
+    if is_rejected(sha256(src)):errors.append("E446-MAPA-REJEITADO-PELO-USUARIO")
     if q.get("video_sha256")!=sha256(src) or media.get("expected_sha256")!=q.get("video_sha256"):
         errors.append("MP4 não é o clipe identificado por SHA no comprovante")
     if q.get("river_context"):
@@ -440,6 +450,15 @@ def validar_comprovante(media:dict) -> list[str]:
                             props_sha=q["props_sha256"],video_sha=sha256(src),expected=q["quadros_decodificados"])
         except (ValueError,TypeError,KeyError):
             errors.append("E444-CAMERA-RECEIPT-INVALID")
+    if q.get("relation_request_e446"):
+        from .relation_camera_e446 import validate_render
+        try:
+            pp=pr.parent/'props_atlas_formato.json'
+            if not pp.is_file() or pp.is_symlink() or sha256(pp)!=q.get("props_sha256"):raise ValueError("E446-RELATION-PROPS-SHA")
+            validate_render(q["relation_request_e446"],q.get("relation_render_e446"),
+                            props_sha=q["props_sha256"],video_sha=sha256(src),expected=q["quadros_decodificados"])
+        except (ValueError,TypeError,KeyError):
+            errors.append("E446-RELATION-RECEIPT-INVALID")
     if not q.get("mapeamento",{}).get("rasters_ativos") or not q.get("quadros_reais"):
         errors.append("sem raster real e amostras de quadros auditadas")
     return errors

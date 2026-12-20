@@ -319,7 +319,7 @@ def camera_em(palco: list[dict], t: float) -> dict | None:
         anc = [cb['ancora'][0] + (ca['ancora'][0] - cb['ancora'][0]) * e, cb['ancora'][1] + (ca['ancora'][1] - cb['ancora'][1]) * e]
         return _restringir({'fx': fx, 'fy': fy, 'ancora': anc, 'zoom': z})
     fx, fy = merc(*ca['foco'])
-    dt = max(0., t - a['t'] - (max(0, d) if i > 0 else 0))     # 1º beat: sem voo de chegada, a deriva começa no quadro 0
+    dt = max(0., t - a['t'] - (max(0, d) if i > 0 else 0) - a.get('inicio_deriva', 0))     # 1º beat: sem voo de chegada, a deriva começa no quadro 0
     if a.get('dur_deriva'):                # recuo: mesma variação total, com aceleração e assentamento (seno)
         T_ = a['dur_deriva']
         dt = T_ * (1 - math.cos(math.pi * min(1., dt / T_))) / 2

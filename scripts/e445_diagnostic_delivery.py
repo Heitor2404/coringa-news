@@ -22,6 +22,8 @@ def write(p, data):
 
 def e443_package(root):
     from scripts.e443_wan_review import restore_reviewed_cache,KEY,MASTER
+    from src.v4.formatos.art_rejection_e446 import require_not_rejected
+    require_not_rejected(MASTER)
     root=Path(root)
     receipt=restore_reviewed_cache(root)
     folder=root/'cache'/KEY
@@ -54,14 +56,26 @@ def map_package(root):
         or status.get('factual_approval') is not False
         or status.get('video_sha256')!=q.get('video_sha256')):
         raise ValueError('E445_MAP_PROOF')
-    mode=validate_render(q['camera_request_e444'],q.get('camera_render_e444'),
-                         props_sha=q['props_sha256'],video_sha=q['video_sha256'],expected=150)
+    from src.v4.formatos.art_rejection_e446 import require_not_rejected
+    require_not_rejected(q['video_sha256'])
+    if q.get('relation_request_e446'):
+        from src.v4.formatos.relation_camera_e446 import validate_render as validate_relation
+        validate_relation(q['relation_request_e446'],q.get('relation_render_e446'),
+            props_sha=q['props_sha256'],video_sha=q['video_sha256'],expected=150)
+        mode='PLANAR_READABLE_RELATION'
+        title='Cartografia E446 · relação geográfica Tonga–San Diego · nova composição'
+        tag='review-e446-map-'
+    else:
+        mode=validate_render(q['camera_request_e444'],q.get('camera_render_e444'),
+                             props_sha=q['props_sha256'],video_sha=q['video_sha256'],expected=150)
+        title='Cartografia E445 · Tonga–San Diego · '+mode
+        tag='review-e445-cinema-'
     if status.get('mode')!=mode:raise ValueError('E445_MAP_MODE')
     return video,{'publish':False,'scope':'DIAGNOSTIC_ONLY','commercial_approval':False,
                   'video_sha256':q['video_sha256'],'frames':150,'duration_s':5,
                   'width':1080,'height':1920,'audio':False,
-                  'title':'Cartografia E445 · Tonga–San Diego · '+mode,
-                  'source_tag':'review-e445-cinema-'+os.environ.get('GITHUB_RUN_ID','local')+'-1',
+                  'title':title,
+                  'source_tag':tag+os.environ.get('GITHUB_RUN_ID','local')+'-1',
                   'status':'PRIVATE_TECHNICAL_PASS_PENDING_ART'}
 
 def verify(video,row,*,digest=None,probe=None):
@@ -79,6 +93,8 @@ def verify(video,row,*,digest=None,probe=None):
         or not isinstance(row.get('duration_s'),(int,float))
         or abs(row['duration_s']-row['frames']/30)>1e-6):
         raise ValueError('E445_DIAGNOSTIC_RECEIPT')
+    from src.v4.formatos.art_rejection_e446 import require_not_rejected
+    require_not_rejected(row['video_sha256'])
     probe(video,row['frames'],strict_sar=False,audio='forbid')
 
 def deliver(video,row,out,*,verify_package=verify,telegram=None,ledger=None):

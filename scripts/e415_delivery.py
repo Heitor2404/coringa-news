@@ -61,6 +61,29 @@ def sound_gate(root,q,p,video,props):
     except (OSError,ValueError,KeyError,TypeError,AttributeError,ImportError):
         return 'BLOCKED_SOUND_DESIGN_BINDING'
 
+def rejected_art_in_props(props,video_sha=None):
+    from src.v4.formatos.art_rejection_e446 import is_rejected
+    if is_rejected(video_sha):
+        return True
+    for shot in props.get('shots',[]):
+        if not isinstance(shot,dict):
+            continue
+        # Canonical props stage the exact source by its SHA filename.
+        asset=shot.get('asset')
+        if isinstance(asset,str) and is_rejected(Path(asset).stem):
+            return True
+        for key in ('documentary_recovery_preview','animation_proof','atlas_proof'):
+            proof=shot.get(key)
+            if not isinstance(proof,dict):
+                continue
+            for field in ('sha256','video_sha256','master_sha256'):
+                if is_rejected(proof.get(field)):
+                    return True
+            asset=proof.get('asset')
+            if isinstance(asset,str) and is_rejected(Path(asset).stem):
+                return True
+    return False
+
 def gate(root):
     root=Path(root)
     q=read(root/"qa.json");p=read(root/"props.json")
@@ -68,6 +91,7 @@ def gate(root):
         raise ValueError("E415-ENTREGA-ESCOPO")
     video=sha(root/"filme.mp4");props=sha(root/"props.json")
     if q.get("video_sha256")!=video or q.get("props_sha256")!=props:raise ValueError("E415-ENTREGA-VINCULO")
+    if rejected_art_in_props(p,video):return "BLOCKED_OWNER_ART_REJECTION"
     if (q.get("width"),q.get("height"))!=(1080,1920) or not 60<=float(q.get("duration",0))<=360:
         return "BLOCKED_FORMAT"
     for k in ("deterministic_status","pixel_review_status","audio_status"):

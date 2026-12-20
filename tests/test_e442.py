@@ -25,10 +25,11 @@ def test_invalid_master_cannot_be_reused(tmp_path):
        'dimensions':[1080,1920],'fps':30,'frames':60,'duration_s':2.,'start_s':4.,
        'source_sha256':'a'*64,'sha256':J.digest(f)}
     (d/'master.json').write_text(json.dumps(r))
-    assert X.Indice(tmp_path).buscar('a'*64,4.,2.)
+    assert X.Indice(tmp_path).buscar_tecnico('a'*64,4.,2.)
+    assert not X.Indice(tmp_path).buscar('a'*64,4.,2.)
     for bad in ({'coverage_credit':True},{'cost_usd':1},{'fps':16},{'frames':30},{'crop':[1,1,0,0]}):
         (d/'master.json').write_text(json.dumps({**r,**bad}))
-        assert not X.Indice(tmp_path).buscar('a'*64,4.,2.)
+        assert not X.Indice(tmp_path).buscar_tecnico('a'*64,4.,2.)
 
 def test_failed_coordination_defers_without_gpu(tmp_path,monkeypatch):
     monkeypatch.setenv('CORINGA_RECUPERACAO_STORE',str(tmp_path))
@@ -39,5 +40,7 @@ def test_failed_coordination_defers_without_gpu(tmp_path,monkeypatch):
     monkeypatch.setattr(V,'other_gpu_active',fail)
     monkeypatch.setattr(J,'Kaggle',lambda:pytest.fail('GPU not authorized'))
     monkeypatch.setattr(W,'tasks',lambda *a:[{'shot':'n','key':'k','benefit_s':1,'source':'x','request':{'start':0,'source_sha256':'a','cap_s':2}}])
+    monkeypatch.setattr(W.S,'reviewer_available',lambda:True)
     got=W.from_environment({})
     assert got['coordination']==['GPU_COORDINATION_UNCONFIRMED'] and got['new_attempts']==0
+

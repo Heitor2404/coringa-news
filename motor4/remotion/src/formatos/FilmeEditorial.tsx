@@ -742,6 +742,13 @@ const originalCleanAnimationLayout:DocLayout&{safeTrialStatus:string}={mode:'STA
 const expandedCleanSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1360,905,1510],source:[66,1520,905,1580]};
 const expandedCleanLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:expandedCleanSlots,media:[0,450,1080,1350],protected:[[0,450,1080,1350]],roiStatus:'OBSERVED',subtitleFont:60,safeTrialStatus:'E402_EXPANDED_TAIWAN_PRIVATE'};
 const referenceNative=(shot:FilmShot)=>shot.animation_proof?.clean_layout==='E402_REFERENCE_NATIVE_PRIVATE';
+// Authenticated E448 data renders already contain time, legend, title and
+// source. Never cover their pixels with an editorial header or subtitles.
+const fullFrameGeoTemporal=(shot:FilmShot)=>{
+  if(!referenceNative(shot)||!shot.animation_proof?.renderer.startsWith('geo_temporal_e448_'))return false;
+  const e=(animationPolicy.external_candidates as Record<string,{reference_sha256?:string;geo_temporal_review?:{proof_sha256?:string;review_sha256?:string;kind?:string}}>)[shot.animation_proof.renderer];
+  return e?.reference_sha256===shot.animation_proof.sha256&&/^[a-f0-9]{64}$/.test(e.geo_temporal_review?.proof_sha256||'')&&/^[a-f0-9]{64}$/.test(e.geo_temporal_review?.review_sha256||'');
+};
 const fullFrameVector=(shot:FilmShot)=>{
   if(!referenceNative(shot)||!shot.animation_proof?.renderer.startsWith('external_e406_'))return false;
   const e=(animationPolicy.external_candidates as Record<string,{reference_sha256?:string;vector_receipt?:{media?:{video_sha256?:string};publish?:boolean;coverage_credit?:boolean}}>)[shot.animation_proof.renderer];
@@ -1494,7 +1501,7 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
   if(shot.type==='animation_clip') {
     // A verified portrait vector already uses the whole canvas. Interior
     // shots must not gain a generic heading or a second source-text panel.
-    if(fullFrameVector(shot)&&!shot.documentary_opening_title)return <Body shot={shot} p={p} t={now-shot.start}/>;
+    if(fullFrameGeoTemporal(shot)||(fullFrameVector(shot)&&!shot.documentary_opening_title))return <Body shot={shot} p={p} t={now-shot.start}/>;
     // Registered clean clips reserve the exact Taiwan lanes. Old rasterized clips remain untouched.
     if(cleanAnimation(shot))return <AbsoluteFill style={{background:'#000'}}>
       <Body shot={shot} p={p} t={now-shot.start}/>
@@ -1818,6 +1825,8 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     if(!key)continue;
     if(s.type==='animation_clip'){
       const p=s.animation_proof;
+      if(p?.renderer.startsWith('geo_temporal_e448_')&&(!fullFrameGeoTemporal(s)||s.documentary_explanatory_focus||s.documentary_additional_foci?.length||s.documentary_motion_supplement||s.documentary_observed_focus||s.documentary_signals_e444||s.documentary_recovery_preview))
+        throw new Error('E448-GEO-TEMPORAL-OVERLAY-OR-REGISTRY '+s.id);
       const candidates=animationPolicy.external_candidates as Record<string,{status:string;reference_sha256?:string;reference_run?:number;frames?:number;fps?:number;dimensions?:number[];clean_layout?:string;allowed_actions?:string[];routing_actions?:string[]}>;
       const e=p?candidates[p.renderer]:undefined;
       if(!p||!e||e.status!=='CANDIDATO'||!e.frames||!e.fps||p.sha256!==e.reference_sha256||p.run!==e.reference_run||
@@ -1856,7 +1865,7 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       !['PALAVRAS_MEDIDAS','FRASES_MEDIDAS_LAB'].includes(documentary_caption_origin||'')))))
     throw new Error('E207-PRIVATE-CAPTIONS');
   const shot=shots.findIndex(s=>t>=s.start&&t<s.end);
-  const docCap=!documentary_hide_closed_captions&&shot>=0&&shots[shot].type!=='scene_graph'?documentary_captions?.find(g=>t>=g.start&&t<g.end):undefined;
+  const docCap=!documentary_hide_closed_captions&&shot>=0&&shots[shot].type!=='scene_graph'&&!fullFrameGeoTemporal(shots[shot])?documentary_captions?.find(g=>t>=g.start&&t<g.end):undefined;
   return <E408FrameProbe.Provider value={documentary_frame_probe?frame:undefined}><AbsoluteFill style={{background:'#050A12'}}>
     {cad_narration_asset&&<Audio src={staticFile(cad_narration_asset)}/>}
     {scene_narration_asset&&<Audio src={staticFile(scene_narration_asset)}/>}

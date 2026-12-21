@@ -60,6 +60,9 @@ def entrega(n,row,packet,*,canonical=False):
     return shot
 
 def validar(shot):
+    from . import geo_temporal_intake_e448 as GT
+    if GT.is_shot(shot):
+        return GT.verify_shot(shot)
     PA.exigir([shot],privado=True)
     p=shot['animation_proof'];r=shot['animation_review']
     if (r.get('necessidade_id')!=shot['id'] or r.get('acao')!=p['acao'] or r.get('lacuna')!=p['lacuna'] or
@@ -94,6 +97,17 @@ def validar(shot):
     return actual
 
 def preparar(shot,public_root):
+    from . import geo_temporal_intake_e448 as GT
+    if GT.is_shot(shot):
+        import copy,shutil
+        # Register exact bytes in the run-local policy read by Remotion,
+        # preserve the typed review on props for delivery re-verification.
+        p=GT.verify_shot(shot,persist=True)
+        root=Path(public_root).resolve();dst=(root/shot['asset']).resolve()
+        if not dst.is_relative_to(root):raise ValueError('E448-COPY-PATH')
+        dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source_path(shot['animation_local_source']),dst)
+        if B.sha(dst)!=p['sha256']:raise ValueError('E448-COPY-HASH')
+        return copy.deepcopy(shot)
     validar(shot)
     p=shot['animation_proof']
     out=B.preparar(p['renderer'],source_path(shot['animation_local_source']),public_root,

@@ -261,7 +261,7 @@ def commons_animation_search(query,*,transport=None):
     general=midia.candidatos_arquivo(query,estrito=True,preferir_vertical=True,explicativo=True,**kw)
     return list({r['source_id']:r for r in [*general,*selected]}.values())
 
-def prepare(report,operation,root,*,map_producer,fetch,animation_search=None,geography_resolver=None):
+def prepare(report,operation,root,*,map_producer,fetch,animation_search=None,geography_resolver=None,geo_temporal=None):
     case=report['case'];cid=case['id']
     if report.get('publish') is not False or operation.get('publish') is not False or operation.get('case_id')!=cid or operation.get('authorization',{}).get('mode')!='private_validation':
         raise ValueError('E405-ENTREGAS-ESCOPO')
@@ -270,11 +270,24 @@ def prepare(report,operation,root,*,map_producer,fetch,animation_search=None,geo
     specs=case.get('atlas_reviews') or []
     if len({m['need_id'] for m in specs})!=len(specs) or any(m['need_id'] not in needs for m in specs):raise ValueError('E405-ATLAS-IDS')
     spec={m['need_id']:m for m in specs}
+    from src.v4.formatos import geo_temporal_intake_e448 as GT
+    geo_temporal=GT.load_envelopes(root,cid) if geo_temporal is None else geo_temporal
+    if not isinstance(geo_temporal,dict) or any(i not in needs for i in geo_temporal):raise ValueError('E448-INDEX-NEEDS')
     atlas={};audit=[]
     for i,n in needs.items():
         if rows[i]['estado']!='DELEGAR_ATLAS' or rows[i].get('bloqueio_factual'):continue
         from src.v4.formatos.direcao_visual_e422 import propagation_requirement,PROPAGATION_ERROR,PROPAGATION_ROUTE
-        if propagation_requirement(n,case):
+        if i in geo_temporal:
+            try:
+                shot=GT.admit(n,rows[i],case,geo_temporal[i])
+                atlas[i]=geo_temporal[i]
+                audit.append({'id':i,'status':'E448_TEMPORAL_PRIVATE_CANDIDATE','sha256':shot['animation_proof']['sha256'],
+                              'coverage_credit':False,'visual_approval':'PENDING'})
+            except (ValueError,KeyError,TypeError,OSError,RuntimeError,subprocess.SubprocessError) as exc:
+                audit.append({'id':i,'status':'ATLAS_BLOQUEADO','reason':'E448-TEMPORAL-NAO-VALIDADO',
+                              'error':str(exc)[:200],'next':PROPAGATION_ROUTE,'coverage_credit':False})
+            continue
+        if GT.needs_temporal(n,case):
             audit.append({'id':i,'status':'ATLAS_BLOQUEADO','reason':PROPAGATION_ERROR,
                           'required':'PROPAGATION','next':PROPAGATION_ROUTE,'coverage_credit':False})
             continue

@@ -2,7 +2,7 @@
 Private proof, not automatic editorial approval. Never stretch a reviewed window,
 repeat an original or claim that a representative photo proves a specific event.
 """
-import math,json
+import math,json,subprocess
 from . import ponte_mapa_atlas as B, tempo_natural as T
 from pathlib import Path
 from src.v3.pacote_biblioteca import sha
@@ -183,6 +183,7 @@ def diagnostico_direcao(case, tri, rows, chosen, issues, *, minimo_s=60):
             n=tri[i];x=chosen.get(i);kind=x['kind'] if x else None
             state=rows.get(i,{}).get('estado','SEM_COBERTURA')
             if x:action='PRESERVAR_CANDIDATO_PRIVADO'
+            elif any(x.startswith('E447-ATLAS-PROPAGATION') or x.startswith('E448-TEMPORAL') for x in by_issue.get(i,[])):action='REQUIRE_SOURCE_BOUND_SPATIOTEMPORAL_ANIMATION'
             elif n.get('necessidade')=='territorio':action='VALIDAR_ATLAS'
             elif n.get('necessidade')=='lacuna_explicativa' and state=='LACUNA_PENDENTE':
                 action='REVISAR_LACUNA_E_CATALOGO_E314'
@@ -623,15 +624,26 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
     for i in ids:
         n=tri[i];r=rows.get(i) or {}
         if r.get('estado')=='DELEGAR_ATLAS' and n.get('necessidade')=='territorio':
-            from .direcao_visual_e422 import propagation_requirement,PROPAGATION_ERROR,PROPAGATION_ROUTE
-            if propagation_requirement(n,case):
-                # Do not allocate time or credit to an existing cached marker
-                # or camera clip. The current ATLAS renderer does not simulate
-                # source-bound spatiotemporal physics; replan with reviewed
-                # scientific animation, never infer propagation from two pins.
+            from . import geo_temporal_intake_e448 as GT
+            from .direcao_visual_e422 import PROPAGATION_ERROR,PROPAGATION_ROUTE
+            m=atlas.get(i) or {}
+            if m.get('kind')==GT.KIND:
+                try:
+                    clip=GT.admit(n,r,case,m)
+                    digest=clip['animation_proof']['sha256']
+                    if digest in hashes:raise ValueError('E448-REPETICAO')
+                    hashes.add(digest);span=clip['end']
+                    chosen[i]={'need':n,'kind':'animation_clip','cap':span,'min':span,'clip':clip}
+                except (ValueError,KeyError,TypeError,OSError,RuntimeError,subprocess.SubprocessError) as exc:
+                    issues.append({'id':i,'motivo':'E448-TEMPORAL-NAO-VALIDADO','erro':str(exc)[:200],
+                                   'proximo':PROPAGATION_ROUTE})
+                continue
+            if GT.needs_temporal(n,case):
+                # No diagnostic, point marker or cached camera can satisfy a
+                # temporal geographic obligation. Only a reviewed typed
+                # package, admitted above, may allocate visual capacity.
                 issues.append({'id':i,'motivo':PROPAGATION_ERROR,'required':'PROPAGATION',
                                'proximo':PROPAGATION_ROUTE});continue
-            m=atlas.get(i) or {}
             if m.get('necessidade_id')!=i or m.get('fatos')!=n['fatos'] or m.get('mostrar')!=n['mostrar'] or m.get('origem')!='CURADORIA_GEOGRAFICA_VERIFICADA':
                 issues.append({'id':i,'motivo':'ATLAS_SEM_VINCULO_GEOGRAFICO'});continue
             errors=B.validar_comprovante(m)

@@ -1,5 +1,5 @@
 """Automatic canonical private Telegram handoff; all reports must bind to the MP4."""
-import hashlib,json,re,sys
+import hashlib,json,re,sys,subprocess
 from pathlib import Path
 
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -118,9 +118,15 @@ def gate(root):
     if not p.get('shots'):return 'BLOCKED_EMPTY_FILM'
     from src.v4.formatos.politica_animacao import quarantined
     from src.v4.formatos.direcao_visual_e422 import sequence_findings
+    from src.v4.formatos import geo_temporal_intake_e448 as GT
     for shot in p.get("shots",[]):
         a=shot.get("animation_proof") or {}
         if shot.get("type")=="animation_clip" and quarantined(a.get("renderer"),a.get("sha256")):return "BLOCKED_ART_QUARANTINE"
+        if GT.is_shot(shot):
+            # Valid audio/screen receipts do not excuse an altered/missing
+            # temporal source or independent review at delivery.
+            try:GT.verify_shot(shot)
+            except (ValueError,KeyError,TypeError,OSError,RuntimeError,subprocess.SubprocessError):return 'BLOCKED_GEO_TEMPORAL_PROOF'
     if sequence_findings(p.get("shots",[])):return "BLOCKED_MAP_DIRECTION"
     return "READY_PRIVATE_CANONICAL"
 

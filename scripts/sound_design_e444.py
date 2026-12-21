@@ -118,7 +118,8 @@ def visual_events(props, *, rendered_charts=()):
     events = []
     rejected = []
 
-    def add(shot, kind, at, source, proof, *, item=None, require_bound=True):
+    def add(shot, kind, at, source, proof, *, item=None, require_bound=True,
+            absolute_frame=None, temporal_event=None):
         if kind not in RECIPES or not finite(at) or not 0 <= at < shot['end'] - shot['start']:
             rejected.append({'shot': shot['id'], 'source': source, 'reason': 'INVALID_VISUAL_CUE'})
             return
@@ -127,17 +128,31 @@ def visual_events(props, *, rendered_charts=()):
             rejected.append({'shot': shot['id'], 'source': source, 'reason': 'UNBOUND_VISUAL_CUE'})
             return
         # Visual onset rounded up to the first rendered frame, never guessed from speech.
-        frame = math.ceil((shot['start'] + at) * FPS - 1e-7)
+        frame = (math.ceil((shot['start'] + at) * FPS - 1e-7)
+                 if absolute_frame is None else absolute_frame)
         if frame >= round(shot['end'] * FPS) or frame >= round(total * FPS):
             return
-        events.append(dict(shot=shot['id'], kind=kind, recipe=RECIPES[kind][0],
-                           frame=frame, t=frame/FPS, source=source,
-                           proof_sha256=hashlib.sha256(json.dumps(proof, sort_keys=True, ensure_ascii=False).encode()).hexdigest()))
+        event = dict(shot=shot['id'], kind=kind, recipe=RECIPES[kind][0],
+                     frame=frame, t=frame/FPS, source=source,
+                     proof_sha256=hashlib.sha256(json.dumps(proof, sort_keys=True, ensure_ascii=False).encode()).hexdigest())
+        if temporal_event is not None:
+            event['temporal_event'] = temporal_event
+        events.append(event)
 
     for shot in props.get('shots', []):
         if not (finite(shot.get('start')) and finite(shot.get('end')) and
                 0 <= shot['start'] < shot['end'] <= total + .001 and isinstance(shot.get('id'), str)):
             raise ValueError('E444_SOUND_SHOT_CLOCK')
+        # Native temporal maps contain their own clock and source markers.
+        # They intentionally reject generic overlays; use only the verified
+        # baked visual schedule, never words or an inferred physical event.
+        from src.v4.formatos.geo_temporal_intake_e448 import is_shot as geo_temporal_shot
+        if geo_temporal_shot(shot):
+            from scripts.geo_temporal_sound_e449 import bound_cues
+            for cue in bound_cues(shot):
+                add(shot, cue['kind'], cue['local_frame']/FPS, 'geo_temporal_source',
+                    cue, absolute_frame=cue['frame'], temporal_event=cue)
+            continue
         focus = shot.get('documentary_observed_focus')
         if isinstance(focus, dict) and focus.get('schema') == 'coringa.focus.observed.private.v1':
             at = (focus.get('window') or {}).get('from')

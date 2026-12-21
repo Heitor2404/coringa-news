@@ -373,6 +373,11 @@ def main():
         if vf.is_file():
             verification=json.loads(vf.read_text())
             geography_resolver=lambda n,c,r:resolve(n,c,r,verification)
+    from scripts.geo_temporal_handoff_e449 import prepare as temporal_handoff
+    temporal_handoff(root,report)
+    if (root/'geo-temporal-requests-e448.json').is_file():
+        from scripts.geo_temporal_catalog_e448 import process_requests
+        process_requests(root,report['case'],network=('--autonomo' in sys.argv[2:] and not preserved))
     deliveries,audit=prepare(report,op,root,map_producer=map_producer,fetch=acquire,animation_search=None if '--autonomo' in sys.argv[2:] else commons_animation_search,geography_resolver=geography_resolver)
     if '--autonomo' in sys.argv[2:]:
         from scripts.complemento_autonomo_e405 import produce,revalidar_arte_reutilizada

@@ -103,11 +103,12 @@ def executar(root,out,*,store=None,rede=False,render=True):
     if rede:
         from src.v4.aquisicao_documental import Transporte
         transporte=lambda:Transporte(max_bytes=128_000_000,max_http=180,max_wait=30,max_elapsed=480)
-    # Explicit structured request only; no topic guessing, provider calls or
-    # rendering for a run without this reviewed temporal request index.
+    # Reviewed planning fields -> explicit request; absent fields are a no-op.
+    from scripts.geo_temporal_handoff_e449 import prepare as temporal_handoff
+    temporal_handoff(root,report)
     if (Path(root)/'geo-temporal-requests-e448.json').is_file():
         from scripts.geo_temporal_catalog_e448 import process_requests
-        process_requests(root,report['case'])
+        process_requests(root,report['case'],network=rede)
     from src.v4.formatos.geo_temporal_intake_e448 import load_envelopes
     atlas,audit=mapas(report,transporte=transporte,geo_temporal=load_envelopes(root,report['case']['id']));tempos['mapas_s']=round(time.time()-t0,1);t=time.time()
     estado=I.compile_render(out/'review',out,atlas=atlas,indice=Indice(store) if store else None,limite_parcial=2700,render=render);tempos['plano_e_render_s']=round(time.time()-t,1)

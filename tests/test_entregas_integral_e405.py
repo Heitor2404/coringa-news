@@ -100,7 +100,9 @@ def test_animation_leads_are_scoped_and_never_literal_or_coverage():
             {**c,'source_id':25,'restricoes':'permission required'},
             {**c,'source_id':26,'titulo':'Gas exchange footage','descricao':'observed footage','source_title':'File:Footage.webm'}]
     audit=animation_leads(report,{'n2':{'existing':True}},search)
-    assert calls==['gas exchange animation','alveolar diffusion animation']
+    assert calls==['gas exchange animation','gas exchange simulation',
+                   'alveolar diffusion animation','alveolar diffusion simulation']
+    assert audit[0]['consultas']==calls
     assert len(audit)==1 and audit[0]['id']=='n1'
     assert audit[0]['status']=='REVISAR_ANIMACAO_EXISTENTE'
     assert [x['source_id'] for x in audit[0]['candidatos']]==[21]

@@ -5,10 +5,15 @@ import requests
 API='https://commons.wikimedia.org/w/api.php';UA={'User-Agent':'CoringaExplica/QA-Research/1.0 (documentary evidence; contact via repository)'}
 S=requests.Session();S.headers.update(UA)
 def api(**k):
-    for i in range(5):
+    for i in range(7):
         r=S.get(API,params={'action':'query','format':'json','formatversion':2,**k},timeout=40)
         if r.status_code in(429,503):time.sleep(min(90,max(15*(i+1),int(r.headers.get('Retry-After') or 0) if str(r.headers.get('Retry-After') or '').isdigit() else 0)));continue
-        r.raise_for_status();time.sleep(1.5);return r.json()
+        r.raise_for_status();time.sleep(1.5);d=r.json()
+        # E451: busca do Commons ocupada responde 200 com "error" e sem "query" (run 51130808332: 3 pautas caíram com KeyError)
+        if 'error' in d:
+            if re.search('busy|ratelimit|maxlag|readonly|timeout|internal_api',str(d['error'].get('code'))):time.sleep(12*(i+1));continue
+            raise RuntimeError('COMMONS-API '+str(d['error'].get('code'))[:80])
+        return d
     raise RuntimeError('COMMONS-RATE')
 def linhas(**gen):
     d=api(prop='imageinfo',iiprop='url|size|mime|extmetadata',iiextmetadatafilter='LicenseShortName|Artist|ImageDescription|Restrictions',**gen);o=[]
@@ -21,7 +26,7 @@ def do_tema(consultas,*,max_categorias=6,max_arquivos=400):
     v={};cats=[]
     for q in dict.fromkeys(consultas):
         try:
-            for z in api(list='search',srsearch=q,srnamespace=14,srlimit=4)['query']['search']:
+            for z in (api(list='search',srsearch=q,srnamespace=14,srlimit=4).get('query') or {}).get('search') or []:
                 if z['title'] not in cats:cats.append(z['title'])
             for x in linhas(generator='search',gsrsearch=q,gsrnamespace=6,gsrlimit=40):v[x['t']]=x
             # vídeo é o que mais falta: busca própria por tipo (E444), sem depender do nome da categoria

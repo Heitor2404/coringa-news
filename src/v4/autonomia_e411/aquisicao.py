@@ -98,8 +98,7 @@ def _canonico(raw, fonte, tipo):
 def sample_canonico(c, out, t, need):
     from scripts import qa_pesquisa_documental_e246 as Q
     # 864 px é o menor lado que ainda preenche 1:1 vertical com ampliação <= 1,25x
-    meta, _, f = Q.sample(c, out, t, progressivo=True, necessidade=need, min_video_px=864 if c['tipo'] == 'video' else 360,
-                        max_video_bytes=TETO_ARQUIVO)
+    meta, _, f = Q.sample(c, out, t, progressivo=True, necessidade=need, min_video_px=864 if c['tipo'] == 'video' else 360)
     return meta, f
 
 

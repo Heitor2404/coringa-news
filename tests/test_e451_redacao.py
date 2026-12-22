@@ -162,3 +162,40 @@ def test_cada_video_tem_a_sua_abertura_e_origem_repetida_nao_concorre():
             vistos.append([x['properties']['acervo']['const'] for x in s['properties']['frases']['prefixItems']])
             return {'frases': [{'acervo': i, 'passagens': ['p1'], 'texto': '', 'sujeito': 'x'} for i in vistos[-1]]}
     assert RD.Redator(pedir, 'm', {}).ganchos(RES, PS, [a, b, c]) == [] and vistos == [['a1', 'a2']]
+
+
+def test_aquisicao_nao_usa_o_teto_historico_que_so_vale_para_uma_fonte(monkeypatch):
+    """Run 51130808332: 50 de 50 downloads caíram por VIDEO_LIMITE_BYTES_INVALIDO; o teto por arquivo é do transporte."""
+    from scripts import qa_pesquisa_documental_e246 as Q
+    from src.v4.autonomia_e411 import aquisicao as AQ
+    visto = {}
+    monkeypatch.setattr(Q, 'sample', lambda *a, **k: visto.update(k) or ({}, None, 'x'))
+    AQ.sample_canonico({'tipo': 'video'}, '.', None, {})
+    assert visto.get('max_video_bytes') is None and AQ.TETO_ARQUIVO == 320_000_000
+
+
+def test_busca_ocupada_do_commons_e_repetida_e_nao_derruba_a_pauta(monkeypatch):
+    from scripts import e426_sonda as S
+    resp = [{'error': {'code': 'cirrussearch-too-busy-error'}}, {'query': {'search': []}}]
+    class R:
+        status_code = 200
+        def raise_for_status(self): pass
+        def json(self): return resp.pop(0)
+    monkeypatch.setattr(S.S, 'get', lambda *a, **k: R())
+    monkeypatch.setattr(S.time, 'sleep', lambda s: None)
+    assert S.api(list='search') == {'query': {'search': []}} and not resp
+
+
+def test_foto_da_nasa_leva_a_pagina_oficial_e_id_com_espaco_vale():
+    """Apollo 11: 10 fotos da NASA caíam por MISSING_PAGE_OR_CREDIT e IDs com espaço por NASA_ID."""
+    import re
+    from src.v4.formatos import filme_editorial as F
+    nid = 'NHQ 2019 0719 Apollo 11'
+    pg = 'https://images.nasa.gov/details/NHQ%202019%200719%20Apollo%2011'
+    u = 'https://images-assets.nasa.gov/video/x/x~large.mp4'
+    a = {'license': 'REVIEW_PENDING', 'page': pg, 'credit': 'NASA', 'expected_sha256': 'a' * 64, 'rights_status': 'REVIEW_PENDING',
+         'documentary_receipt': {'provedor': 'nasa_video', 'sha256_origem': 'a' * 64, 'url_adquirida': u, 'bytes': 9, 'publicar': False, 'direitos_aprovados': False,
+                                 'recibo': {'nasa_id': nid, 'asset_response_sha256': 'b' * 64, 'variantes_declaradas': [{'href_https': u}]}}}
+    assert F.recibo_documental_valido(a)
+    a['page'] = pg + 'x'
+    assert not F.recibo_documental_valido(a)

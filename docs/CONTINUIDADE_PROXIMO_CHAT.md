@@ -4637,3 +4637,8 @@ Commit e9ab20860ad785970d310f3e5f129787c705d70f, execução https://github.com/H
 ### §1027 — E450 — integração seletiva validada 22/12/2026
 
 Importação de 28 arquivos Claude em 38440ccff8b91d7de8cbafd4f1bf39bb2b1a0db4; reconciliação do compositor e cronologia em 87fa58940b099c91fd53f9da8323b4b2d497ed93. Run 51115924581 SUCCESS, job 157848374317: 105 regressões artísticas + 91 editoriais aprovadas, TypeScript aprovado. Sem render, GPU, voz ou publicação. Configurações antigas não importadas. Claude HEAD ainda 6f20909f381ee642be122fdd422e7eef0fa2965a. Próximo: recuperar estágios reais e executar E451/E452, sem confundir testes com homologação comercial. 0/3.
+
+
+### §1028 — E451 — preflight real Apollo 11, 22/12/2026
+
+Run 51117235955 SUCCESS técnico; BLOCKED_CANONICAL_PREFLIGHT editorial. Capacidade 45,6s, plano parcial 15,2s/4 planos, tela 1.0 aprovada, full=false, f2:1 central ausente. E409 área insuficiente e426-f3-1-4df561 (0,375), e426-f7-1-668593 (0,376), e426-f33-1-714a82 (0,255). Zero pedidos expansão. Não repetir pacote idêntico; Claude precisa fornecer alternativas ROI/prova central e cobertura adicional. Sem voz/render/GPU/publicação; R$0; 0/3. E452 depende de pacote novo aprovado.

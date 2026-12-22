@@ -3726,6 +3726,235 @@
    "estado": "corrigido",
    "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E444-CL",
    "verificavel": true
+  },
+  {
+   "id": "ERR-150",
+   "titulo": "Revisão canônica de vídeo morria sem julgamento (9 de 14 janelas: E412-LOCAL-BATCH-SCOPE)",
+   "sintoma": "Revisão canônica de vídeo morria sem julgamento (9 de 14 janelas: E412-LOCAL-BATCH-SCOPE)",
+   "causa_raiz": "O recuperador enviava 2 ou 3 janelas num esquema local que só aceitava uma.",
+   "arquivos": [
+    "scripts/e412_local_schema.py",
+    "src/v4/recuperador_e426.py"
+   ],
+   "correcao": "Esquema por lote de 1 a 3 janelas; o recuperador julga uma janela por vez e tenta a próxima do mesmo original.",
+   "testes": [
+    "tests/test_e451_revisor_canonico.py::test_lote_de_duas_ou_tres_janelas_tem_esquema_proprio"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-22",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E451-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-151",
+   "titulo": "20 de 35 provas do Niágara recusadas por E409-AREA-DE-EVIDENCIA-INSUFICIENTE",
+   "sintoma": "20 de 35 provas do Niágara recusadas por E409-AREA-DE-EVIDENCIA-INSUFICIENTE",
+   "causa_raiz": "O pedido canônico oferece regiao_contextual, mas a gramática local não deixava responder o campo.",
+   "arquivos": [
+    "scripts/e412_local_schema.py",
+    "src/v4/revisor_canonico_e451.py"
+   ],
+   "correcao": "Campo incluído na gramática; caixa em 0..1000 e convertida para a escala do contrato.",
+   "testes": [
+    "tests/test_e451_revisor_canonico.py::test_foto_pode_declarar_a_regiao_que_o_corte_vertical_preserva"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-22",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E451-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-152",
+   "titulo": "FORMATO_EVIDENCIA_DIRETA_INVALIDO em resposta do modelo local",
+   "sintoma": "FORMATO_EVIDENCIA_DIRETA_INVALIDO em resposta do modelo local",
+   "causa_raiz": "A gramática permitia \"direta\" sem detalhe ou sem caixa, forma que o validador sempre recusa.",
+   "arquivos": [
+    "scripts/e412_local_schema.py",
+    "src/v4/revisor_canonico_e451.py"
+   ],
+   "correcao": "Gramática igual ao contrato; defeito de forma ganha uma repetição que cita o defeito; recusa semântica nunca é repetida.",
+   "testes": [
+    "tests/test_e451_revisor_canonico.py::test_so_defeito_de_forma_ganha_uma_repeticao_recusa_nunca"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-22",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E451-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-153",
+   "titulo": "Frase cortada ou sobre a própria foto aprovada no roteiro",
+   "sintoma": "Frase cortada ou sobre a própria foto aprovada no roteiro",
+   "causa_raiz": "Nenhuma verificação de português completo nem de metalinguagem.",
+   "arquivos": [
+    "src/v4/redacao_e451.py"
+   ],
+   "correcao": "defeitos_de_texto() por código e conferência local com perguntas separadas.",
+   "testes": [
+    "tests/test_e451_redacao.py::test_defeitos_reais_do_niagara_caem_por_codigo"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-22",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E451-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-154",
+   "titulo": "Afirmação que nenhuma imagem mostra virava núcleo (\"Dois corpos foram removidos debaixo das quedas\")",
+   "sintoma": "Afirmação que nenhuma imagem mostra virava núcleo (\"Dois corpos foram removidos debaixo das quedas\")",
+   "causa_raiz": "O núcleo aceitava qualquer frase com prova direta do juízo.",
+   "arquivos": [
+    "scripts/e451_documentario.py"
+   ],
+   "correcao": "Núcleo exige afirmação visível na conferência e prova direta nas duas revisões.",
+   "testes": [
+    "tests/test_e451_redacao.py::test_nucleo_so_aceita_afirmacao_visivel_com_prova_direta"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-22",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E451-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-155",
+   "titulo": "Fato datado sobre foto atual (Etna: 4 provas em 60 revisões)",
+   "sintoma": "Fato datado sobre foto atual (Etna: 4 provas em 60 revisões)",
+   "causa_raiz": "O redator escolhia o fato antes do arquivo.",
+   "arquivos": [
+    "src/v4/redacao_e451.py"
+   ],
+   "correcao": "Redação por arquivo: fato permanente para imagem atual; fato datado só com arquivo da data.",
+   "testes": [
+    "tests/test_e451_redacao.py::test_arquivo_recebe_frase_do_que_mostra_e_vazio_nao_vira_frase"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-22",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E451-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-156",
+   "titulo": "Conferência aprovava frase tirada da imagem, não da passagem",
+   "sintoma": "Conferência aprovava frase tirada da imagem, não da passagem",
+   "causa_raiz": "O modelo não precisava mostrar onde a passagem dizia aquilo.",
+   "arquivos": [
+    "src/v4/redacao_e451.py"
+   ],
+   "correcao": "A conferência copia o trecho e o código verifica que ele existe na passagem.",
+   "testes": [
+    "tests/test_e451_redacao.py::test_conferencia_precisa_mostrar_o_trecho_e_o_codigo_verifica"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-22",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E451-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-157",
+   "titulo": "Homônimos baixados e descritos (Hoover: 48 de 83)",
+   "sintoma": "Homônimos baixados e descritos (Hoover: 48 de 83)",
+   "causa_raiz": "A entidade só era conferida depois do download.",
+   "arquivos": [
+    "src/v4/redacao_e451.py",
+    "scripts/e451_documentario.py"
+   ],
+   "correcao": "Triagem por metadado antes do download, vídeos primeiro.",
+   "testes": [
+    "tests/test_e451_redacao.py::test_triagem_por_metadado_antes_de_baixar_e_falha_nao_descarta"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-22",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E451-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-158",
+   "titulo": "Mídia da NASA perdida por encanamento (MISSING_PAGE, NASA_ID, LIMITE_CONTENT_LENGTH)",
+   "sintoma": "Mídia da NASA perdida por encanamento (MISSING_PAGE, NASA_ID, LIMITE_CONTENT_LENGTH)",
+   "causa_raiz": "Página oficial não preenchida, ID com espaço recusado e teto de 130 MB.",
+   "arquivos": [
+    "src/acervo.py",
+    "src/midia.py",
+    "src/v4/formatos/filme_editorial.py",
+    "scripts/qa_pesquisa_documental_e246.py",
+    "src/v4/autonomia_e411/aquisicao.py"
+   ],
+   "correcao": "Página oficial, ID citado na URL e teto de 320 MB por arquivo; os portões de direitos não mudaram.",
+   "testes": [
+    "tests/test_e451_redacao.py::test_foto_da_nasa_leva_a_pagina_oficial_e_id_com_espaco_vale"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-22",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E451-CL",
+   "verificavel": true
+  },
+  {
+   "id": "ERR-159",
+   "titulo": "Commons ou Wikipédia ocupados derrubavam a pauta",
+   "sintoma": "Commons ou Wikipédia ocupados derrubavam a pauta",
+   "causa_raiz": "Erro com HTTP 200 tratado como resposta; assunto dado como sem documento em 0 s.",
+   "arquivos": [
+    "scripts/e426_sonda.py",
+    "scripts/e451_documentario.py"
+   ],
+   "correcao": "Repetição com espera nas duas fontes.",
+   "testes": [
+    "tests/test_e451_redacao.py::test_busca_ocupada_do_commons_e_repetida_e_nao_derruba_a_pauta"
+   ],
+   "gravidade": "media",
+   "tags": [
+    "licenca"
+   ],
+   "data": "2026-12-22",
+   "versao": "E426",
+   "estado": "corrigido",
+   "referencia": "docs/CONTINUIDADE_PROXIMO_CHAT.md §E451-CL",
+   "verificavel": true
   }
  ]
 }

@@ -1,0 +1,47 @@
+{
+ "schema": "coringa.e426.homologacao.v1",
+ "publicar": false,
+ "modelo": "66358cb18bb6b3b1/30ba2c7dd3127a45",
+ "nome": "Qwen3-VL-4B-Instruct Q4_K_M + mmproj Q8_0, llama.cpp b12015, CPU",
+ "versao_juizo": "e426-v2 + conferencia pela imagem",
+ "itens": 66,
+ "geral": {
+  "itens": 66,
+  "falhas": 0,
+  "aceitos": 12,
+  "aceitos_errados": 0,
+  "precisao": 1.0,
+  "recuperacao": 0.429
+ },
+ "ajuste_hidro": {
+  "itens": 22,
+  "falhas": 0,
+  "aceitos": 3,
+  "aceitos_errados": 0,
+  "precisao": 1.0,
+  "recuperacao": 0.3
+ },
+ "reserva_tonga_aral": {
+  "itens": 25,
+  "falhas": 0,
+  "aceitos": 7,
+  "aceitos_errados": 0,
+  "precisao": 1.0,
+  "recuperacao": 0.438
+ },
+ "reserva_corais": {
+  "itens": 19,
+  "falhas": 0,
+  "aceitos": 2,
+  "aceitos_errados": 0,
+  "precisao": 1.0,
+  "recuperacao": 1.0
+ },
+ "provas_erradas_recusadas": "38/38",
+ "revisor_remoto_mesmos_itens": {
+  "aceitos": 38,
+  "aceitos_errados": 10
+ },
+ "limites": "Gabarito rotulado por inspeção dos quadros (Claude), não por Heitor; 66 itens de 4 pautas; um item do Aral orientou a regra final. Aceite local exige também a revisão canônica e não é aprovação visual humana.",
+ "aprovado": true
+}

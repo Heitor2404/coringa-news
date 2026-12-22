@@ -55,13 +55,17 @@ def rodar(g,m,i,n,out,ids=''):
             t=time.monotonic()
             try:j=rev.julgar([(g/q).read_bytes() for q in x['quadros']],x['need'],x['fala'],x['fonte'])
             except Exception as e:j={'classe':'falha','motivo':type(e).__name__+':'+str(e)[:120]}
-            r.append({'id':x['id'],'pauta':x['pauta'],'necessidade':x['necessidade'],'verdade':x['verdade'],'s':round(time.monotonic()-t,1),**{k:j.get(k) for k in('classe','motivo','cego','juizo','confere','modelo')}})
+            if sys.argv[1]=='simples':
+                from src.v4.revisor_local_e426 import texto_fonte
+                try:j={**j,**{'simples':rev.simples([(g/q).read_bytes() for q in x['quadros']],x['need'],x['fala'],texto_fonte(x['fonte']))}};print('E426S',x['id'],x['verdade'],j['simples']['aceita'],j['simples']['imagem']['requested_thing_is_what_the_picture_shows'],j['simples']['texto']['relation'],j['simples']['engano']['conflict'],flush=True)
+                except Exception as e:print('E426S',x['id'],'falha',e,flush=True)
+            r.append({'id':x['id'],'pauta':x['pauta'],'necessidade':x['necessidade'],'verdade':x['verdade'],'s':round(time.monotonic()-t,1),**{k:j.get(k) for k in('classe','motivo','cego','juizo','confere','simples','modelo')}})
             (out/'resultado.json').write_text(json.dumps(r,ensure_ascii=False,indent=1));print('E426',x['id'],x['verdade'],j['classe'],j['motivo'],r[-1]['s'],flush=True)
 def medir(rs,aceita=('direta',)):
     ok=[r for r in rs if r['classe']!='falha'];ac=[r for r in ok if r['classe'] in aceita];vp=[r for r in ac if r['verdade']=='sustenta'];p=[r for r in ok if r['verdade']=='sustenta']
     return {'itens':len(rs),'falhas':len(rs)-len(ok),'aceitos':len(ac),'aceitos_errados':len(ac)-len(vp),'precisao':round(len(vp)/len(ac),3) if ac else None,'recuperacao':round(len(vp)/len(p),3) if p else None}
 if __name__=='__main__':
     if sys.argv[1]=='quadros':quadros(*sys.argv[2:4])
-    elif sys.argv[1]=='rodar':rodar(*sys.argv[2:8])
+    elif sys.argv[1] in('rodar','simples'):rodar(*sys.argv[2:8])
     else:
         rs=[r for p in sys.argv[2:] for r in json.loads(Path(p).read_text())];print(json.dumps({'direta':medir(rs),'direta+contexto':medir(rs,('direta','contexto'))}))

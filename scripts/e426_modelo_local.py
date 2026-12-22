@@ -31,6 +31,14 @@ class Local:
         self.tempos.append(round(time.monotonic()-t,1))
         if d['choices'][0].get('finish_reason')=='length':raise ValueError('E426-LOCAL-TRUNCADO')
         return json.loads(d['choices'][0]['message']['content'])
+def reduzir(imagens,lado=560):
+    """Quadros para caber no contexto: o conjunto inteiro precisa entrar, sem perder a proporção."""
+    import cv2,numpy as np
+    out=[]
+    for b in imagens:
+        m=cv2.imdecode(np.frombuffer(b,np.uint8),cv2.IMREAD_COLOR);k=min(1,lado/max(m.shape[:2]))
+        out.append(cv2.imencode('.jpg',cv2.resize(m,None,fx=k,fy=k,interpolation=cv2.INTER_AREA),[cv2.IMWRITE_JPEG_QUALITY,92])[1].tobytes())
+    return out
 def identidade(pasta):
     h=lambda p:hashlib.file_digest(open(p,'rb'),'sha256').hexdigest()
     return h(Path(pasta)/'model.gguf')[:16]+'/'+h(Path(pasta)/'mmproj.gguf')[:16]

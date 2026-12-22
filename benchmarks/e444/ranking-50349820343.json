@@ -1,0 +1,384 @@
+{
+ "schema": "coringa.e444.pautas.v1",
+ "data": "2026-12-18",
+ "ranking": [
+  {
+   "comando": "Quero um vídeo sobre o Apollo 11",
+   "consulta_en": "Apollo 11",
+   "artigos": {
+    "en": "Apollo 11",
+    "pt": "Apollo 11"
+   },
+   "visualizacoes_90d": {
+    "en": 249815,
+    "pt": 7538
+   },
+   "viabilidade": {
+    "arquivos": 160,
+    "utilizaveis": 90,
+    "relevantes": 66,
+    "videos": 15,
+    "fotos": 51,
+    "viavel": true
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre o rover Perseverance em Marte",
+   "consulta_en": "Perseverance rover",
+   "artigos": {
+    "en": "Perseverance (rover)",
+    "pt": "Perseverance"
+   },
+   "visualizacoes_90d": {
+    "en": 52811,
+    "pt": 1099
+   },
+   "viabilidade": {
+    "arquivos": 149,
+    "utilizaveis": 82,
+    "relevantes": 73,
+    "videos": 20,
+    "fotos": 53,
+    "viavel": true
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre a missão Artemis I",
+   "consulta_en": "Artemis I",
+   "artigos": {
+    "en": "Artemis I",
+    "pt": "Artemis I"
+   },
+   "visualizacoes_90d": {
+    "en": 14140,
+    "pt": 247
+   },
+   "viabilidade": {
+    "arquivos": 277,
+    "utilizaveis": 212,
+    "relevantes": 183,
+    "videos": 30,
+    "fotos": 153,
+    "viavel": true
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre o eclipse solar de 2017",
+   "consulta_en": "Solar eclipse of August 21, 2017",
+   "artigos": {
+    "en": "Solar eclipse of August 21, 2017",
+    "pt": "Eclipse solar de 21 de agosto de 2017"
+   },
+   "visualizacoes_90d": {
+    "en": 7098,
+    "pt": 60
+   },
+   "viabilidade": {
+    "arquivos": 325,
+    "utilizaveis": 248,
+    "relevantes": 242,
+    "videos": 53,
+    "fotos": 189,
+    "viavel": true
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre a Estação Espacial Internacional",
+   "consulta_en": "International Space Station",
+   "artigos": {
+    "en": "International Space Station",
+    "pt": "Estação Espacial Internacional"
+   },
+   "visualizacoes_90d": {
+    "en": 205761,
+    "pt": 5804
+   },
+   "viabilidade": {
+    "arquivos": 65,
+    "utilizaveis": 40,
+    "relevantes": 34,
+    "videos": 0,
+    "fotos": 34,
+    "viavel": false
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre a aurora boreal",
+   "consulta_en": "Aurora borealis",
+   "artigos": {
+    "en": "Aurora",
+    "pt": "Aurora polar"
+   },
+   "visualizacoes_90d": {
+    "en": 174438,
+    "pt": 12016
+   },
+   "viabilidade": {
+    "arquivos": 99,
+    "utilizaveis": 82,
+    "relevantes": 53,
+    "videos": 1,
+    "fotos": 52,
+    "viavel": false
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre o Telescópio Espacial James Webb",
+   "consulta_en": "James Webb Space Telescope",
+   "artigos": {
+    "en": "James Webb Space Telescope",
+    "pt": "Telescópio Espacial James Webb"
+   },
+   "visualizacoes_90d": {
+    "en": 124377,
+    "pt": 3496
+   },
+   "viabilidade": {
+    "arquivos": 257,
+    "utilizaveis": 190,
+    "relevantes": 131,
+    "videos": 2,
+    "fotos": 129,
+    "viavel": false
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre o Telescópio Espacial Hubble",
+   "consulta_en": "Hubble Space Telescope",
+   "artigos": {
+    "en": "Hubble Space Telescope",
+    "pt": "Telescópio espacial Hubble"
+   },
+   "visualizacoes_90d": {
+    "en": 113873,
+    "pt": 4047
+   },
+   "viabilidade": {
+    "arquivos": 142,
+    "utilizaveis": 63,
+    "relevantes": 51,
+    "videos": 3,
+    "fotos": 48,
+    "viavel": false
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre a Represa Hoover",
+   "consulta_en": "Hoover Dam",
+   "artigos": {
+    "en": "Hoover Dam",
+    "pt": "Represa Hoover"
+   },
+   "visualizacoes_90d": {
+    "en": 111414,
+    "pt": 1734
+   },
+   "viabilidade": {
+    "arquivos": 155,
+    "utilizaveis": 131,
+    "relevantes": 123,
+    "videos": 0,
+    "fotos": 123,
+    "viavel": false
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre o ônibus espacial",
+   "consulta_en": "Space Shuttle",
+   "artigos": {
+    "en": "Space Shuttle",
+    "pt": "Ônibus espacial"
+   },
+   "visualizacoes_90d": {
+    "en": 106137,
+    "pt": 2457
+   },
+   "viabilidade": {
+    "arquivos": 166,
+    "utilizaveis": 111,
+    "relevantes": 87,
+    "videos": 1,
+    "fotos": 86,
+    "viavel": false
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre o vulcão Etna",
+   "consulta_en": "Mount Etna",
+   "artigos": {
+    "en": "Mount Etna",
+    "pt": "Etna"
+   },
+   "visualizacoes_90d": {
+    "en": 88196,
+    "pt": 4155
+   },
+   "viabilidade": {
+    "arquivos": 297,
+    "utilizaveis": 251,
+    "relevantes": 190,
+    "videos": 0,
+    "fotos": 190,
+    "viavel": false
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre a borboleta-monarca",
+   "consulta_en": "Monarch butterfly",
+   "artigos": {
+    "en": "Monarch butterfly",
+    "pt": "Borboleta-monarca"
+   },
+   "visualizacoes_90d": {
+    "en": 81213,
+    "pt": 3068
+   },
+   "viabilidade": {
+    "arquivos": 155,
+    "utilizaveis": 124,
+    "relevantes": 123,
+    "videos": 1,
+    "fotos": 122,
+    "viavel": false
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre o foguete Saturno V",
+   "consulta_en": "Saturn V",
+   "artigos": {
+    "en": "Saturn V",
+    "pt": "Saturno V"
+   },
+   "visualizacoes_90d": {
+    "en": 75959,
+    "pt": 1323
+   },
+   "viabilidade": {
+    "arquivos": 89,
+    "utilizaveis": 45,
+    "relevantes": 40,
+    "videos": 0,
+    "fotos": 40,
+    "viavel": false
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre a Grande Mancha Vermelha de Júpiter",
+   "consulta_en": "Great Red Spot",
+   "artigos": {
+    "en": "Great Red Spot",
+    "pt": "Grande Mancha Vermelha"
+   },
+   "visualizacoes_90d": {
+    "en": 56962,
+    "pt": 1386
+   },
+   "viabilidade": {
+    "arquivos": 221,
+    "utilizaveis": 122,
+    "relevantes": 47,
+    "videos": 2,
+    "fotos": 45,
+    "viavel": false
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre o Falcon Heavy",
+   "consulta_en": "Falcon Heavy",
+   "artigos": {
+    "en": "Falcon Heavy",
+    "pt": "Falcon Heavy"
+   },
+   "visualizacoes_90d": {
+    "en": 41645,
+    "pt": 339
+   },
+   "viabilidade": {
+    "arquivos": 61,
+    "utilizaveis": 55,
+    "relevantes": 52,
+    "videos": 0,
+    "fotos": 52,
+    "viavel": false
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre o Ingenuity, o helicóptero de Marte",
+   "consulta_en": "Ingenuity helicopter",
+   "artigos": {
+    "en": "Ingenuity (helicopter)",
+    "pt": "Mars Helicopter Ingenuity"
+   },
+   "visualizacoes_90d": {
+    "en": 26435,
+    "pt": 156
+   },
+   "viabilidade": {
+    "arquivos": 93,
+    "utilizaveis": 56,
+    "relevantes": 54,
+    "videos": 1,
+    "fotos": 53,
+    "viavel": false
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre a erupção do Cumbre Vieja em La Palma",
+   "consulta_en": "2021 Cumbre Vieja volcanic eruption",
+   "artigos": {
+    "en": "2021 Cumbre Vieja volcanic eruption",
+    "pt": "Erupção vulcânica de La Palma de 2021"
+   },
+   "visualizacoes_90d": {
+    "en": 13164,
+    "pt": 1626
+   },
+   "viabilidade": {
+    "arquivos": 166,
+    "utilizaveis": 162,
+    "relevantes": 155,
+    "videos": 0,
+    "fotos": 155,
+    "viavel": false
+   },
+   "ja_feita": false
+  },
+  {
+   "comando": "Quero um vídeo sobre a erupção do Fagradalsfjall na Islândia",
+   "consulta_en": "Fagradalsfjall",
+   "artigos": {
+    "en": "Fagradalsfjall",
+    "pt": "Fagradalsfjall"
+   },
+   "visualizacoes_90d": {
+    "en": 5513,
+    "pt": 130
+   },
+   "viabilidade": {
+    "arquivos": 46,
+    "utilizaveis": 31,
+    "relevantes": 9,
+    "videos": 0,
+    "fotos": 9,
+    "viavel": false
+   },
+   "ja_feita": false
+  }
+ ]
+}

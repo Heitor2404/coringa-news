@@ -1,6 +1,12 @@
 import pytest
 from scripts import complemento_autonomo_e405 as A
 
+@pytest.fixture
+def mecanica_nativa(monkeypatch):
+    """E426: exercita só a mecânica (contas, reuso, recusas). A política real segue em quarentena e é testada à parte."""
+    from src.v4.formatos import politica_animacao as PA
+    monkeypatch.setattr(PA,'native_generation_allowed',lambda:True);monkeypatch.setattr(PA,'quarantined',lambda *a,**k:False)
+
 def fixture():
     n={'id':'n','necessidade':'lacuna_explicativa','fatos':['f'],'mostrar':'Mostrar camadas de um modelo','lacuna':'Relação conceitual'}
     unit={'fact':'f','text':'A água pode subir no modelo conceitual.','source':'https://example.org/f'}
@@ -93,7 +99,7 @@ def _art_reuse_fixture(tmp_path,monkeypatch,*,passes=True):
     monkeypatch.setattr(A,'review_pixels',review_fn)
     return r,n,u,v,p,review,calls
 
-def test_old_native_revalidated_once_then_reused_without_new_review(tmp_path,monkeypatch):
+def test_old_native_revalidated_once_then_reused_without_new_review(tmp_path,monkeypatch,mecanica_nativa):
     r,n,u,v,p,review,calls=_art_reuse_fixture(tmp_path,monkeypatch)
     kept,audit=A.revalidar_arte_reutilizada(r,{n['id']:p},tmp_path)
     assert calls==[1] and audit[0]['status']=='REUSO_REVISADO_SEM_RENDER'
@@ -104,7 +110,7 @@ def test_old_native_revalidated_once_then_reused_without_new_review(tmp_path,mon
     bad={**kept[n['id']],'revisao_id':'tampered'}
     assert not A.art_review_current(bad,n,u,v)
 
-def test_rejected_old_native_never_counts_and_original_is_preserved(tmp_path,monkeypatch):
+def test_rejected_old_native_never_counts_and_original_is_preserved(tmp_path,monkeypatch,mecanica_nativa):
     r,n,u,v,p,review,calls=_art_reuse_fixture(tmp_path,monkeypatch,passes=False)
     kept,audit=A.revalidar_arte_reutilizada(r,{n['id']:p},tmp_path)
     assert not kept and calls==[1] and audit[0]['status']=='REUSO_REPROVADO_ARTISTICAMENTE'
@@ -112,7 +118,7 @@ def test_rejected_old_native_never_counts_and_original_is_preserved(tmp_path,mon
     assert (hist/'portrait.mp4').read_bytes()==v.read_bytes()
     assert (hist/'review.json').is_file() and (hist/'prior-packet.json').is_file()
 
-def test_unavailable_review_does_not_trigger_generation_or_accept_old(tmp_path,monkeypatch):
+def test_unavailable_review_does_not_trigger_generation_or_accept_old(tmp_path,monkeypatch,mecanica_nativa):
     r,n,u,v,p,review,calls=_art_reuse_fixture(tmp_path,monkeypatch)
     def unavailable(*a):raise RuntimeError('provider unavailable')
     monkeypatch.setattr(A,'review_pixels',unavailable)
@@ -121,7 +127,7 @@ def test_unavailable_review_does_not_trigger_generation_or_accept_old(tmp_path,m
     assert v.is_file()
 
 
-def test_refusal_not_retried_with_same_capability(tmp_path,monkeypatch):
+def test_refusal_not_retried_with_same_capability(tmp_path,monkeypatch,mecanica_nativa):
     r,_,_=fixture()
     monkeypatch.setenv('CORINGA_E405_CANONICAL','1')
     monkeypatch.setenv('CORINGA_SEM_COTA_DOCUMENTAL','1')
@@ -184,7 +190,7 @@ def test_physical_action_rejects_generic_protagonist_before_render(monkeypatch):
     assert A.proposal(n,u,answer)[0]['scene']==scene
 
 
-def test_bloqueio_anterior_mesmas_entradas_reutilizado_sem_chamada(tmp_path,monkeypatch):
+def test_bloqueio_anterior_mesmas_entradas_reutilizado_sem_chamada(tmp_path,monkeypatch,mecanica_nativa):
     import json as _j
     r,_,_=fixture()
     for k,v in (('CORINGA_E405_CANONICAL','1'),('CORINGA_SEM_COTA_DOCUMENTAL','1'),('CAIXA_TETO_USD','0'),('GITHUB_RUN_ID','1')):monkeypatch.setenv(k,v)

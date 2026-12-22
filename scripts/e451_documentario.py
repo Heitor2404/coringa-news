@@ -300,7 +300,7 @@ def executar(comando, saida, minutos=300, cache=None):
         fm = Filme(res, ps, inv, caso_id, est, cand)
         fabrica = lambda rep, diario_rc=None: R.Recuperador(rep, est, local=m.visao, revisor=rev, aquisidor=aq, homologado=homol, prazo_s=10 ** 6, diario=diario_rc if diario_rc is not None else [],
                                                             janelas=janelas_admissiveis)
-        conta, gastos = {}, {}
+        conta, gastos, tent = {}, {}, {}
         log_rc, st, ordem, centrais, rodada = [], None, [], [], 0
         reserva = 1500                                   # prévia, arquivo e entrega
 
@@ -327,7 +327,7 @@ def executar(comando, saida, minutos=300, cache=None):
                         e, mo, cc, need = rc.provar(l, A.tiro(it), c, c['aquisicao'], c['local_source'], it['inicio_s'], n, aceitar_contexto=not f.get('gancho'))
                     except Exception as x:
                         e, mo, cc, need = 'FALHA_REVISAO', type(x).__name__ + ':' + str(x)[:160], None, None
-                    rc.nota(etapa='REVISAO', unidade=l['unidade'], rodada=rodada, fala=f['texto'], titulo=it['titulo'][:70], sha256=it['sha256'], inicio=it['inicio_s'], estado=e, motivo=mo, gancho=bool(f.get('gancho')))
+                    rc.nota(etapa='REVISAO', gancho=bool(f.get('gancho')), unidade=l['unidade'], rodada=rodada, estado=e, motivo=mo, fala=f['texto'], titulo=it['titulo'][:70], sha256=it['sha256'], inicio=it['inicio_s'])
                     if e == 'PROVADO':
                         fm.provas.setdefault(i, []).append({'item': a, 'need': need, 'cc': cc, 'grau': (cc.get('decisao') or {}).get('grau_evidencia')})
                     else:
@@ -341,8 +341,10 @@ def executar(comando, saida, minutos=300, cache=None):
             livres = [x for x in inv if x['id'] not in fm.usados() and x['id'] not in fm.sem_quadro]
             novas = []
             if not fm.aberturas():
-                tent = {a for f in fm.frases if f.get('gancho') for a in f['acervo']}
-                g = red.ganchos(res, pc, [x for x in livres if x['id'] not in tent] or livres, n=8, ja=[f['texto'] for f in fm.frases if f.get('gancho')])
+                g_livres = sorted((x for x in livres if tent.get(x['id'], 0) < 3), key=lambda x: tent.get(x['id'], 0))
+                for x in [x for x in g_livres if A.em_movimento(x)][:10]:
+                    tent[x['id']] = tent.get(x['id'], 0) + 1
+                g = red.ganchos(res, pc, g_livres, n=10, ja=[f['texto'] for f in fm.frases if f.get('gancho')])
                 for f in g:
                     fm.frases.append({**completar(f, fm.por), 'gancho': True, 'evidencia': 'movimento'})
                     novas.append(len(fm.frases) - 1)

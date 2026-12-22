@@ -31,7 +31,7 @@ class Falso:
     def __call__(self, prompt, schema, n):
         self.pedidos.append(prompt)
         if 'itens' in schema['properties']:
-            return {'itens': [{'i': i, 'passagem': 'SUSTENTA', 'portugues': 'ok', 'arquivo': 'coisa', 'motivo': '', **self.c.get(json.loads(l)['frase'], {})}
+            return {'itens': [{'i': i, 'trecho': json.loads(l)['passagem'][:60], 'passagem': 'SUSTENTA', 'portugues': 'ok', 'arquivo': 'coisa', 'motivo': '', **self.c.get(json.loads(l)['frase'], {})}
                               for i, l in enumerate(prompt.split('ITENS\n')[1].splitlines())]}
         return {'frases': self.f.pop(0) if self.f else []}
 
@@ -213,7 +213,7 @@ def test_arquivo_recebe_frase_do_que_mostra_e_vazio_nao_vira_frase():
     vistos = []
     def pedir(p, s, n):
         if 'itens' in s['properties']:
-            return {'itens': [{'i': i, 'passagem': 'SUSTENTA', 'portugues': 'ok', 'arquivo': 'coisa', 'motivo': ''} for i in range(s['properties']['itens']['minItems'])]}
+            return {'itens': [{'i': i, 'trecho': PS[0]['texto'], 'passagem': 'SUSTENTA', 'portugues': 'ok', 'arquivo': 'coisa', 'motivo': ''} for i in range(s['properties']['itens']['minItems'])]}
         ids = [x['properties']['acervo']['const'] for x in s['properties']['frases']['prefixItems']]
         vistos.append(ids)
         return {'frases': [{'acervo': i, 'coisa': 'as quedas', 'passagens': ['p1'], 'texto': BOA if i == 'a2' else ''} for i in ids]}
@@ -227,3 +227,10 @@ def test_arquivo_recebe_frase_do_que_mostra_e_vazio_nao_vira_frase():
 def test_lote_alterna_series():
     a = [{**it(i), 'titulo': t} for i, t in enumerate(['Hoover Dam Close up 1', 'Hoover Dam Close up 2', 'Lake Mead', 'Hoover Dam Close up 3'], 1)]
     assert [x['id'] for x in D.espalhar(a)] == ['a1', 'a3', 'a2', 'a4']
+
+
+def test_conferencia_precisa_mostrar_o_trecho_e_o_codigo_verifica():
+    assert RD.trecho_real('despejam 168 mil metros cúbicos', PS[0]['texto']) and RD.trecho_real('The Rainbow Bridge opened in 1941', PS[1]['texto'])
+    assert not RD.trecho_real('nenhum', PS[0]['texto']) and not RD.trecho_real('técnicos ajustam o rover em trajes brancos', PS[0]['texto'])
+    r = RD.Redator(Falso([], {BOA: {'trecho': 'a água desce branca pela borda'}}), 'm', {})
+    assert r._conferir([fr(BOA)], PS, [it(1)], RES, [])[1][0]['motivos'][0] == 'TRECHO_NAO_ESTA_NA_PASSAGEM'

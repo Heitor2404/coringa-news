@@ -1,20 +1,93 @@
 {
- "rodada": "e451-ensaio2",
+ "rodada": "e451-h1",
  "tarefas": [
   {
-   "rotulo": "g1-ensaio",
+   "rotulo": "h1-niagara",
    "modelo": "4B",
+   "node": "1",
    "redator": "1",
-   "limite": 120,
-   "cofre": [
-    {
-     "tag": "review-e426-d15-niagara-50410272741-1",
-     "arquivo": "estagio.zip",
-     "em": "nia"
-    }
-   ],
-   "arquivar": "",
-   "comando": "python -m scripts.e451_ensaio entrada/nia \"Quero um vídeo sobre as Cataratas do Niágara\""
+   "limite": 355,
+   "cache": "niagara",
+   "cofre": [],
+   "arquivar": "stage_documental/e451-niagara",
+   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre as Cataratas do Niágara\" stage_documental/e451-niagara 285 --cache cache-e444/niagara; rm -rf stage_documental/e451-niagara/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-niagara/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-niagara/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
+  },
+  {
+   "rotulo": "h1-hoover",
+   "modelo": "4B",
+   "node": "1",
+   "redator": "1",
+   "limite": 355,
+   "cache": "hoover",
+   "cofre": [],
+   "arquivar": "stage_documental/e451-hoover",
+   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre a Represa Hoover\" stage_documental/e451-hoover 285 --cache cache-e444/hoover; rm -rf stage_documental/e451-hoover/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-hoover/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-hoover/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
+  },
+  {
+   "rotulo": "h1-apollo11",
+   "modelo": "4B",
+   "node": "1",
+   "redator": "1",
+   "limite": 355,
+   "cache": "apollo11",
+   "cofre": [],
+   "arquivar": "stage_documental/e451-apollo11",
+   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre a missão Apollo 11\" stage_documental/e451-apollo11 285 --cache cache-e444/apollo11; rm -rf stage_documental/e451-apollo11/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-apollo11/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-apollo11/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
+  },
+  {
+   "rotulo": "h1-artemis",
+   "modelo": "4B",
+   "node": "1",
+   "redator": "1",
+   "limite": 355,
+   "cache": "artemis",
+   "cofre": [],
+   "arquivar": "stage_documental/e451-artemis",
+   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre a missão Artemis I\" stage_documental/e451-artemis 285 --cache cache-e444/artemis; rm -rf stage_documental/e451-artemis/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-artemis/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-artemis/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
+  },
+  {
+   "rotulo": "h1-goldengate",
+   "modelo": "4B",
+   "node": "1",
+   "redator": "1",
+   "limite": 355,
+   "cache": "goldengate",
+   "cofre": [],
+   "arquivar": "stage_documental/e451-goldengate",
+   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre a Ponte Golden Gate\" stage_documental/e451-goldengate 285 --cache cache-e444/goldengate; rm -rf stage_documental/e451-goldengate/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-goldengate/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-goldengate/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
+  },
+  {
+   "rotulo": "h1-eclipse2017",
+   "modelo": "4B",
+   "node": "1",
+   "redator": "1",
+   "limite": 355,
+   "cache": "eclipse2017",
+   "cofre": [],
+   "arquivar": "stage_documental/e451-eclipse2017",
+   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre o eclipse solar total de 21 de agosto de 2017\" stage_documental/e451-eclipse2017 285 --cache cache-e444/eclipse2017; rm -rf stage_documental/e451-eclipse2017/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-eclipse2017/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-eclipse2017/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
+  },
+  {
+   "rotulo": "h1-perseverance",
+   "modelo": "4B",
+   "node": "1",
+   "redator": "1",
+   "limite": 355,
+   "cache": "perseverance",
+   "cofre": [],
+   "arquivar": "stage_documental/e451-perseverance",
+   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre o rover Perseverance em Marte\" stage_documental/e451-perseverance 285 --cache cache-e444/perseverance; rm -rf stage_documental/e451-perseverance/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-perseverance/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-perseverance/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
+  },
+  {
+   "rotulo": "h1-etna",
+   "modelo": "4B",
+   "node": "1",
+   "redator": "1",
+   "limite": 355,
+   "cache": "etna",
+   "cofre": [],
+   "arquivar": "stage_documental/e451-etna",
+   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre o vulcão Etna\" stage_documental/e451-etna 285 --cache cache-e444/etna; rm -rf stage_documental/e451-etna/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-etna/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-etna/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
   }
  ]
 }

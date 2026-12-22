@@ -10,9 +10,10 @@ permitia e o validador sempre recusa. Aqui:
 """
 import copy, hashlib, json
 
-VERSAO = 'e451-v1'
+VERSAO = 'e451-v2'
 SUFIXO = ('\nResponda exclusivamente no formato JSON imposto. Frases curtas e concretas. Use null se incerto. '
-          'Todas as caixas (bbox e bbox_xy) em inteiros de 0 a 1000 relativos à imagem inteira: esquerda < direita, topo < base.')
+          'Todas as caixas (bbox e bbox_xy) em inteiros de 0 a 1000 relativos à imagem inteira: esquerda < direita, topo < base. '
+          'A caixa é justa ao componente pedido ou ao sujeito visível: não inclua céu, água ou margem que não façam parte dele.')
 
 
 def _janelas(r):
@@ -57,10 +58,16 @@ def pedir(local, modelo, cache, prompt, imagens, *, contar=None):
     k = 'canonico:' + hashlib.sha256(json.dumps([VERSAO, modelo, prompt, esquema, [hashlib.sha256(i).hexdigest() for i in imagens]]).encode()).hexdigest()
     if k not in cache:
         tokens = 1100 * max(1, len(imagens) // 3) + 700
-        r = local(list(imagens), prompt + SUFIXO, esquema, max_tokens=tokens)
+        # menos pixels para o modelo, mesma imagem inteira: as caixas são relativas (medido: 210 s por foto a 1280 px)
+        from scripts.e426_modelo_local import reduzir
+        try:
+            vis = reduzir(imagens, 896 if len(imagens) == 1 else 640)
+        except Exception:
+            vis = list(imagens)
+        r = local(vis, prompt + SUFIXO, esquema, max_tokens=tokens)
         d = defeitos(r)
         if d:
-            r2 = local(list(imagens), prompt + SUFIXO + '\nA resposta anterior tinha defeito de formato: ' + '; '.join(d[:4]) + '. Refaça a observação no formato certo.', esquema, max_tokens=tokens)
+            r2 = local(vis, prompt + SUFIXO + '\nA resposta anterior tinha defeito de formato: ' + '; '.join(d[:4]) + '. Refaça a observação no formato certo.', esquema, max_tokens=tokens)
             r = r2 if len(defeitos(r2)) < len(d) else r
         cache[k] = {'resposta': r, 'defeitos': defeitos(r), 'repetida': bool(d)}
         if contar is not None:

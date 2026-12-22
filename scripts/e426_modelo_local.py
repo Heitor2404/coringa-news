@@ -36,7 +36,7 @@ class Local:
 class Texto(Local):
     """Redator local (E451): Qwen3.6-35B-A3B (Apache 2.0), 2 bits, só texto e sem raciocínio longo. Mesmo binário, mesma porta: nunca os dois modelos juntos."""
     extra={'chat_template_kwargs':{'enable_thinking':False}};espera=900
-    def comando(self,b):return [str(b),'-m',str(self.p/'texto.gguf'),'--host','127.0.0.1','--port',str(PORTA),'-ngl','0','-c',str(self.ctx),'-np','1','-t',str(os.cpu_count() or 4),'--jinja']
+    def comando(self,b):return [str(b),'-m',str(self.p/'texto.gguf'),'--host','127.0.0.1','--port',str(PORTA),'-ngl','0','-c',str(self.ctx),'-np','1','-t',str(os.cpu_count() or 4),'--jinja','--cache-ram','1024']
 def reduzir(imagens,lado=560):
     """Quadros para caber no contexto: o conjunto inteiro precisa entrar, sem perder a proporção."""
     import cv2,numpy as np

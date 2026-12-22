@@ -73,6 +73,10 @@ def relevancia(x, al):
     tt = {t[:5] for t in termos(nome(x))}
     td = {t[:5] for t in termos(str(x.get('desc') or x.get('descricao') or ''))}
     forte = len(al['fortes'] & tt) + .5 * len(al['fortes'] & td)
+    # E451: coisa citada nos documentos pelo próprio nome ("Horseshoe Falls" nas Cataratas do Niágara) também é do assunto;
+    # homônimo ainda passa pela desambiguação de entidade antes da redação
+    if forte < al.get('min', 1) and any(f and f <= tt for f in al.get('frases') or ()):
+        forte = float(al.get('min', 1))
     return 0. if forte < al.get('min', 1) else forte * 2 + len(al['todos'] & tt) + .25 * len(al['todos'] & td)
 
 
@@ -93,7 +97,7 @@ def viabilidade(arquivos, al, utilizavel, outras=()):
     rel = [x for x in us if relevancia(x, al) > 0]
     v = sum(video(x) for x in rel)
     return {'arquivos': len(arquivos), 'utilizaveis': len(us), 'relevantes': len(rel), 'videos': v, 'fotos': len(rel) - v,
-            'viavel': v >= 8 and len(rel) >= 30}
+            'viavel': v >= 3 and len(rel) >= 30}      # E451: só vídeo com 864 px ou mais conta agora; o corpo do filme aceita foto, a abertura exige vídeo
 
 
 def escolher(arquivos, al, utilizavel, n=140, max_por_serie=2):

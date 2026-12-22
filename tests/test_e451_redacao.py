@@ -1,0 +1,164 @@
+"""E451: redação local ancorada no acervo, conferência e ciclo de replanejamento. Defeitos reais do Niágara (run 50410272741) viram regressão."""
+import json
+from src.v4 import redacao_e451 as RD
+from scripts import e451_documentario as D
+
+RES = {'assunto': 'Cataratas do Niágara', 'assunto_en': 'Niagara Falls'}
+PS = [{'id': 'p1', 'texto': 'As Cataratas do Niágara despejam 168 mil metros cúbicos de água por minuto.', 'titulo': 'Cataratas do Niágara', 'url': 'https://pt.wikipedia.org/wiki/N', 'lang': 'pt'},
+      {'id': 'p2', 'texto': 'The Rainbow Bridge opened in 1941 below the falls.', 'titulo': 'Niagara Falls', 'url': 'https://en.wikipedia.org/wiki/N', 'lang': 'en'}]
+
+
+def it(i, tipo='foto', mud=.0, titulo='Niagara'):
+    return {'id': f'a{i}', 'chave': f'k{i}', 'tipo': tipo, 'titulo': titulo, 'descricao': '', 'duracao_s': 20., 'inicio_s': 2. if tipo != 'foto' else None, 'mudanca': mud, 'sha256': f'{i:064d}',
+            'pagina': f'https://x/{i}', 'cego': {'main_subject': 'waterfall', 'visible_action': 'water falls'}}
+
+
+def test_defeitos_reais_do_niagara_caem_por_codigo():
+    assert 'FRASE_CORTADA' in RD.defeitos_de_texto('Em 1879, o estado comissionou Olmsted e James T.')
+    assert 'FRASE_CORTADA' in RD.defeitos_de_texto('O nome Seneca significa que as falésias estão.')
+    for t in ('Esta imagem foi tirada do lado canadense.', 'A figura silhuetada está presente na fotografia original.', 'Pattinson fotografou Horseshoe Falls para ilustrar obras famosas.'):
+        assert 'FALA_DA_IMAGEM' in RD.defeitos_de_texto(t)
+    assert 'PRONOME_SOLTO' in RD.defeitos_de_texto('Ela despeja milhões de litros por minuto.')
+    assert 'INGLES_NO_TEXTO' in RD.defeitos_de_texto('A primeira ponte ficava perto do river e caiu.')
+    assert RD.defeitos_de_texto('Horseshoe Falls é a maior das três quedas do Niágara.') == []
+
+
+class Falso:
+    """Redator de mentira: responde pela forma do esquema."""
+    def __init__(self, frases, conf):
+        self.f, self.c, self.pedidos = frases, conf, []
+
+    def __call__(self, prompt, schema, n):
+        self.pedidos.append(prompt)
+        if 'itens' in schema['properties']:
+            return {'itens': [{'i': i, 'passagem': 'SUSTENTA', 'portugues': 'ok', 'arquivo': 'coisa', 'motivo': '', **self.c.get(json.loads(l)['frase'], {})}
+                              for i, l in enumerate(prompt.split('ITENS\n')[1].splitlines())]}
+        return {'frases': self.f.pop(0) if self.f else []}
+
+
+def fr(t, a=('a1',), p=('p1',)):
+    return {'passagens': list(p), 'acervo': list(a), 'texto': t, 'sujeito': 'Niágara', 'papel': 'contexto'}
+
+
+BOA = 'As Cataratas despejam 168 mil metros cúbicos por minuto.'
+PONTE = 'A Rainbow Bridge foi inaugurada em 1941 abaixo das quedas.'
+
+
+def test_conferencia_separa_fato_portugues_e_arquivo():
+    conf = {PONTE: {'arquivo': 'outra'}, BOA: {'arquivo': 'afirmacao'}}
+    ped = Falso([[fr(BOA, ('a1', 'a2')), fr(PONTE, ('a2', 'a3'), ('p2',)), fr('As Cataratas do Niágara despejam 200 mil metros por minuto.')], []], conf)
+    r = RD.Redator(ped, 'm', {})
+    out = r.frases(RES, PS, [it(1), it(2), it(3)], 3)
+    assert [(f['texto'], f['visivel']) for f in out] == [(BOA, 'afirmacao')]
+    m = [x['motivos'][0] for x in r.log[0]['recusadas']]
+    assert any(x.startswith('NUMERO_FORA') for x in m) and 'ARQUIVO_DE_OUTRA_COISA' in m
+    assert 'ERROS A NÃO REPETIR' in [p for p in ped.pedidos if 'ACERVO\n' in p][1]          # o segundo pedido leva o motivo
+
+
+def test_frase_longa_exige_dois_arquivos_e_fato_repetido_cai():
+    longa = 'As Cataratas do Niágara despejam juntas 168 mil metros cúbicos de água por minuto.'
+    r = RD.Redator(Falso([], {}), 'm', {})
+    ok, ruins = r._conferir([fr(longa), fr(BOA)], PS, [it(1)], RES, [])
+    assert ruins[0]['motivos'] == ['LONGA_COM_UM_ARQUIVO'] and [f['texto'] for f in ok] == [BOA]
+    ok, ruins = r._conferir([fr(longa, ('a1', 'a2'))], PS, [it(1), it(2)], RES, [BOA])
+    assert not ok and 'FATO_REPETIDO' in ruins[0]['motivos']
+
+
+def test_abertura_so_recebe_video_com_acao_e_prefere_afirmacao_visivel():
+    ped = Falso([[{'acervo': 'a2', 'passagens': ['p1'], 'texto': BOA, 'sujeito': 'Niágara'}]], {})
+    r = RD.Redator(ped, 'm', {})
+    assert r.ganchos(RES, PS, [it(1)]) == []
+    g = r.ganchos(RES, PS, [it(1), it(2, 'video', .3), it(3, 'video', .001)])
+    assert [f['acervo'] for f in g] == [['a2']] and 'a3 |' not in ped.pedidos[0] and 'a1 |' not in ped.pedidos[0]
+
+
+def test_mesmo_pedido_nao_paga_duas_vezes():
+    c, ped = {}, Falso([[fr(BOA)]], {})
+    RD.Redator(ped, 'm', c).frases(RES, PS, [it(1)], 1)
+    n = len(ped.pedidos)
+    r = RD.Redator(ped, 'm', c)
+    r.frases(RES, PS, [it(1)], 1)
+    assert len(ped.pedidos) == n and r.chamadas == 0
+
+
+def test_consulta_de_acervo_so_usa_coisa_citada_nos_documentos():
+    r = RD.Redator(lambda *a: {'consultas': ['Rainbow Bridge', 'Rainbow bridge', 'Eiffel Tower night']}, 'm', {})
+    assert r.consultas(RES, PS) == ['Rainbow Bridge']
+
+
+def test_montagem_nunca_perde_a_abertura_nem_inventa_indice():
+    r = RD.Redator(lambda *a: {'titulo': 'A força do Niágara', 'ordem': [5, 2, 5], 'fora': [7]}, 'm', {})
+    assert r.montar(RES, {2: 'x', 3: 'abre', 5: 'y', 7: 'z', 9: 'w'}, 3) == ([3, 5, 2, 9], [7], 'A força do Niágara')
+    quebra = RD.Redator(lambda *a: 1 / 0, 'm', {})
+    assert quebra.montar(RES, {2: 'x', 3: 'abre'}, 3)[0] == [3, 2]
+
+
+def filme(n, provas):
+    f = D.Filme(RES, PS, [it(i) for i in range(1, 9)], 'x', '.', {})
+    f.frases = [{'texto': BOA, 'visivel': 'afirmacao', 'gancho': i == 0} for i in range(n)]
+    f.provas = {i: [{'item': f'a{k + 1}', 'grau': g, 'need': {'id': f'n{k}'}} for k, g in enumerate(gs)] for i, gs in provas.items()}
+    return f
+
+
+def test_nucleo_so_aceita_afirmacao_visivel_com_prova_direta():
+    """'Dois corpos foram removidos debaixo das quedas' sobre um panorama tinha virado prova direta."""
+    f = filme(4, {0: ['direta'], 1: ['contexto'], 2: ['direta'], 3: ['direta']})
+    f.frases[3]['visivel'] = 'coisa'
+    assert f.aberturas() == [0] and f.centrais(0) == [0, 2]
+    f.provas[0][0]['grau'] = 'contexto'
+    assert f.aberturas() == []
+
+
+def test_frase_com_mais_fala_que_imagem_nao_conta():
+    f = filme(1, {0: ['direta']})
+    f.frases[0]['texto'] = ' '.join(['palavra'] * 14) + '.'
+    assert f.cobertas() == [] and f.segundos() == 0
+    f.provas[0].append({'item': 'a2', 'grau': 'direta', 'need': {'id': 'z'}})
+    assert f.cobertas() == [0]
+
+
+def test_aparar_tira_contexto_do_fim_e_preserva_abertura_nucleo_e_fecho():
+    fs = [{'texto': ' '.join(['p'] * 13)} for _ in range(5)]                  # 5 s cada
+    pv = {0: [{'grau': 'direta'}], 1: [{'grau': 'contexto'}], 2: [{'grau': 'direta'}], 3: [{'grau': 'contexto'}], 4: [{'grau': 'contexto'}]}
+    assert D.aparar([0, 1, 2, 3, 4], fs, pv, [0, 2], teto=20) == [0, 1, 2, 4]
+    assert D.aparar([0, 1, 2, 3, 4], fs, pv, [0, 1, 2, 3], teto=1) == [0, 1, 2, 3, 4]
+
+
+def test_um_modelo_por_vez():
+    vivos, log = set(), []
+
+    class S:
+        def __init__(self, n): self.n = n
+        def __enter__(self): assert not vivos; vivos.add(self.n); return self
+        def __exit__(self, *a): vivos.discard(self.n)
+        def __call__(self, *a, **k): log.append(self.n); return {}
+    import scripts.e426_modelo_local as M
+    a, b = M.Local, M.Texto
+    M.Local, M.Texto = lambda *x, **k: S('v'), lambda *x, **k: S('t')
+    try:
+        m = D.Modelos('v', 't', '.')
+        m.visao([], '', {}); m.visao([], '', {}); m.texto('', {}, 9); m.visao([], '', {}); m.fechar()
+    finally:
+        M.Local, M.Texto = a, b
+    assert log == ['v', 'v', 't', 'v'] and m.trocas == 3 and not vivos
+
+
+def test_nome_traduzido_so_vale_se_o_original_esta_na_passagem():
+    """Ensaio 51117264768: "Estados Unidos" e "Segunda Guerra Mundial" caíam como nome fora dos documentos."""
+    ps = PS + [{'id': 'p3', 'texto': 'After World War II tourism grew in the United States.', 'titulo': 'Niagara Falls', 'url': 'https://en.wikipedia.org/wiki/N', 'lang': 'en'}]
+    r = RD.Redator(Falso([], {}), 'm', {})
+    t = 'O turismo cresceu nos Estados Unidos após a Segunda Guerra.'
+    assert [f['texto'] for f in r._conferir([fr(t, ('a1',), ('p3',))], ps, [it(1)], RES, [])[0]] == [t]
+    assert r._conferir([fr(t, ('a1',), ('p1',))], PS, [it(1)], RES, [])[1][0]['motivos'][0].startswith('NOME_FORA')
+
+
+def test_cada_video_tem_a_sua_abertura_e_origem_repetida_nao_concorre():
+    """Ensaio 51117264768: seis aberturas idênticas para o mesmo vídeo."""
+    a, b, c = it(1, 'video', .4), it(2, 'video', .3), it(3, 'video', .2)
+    c['sha256'] = a['sha256']
+    vistos = []
+    def pedir(p, s, n):
+        if 'frases' in s['properties']:
+            vistos.append([x['properties']['acervo']['const'] for x in s['properties']['frases']['prefixItems']])
+            return {'frases': [{'acervo': i, 'passagens': ['p1'], 'texto': '', 'sujeito': 'x'} for i in vistos[-1]]}
+    assert RD.Redator(pedir, 'm', {}).ganchos(RES, PS, [a, b, c]) == [] and vistos == [['a1', 'a2']]

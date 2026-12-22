@@ -190,12 +190,18 @@ def executar(comando, saida, minutos=300, cache=None):
 
     # 1. documentos
     assunto = PQ.interpretar(comando)
-    wiki = PQ.Wikipedia(Transporte(max_http=60, max_bytes=40_000_000, max_wait=30, max_elapsed=400).get)
-    try:
-        res = PQ.resolver(assunto, wiki)
-    except ValueError as e:
-        return fim('BLOQUEADO', ['SEM_DOCUMENTO:' + str(e)])
-    res = garantir_ingles(res, assunto, wiki)
+    res = None
+    for volta in range(5):                               # Wikipédia ocupada não é assunto sem documento (run 51134715456, Golden Gate: desistiu em 0 s)
+        wiki = PQ.Wikipedia(Transporte(max_http=60, max_bytes=40_000_000, max_wait=30, max_elapsed=400).get)
+        try:
+            res = garantir_ingles(PQ.resolver(assunto, wiki), assunto, wiki)
+            if any(a['lang'] == 'en' for a in res['principais']) or volta == 4:
+                break
+        except Exception as e:
+            erro = type(e).__name__ + ':' + str(e)[:160]
+        time.sleep(15 * (volta + 1))
+    if res is None:
+        return fim('BLOQUEADO', ['SEM_DOCUMENTO:' + erro])
     ps = PQ.passagens(res)
     caso_id = PQ.slug(res['assunto_en'])
     nota('DOCUMENTOS', assunto=assunto, assunto_en=res['assunto_en'], artigos=res['artigos_interesse'], passagens=len(ps))

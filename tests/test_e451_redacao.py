@@ -195,7 +195,7 @@ def test_foto_da_nasa_leva_a_pagina_oficial_e_id_com_espaco_vale():
     u = 'https://images-assets.nasa.gov/video/x/x~large.mp4'
     a = {'license': 'REVIEW_PENDING', 'page': pg, 'credit': 'NASA', 'expected_sha256': 'a' * 64, 'rights_status': 'REVIEW_PENDING',
          'documentary_receipt': {'provedor': 'nasa_video', 'sha256_origem': 'a' * 64, 'url_adquirida': u, 'bytes': 9, 'publicar': False, 'direitos_aprovados': False,
-                                 'recibo': {'nasa_id': nid, 'asset_response_sha256': 'b' * 64, 'variantes_declaradas': [{'href_https': u}]}}}
+                                 'recibo': {'direitos': 'PENDENTE_AUDITORIA_INDIVIDUAL', 'nasa_id': nid, 'asset_response_sha256': 'b' * 64, 'variantes_declaradas': [{'href_https': u}]}}}
     assert F.recibo_documental_valido(a)
     a['page'] = pg + 'x'
     assert not F.recibo_documental_valido(a)

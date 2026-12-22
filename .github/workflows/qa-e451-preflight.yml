@@ -1,0 +1,45 @@
+name: E451 - canonical real editorial stage preflight
+on:
+  push:
+    branches: [chatgpt-e414-integracao-20261217]
+    paths: ['.github/workflows/qa-e451-preflight.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  CAIXA_TETO_USD: '0'
+  USAR_CLAUDE: '0'
+  CORINGA_E415_WAN_FREE: '0'
+  CORINGA_SEM_COTA_DOCUMENTAL: '1'
+jobs:
+  handoff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency: {group: cofre-unico, cancel-in-progress: false}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: motor4/package-lock.json}
+      - run: |
+          npm ci --prefix motor4 --no-audit --no-fund
+          python -m pip install -q -r requirements.txt -c requirements-ci-e405.txt pytest numpy pillow opencv-python-headless beautifulsoup4 pyyaml cairosvg numba
+      - uses: ./.github/actions/setup-media-e418
+      - name: Receive exact Claude stage, no acquisition, voice, GPU or render
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.COFRE_TOKEN }}
+        run: python -m scripts.e445_handoff --tag review-e426-d16-apollo11-50425113798-1 --root stage_documental/e451-apollo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e451-canonical-receipts
+          path: |
+            stage_documental/e451-apollo/archive.json
+            stage_documental/e451-apollo/source-tag.json
+            stage_documental/e451-apollo/result/handoff.json
+            stage_documental/e451-apollo/result/canonical/strict-gate.json
+            stage_documental/e451-apollo/result/canonical/editorial.json
+          retention-days: 7

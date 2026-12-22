@@ -199,3 +199,10 @@ def test_foto_da_nasa_leva_a_pagina_oficial_e_id_com_espaco_vale():
     assert F.recibo_documental_valido(a)
     a['page'] = pg + 'x'
     assert not F.recibo_documental_valido(a)
+
+
+def test_triagem_por_metadado_antes_de_baixar_e_falha_nao_descarta():
+    itens = [('Hoover Dam Close up 1', ''), ('J. Edgar Hoover portrait', ''), ('Hoover Dam (Blendon Township), Ohio', '')]
+    r = RD.Redator(lambda p, s, n: {'notas': [2, 0, 0][:s['properties']['notas']['minItems']]}, 'm', {})
+    assert r.triar({'assunto_en': 'Hoover Dam'}, 'x', [], itens) == [2, 0, 0]
+    assert RD.Redator(lambda *a: 1 / 0, 'm', {}).triar({'assunto_en': 'Hoover Dam'}, 'x', [], itens) == [1, 1, 1]

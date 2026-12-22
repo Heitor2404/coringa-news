@@ -247,15 +247,33 @@ def executar(comando, saida, minutos=300, cache=None):
         R.semear(aq, [{**it['candidato'], 'local_source': it['local_source']} for it in anteriores if it.get('candidato')])
         ativos = {a['chave'] for a in aq.ativos}
         anteriores = [{**it, 'candidato': {**it['candidato'], 'local_source': it['local_source']}} for it in anteriores if it['chave'] in ativos]
-        escolhidos = A.escolher(tema['arquivos'], al, R.utilizavel, n=110)
-        novos = [x for x in escolhidos if x['t'] not in {it.get('arquivo') for it in anteriores}][:max(20, 120 - len(anteriores))]
+        en = next((a for a in res['principais'] if a['lang'] == 'en'), res['principais'][0])
+        ja = {it.get('arquivo') for it in anteriores}
+        fila = [x for x in A.escolher(tema['arquivos'], al, R.utilizavel, n=260) if x['t'] not in ja]
+        diretos = [c for c in outras if (c.get('pagina') or c.get('url')) not in ativos][:60]
+        notas = red.triar(res, en['texto'], extras, [(A.nome(x), str(x.get('desc') or '')) for x in fila] + [(str(c.get('titulo') or ''), str(c.get('descricao') or '')) for c in diretos])
+        nf, nd = notas[:len(fila)], notas[len(fila):]
+        ordenar = lambda xs, ns, vid: [x for _, _, x in sorted(((-n, k, x) for k, (x, n) in enumerate(zip(xs, ns)) if n and vid(x)), key=lambda z: z[:2])]
+        ev = lambda c: c.get('tipo') == 'video'
+        videos, fotos = ordenar(fila, nf, A.video), ordenar(fila, nf, lambda x: not A.video(x))
+        dv, df = ordenar(diretos, nd, ev), ordenar(diretos, nd, lambda c: not ev(c))
+        nota('TRIAGEM', candidatos=len(notas), homonimos_ou_inuteis=notas.count(0), videos=len(videos) + len(dv), fotos=len(fotos) + len(df))
         inventario = A.Inventario(aq, rev, resolver=R.resolver_commons, quadros=quadros_de, janelas=janelas_admissiveis, comercial=R.comercial, mudanca=mudanca,
                                   log=lambda *a: print(*a, flush=True))
-        inv = inventario.montar(novos, max(600, min(prazo() * .33, 5400)), diretos=outras[:30], anteriores=anteriores)
+        # vídeo primeiro: sem vídeo com ação não há abertura, e a pauta para aqui em vez de descrever cem fotos
+        inv = inventario.montar(videos[:45], max(600, min(prazo() * .25, 4200)), diretos=dv[:25], anteriores=anteriores)
+        guardar_cache(cache, inv, cj)
+        acao = sum(A.em_movimento(x) for x in inv)
+        nota('VIDEOS', itens=sum(x['tipo'] != 'foto' for x in inv), com_acao=acao, motivos=aq.resumo().get('motivos'))
+        if not acao:
+            return fim('BLOQUEADO', ['SEM_VIDEO_COM_ACAO_PARA_ABRIR'], inventario=len(inv), viabilidade=via)
+        faltam = max(0, 78 - sum(x['tipo'] == 'foto' for x in inv))
+        if faltam:
+            inv = inventario.montar(fotos[:faltam], max(600, min(prazo() * .25, 4200)), diretos=df[:15], anteriores=inv)
         guardar_cache(cache, inv, cj)
         cand = {a['chave']: a['candidato'] for a in aq.ativos}
-        en = next((a for a in res['principais'] if a['lang'] == 'en'), res['principais'][0])
-        inv, homonimos = A.mesma_entidade(lambda im, t, s: m.visao(im, t, s, max_tokens=120), inv, res['assunto_en'], en['texto'][:600], cj)
+        inv, homonimos = A.mesma_entidade(lambda im, t, s: m.visao(im, t, s, max_tokens=120), inv,
+                                          res['assunto_en'] + (' (its named parts and events count as the subject: ' + ', '.join(extras) + ')' if extras else ''), en['texto'][:600], cj)
         acao = sum(A.em_movimento(x) for x in inv)
         nota('INVENTARIO', itens=len(inv), videos=sum(x['tipo'] != 'foto' for x in inv), com_acao=acao, homonimos=len(homonimos), reaproveitados=len(anteriores), recusas=len(inventario.recusas),
              aquisicao=aq.resumo())

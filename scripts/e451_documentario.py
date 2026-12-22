@@ -87,6 +87,21 @@ def aparar(ordem, frases, provas, centrais, teto=TETO_S):
     return ordem
 
 
+def espalhar(itens):
+    """Alterna séries (mesmo começo de título) para o lote não ser dez vezes a mesma vista."""
+    import re
+    filas = {}
+    for x in itens:
+        filas.setdefault(re.sub(r'[\d\W_]+', ' ', x['titulo'].lower()).strip()[:16], []).append(x)
+    out = []
+    while filas:
+        for k in list(filas):
+            out.append(filas[k].pop(0))
+            if not filas[k]:
+                del filas[k]
+    return out
+
+
 class Filme:
     """Estado do ciclo: frases (índice estável), provas por frase e arquivos em uso."""
 
@@ -285,7 +300,7 @@ def executar(comando, saida, minutos=300, cache=None):
         fm = Filme(res, ps, inv, caso_id, est, cand)
         fabrica = lambda rep, diario_rc=None: R.Recuperador(rep, est, local=m.visao, revisor=rev, aquisidor=aq, homologado=homol, prazo_s=10 ** 6, diario=diario_rc if diario_rc is not None else [],
                                                             janelas=janelas_admissiveis)
-        conta = {}
+        conta, gastos = {}, {}
         log_rc, st, ordem, centrais, rodada = [], None, [], [], 0
         reserva = 1500                                   # prévia, arquivo e entrega
 
@@ -321,7 +336,7 @@ def executar(comando, saida, minutos=300, cache=None):
                     fm.provas.pop(i, None)               # meia prova não cobre a frase: os arquivos voltam a ficar livres
             guardar_cache(cache, inv, cj)
 
-        while rodada < 6 and prazo() > reserva:
+        while rodada < 9 and prazo() > reserva:
             rodada += 1
             livres = [x for x in inv if x['id'] not in fm.usados() and x['id'] not in fm.sem_quadro]
             novas = []
@@ -334,16 +349,22 @@ def executar(comando, saida, minutos=300, cache=None):
                 nota('GANCHOS', rodada=rodada, opcoes=[(f['texto'], fm.por[f['acervo'][0]]['titulo'][:40], f['visivel']) for f in g])
             falta = ALVO_S + 6 - fm.segundos()
             if falta > 3:
-                n = min(24, max(4, math.ceil(falta / 3.6 / .55)))
-                dica = ('\nMOTIVOS DE RECUSA NAS TENTATIVAS ANTERIORES: ' + json.dumps([[x['texto'], x['motivo'][:80]] for x in fm.recusas[-10:]], ensure_ascii=False)) if fm.recusas else ''
-                fs = red.frases(res, pc, livres, n, ja=fm.textos_provados(), evitar=[f['texto'] for i, f in enumerate(fm.frases) if i not in fm.cobertas()][-30:], extra=dica)
+                # arquivo -> frase: quem ainda não foi tentado primeiro; duas recusas aposentam o arquivo para o corpo do filme
+                n = min(36, max(8, math.ceil(falta / 3.4 / .5)))
+                corpo = sorted((x for x in livres if gastos.get(x['id'], 0) < 2), key=lambda x: (gastos.get(x['id'], 0), x['tipo'] == 'foto' and rodada > 1, inv.index(x)))
+                corpo = espalhar(corpo)[:n]
+                fs = red.por_arquivo(res, pc, corpo, ja=fm.textos_provados())
+                for x in corpo:
+                    gastos[x['id']] = gastos.get(x['id'], 0) + 1
                 for f in fs:
                     fm.frases.append(completar(f, fm.por))
                     novas.append(len(fm.frases) - 1)
-                nota('FRASES', rodada=rodada, pedidas=n, aceitas=[(f['texto'], f['visivel']) for f in fs], conferencia=[x for x in red.log if x['acao'] == 'CONFERENCIA'][-2:])
+                nota('FRASES', rodada=rodada, arquivos=len(corpo), aceitas=[(f['texto'], fm.por[f['acervo'][0]]['titulo'][:40], f['visivel']) for f in fs], conferencia=[x for x in red.log if x['acao'] == 'CONFERENCIA'][-3:])
             if not novas:
                 nota('SEM_FRASES_NOVAS', rodada=rodada)
-                break
+                if not [x for x in livres if gastos.get(x['id'], 0) < 2]:
+                    break
+                continue
             provar(novas)
             ab = fm.aberturas()
             nota('PROVAS', rodada=rodada, aberturas=len(ab), frases=len(fm.cobertas()), fala_s=round(fm.segundos(), 1), graus=[p['grau'] for x in fm.provas.values() for p in x].count('direta'), revisao=dict(conta),

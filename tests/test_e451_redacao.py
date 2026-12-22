@@ -206,3 +206,24 @@ def test_triagem_por_metadado_antes_de_baixar_e_falha_nao_descarta():
     r = RD.Redator(lambda p, s, n: {'notas': [2, 0, 0][:s['properties']['notas']['minItems']]}, 'm', {})
     assert r.triar({'assunto_en': 'Hoover Dam'}, 'x', [], itens) == [2, 0, 0]
     assert RD.Redator(lambda *a: 1 / 0, 'm', {}).triar({'assunto_en': 'Hoover Dam'}, 'x', [], itens) == [1, 1, 1]
+
+
+def test_arquivo_recebe_frase_do_que_mostra_e_vazio_nao_vira_frase():
+    """Etna (run 51134715456): fatos datados sobre fotos atuais, 4 provas em 60 revisões."""
+    vistos = []
+    def pedir(p, s, n):
+        if 'itens' in s['properties']:
+            return {'itens': [{'i': i, 'passagem': 'SUSTENTA', 'portugues': 'ok', 'arquivo': 'coisa', 'motivo': ''} for i in range(s['properties']['itens']['minItems'])]}
+        ids = [x['properties']['acervo']['const'] for x in s['properties']['frases']['prefixItems']]
+        vistos.append(ids)
+        return {'frases': [{'acervo': i, 'coisa': 'as quedas', 'passagens': ['p1'], 'texto': BOA if i == 'a2' else ''} for i in ids]}
+    r = RD.Redator(pedir, 'm', {})
+    out = r.por_arquivo(RES, PS, [it(1), it(2), it(3)], lote=2)
+    assert vistos == [['a1', 'a2'], ['a3']] and [(f['acervo'], f['texto']) for f in out] == [(['a2'], BOA)]
+    assert 'ANO_POR_EXTENSO' in RD.defeitos_de_texto('A lava de mil novecentos e vinte e oito destruiu uma vila.')
+    assert 'ANO_POR_EXTENSO' not in RD.defeitos_de_texto('As quedas despejam 168 mil metros cúbicos por minuto.')
+
+
+def test_lote_alterna_series():
+    a = [{**it(i), 'titulo': t} for i, t in enumerate(['Hoover Dam Close up 1', 'Hoover Dam Close up 2', 'Lake Mead', 'Hoover Dam Close up 3'], 1)]
+    assert [x['id'] for x in D.espalhar(a)] == ['a1', 'a3', 'a2', 'a4']

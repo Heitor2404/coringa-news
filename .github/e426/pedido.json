@@ -1,52 +1,8 @@
 {
- "rodada": "e451-h2",
+ "rodada": "e451-h3",
  "tarefas": [
   {
-   "rotulo": "h2-niagara",
-   "modelo": "4B",
-   "node": "1",
-   "redator": "1",
-   "limite": 355,
-   "cache": "niagara",
-   "cofre": [],
-   "arquivar": "stage_documental/e451-niagara",
-   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre as Cataratas do Niágara\" stage_documental/e451-niagara 285 --cache cache-e444/niagara; rm -rf stage_documental/e451-niagara/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-niagara/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-niagara/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
-  },
-  {
-   "rotulo": "h2-hoover",
-   "modelo": "4B",
-   "node": "1",
-   "redator": "1",
-   "limite": 355,
-   "cache": "hoover",
-   "cofre": [],
-   "arquivar": "stage_documental/e451-hoover",
-   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre a Represa Hoover\" stage_documental/e451-hoover 285 --cache cache-e444/hoover; rm -rf stage_documental/e451-hoover/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-hoover/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-hoover/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
-  },
-  {
-   "rotulo": "h2-apollo11",
-   "modelo": "4B",
-   "node": "1",
-   "redator": "1",
-   "limite": 355,
-   "cache": "apollo11",
-   "cofre": [],
-   "arquivar": "stage_documental/e451-apollo11",
-   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre a missão Apollo 11\" stage_documental/e451-apollo11 285 --cache cache-e444/apollo11; rm -rf stage_documental/e451-apollo11/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-apollo11/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-apollo11/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
-  },
-  {
-   "rotulo": "h2-artemis",
-   "modelo": "4B",
-   "node": "1",
-   "redator": "1",
-   "limite": 355,
-   "cache": "artemis",
-   "cofre": [],
-   "arquivar": "stage_documental/e451-artemis",
-   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre a missão Artemis I\" stage_documental/e451-artemis 285 --cache cache-e444/artemis; rm -rf stage_documental/e451-artemis/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-artemis/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-artemis/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
-  },
-  {
-   "rotulo": "h2-goldengate",
+   "rotulo": "h3-goldengate",
    "modelo": "4B",
    "node": "1",
    "redator": "1",
@@ -57,37 +13,37 @@
    "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre a Ponte Golden Gate\" stage_documental/e451-goldengate 285 --cache cache-e444/goldengate; rm -rf stage_documental/e451-goldengate/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-goldengate/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-goldengate/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
   },
   {
-   "rotulo": "h2-eclipse2017",
+   "rotulo": "h3-kilauea",
    "modelo": "4B",
    "node": "1",
    "redator": "1",
    "limite": 355,
-   "cache": "eclipse2017",
+   "cache": "kilauea",
    "cofre": [],
-   "arquivar": "stage_documental/e451-eclipse2017",
-   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre o eclipse solar total de 21 de agosto de 2017\" stage_documental/e451-eclipse2017 285 --cache cache-e444/eclipse2017; rm -rf stage_documental/e451-eclipse2017/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-eclipse2017/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-eclipse2017/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
+   "arquivar": "stage_documental/e451-kilauea",
+   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre o vulcão Kilauea\" stage_documental/e451-kilauea 285 --cache cache-e444/kilauea; rm -rf stage_documental/e451-kilauea/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-kilauea/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-kilauea/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
   },
   {
-   "rotulo": "h2-perseverance",
+   "rotulo": "h3-yellowstone",
    "modelo": "4B",
    "node": "1",
    "redator": "1",
    "limite": 355,
-   "cache": "perseverance",
+   "cache": "yellowstone",
    "cofre": [],
-   "arquivar": "stage_documental/e451-perseverance",
-   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre o rover Perseverance em Marte\" stage_documental/e451-perseverance 285 --cache cache-e444/perseverance; rm -rf stage_documental/e451-perseverance/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-perseverance/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-perseverance/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
+   "arquivar": "stage_documental/e451-yellowstone",
+   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre o Parque Nacional de Yellowstone\" stage_documental/e451-yellowstone 285 --cache cache-e444/yellowstone; rm -rf stage_documental/e451-yellowstone/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-yellowstone/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-yellowstone/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
   },
   {
-   "rotulo": "h2-etna",
+   "rotulo": "h3-grandcanyon",
    "modelo": "4B",
    "node": "1",
    "redator": "1",
    "limite": 355,
-   "cache": "etna",
+   "cache": "grandcanyon",
    "cofre": [],
-   "arquivar": "stage_documental/e451-etna",
-   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre o vulcão Etna\" stage_documental/e451-etna 285 --cache cache-e444/etna; rm -rf stage_documental/e451-etna/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-etna/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-etna/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
+   "arquivar": "stage_documental/e451-grandcanyon",
+   "comando": "python -m scripts.e451_documentario \"Quero um vídeo sobre o Grand Canyon\" stage_documental/e451-grandcanyon 285 --cache cache-e444/grandcanyon; rm -rf stage_documental/e451-grandcanyon/prevoo; for f in estado.json roteiro-e451.json diario-e451.json caso.json; do cp stage_documental/e451-grandcanyon/$f out/ 2>/dev/null; done; for f in candidate.mp4 contact.jpg editorial.json strict-gate.json consolidado.json props.json inspecao-tela.json; do cp stage_documental/e451-grandcanyon/previa/$f out/ 2>/dev/null; done; test -f out/estado.json"
   }
  ]
 }

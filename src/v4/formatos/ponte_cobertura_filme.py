@@ -524,6 +524,32 @@ def _conflitam(x,y):
     return max(b1,b2)<min(e1,e2)-.001 or bool(set(f1)&set(f2) and not distinct_action_receipts(a1,a2))
 
 
+def _origem_e_inicio(x):
+    """(sha da origem, segundo de início na origem) de um plano de vídeo escolhido; None para o resto."""
+    if x.get('kind')!='video':return None
+    c=x.get('candidate') or {};sha=(c.get('aquisicao') or {}).get('sha256') or (x.get('framing') or {}).get('sha256_origem')
+    ini=(x.get('window') or {}).get('source_in_seconds')
+    return (sha,float(ini)) if sha and isinstance(ini,(int,float)) else None
+
+
+def cronologia_mesma_origem(ids,chosen):
+    """E426: dentro do filme, janelas da MESMA origem só andam para a frente no tempo da origem.
+
+    Run 50196261775: Tonga usou a mesma sequência de satélite em 1,5 s → 25,3 s → 13,0 s (a nuvem
+    encolhe de volta); Tibete mostrou a mesma visualização com "2005" antes de "1993". Devolve os ids,
+    em ordem de filme, que voltariam no tempo; o plano anterior da mesma origem fica.
+    """
+    ultimo={};fora=[]
+    for i in ids:
+        if i not in chosen:continue
+        o=_origem_e_inicio(chosen[i])
+        if o is None:continue
+        sha,ini=o
+        if sha in ultimo and ini<ultimo[sha]-.001:fora.append(i);continue
+        ultimo[sha]=ini
+    return fora
+
+
 def planejar_global(ordem,elegiveis,*,max_nos=20000):
     """P11: choose one candidate per need maximizing (covered needs, capacity,
     preference) under exclusivity conflicts. elegiveis[i] is a preference-ordered
@@ -894,6 +920,8 @@ def preparar_cobertura(report,case,*,atlas=None,progressao=None,animacoes=None,c
         tentativas_registro.append({'id':i,'attempts':attempts,'fallback_used':False,'global_plan':True,'publish':False})
         if tri[i].get('opcional'):lacunas_opcionais.append(falta)
         else:issues.append(falta)
+    for i in cronologia_mesma_origem(ids,chosen):
+        del chosen[i];(lacunas_opcionais if tri.get(i,{}).get('opcional') else issues).append({'id':i,'motivo':'E426-CRONOLOGIA-MESMA-ORIGEM'})
     capacity=sum(x['cap'] for x in chosen.values())
     if capacity<minimo_s:issues.append({'id':'filme','motivo':'CAPACIDADE_MENOR_MINIMO','segundos':capacity,'minimo_s':minimo_s})
     from . import especificidade_movimento_e331 as M

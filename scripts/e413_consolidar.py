@@ -91,6 +91,22 @@ def mapas(report,*,transporte=None,produtor=None,geo_temporal=None):
     ent,audit=E.prepare(report,op,Path('.'),map_producer=com_cache,fetch=None,geo_temporal=geo_temporal or {})
     return ent['atlas'],audit['atlas']
 
+def complementos_externos(root):
+    """Pacotes da rota canônica de animação externa; o registro do ativo viaja junto e a quarentena continua valendo."""
+    from src.v4.formatos import politica_animacao as PA
+    f=Path(root)/'complementos-e426.json';pf=Path(root)/'animation-policy.json'
+    if not f.is_file() or not pf.is_file():return None
+    reg=ler(pf)['external_candidates'];out=[]
+    for p in ler(f):
+        k=p['renderer']
+        if not k.startswith('external_e406_') or PA.quarantined(k,p.get('sha256')) or k not in reg:continue
+        clip=next((x for x in Path(root).rglob('portrait.mp4') if x.parent.name==p['necessidade_id']),None)
+        if clip is None:continue
+        PA.POLICY['external_candidates'][k]=reg[k];out.append({**p,'local_source':str(clip.resolve().relative_to(Path.cwd().resolve()))})
+    if out:
+        a=PA.ROOT/'motor4/remotion/src/formatos/animation-policy.json';b=ler(a);b['external_candidates'].update({p['renderer']:reg[p['renderer']] for p in out});gravar(a,b)
+    return out or None
+
 def executar(root,out,*,store=None,rede=False,render=True):
     from scripts import e412_integration as I
     from src.v4.formatos.expansao_e413 import Indice
@@ -111,7 +127,8 @@ def executar(root,out,*,store=None,rede=False,render=True):
         process_requests(root,report['case'],network=rede)
     from src.v4.formatos.geo_temporal_intake_e448 import load_envelopes
     atlas,audit=mapas(report,transporte=transporte,geo_temporal=load_envelopes(root,report['case']['id']));tempos['mapas_s']=round(time.time()-t0,1);t=time.time()
-    estado=I.compile_render(out/'review',out,atlas=atlas,indice=Indice(store) if store else None,limite_parcial=2700,render=render);tempos['plano_e_render_s']=round(time.time()-t,1)
+    comp=complementos_externos(root)
+    estado=I.compile_render(out/'review',out,atlas=atlas,complementos=comp,indice=Indice(store) if store else None,limite_parcial=2700,render=render);tempos['plano_e_render_s']=round(time.time()-t,1)
     gate=ler(out/'strict-gate.json')
     if ler(out/'review'/'revisao.json')['case'].get('editorial_asset_first'):
         from src.v4.formatos import fila_evidencia_e415 as FE

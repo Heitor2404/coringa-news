@@ -74,13 +74,9 @@ def local_box(b,rect):
     out=[(b[0]*1080-x)/w,(b[1]*1920-y)/h,(b[2]*1080-x)/w,(b[3]*1920-y)/h]
     return out if box(out) else None
 
-def observed_mark(shot,review,words,caps,sha):
-    """Project a reviewed referent through the already protected integral layout.
-    Static photos and explicitly stable screen targets only. No inferred tracking,
-    no crop, no new factual label and no fabricated motion path."""
-    from .aderencia_motor_e405 import _supplement_geometry,supplement_window
+def measured_label_anchor(shot,review,words,caps):
+    """Literal complete reviewed label; no ambiguous repeated mention."""
     if not isinstance(review,dict):return None
-    if shot.get('type')!='photo' and review.get('target_motion')!='STATIC_SCREEN_TARGET_REVIEWED':return None
     label=review.get('label')
     if not isinstance(label,str) or not 1<=len(label.split())<=8:return None
     wanted=[token(w) for w in label.split()]
@@ -101,6 +97,14 @@ def observed_mark(shot,review,words,caps,sha):
         else:return None
     else:idx=0
     anchor,_=measured_anchor(shot,{'anchor_phrase':[w['w'] for w in words[i:j]],'anchor_word_index':idx},words,caps)
+    return anchor
+
+def observed_mark(shot,review,words,caps,sha):
+    """Static legacy mark on the verified integral viewport."""
+    from .aderencia_motor_e405 import _supplement_geometry,supplement_window
+    if not isinstance(review,dict):return None
+    if shot.get('type')!='photo' and review.get('target_motion')!='STATIC_SCREEN_TARGET_REVIEWED':return None
+    anchor=measured_label_anchor(shot,review,words,caps)
     if not anchor:return None
     g=_supplement_geometry(shot,review,sha)
     if not g:return None
@@ -187,6 +191,30 @@ def prepare(plan,props,identity,words,sync,public_root,*,lab_review=False):
             if route=='TAIWAN_MEDIA' and source.get('expected_sha256')!=h or route!='TAIWAN_MEDIA' and r.get('sha256')!=h:continue
             path=(root/asset).resolve()
             if not path.is_relative_to(root) or not path.is_file() or digest(path)!=h:continue
+            # E444 preserves E414 instead of falling back to an older static
+            # integral camera. Exact reviewed source and measured phrase only.
+            from .sinalizacao_e444 import source_receipt
+            if route=='TAIWAN_MEDIA' and props.get('documentary_hide_closed_captions') is True:
+                anchor=measured_label_anchor(s,review,words,props.get('documentary_captions') or [])
+                shape=review.get('signal_e444')
+                quantitative_ok=True
+                if isinstance(shape,dict) and shape.get('kind')=='measurement':
+                    # Reuse the separately authenticated quantity proposal;
+                    # a number read from a label alone is not a measurement.
+                    qid=shape.get('quantity_review_id')
+                    quantitative_ok=bool(qid and any(
+                        q.get('need_id')==nid and q.get('fact_id') in n['fatos']
+                        and (q.get('receipt') or {}).get('review_id')==qid
+                        and (q.get('receipt') or {}).get('verified_claim')==q.get('claim')
+                        and q.get('claim') and (q.get('receipt') or {}).get('publish') is False
+                        for q in (plan.get('motion_supplement_claims') or [])))
+                receipt=source_receipt(s,review,anchor) if anchor and quantitative_ok else None
+                if receipt:
+                    s['documentary_signals_e444']=receipt
+                    r['signals_e444']=copy.deepcopy(receipt)
+                    row.update(status='PRIVATE_SIGNALS_E444',reason='SOURCE_AND_CAMERA_TRACK_BOUND',anchor=anchor)
+                    report['applied'].append(nid)
+                    continue
             mark=observed_mark(s,review,words,props.get('documentary_captions') or [],h)
             if not mark:continue
             # E414 camera and a recovery master have their own pixel geometry.

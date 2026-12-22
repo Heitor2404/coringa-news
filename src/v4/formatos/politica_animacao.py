@@ -1,6 +1,6 @@
 """E211 — policy shared with the final compositor. A technical pass is not visual approval."""
 from __future__ import annotations
-import json
+import json,subprocess
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[3]
@@ -51,6 +51,13 @@ def avaliar(shots, *, modo=None, privado=False, preview=True):
             motivo='animação não homologada, somente avaliação privada'
         if s.get('type')=='animation_clip':
             p=s.get('animation_proof') or {}
+            from . import geo_temporal_intake_e448 as GT
+            if GT.is_shot(s):
+                # Revalidate typed proof on manual/reloaded props as well as
+                # on admission. A stale local registry entry alone is no proof.
+                try:GT.verify_shot(s)
+                except (ValueError,KeyError,TypeError,OSError,RuntimeError,subprocess.SubprocessError) as exc:
+                    bloqueios.append({'codigo':'E448-TEMPORAL-NAO-VALIDADO','cena':s.get('id'),'motivo':str(exc)[:200]})
             e=POLICY['external_candidates'].get(p.get('renderer'),{})
             if quarantined(p.get('renderer'),p.get('sha256')) and modo!=LEGACY:
                 bloqueios.append({'codigo':'E422-QUARENTENA-ARTISTICA','cena':s.get('id'),'motivo':'ativo ou familia reprovada; buscar animacao externa revisada'})

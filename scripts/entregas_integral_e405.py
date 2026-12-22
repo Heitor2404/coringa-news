@@ -38,6 +38,8 @@ def review_scope(n,m,case_id):
     return m
 
 def map_render(n,m,root,transport):
+    from src.v4.formatos.direcao_visual_e422 import propagation_requirement,PROPAGATION_ERROR
+    if propagation_requirement(n):raise ValueError(PROPAGATION_ERROR)
     # Exact registered geometry wins over a generic place marker.
     from src.v4.formatos.geometria_registrada_e426 import match
     if match(n,m):
@@ -259,7 +261,7 @@ def commons_animation_search(query,*,transport=None):
     general=midia.candidatos_arquivo(query,estrito=True,preferir_vertical=True,explicativo=True,**kw)
     return list({r['source_id']:r for r in [*general,*selected]}.values())
 
-def prepare(report,operation,root,*,map_producer,fetch,animation_search=None,geography_resolver=None):
+def prepare(report,operation,root,*,map_producer,fetch,animation_search=None,geography_resolver=None,geo_temporal=None):
     case=report['case'];cid=case['id']
     if report.get('publish') is not False or operation.get('publish') is not False or operation.get('case_id')!=cid or operation.get('authorization',{}).get('mode')!='private_validation':
         raise ValueError('E405-ENTREGAS-ESCOPO')
@@ -268,9 +270,27 @@ def prepare(report,operation,root,*,map_producer,fetch,animation_search=None,geo
     specs=case.get('atlas_reviews') or []
     if len({m['need_id'] for m in specs})!=len(specs) or any(m['need_id'] not in needs for m in specs):raise ValueError('E405-ATLAS-IDS')
     spec={m['need_id']:m for m in specs}
+    from src.v4.formatos import geo_temporal_intake_e448 as GT
+    geo_temporal=GT.load_envelopes(root,cid) if geo_temporal is None else geo_temporal
+    if not isinstance(geo_temporal,dict) or any(i not in needs for i in geo_temporal):raise ValueError('E448-INDEX-NEEDS')
     atlas={};audit=[]
     for i,n in needs.items():
         if rows[i]['estado']!='DELEGAR_ATLAS' or rows[i].get('bloqueio_factual'):continue
+        from src.v4.formatos.direcao_visual_e422 import propagation_requirement,PROPAGATION_ERROR,PROPAGATION_ROUTE
+        if i in geo_temporal:
+            try:
+                shot=GT.admit(n,rows[i],case,geo_temporal[i])
+                atlas[i]=geo_temporal[i]
+                audit.append({'id':i,'status':'E448_TEMPORAL_PRIVATE_CANDIDATE','sha256':shot['animation_proof']['sha256'],
+                              'coverage_credit':False,'visual_approval':'PENDING'})
+            except (ValueError,KeyError,TypeError,OSError,RuntimeError,subprocess.SubprocessError) as exc:
+                audit.append({'id':i,'status':'ATLAS_BLOQUEADO','reason':'E448-TEMPORAL-NAO-VALIDADO',
+                              'error':str(exc)[:200],'next':PROPAGATION_ROUTE,'coverage_credit':False})
+            continue
+        if GT.needs_temporal(n,case):
+            audit.append({'id':i,'status':'ATLAS_BLOQUEADO','reason':PROPAGATION_ERROR,
+                          'required':'PROPAGATION','next':PROPAGATION_ROUTE,'coverage_credit':False})
+            continue
         try:
             m=spec.get(i)
             if m is None and geography_resolver is not None:m=geography_resolver(n,case,root)
@@ -353,6 +373,11 @@ def main():
         if vf.is_file():
             verification=json.loads(vf.read_text())
             geography_resolver=lambda n,c,r:resolve(n,c,r,verification)
+    from scripts.geo_temporal_handoff_e449 import prepare as temporal_handoff
+    temporal_handoff(root,report)
+    if (root/'geo-temporal-requests-e448.json').is_file():
+        from scripts.geo_temporal_catalog_e448 import process_requests
+        process_requests(root,report['case'],network=('--autonomo' in sys.argv[2:] and not preserved))
     deliveries,audit=prepare(report,op,root,map_producer=map_producer,fetch=acquire,animation_search=None if '--autonomo' in sys.argv[2:] else commons_animation_search,geography_resolver=geography_resolver)
     if '--autonomo' in sys.argv[2:]:
         from scripts.complemento_autonomo_e405 import produce,revalidar_arte_reutilizada

@@ -4,7 +4,7 @@ import shutil
 from pathlib import Path
 import numpy as np
 from scripts.visual_recovery_executor import digest
-from scripts import visual_recovery_master as M
+from scripts import visual_recovery_master as M,wan_semantic_e446 as S
 
 def verificar_nucleo(master,source,r,offset):
     """Confere em pixels que o núcleo exibido é o original no instante certo (tolerância de codec)."""
@@ -24,16 +24,29 @@ def attach(shot,public_root,*,tolerancia=12.):
     if digest(asset)!=e['source_sha256'] or digest(f)!=e['sha256']:raise ValueError('E413-MASTER-SHA')
     r=__import__('json').loads(f.with_name('master.json').read_text())
     if (r.get('schema')!='coringa.master.v1' or r.get('publish') is not False or r.get('coverage_credit') is not False or r.get('sha256')!=e['sha256'] or r.get('source_sha256')!=e['source_sha256'] or r.get('start_s')!=e['start_s'] or r.get('duration_s')!=e['duration_s'] or r.get('dimensions')!=[1080,1920] or r.get('fps')!=30):raise ValueError('E415-MASTER-RECEIPT')
+    if not S.approved(f.parent,r):
+        # A stale plan may already have assigned EXPANSAO. An intact original
+        # always wins over a fabricated full-frame and must not inherit that mode.
+        for name in ('tela_e414','documentary_tela_e414'):
+            q=shot.get(name)
+            if isinstance(q,dict) and q.get('modo')=='EXPANSAO':
+                w,h=q['dims'];scale=min(1080/w,1920/h)
+                fill=(w*scale)*(h*scale)/(1080*1920)
+                shot[name]={**q,'modo':'INTEGRAL','camera':[[0,.5,.5,scale],[span,.5,.5,scale]],
+                            'preenchimento_medio':fill,'preenchimento_pico':fill,
+                            'vazio_evitavel':fill<.92,'justificativa':'E446_WAN_SEMANTIC_REVIEW_REQUIRED'}
+        return None
     err=verificar_nucleo(f,asset,r,max(0,offset))
     if err>tolerancia:raise ValueError(f'E413-MASTER-NUCLEO {err:.1f}')
     dest=public/'film_editorial'/(e['sha256']+'.mp4')
     if not dest.exists():shutil.copyfile(f,dest)
     if digest(dest)!=e['sha256']:raise ValueError('E415-MASTER-CACHE-SHA')
     shot['documentary_recovery_preview']={'asset':'film_editorial/'+dest.name,'sha256':e['sha256'],'source_sha256':e['source_sha256'],'source_in_seconds':shot.get('source_in_seconds') or 0,
-        'duration_s':e['duration_s'],'offset_s':max(0,offset),'master':True,'protected_pixels':False,'profile':'wan-regenerated','coverage_credit':False,'publish':False}
+        'duration_s':e['duration_s'],'offset_s':max(0,offset),'master':True,'semantic_review_sha256':digest(f.with_name(S.NAME)),'protected_pixels':False,'profile':'wan-regenerated','coverage_credit':False,'publish':False}
     for k in ('documentary_tela_e414','documentary_surface_e410','documentary_integral_required'):shot.pop(k,None)
     return {'shot':shot['id'],**shot['documentary_recovery_preview'],'core_error':round(err,2),'review':'PENDING'}
 
 def attach_all(props,public_root):
     if any(props.get(k) is not True for k in ('preview','private_review_only','documentary_media_preview')):raise ValueError('E413-MASTER-PRIVADO')
     return [r for r in (attach(s,public_root) for s in props['shots']) if r]
+

@@ -789,6 +789,13 @@ def avaliar(plano: dict, *, fragmento_misto=False) -> dict:
             if cena.get('asset'):
                 falha('F-MECANISMO-SEM-ACERVO', cid, 'mecanismo é ilustração própria, não fotografia')
         elif tipo == 'atlas_map':
+            from .direcao_visual_e422 import propagation_requirement,PROPAGATION_ERROR,PROPAGATION_ROUTE
+            atlas_direction=cena.get('atlas_direcao') or {}
+            needs=[n for n in plano.get('necessidades_direcao') or [] if n.get('id')==cid]
+            if (propagation_requirement({'mostrar':cena.get('headline')})
+                    or any(propagation_requirement(n) for n in needs)
+                    or 'PROPAGATION' in (atlas_direction.get('required_action'),atlas_direction.get('visual_action'))):
+                falha(PROPAGATION_ERROR,cid,PROPAGATION_ROUTE)
             if cena.get('evidence') != 'explainer' or cena.get('literal_identity'):
                 falha('F-ATLAS-EVIDENCIA', cid,
                       'mapa ATLAS é representação cartográfica, não filmagem literal do fato')

@@ -1,0 +1,61 @@
+{
+  "schema": "coringa.geo.phenomenon-source.e447.v1",
+  "phenomenon": "tsunami",
+  "event": "Hunga Tonga-Hunga Ha'apai, 2022-01-15",
+  "source": "https://nctr.pmel.noaa.gov/tonga20220115/",
+  "source_media_url": "https://upload.wikimedia.org/wikipedia/commons/1/17/January_15%2C_2022_Tonga_volcano-generated_tsunami_propagation.webm",
+  "source_media_sha256": "4d885480277d967ca7808b0c498cb99590473a16b097bbfe1e8f458b3d29af81",
+  "license": "PD-USGov-NOAA",
+  "license_source": "https://commons.wikimedia.org/wiki/File:January_15,_2022_Tonga_volcano-generated_tsunami_propagation.webm",
+  "attribution": "NOAA / PMEL / Center for Tsunami Research",
+  "model": "MOST / inversão de registros DART",
+  "scope": "Produto de pesquisa; não é previsão oficial. Modelo de deformação vulcânica, não inclui componente induzida pela onda de pressão atmosférica.",
+  "measurement_source": "https://www.conservation.ca.gov/cgs/tsunami/tonga",
+  "measurement": {
+    "location": "San Diego",
+    "value": 60,
+    "unit": "cm",
+    "kind": "altura máxima de crista a vale, registro maregráfico NOAA"
+  },
+  "source_window_s": [
+    11.8,
+    47.8
+  ],
+  "duration_s": 12,
+  "fps": 30,
+  "source_dimensions": [
+    1920,
+    1080
+  ],
+  "overview_crop": [
+    48,
+    0,
+    1872,
+    1080
+  ],
+  "detail_crop": [
+    432,
+    165,
+    1016,
+    925
+  ],
+  "intro": [
+    "HUNGA TONGA",
+    "A erupção gera um tsunami"
+  ],
+  "overview": [
+    "AS ONDAS CRUZAM",
+    "O PACÍFICO"
+  ],
+  "measurement_heading": "REGISTRO MAREGRÁFICO",
+  "measurement_label": "Altura máxima, de crista a vale",
+  "publish": false,
+  "coverage_credit": false,
+  "context_image": "benchmarks/e447/san_diego_context.jpg",
+  "context_image_sha256": "9f7e70b51b255b34e982774ccf38348103a89b9581b3470ec5db447fe21de926",
+  "context_parent_sha256": "d2e09743168ab232b6e135bd234306a13aff76e1b7d4c4a7997816085a757472",
+  "context_parent_run": 50670419983,
+  "context_frame_s": 4.6,
+  "context_scope": "Localização comprovada da estação; não simula ondas nem comprova propagação isoladamente.",
+  "context_license": "Natural Earth, public domain, render ATLAS E446"
+}

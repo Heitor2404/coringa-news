@@ -140,9 +140,12 @@ def pre_voz(root):
     # E415: only the selected portfolio can spend generation capacity. Reuse
     # available masters first, then replan once before narration is frozen.
     # Post-voice exact-plan replay never starts a new Wan job.
+    if os.getenv('CORINGA_E441_WAN_AUDIT')=='1':
+        from scripts.e415_selected_wan import audit_only
+        write(root/'wan-audit-e441.json',audit_only(chosen))
     if indice is not None and os.getenv('CORINGA_E415_WAN_PLAN','1')=='1' and os.getenv('CORINGA_E406_SEM_NOVA_VOZ')!='1':
         from scripts.e415_selected_wan import from_environment
-        recovery=from_environment(chosen,index=indice)
+        recovery=from_environment(chosen,index=indice,allow_new=gate.get('pronto_para_tts') is True)
         if recovery is not None:
             write(root/'wan-selecionado-e415.json',recovery)
             if any(r['status']=='MASTER_READY' for r in recovery['rows']):

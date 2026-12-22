@@ -44,6 +44,10 @@ if [[ -f "$root/autocorrecao-documental.json" ]] && jq -e '.attempts == 1' "$roo
   rm -f "$root/filme.mp4"
   (cd motor4 && CORINGA_E408_PREFLIGHT=1 node scripts/qa_clean_compositor_e4022.mjs ../"$root" filme.mp4 "$scale")
 fi
+# E444: synchronize locally synthesized SFX to validated visual events after the
+# final compositor attempt. This remuxes audio only, retaining the exact video.
+# The original measured narration remains unchanged for E428 comparison.
+python -m scripts.sound_design_e444 "$root"
 # E418: reject missing/duplicated frames, invalid SAR and discontinuous PTS
 # before audio or semantic processing. Both render sizes use the same contract.
 python -m scripts.media_contract_e418 verify "$root/filme.mp4" "$root/props.json" "$root/media-contract.json" --width "$CORINGA_RENDER_EXPECTED_WIDTH" --height "$CORINGA_RENDER_EXPECTED_HEIGHT" --audio require --allow-unspecified-sar
@@ -73,6 +77,10 @@ import hashlib
 qa=json.loads((root/'qa.json').read_text())
 audio=json.loads((root/'audio-final.json').read_text())
 qa.update(audio_status='MEASURED_PASS' if audio['ok'] else 'FAIL',audio_report_sha256=hashlib.sha256((root/'audio-final.json').read_bytes()).hexdigest())
+sound=json.loads((root/'sound-design-e444.json').read_text())
+if sound['video_sha256']!=qa['video_sha256'] or sound['props_sha256']!=qa['props_sha256']:
+    raise ValueError('E444_SOUND_FINAL_RECEIPT_BINDING')
+qa.update(sound_design_status=sound['status'],sound_design_sha256=hashlib.sha256((root/'sound-design-e444.json').read_bytes()).hexdigest())
 qa.update(adherence_status=q['status'],adherence_sha256=hashlib.sha256((root/'aderencia-cenas.json').read_bytes()).hexdigest())
 (root/'qa.json').write_text(json.dumps(qa,indent=2))
 print('E405 layout status:',q['status'],'private only, no editorial approval')

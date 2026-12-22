@@ -17,6 +17,7 @@ def test_selected_wan_queue_and_no_gpu(tmp_path,monkeypatch):
     called=[]
     monkeypatch.setattr(W.J,'fulfil',lambda *args,**kw: called.append(args) or {'state':'DEFERRED'})
     with pytest.raises(ValueError,match='AUTHORIZATION'):W.process({'a':e},store,[object()])
+    monkeypatch.setattr(W.S,'reviewer_available',lambda:True)
     result=W.process({'a':e,'b':e},store,[object()],allow_generation=True)
     assert len(called)==1 and result['new_attempts']==1 and not result['coverage_credit']
     e['candidate']['titulo']='GOES satellite loop';assert not W.tasks({'a':e})
@@ -80,4 +81,5 @@ def test_no_gpu_probe_for_cached_shots_or_local_finish(tmp_path,monkeypatch):
         return {'master':{'sha256':'a'*64}}
     monkeypatch.setattr(W.J,'fulfil',finish)
     report=W.process({'a':e},store,**opts)
-    assert report['new_attempts']==0 and report['ready']==1
+    assert report['new_attempts']==0 and report['ready']==0 and report['rows'][0]['status']=='MASTER_SEMANTIC_REVIEW_PENDING'
+

@@ -1,0 +1,129 @@
+{
+  "schema": "coringa.geo.temporal.source.e448.v1",
+  "id": "ian",
+  "kind": "OBSERVED_FIELD",
+  "title": "FURACÃO IAN",
+  "subtitle": "Evolução da chuva estimada",
+  "provider": "WMS_3857_RGBA",
+  "wms_host": "gibs.earthdata.nasa.gov",
+  "wms_path": "/wms/epsg3857/best/wms.cgi",
+  "crs": "EPSG:3857",
+  "bbox": [
+    -10241393.152981168,
+    1467861.9369585977,
+    -8237642.318702244,
+    5030085.642343352
+  ],
+  "size": [
+    900,
+    1600
+  ],
+  "duration_s": 8,
+  "layer": "IMERG_Precipitation_Rate_30min",
+  "style": "default",
+  "legend_mode": "SOURCE_RAIN_LEGEND",
+  "source_url": "https://gpm.nasa.gov/data/imerg",
+  "license": "NASA_ESDIS_OPEN_DATA",
+  "license_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
+  "credit": "NASA GIBS / GPM IMERG",
+  "scope": "Estimativa multissatélite IMERG GPM de taxa de precipitação em mm/h (amostras a cada 3h, produto de 30min); não mede vento, altura de onda, inundação, trajetória exata ou intensidade do furacão. Visualização GIBS, sem interpolação temporal do motor.",
+  "publish": false,
+  "coverage_credit": false,
+  "assets": [
+    {
+      "time": "2022-09-28T00:00:00Z",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=IMERG_Precipitation_Rate_30min&STYLES=default&SRS=EPSG%3A3857&BBOX=-10241393.15298%2C1467861.93696%2C-8237642.31870%2C5030085.64234&WIDTH=900&HEIGHT=1600&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TIME=2022-09-28T00%3A00%3A00Z",
+      "path": "raw/0.png",
+      "fixture": "ian/raw/0.png",
+      "sha256": "5414b53ab0a163ab8f22a62ab60f4dde598489eca8eeace8df449637c40f253f"
+    },
+    {
+      "time": "2022-09-28T03:00:00Z",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=IMERG_Precipitation_Rate_30min&STYLES=default&SRS=EPSG%3A3857&BBOX=-10241393.15298%2C1467861.93696%2C-8237642.31870%2C5030085.64234&WIDTH=900&HEIGHT=1600&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TIME=2022-09-28T03%3A00%3A00Z",
+      "path": "raw/1.png",
+      "fixture": "ian/raw/1.png",
+      "sha256": "0eab1042ec23128a5f4e5b4b9dda949f5c435a565a711c95ce0cf7f05a2f16df"
+    },
+    {
+      "time": "2022-09-28T06:00:00Z",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=IMERG_Precipitation_Rate_30min&STYLES=default&SRS=EPSG%3A3857&BBOX=-10241393.15298%2C1467861.93696%2C-8237642.31870%2C5030085.64234&WIDTH=900&HEIGHT=1600&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TIME=2022-09-28T06%3A00%3A00Z",
+      "path": "raw/2.png",
+      "fixture": "ian/raw/2.png",
+      "sha256": "feef8eb3d7f3d3843d578136ac47a5d083350cbcd8ba33b4a69114e127e4c29a"
+    },
+    {
+      "time": "2022-09-28T09:00:00Z",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=IMERG_Precipitation_Rate_30min&STYLES=default&SRS=EPSG%3A3857&BBOX=-10241393.15298%2C1467861.93696%2C-8237642.31870%2C5030085.64234&WIDTH=900&HEIGHT=1600&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TIME=2022-09-28T09%3A00%3A00Z",
+      "path": "raw/3.png",
+      "fixture": "ian/raw/3.png",
+      "sha256": "05b148f67e0717f0d6d29751800d7dd9917939fc5de9208e6190525c2d31732c"
+    },
+    {
+      "time": "2022-09-28T12:00:00Z",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=IMERG_Precipitation_Rate_30min&STYLES=default&SRS=EPSG%3A3857&BBOX=-10241393.15298%2C1467861.93696%2C-8237642.31870%2C5030085.64234&WIDTH=900&HEIGHT=1600&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TIME=2022-09-28T12%3A00%3A00Z",
+      "path": "raw/4.png",
+      "fixture": "ian/raw/4.png",
+      "sha256": "3d32696b56a0bb6161ed1ef4c596b140f27596d640ae94979a2c758061ca799a"
+    },
+    {
+      "time": "2022-09-28T15:00:00Z",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=IMERG_Precipitation_Rate_30min&STYLES=default&SRS=EPSG%3A3857&BBOX=-10241393.15298%2C1467861.93696%2C-8237642.31870%2C5030085.64234&WIDTH=900&HEIGHT=1600&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TIME=2022-09-28T15%3A00%3A00Z",
+      "path": "raw/5.png",
+      "fixture": "ian/raw/5.png",
+      "sha256": "a31398079ded6ceaa7262ab8492ad9ca64b2691975ad253cab634d0f81964372"
+    },
+    {
+      "time": "2022-09-28T18:00:00Z",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=IMERG_Precipitation_Rate_30min&STYLES=default&SRS=EPSG%3A3857&BBOX=-10241393.15298%2C1467861.93696%2C-8237642.31870%2C5030085.64234&WIDTH=900&HEIGHT=1600&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TIME=2022-09-28T18%3A00%3A00Z",
+      "path": "raw/6.png",
+      "fixture": "ian/raw/6.png",
+      "sha256": "f5145296b846857ce673486e11e511d1157a84a231d95b497031c6125db384d6"
+    },
+    {
+      "time": "2022-09-28T21:00:00Z",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=IMERG_Precipitation_Rate_30min&STYLES=default&SRS=EPSG%3A3857&BBOX=-10241393.15298%2C1467861.93696%2C-8237642.31870%2C5030085.64234&WIDTH=900&HEIGHT=1600&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TIME=2022-09-28T21%3A00%3A00Z",
+      "path": "raw/7.png",
+      "fixture": "ian/raw/7.png",
+      "sha256": "badea6f74fa1bc290bf2e557d2b013abe23e38a5fd288575d9f0a9f46ae1b6ef"
+    }
+  ],
+  "legend_asset": {
+    "url": "https://gibs.earthdata.nasa.gov/legends/GPM_Precipitation_Rate_H.png",
+    "path": "raw/legend.png",
+    "fixture": "ian/raw/legend.png",
+    "sha256": "9352da753392a7f80608d7acf00daa3a623feaea42288d80157b942d90c046be"
+  },
+  "legend_ticks": [
+    {
+      "position": 0.0,
+      "label": "0,1"
+    },
+    {
+      "position": 0.24166666666666667,
+      "label": "0,5"
+    },
+    {
+      "position": 0.4722222222222222,
+      "label": "2"
+    },
+    {
+      "position": 0.7194444444444444,
+      "label": "10"
+    },
+    {
+      "position": 0.9972222222222222,
+      "label": "≥53"
+    }
+  ],
+  "markers": [
+    {
+      "label": "Costa da Flórida",
+      "lonlat": [
+        -82.2,
+        26.7
+      ],
+      "start_at": "2022-09-28T19:05:00Z",
+      "source": "https://www.nhc.noaa.gov/archive/2022/al09/al092022.update.09281909.shtml"
+    }
+  ]
+}

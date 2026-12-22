@@ -34,11 +34,14 @@ def test_master_contrato_nucleo_indice_e_ponte(tmp_path):
     src=tmp_path/'src.mp4';lavfi(src,'testsrc2=size=1920x1080:rate=30',120);cand=tmp_path/'c.mp4';lavfi(cand,'testsrc=size=432x768:rate=16',41)
     d=tmp_path/'store/cache/k';d.mkdir(parents=True);sha=M.sha(src);r=M.build(cand,src,d/'master.mp4',start_s=.5,up=M.bicubic,source_sha=sha);(d/'master.json').write_text(json.dumps(r))
     assert (r['frames'],r['fps'],r['dimensions'],r['core_native_fps'])==(76,30,[1080,1920],True)
-    ix=X.Indice(tmp_path/'store');e=ix.buscar(sha,1.,1.5);assert e and ix.buscar(sha,1.,9) is None and ix.buscar('b'*64,1.,1.) is None
+    ix=X.Indice(tmp_path/'store');e=ix.buscar_tecnico(sha,1.,1.5);assert e and ix.buscar(sha,1.,1.5) is None and ix.buscar_tecnico(sha,1.,9) is None and ix.buscar_tecnico('b'*64,1.,1.) is None
     pub=tmp_path/'pub';(pub/'film_editorial').mkdir(parents=True);(pub/f'film_editorial/{sha}.mp4').write_bytes(src.read_bytes())
     shot={'id':'s','type':'video','evidence':'representative','asset':f'film_editorial/{sha}.mp4','source_in_seconds':1.,'start':0,'end':1.5,'expansao_e413':{k:e[k] for k in ('path','sha256','source_sha256','start_s','duration_s','profile')}}
     props={'preview':True,'private_review_only':True,'documentary_media_preview':True,'shots':[json.loads(json.dumps(shot))]}
-    got=B.attach_all(props,pub);assert got[0]['offset_s']==.5 and got[0]['master'] and not got[0]['publish']
+    # The old technical master is demonstrably intact but cannot attach untreated.
+    assert B.verificar_nucleo(d/'master.mp4',src,r,.5)<12
+    assert B.attach_all(props,pub)==[] and props['shots'][0]['asset']==shot['asset']
+    assert 'documentary_recovery_preview' not in props['shots'][0]
     torto=json.loads(json.dumps(shot));torto['expansao_e413']['start_s']=0.
     (d/'master.json').write_text(json.dumps({**r,'start_s':3.}))
     with pytest.raises((ValueError,StopIteration)):B.attach(torto,pub)
@@ -76,3 +79,4 @@ def test_motor_pronto_adulterado_nunca_executa(monkeypatch,tmp_path):
     marca=tmp_path/'executou';ruim=lzma.compress(f'#!/bin/sh\ntouch {marca}\n'.encode())
     monkeypatch.setattr(J,'fetch',lambda r,d:Path(d).write_bytes(ruim))
     assert J.prebuilt_sdcpp(tmp_path,'cpu') is None and not marca.exists()
+

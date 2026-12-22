@@ -1,0 +1,26 @@
+{
+  "schema": "coringa.art.rejections.e446.v1",
+  "publish": false,
+  "entries": [
+    {
+      "artifact_sha256": "de5f98c29d8957ae891bc94701070e40c9809ce1cb52835c9e95062330b4bd5f",
+      "received_sha256": "5539d82804dea8bff0b35ffd185486d7b81c346041affa7545793881556fc191",
+      "scope": "GENERATED_MASTER_ONLY",
+      "source": "review-e443-wan-art-50327037916-1",
+      "delivery_message_id": 998,
+      "date": "2026-12-20",
+      "reason_code": "GENERATED_SCENE_PHYSICAL_CONTRADICTION",
+      "reason": "A expansão criou água por baixo/perto do convés e das cordas, sugerindo inundação/afundamento não demonstrados pela filmagem. O proprietário reprovou o resultado. Não rejeitar a origem NOAA nem deduzir que toda água seja inadequada."
+    },
+    {
+      "artifact_sha256": "5294e0faeb12d004d3283271ea9e4baeaed12438197c60719264b5ad5227b6ce",
+      "received_sha256": "feb323e7b29e19b755f0ff2cb7f956824ed3194eec16fa052a0a0419b9a2a245",
+      "scope": "RENDERED_MAP_ONLY",
+      "source": "review-e445-cinema-50668714118-1",
+      "delivery_message_id": 999,
+      "date": "2026-12-20",
+      "reason_code": "HUMAN_CARTOGRAPHY_REJECTED",
+      "reason": "Proprietário reprovou a aparência do mapa. Identificações e relação espacial pouco claras, conector excessivo e movimento pouco natural; conservar geometria e fontes, não reutilizar o render."
+    }
+  ]
+}

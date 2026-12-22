@@ -1,3 +1,4 @@
+import {SignalsE444,validSignals,type SignalReceipt} from './SignalsE444';
 import {silentIntegralLayoutE411} from './SilentIntegralLayoutE411';
 import {surfaceGeometry, type Surface} from './surfacePresentationE410';
 import {TelaE414, telaValida, type Tela} from './telaE414';
@@ -25,6 +26,7 @@ import {AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, staticFile, useCurre
 
 export type Cue = {at: number; label: string; kind?: 'callout' | 'fact'; x?: number; y?: number; action?: 'closed' | 'water_enter' | 'rise' | 'equalize' | 'release' | 'enter' | 'seal' | 'valves' | 'open' | 'exit'};
 export type FilmShot = {
+  documentary_signals_e444?:SignalReceipt;
   documentary_silent_integral_e411?:true; // silent diagnostic only, preserve full source and credits
   visualizacao_de_dados?:boolean;
   documentary_tela_e414?:Tela; // E414 single vertical screen authority for real media
@@ -740,6 +742,13 @@ const originalCleanAnimationLayout:DocLayout&{safeTrialStatus:string}={mode:'STA
 const expandedCleanSlots:DocSlots={...CLEAN_TEXT,subtitle:[66,1360,905,1510],source:[66,1520,905,1580]};
 const expandedCleanLayout:DocLayout&{safeTrialStatus:string}={mode:'STANDARD',slots:expandedCleanSlots,media:[0,450,1080,1350],protected:[[0,450,1080,1350]],roiStatus:'OBSERVED',subtitleFont:60,safeTrialStatus:'E402_EXPANDED_TAIWAN_PRIVATE'};
 const referenceNative=(shot:FilmShot)=>shot.animation_proof?.clean_layout==='E402_REFERENCE_NATIVE_PRIVATE';
+// Authenticated E448 data renders already contain time, legend, title and
+// source. Never cover their pixels with an editorial header or subtitles.
+const fullFrameGeoTemporal=(shot:FilmShot)=>{
+  if(!referenceNative(shot)||!shot.animation_proof?.renderer.startsWith('geo_temporal_e448_'))return false;
+  const e=(animationPolicy.external_candidates as Record<string,{reference_sha256?:string;geo_temporal_review?:{proof_sha256?:string;review_sha256?:string;kind?:string}}>)[shot.animation_proof.renderer];
+  return e?.reference_sha256===shot.animation_proof.sha256&&/^[a-f0-9]{64}$/.test(e.geo_temporal_review?.proof_sha256||'')&&/^[a-f0-9]{64}$/.test(e.geo_temporal_review?.review_sha256||'');
+};
 const fullFrameVector=(shot:FilmShot)=>{
   if(!referenceNative(shot)||!shot.animation_proof?.renderer.startsWith('external_e406_'))return false;
   const e=(animationPolicy.external_candidates as Record<string,{reference_sha256?:string;vector_receipt?:{media?:{video_sha256?:string};publish?:boolean;coverage_credit?:boolean}}>)[shot.animation_proof.renderer];
@@ -1492,7 +1501,7 @@ const FilmShotView: React.FC<{shot:FilmShot;total:number;index:number;subtitleMo
   if(shot.type==='animation_clip') {
     // A verified portrait vector already uses the whole canvas. Interior
     // shots must not gain a generic heading or a second source-text panel.
-    if(fullFrameVector(shot)&&!shot.documentary_opening_title)return <Body shot={shot} p={p} t={now-shot.start}/>;
+    if(fullFrameGeoTemporal(shot)||(fullFrameVector(shot)&&!shot.documentary_opening_title))return <Body shot={shot} p={p} t={now-shot.start}/>;
     // Registered clean clips reserve the exact Taiwan lanes. Old rasterized clips remain untouched.
     if(cleanAnimation(shot))return <AbsoluteFill style={{background:'#000'}}>
       <Body shot={shot} p={p} t={now-shot.start}/>
@@ -1717,6 +1726,9 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       last=v.end_frame;
     }
   }
+  for(const s of shots.filter(s=>s.documentary_signals_e444)){
+    if(!preview||!private_review_only||legacyQA||documentary_contract_version!=='coringa.aderencia.e405.v1'||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||!scene_narration_asset||!documentary_hide_closed_captions||!telaAtiva(s)||s.documentary_recovery_preview||!validSignals(s.documentary_signals_e444!,s,documentary_captions))throw Error('E444-SIGNAL-CONTRACT');
+  }
   for(const s of shots.filter(s=>s.documentary_observed_focus)){
     const v=s.documentary_observed_focus!,at=v.anchor.at;
     if(!preview||!private_review_only||legacyQA||documentary_contract_version!=='coringa.aderencia.e405.v1'||documentary_caption_origin!=='PALAVRAS_MEDIDAS'||!scene_narration_asset||!['photo','video','atlas_map','animation_clip'].includes(s.type)||v.schema!=='coringa.focus.observed.private.v1'||v.publish!==false||v.asset!==s.asset||!s.asset?.endsWith(v.sha256+(s.type==='photo'?'.jpg':'.mp4'))||!(/^[a-f0-9]{64}$/).test(v.sha256)||v.review.sha256!==v.sha256||v.review.need_id!==s.id||(s.type!=='photo'&&v.review.target_motion!=='STATIC_SCREEN_TARGET_REVIEWED')||s.documentary_explanatory_focus||s.documentary_motion_supplement||v.anchor.publish!==false||!Number.isFinite(at)||!Number.isFinite(v.window.from)||!Number.isFinite(v.window.until)||v.window.from<0||v.window.from>at||v.window.until<at+1.4-1e-8||v.window.until>s.end-s.start+1e-8||!documentary_captions?.some(g=>g.start<=s.start+at+.034&&g.end>s.start+at&&g.words.some(w=>w.w===v.anchor.word)))throw Error('E407-OBSERVED-FOCUS');
@@ -1813,6 +1825,8 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
     if(!key)continue;
     if(s.type==='animation_clip'){
       const p=s.animation_proof;
+      if(p?.renderer.startsWith('geo_temporal_e448_')&&(!fullFrameGeoTemporal(s)||s.documentary_explanatory_focus||s.documentary_additional_foci?.length||s.documentary_motion_supplement||s.documentary_observed_focus||s.documentary_signals_e444||s.documentary_recovery_preview))
+        throw new Error('E448-GEO-TEMPORAL-OVERLAY-OR-REGISTRY '+s.id);
       const candidates=animationPolicy.external_candidates as Record<string,{status:string;reference_sha256?:string;reference_run?:number;frames?:number;fps?:number;dimensions?:number[];clean_layout?:string;allowed_actions?:string[];routing_actions?:string[]}>;
       const e=p?candidates[p.renderer]:undefined;
       if(!p||!e||e.status!=='CANDIDATO'||!e.frames||!e.fps||p.sha256!==e.reference_sha256||p.run!==e.reference_run||
@@ -1851,13 +1865,14 @@ export const FilmeEditorial: React.FC<FilmProps> = ({shots,duracao,preview=true,
       !['PALAVRAS_MEDIDAS','FRASES_MEDIDAS_LAB'].includes(documentary_caption_origin||'')))))
     throw new Error('E207-PRIVATE-CAPTIONS');
   const shot=shots.findIndex(s=>t>=s.start&&t<s.end);
-  const docCap=!documentary_hide_closed_captions&&shot>=0&&shots[shot].type!=='scene_graph'?documentary_captions?.find(g=>t>=g.start&&t<g.end):undefined;
+  const docCap=!documentary_hide_closed_captions&&shot>=0&&shots[shot].type!=='scene_graph'&&!fullFrameGeoTemporal(shots[shot])?documentary_captions?.find(g=>t>=g.start&&t<g.end):undefined;
   return <E408FrameProbe.Provider value={documentary_frame_probe?frame:undefined}><AbsoluteFill style={{background:'#050A12'}}>
     {cad_narration_asset&&<Audio src={staticFile(cad_narration_asset)}/>}
     {scene_narration_asset&&<Audio src={staticFile(scene_narration_asset)}/>}
     {shot>=0&&<FilmShotView shot={shots[shot]} total={duracao} index={shot} subtitleMode={subtitle_mode||Boolean(documentary_captions?.length&&shots[shot].type!=='scene_graph')} legacyVisualPreview={Boolean(preview&&private_review_only&&reference_style_preview)} portraitExperiment={Boolean(preview&&private_review_only&&portrait_experiment)} mediaFirst={Boolean(preview&&private_review_only&&(documentary_captions?.length||documentary_media_preview))} textProbe={documentary_text_probe}/>}
     {shot>=0&&shots[shot].documentary_motion_supplement&&<MotionSupplement shot={shots[shot]} now={t} probe={documentary_text_probe}/>}
     {shot>=0&&shots[shot].documentary_observed_focus&&<ObservedFocus shot={shots[shot]} now={t}/>}
+    {shot>=0&&shots[shot].documentary_signals_e444&&<SignalsE444 receipt={shots[shot].documentary_signals_e444!} frame={Math.round((t-shots[shot].start)*30)}/>}
     {docCap&&shots[shot].type==='animation_clip'&&!cleanAnimation(shots[shot])&&(()=>{throw new Error('E213-LEGENDA-NAO-RECERTIFICADA')})()}
     {docCap&&cleanAnimation(shots[shot])&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={cleanAnimationLayout(shots[shot]).slots.subtitle} text={docCap.words.map(captionDisplay).join(' ')} probe={documentary_text_probe} layoutOverride={cleanAnimationLayout(shots[shot])}>{documentaryCaptionWords(docCap.words,documentary_contract_version==='coringa.aderencia.e405.v1',t,shots[shot].documentary_cinema_style===true)}</MeasuredDocText>}
     {docCap&&realMedia(shots[shot])&&!shots[shot].documentary_atlas_taiwan&&!shots[shot].documentary_causal_stage&&!shots[shot].documentary_chart_trial&&<MeasuredDocText role="subtitle" shot={shots[shot]} rect={detailZoomActive(shots[shot],t)?DETAIL_ZOOM_SLOTS.subtitle:pairActive(shots[shot],t)?DOC_MEDIA.subtitle:documentaryLayout(shots[shot]).slots.subtitle}

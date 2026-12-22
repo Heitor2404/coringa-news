@@ -66,11 +66,11 @@ def produzir_mapa(n,m,root,op,transporte):
     if not precisa_mapa_amplo(aproximar(m) if transporte else m) and transporte is None:raise ValueError('E413-MAPA-SEM-REDE')
     return E.map_render(n,m,root,transporte() if transporte else None)
 
-def mapas(report,*,transporte=None,produtor=None):
+def mapas(report,*,transporte=None,produtor=None,geo_temporal=None):
     """Mapas já revisados no brief, com reuso pela revisão geográfica exata."""
     from scripts import entregas_integral_e405 as E
     from src.v4.formatos import ponte_mapa_atlas as B
-    if not report['case'].get('atlas_reviews'):return {},[]
+    if not report['case'].get('atlas_reviews') and not geo_temporal:return {},[]
     def com_cache(n,m,root,op):
         # Registered geometry owns its whole authenticated package, including props.
         from src.v4.formatos.geometria_registrada_e426 import match
@@ -88,7 +88,7 @@ def mapas(report,*,transporte=None,produtor=None):
         if e:raise ValueError('E413-MAPA-COMPROVANTE '+str(e)[:150])
         return r
     op={'publish':False,'case_id':report['case']['id'],'authorization':{'mode':'private_validation'}}
-    ent,audit=E.prepare(report,op,Path('.'),map_producer=com_cache,fetch=None)
+    ent,audit=E.prepare(report,op,Path('.'),map_producer=com_cache,fetch=None,geo_temporal=geo_temporal or {})
     return ent['atlas'],audit['atlas']
 
 def complementos_externos(root):
@@ -119,7 +119,14 @@ def executar(root,out,*,store=None,rede=False,render=True):
     if rede:
         from src.v4.aquisicao_documental import Transporte
         transporte=lambda:Transporte(max_bytes=128_000_000,max_http=180,max_wait=30,max_elapsed=480)
-    atlas,audit=mapas(report,transporte=transporte);tempos['mapas_s']=round(time.time()-t0,1);t=time.time()
+    # Reviewed planning fields -> explicit request; absent fields are a no-op.
+    from scripts.geo_temporal_handoff_e449 import prepare as temporal_handoff
+    temporal_handoff(root,report)
+    if (Path(root)/'geo-temporal-requests-e448.json').is_file():
+        from scripts.geo_temporal_catalog_e448 import process_requests
+        process_requests(root,report['case'],network=rede)
+    from src.v4.formatos.geo_temporal_intake_e448 import load_envelopes
+    atlas,audit=mapas(report,transporte=transporte,geo_temporal=load_envelopes(root,report['case']['id']));tempos['mapas_s']=round(time.time()-t0,1);t=time.time()
     comp=complementos_externos(root)      # E426: animação existente, licenciada e revisada, já ligada à frase
     estado=I.compile_render(out/'review',out,atlas=atlas,**({'complementos':comp} if comp else {}),indice=Indice(store) if store else None,limite_parcial=2700,render=render);tempos['plano_e_render_s']=round(time.time()-t,1)
     gate=ler(out/'strict-gate.json')

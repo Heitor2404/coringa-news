@@ -533,6 +533,11 @@ def fiscalizar_cenas(props,identity,probes,detail_probes=None,chart_probes=None,
                         w={**w,'until':min(w['until'],at+1.8)}
                         valid=(g==mark.get('geometry') and w==mark.get('window') and w['until']-at>=1.4-1e-8 and props.get('documentary_caption_origin')=='PALAVRAS_MEDIDAS' and bool(props.get('scene_narration_asset')) and any(c['start']<=s['start']+at+.034 and c['end']>s['start']+at and any(v['w']==anchor.get('word') for v in c['words']) for c in props.get('documentary_captions',[])))
             add('OBSERVED_FOCUS','PENDING' if valid else 'FAIL','REVIEWED_MARK_PIXELS_PENDING' if valid else 'OBSERVED_FOCUS_BINDING')
+        signals=s.get('documentary_signals_e444')
+        if signals is not None or r.get('signals_e444') is not None:
+            from .sinalizacao_e444 import valid_receipt
+            valid=bool(signals and signals==r.get('signals_e444') and valid_receipt(s,signals,props))
+            add('SIGNALS_E444','PENDING' if valid else 'FAIL','SOURCE_BOUND_FRAME_PROJECTION_PIXEL_REVIEW_PENDING' if valid else 'SIGNALS_RECEIPT_DIVERGENCE')
         status,reason=_static_reveal(s,r,[p for p in detail_probes if p.get('shot')==sid],q)
         add('STATIC_REVEAL',status,reason)
         rows.append({'id':sid,'kind':kind,'rules':rules})

@@ -1,0 +1,28 @@
+{
+  "schema":"coringa.geo.temporal.catalog.e448.v1",
+  "products":{
+    "precipitation_rate":{
+      "kind":"OBSERVED_FIELD",
+      "layer":"IMERG_Precipitation_Rate_30min",
+      "style":"default",
+      "subtitle":"Evolução da chuva estimada",
+      "source_url":"https://gpm.nasa.gov/data/imerg",
+      "credit":"NASA GIBS / GPM IMERG",
+      "scope":"Estimativa multissatélite de taxa de precipitação em mm/h (produto de 30min); não mede vento, inundação, trajetória exata ou intensidade de ciclones. Sem interpolação do motor.",
+      "legend_mode":"SOURCE_RAIN_LEGEND",
+      "legend_url":"https://gibs.earthdata.nasa.gov/legends/GPM_Precipitation_Rate_H.png",
+      "cadence":"PT30M"
+    },
+    "thermal_detections":{
+      "kind":"OBSERVED_SAMPLES",
+      "layer":"VIIRS_SNPP_Thermal_Anomalies_375m_All",
+      "style":"size10",
+      "subtitle":"Detecções térmicas",
+      "source_url":"https://firms.modaps.eosdis.nasa.gov/map2/",
+      "credit":"NASA GIBS / VIIRS S-NPP",
+      "scope":"Detecções térmicas por satélite; podem incluir outras fontes de calor e ser ocultadas por nuvens. Não representam perímetros, área queimada, frente de fogo ou propagação causal.",
+      "legend_mode":"DETECTIONS",
+      "cadence":"P1D"
+    }
+  }
+}

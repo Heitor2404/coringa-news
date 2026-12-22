@@ -18,10 +18,11 @@ def test_video_schema_bounded_one_window_and_no_forced_positive():
     s=response_schema("REGRAS POR JANELA: evidencia_direta correspondencia_acao sujeito_visivel",3)
     rows=s["properties"]["janelas"]
     assert rows["minItems"]==rows["maxItems"]==1
-    p=rows["items"]["properties"]["resposta"]["properties"]
+    p=rows["prefixItems"][0]["properties"]["resposta"]["properties"]
     assert "insuficiente" in p["veredito"]["enum"] and p["pontos"]["minItems"]==3
-    assert p["pontos"]["items"]["properties"]["elementos"]["maxItems"]==2
-    assert p["evidencia_direta"]["anyOf"][1]=={"type":"null"}
+    assert [x["properties"]["indice"]["const"] for x in p["pontos"]["prefixItems"]]==[0,1,2]
+    assert p["pontos"]["prefixItems"][0]["properties"]["elementos"]["maxItems"]==2
+    assert {"type":"null"} in p["evidencia_direta"]["anyOf"]
     assert "ancoragem_visual" not in p
 
 def test_objective_controls_distinguish_known_relative_motion():

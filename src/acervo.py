@@ -233,7 +233,10 @@ def f_nasa(consultas: list[str]) -> list[dict]:
                 url = link.replace('~thumb', '~medium')
                 out.append(_cand(d.get('title'), d.get('description'), _ano_txt(d.get('date_created')), url,
                                  f"{d.get('title', 'imagem')[:50]} — NASA ({d.get('center') or 'domínio público'})", 'NASA'))
+                # E451: a página oficial do item já é conhecida; sem ela a foto caía por MISSING_PAGE_OR_CREDIT
+                from urllib.parse import quote
                 out[-1].update(source_id=d.get('nasa_id'), nasa_collection=it.get('href'),
+                               **({'pagina': 'https://images.nasa.gov/details/' + quote(d['nasa_id'], safe='')} if d.get('nasa_id') else {}),
                                nasa_center=d.get('center'), nasa_credit=d.get('photographer'),
                                nasa_secondary_credit=d.get('secondary_creator'))
         except Exception as e:

@@ -39,6 +39,11 @@ jobs:
         with: {path: ~/vlm, key: 'e426-qwen3vl-${{ matrix.t.modelo }}-q4-b12015'}
       - if: matrix.t.modelo != ''
         run: bash scripts/e426_pesos.sh "$HOME/vlm" '${{ matrix.t.modelo }}'
+      - name: Redator local (peso de texto fora do cache do Actions)
+        if: matrix.t.redator != ''
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; free -g | head -2
+          bash scripts/e451_pesos_texto.sh "$HOME/texto"; ln -sfn "$HOME/vlm/llama-b12015" "$HOME/texto/llama-b12015"
       - if: matrix.t.cache != ''
         uses: actions/cache/restore@v4
         with: {path: 'cache-e444', key: 'e444-${{ matrix.t.cache }}-${{ github.run_id }}-${{ matrix.t.rotulo }}', restore-keys: 'e444-${{ matrix.t.cache }}-'}
@@ -61,7 +66,7 @@ jobs:
           GEMINI_API_KEY_2: ${{ matrix.t.texto && secrets.GEMINI_API_KEY_2 || '' }}
           CORINGA_E405_CANONICAL: '1'
         run: |
-          set -o pipefail; export VLM="$HOME/vlm"; bash -c '${{ matrix.t.comando }}' 2>&1 | tee out/log.txt
+          set -o pipefail; export VLM="$HOME/vlm" TEXTO="$HOME/texto"; bash -c '${{ matrix.t.comando }}' 2>&1 | tee out/log.txt
       - name: Guardar cache persistente (mesmo se a execucao falhar)
         if: always() && matrix.t.cache != ''
         uses: actions/cache/save@v4

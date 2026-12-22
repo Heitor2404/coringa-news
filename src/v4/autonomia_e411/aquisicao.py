@@ -28,7 +28,7 @@ from .pesquisa import termos
 PLANO_S = 3.8
 MIN_PLANO_S = 1.4
 OCUPACAO_MIN = .45
-TETO_ARQUIVO = 130_000_000
+TETO_ARQUIVO = 320_000_000      # E451: 130 MB recusava os 1080p da NASA (Apollo 11: 8 de 8 por LIMITE_CONTENT_LENGTH)
 MAX_JANELAS = 4
 # mídia que deforma o tema: só entra se a própria consulta pedir
 VETADOS = {'denial', 'denier', 'hoax', 'karikatur', 'caricature', 'cartoon', 'cosplay', 'parody', 'meme', 'toy', 'lego', 'gameplay', 'trailer', 'podcast'}
@@ -98,7 +98,8 @@ def _canonico(raw, fonte, tipo):
 def sample_canonico(c, out, t, need):
     from scripts import qa_pesquisa_documental_e246 as Q
     # 864 px é o menor lado que ainda preenche 1:1 vertical com ampliação <= 1,25x
-    meta, _, f = Q.sample(c, out, t, progressivo=True, necessidade=need, min_video_px=864 if c['tipo'] == 'video' else 360)
+    meta, _, f = Q.sample(c, out, t, progressivo=True, necessidade=need, min_video_px=864 if c['tipo'] == 'video' else 360,
+                        max_video_bytes=TETO_ARQUIVO)
     return meta, f
 
 
@@ -161,7 +162,7 @@ class Aquisidor:
         self.assunto_en = assunto_en
         self.visao, self.rotas, self.sample, self.canonico, self.analise, self.quadro = visao, rotas, sample, canonico, analise, quadro
         self.vagas = {}
-        self.novo_t = transporte or (lambda: TransporteLimitado(max_http=60, max_bytes=360_000_000, max_wait=20, max_elapsed=420))
+        self.novo_t = transporte or (lambda: TransporteLimitado(max_http=60, max_bytes=760_000_000, max_wait=20, max_elapsed=600))
         self.paralelos, self.teto = paralelos, teto_bytes
         self.buscas, self.falhas_fonte, self.suspensas = {}, {}, set()
         self.pool, self.tentados, self.ativos = {}, {}, []

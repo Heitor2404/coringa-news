@@ -88,7 +88,8 @@ def utilizavel(x,movimento=False):
     from src.v3.biblioteca import classificar_licenca
     m=str(x.get('mime') or '');vid='video' in m or 'ogg' in m;w,h=x.get('w') or 0,x.get('h') or 0
     if classificar_licenca({'licenca':x.get('lic') or '','credito':(x.get('autor') or '')+' ('+(x.get('lic') or '')+')'})['uso_comercial']!='sim':return False
-    if vid:return (x.get('s') or 0)>=3 and min(w,h)>=700 and (x.get('mb') or 0)<=110
+    # E451: o tamanho do ORIGINAL não elimina o vídeo (o Commons publica derivadas 1080p); menos de 864 px a aquisição recusa sempre
+    if vid:return (x.get('s') or 0)>=3 and min(w,h)>=864
     return not movimento and m in('image/jpeg','image/png','image/webp') and min(w,h)>=900 and max(w,h)/max(1,min(w,h))<=2.3
 
 def resolver_commons(tipo,titulo):
@@ -96,9 +97,9 @@ def resolver_commons(tipo,titulo):
     return A.referencias_video_commons({'necessidade':'registro','evidencia_visual':'movimento','referencias_video_commons':[titulo]}) if tipo=='video' else A.referencias_fotos_commons({'necessidade':'registro','referencias_fotos_commons':[titulo]})
 
 class Recuperador:
-    def __init__(self,report,raiz,*,local,revisor,aquisidor,homologado=False,prazo_s=6000,relogio=time.monotonic,diario=None,acervo=(),resolver=None):
+    def __init__(self,report,raiz,*,local,revisor,aquisidor,homologado=False,prazo_s=6000,relogio=time.monotonic,diario=None,acervo=(),resolver=None,janelas=None):
         self.r,self.raiz,self.local,self.rev,self.aq=report,Path(raiz),local,revisor,aquisidor
-        self.homologado=homologado;self.fim=relogio()+prazo_s;self.relogio=relogio;self.log=diario if diario is not None else []
+        self.janelas=janelas;self.conta={};self.homologado=homologado;self.fim=relogio()+prazo_s;self.relogio=relogio;self.log=diario if diario is not None else []
         self.acervo=[x for x in acervo if utilizavel(x)];self.resolver=resolver or resolver_commons
         self.tema=report['case'].get('tema') or '';self.vistos={(x['unidade'],x['sha256'],x.get('inicio'),x.get('tiro')) for x in self.log if x.get('sha256')}
         self.usos={h for v in provas(report).values() for _,h,_ in v}
@@ -159,6 +160,23 @@ class Recuperador:
         VETO.opcoes(r)
     def provar(self,l,tiro,c,meta,f,inicio,n,aceitar_contexto=False):
         """Juízo local + revisão canônica. Devolve (estado, motivo, candidato, necessidade)."""
+        # E451: foto é um julgamento; vídeo tenta a janela dada e, se ela cair, as outras janelas de mais mudança do MESMO
+        # original. Cada janela passa pelo juízo e pela revisão canônica: aprovação de uma nunca vale para outra.
+        inis=[inicio]
+        if c.get('tipo')!='foto':
+            from src.v4.formatos import fila_evidencia_e415 as FE
+            busca=self.janelas or (lambda x:FE.janelas(x,maximo=3))
+            try:outros=[t for t in busca({'aquisicao':meta,'local_source':str(f)}) or [] if inicio is None or abs(t-inicio)>=2]
+            except Exception:outros=[]
+            inis=([inicio] if inicio is not None else [])+outros[:2] or [0.0]
+        pior=None
+        for ini in inis:
+            try:r=self._provar(l,tiro,c,meta,f,ini,n,aceitar_contexto)
+            except ValueError as e:r=('FALHA_REVISAO',type(e).__name__+':'+str(e)[:160],None,None)
+            if r[0] in ('PROVADO','VETADO'):return r
+            pior=pior or r
+        return pior
+    def _provar(self,l,tiro,c,meta,f,inicio,n,aceitar_contexto):
         from scripts.e426_homologar import quadros_de
         need=self.necessidade(l,tiro,n);c=copy.deepcopy(c);c.update(aquisicao=meta,local_source=str(f))
         v=VETO.motivo(need,c)
@@ -175,19 +193,11 @@ class Recuperador:
         if l['nucleo'] and d.get('grau_evidencia')!='direta':return 'RECUSADO_CANONICO','CONTEXTO_NAO_PROVA_FRASE_CENTRAL',None,None
         return 'PROVADO',d.get('grau_evidencia'),c,need
     def canonica(self,need,c,inicio):
+        """Os validadores canônicos, com o modelo local respondendo no formato deles (E451: `revisor_canonico_e451`)."""
         from scripts.e412_local_lab import inspect
-        from scripts.e412_local_schema import response_schema
-        def ask(prompt,imagens):
-            return self.local(list(imagens),prompt+'\nResponda exclusivamente no formato JSON imposto. Frases curtas e concretas. Use null se incerto.',response_schema(prompt,len(imagens)),max_tokens=1600)
-        ini=inicio
-        if c.get('tipo')!='foto':
-            # E444: a janela julgada vem primeiro; se o portão de admissibilidade (corte, reinício) a recusar, as outras
-            # janelas de mais mudança concorrem (run 50398314944: 2 de 9 pares caíram só por SEM_JANELA_ADMISSIVEL)
-            from src.v4.formatos import fila_evidencia_e415 as FE
-            try:outros=[t for t in FE.janelas({'aquisicao':c['aquisicao'],'local_source':c['local_source']},maximo=4) or [] if t!=inicio]
-            except Exception:outros=[]
-            ini=([inicio] if inicio is not None else [])+outros or [0.0]
-        j=c.get('juizos_locais');r=inspect(need,{k:v for k,v in c.items() if k!='juizos_locais'},ini,ask);r['juizos_locais']=j;r['revisor']='local_e426';return r
+        from src.v4 import revisor_canonico_e451 as RC
+        ask=lambda prompt,imagens:RC.pedir(self.local,self.rev.modelo,self.rev.cache,prompt,list(imagens),contar=self.conta)
+        j=c.get('juizos_locais');r=inspect(need,{k:v for k,v in c.items() if k!='juizos_locais'},inicio,ask);r['juizos_locais']=j;r['revisor']='local_e426';return r
     def rodar(self,nativas=(),rodadas=3,por_frase=4,so=None):
         from src.v4.formatos import fila_evidencia_e415 as FE
         falhou={}

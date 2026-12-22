@@ -282,7 +282,7 @@ def candidatos_nasa_video(busca: str, *, documental=False) -> list[dict]:
     out = []
     try:
         r = requests.get('https://images-api.nasa.gov/search', headers=UA, timeout=30,
-                         params={'q': busca[:100], 'media_type': 'video', 'page_size': 12})
+                         params={'q': busca[:100], 'media_type': 'video', 'page_size': 40 if documental else 12})
         r.raise_for_status()
         for it in (r.json().get('collection') or {}).get('items') or []:
             d = (it.get('data') or [{}])[0]
@@ -292,12 +292,12 @@ def candidatos_nasa_video(busca: str, *, documental=False) -> list[dict]:
                 continue
             if documental:
                 import re
-                from urllib.parse import urlsplit
-                if not isinstance(nid,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,100}',nid):continue
+                from urllib.parse import quote,urlsplit
+                if not isinstance(nid,str) or not re.fullmatch(r"[A-Za-z0-9_ .()'&,+-]{1,160}",nid):continue
                 # A preview is optional; the official item ID is the discovery identity.
                 # The asset endpoint resolves actual downloadable variants later.
-                out.append({'tipo':'video','url':'https://images.nasa.gov/details/'+nid,
-                    'pagina':'https://images.nasa.gov/details/'+nid,'source_id':nid,
+                out.append({'tipo':'video','url':'https://images.nasa.gov/details/'+quote(nid,safe=''),
+                    'pagina':'https://images.nasa.gov/details/'+quote(nid,safe=''),'source_id':nid,
                     'titulo':d.get('title',''),'descricao':str(d.get('description',''))[:400],
                     'descricao_integral':str(d.get('description',''))[:8000],
                     'nasa_center':d.get('center'),'nasa_credit':d.get('photographer'),

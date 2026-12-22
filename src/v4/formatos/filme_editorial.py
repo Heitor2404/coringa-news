@@ -69,10 +69,10 @@ def recibo_documental_valido(asset:dict)->bool:
         return valid(asset,d,receipt,url)
     if d.get('provedor') in ('nasa','nasa_video'):
         nid=receipt.get('nasa_id')
-        if not isinstance(nid,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,100}',nid):return False
+        if not isinstance(nid,str) or not re.fullmatch(r"[A-Za-z0-9_ .()'&,+-]{1,160}",nid):return False
         rows=receipt.get('variantes_declaradas')
         return (asset.get('license')=='REVIEW_PENDING' and valid_sha(receipt.get('asset_response_sha256'))
-                and exact(asset.get('page'),'images.nasa.gov','/details/'+nid)
+                and exact(asset.get('page'),'images.nasa.gov','/details/'+__import__('urllib.parse').parse.quote(nid,safe=''))
                 and exact(url,'images-assets.nasa.gov')
                 and isinstance(rows,list) and any(isinstance(row,dict) and row.get('href_https')==url for row in rows))
     if d.get('provedor')=='usgs_pagina':

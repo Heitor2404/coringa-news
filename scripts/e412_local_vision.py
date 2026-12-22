@@ -24,7 +24,7 @@ def request_body(prompt,images):
         content.append({"type":"image_url","image_url":{"url":"data:image/jpeg;base64,"+base64.b64encode(im).decode("ascii")}})
     from scripts.e412_local_schema import response_schema
     schema=response_schema(prompt,len(images))
-    content.append({"type":"text","text":prompt+'\nResponda exclusivamente no formato JSON imposto. Frases curtas, concretas, sem repetir texto. Sem campos opcionais de ancoragem, sem inventar caixas: use null ou elementos vazios se incerto.'})
+    content.append({"type":"text","text":prompt+'\nResponda exclusivamente no formato JSON imposto. Frases curtas, concretas, sem repetir texto. Sem campos opcionais de ancoragem, sem inventar caixas: use inteiros 0 a 1000 nas caixas, null ou elementos vazios se incerto.'})
     return {"model":"coringa-local-qwen3-vl","messages":[{"role":"user","content":content}],
             "temperature":0.1,"seed":42,"repeat_penalty":1.08,"max_tokens":1600,"stream":False,"response_format":{"type":"json_object","schema":schema}}
 
@@ -73,6 +73,9 @@ class LocalVision:
                 row["truncated_tail"]=str(choice["message"].get("content",""))[-700:]
                 raise ValueError("E412-LOCAL-TRUNCATED")
             value=json.loads(choice["message"]["content"])
+            if not prompt.startswith("E412_OBJECTIVE"):
+                from src.v4.revisor_canonico_e451 import converter
+                value=converter(value)      # E451: caixas pedidas na escala nativa 0..1000, entregues na do contrato
             if not isinstance(value,dict):raise ValueError("E412-LOCAL-NOT-OBJECT")
             from jsonschema import validate
             validate(value,body["response_format"]["schema"])

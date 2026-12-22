@@ -23,8 +23,8 @@ def nasa_receipt(c,t,*,progressivo=False,min_video_px=360):
     # The provider returns the collection of actual file variants. No guessed URL.
     import json
     nid=c.get('source_id')
-    if not isinstance(nid,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,100}',nid):raise ValueError('NASA_ID')
-    raw=t.get('https://images-api.nasa.gov/asset/'+nid,{'images-api.nasa.gov'},2_000_000)
+    if not isinstance(nid,str) or not re.fullmatch(r"[A-Za-z0-9_ .()'&,+-]{1,160}",nid):raise ValueError('NASA_ID')
+    raw=t.get('https://images-api.nasa.gov/asset/'+__import__('urllib.parse').parse.quote(nid,safe=''),{'images-api.nasa.gov'},2_000_000)
     items=json.loads(raw)['collection']['items']
     urls=[];variants_receipt=[]
     ext=r'\.(mp4|webm|mov)$' if c.get('tipo')=='video' else r'\.(jpg|jpeg|png)$'

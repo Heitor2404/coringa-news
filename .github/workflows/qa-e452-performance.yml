@@ -16,4 +16,4 @@ jobs:
       - run: |
           python -m pip install -q pytest
           python -m py_compile scripts/e451_documentario.py src/v4/desempenho_e452.py
-          python -m pytest -q tests/test_desempenho_e452.py
+          python -m pytest -q tests/test_desempenho_e452.py tests/test_gpu_e452.py

@@ -2,15 +2,22 @@
 import base64,hashlib,json,os,subprocess,time,urllib.request
 from pathlib import Path
 PORTA=18766
+
+def camadas_gpu():
+    valor = int(os.environ.get('CORINGA_GPU_LAYERS', '0'))
+    if valor < 0:
+        raise ValueError('CORINGA_GPU_LAYERS deve ser >= 0')
+    return str(valor)
+
 class Local:
     def __init__(self,pasta,log,*,ctx=8192,timeout=600):
         self.p=Path(pasta).resolve();self.log=Path(log);self.ctx=ctx;self.timeout=timeout;self.tempos=[]
         self.op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    def comando(self,b):return [str(b),'-m',str(self.p/'model.gguf'),'--mmproj',str(self.p/'mmproj.gguf'),'--host','127.0.0.1','--port',str(PORTA),'-ngl','0','-c',str(self.ctx),'-np','1','-t',str(os.cpu_count() or 4)]
+    def comando(self,b):return [str(b),'-m',str(self.p/'model.gguf'),'--mmproj',str(self.p/'mmproj.gguf'),'--host','127.0.0.1','--port',str(PORTA),'-ngl',camadas_gpu(),'-c',str(self.ctx),'-np','1','-t',str(os.cpu_count() or 4)]
     extra={};espera=240
     def __enter__(self):
         b=self.p/'llama-b12015'/'llama-server';self.log.parent.mkdir(parents=True,exist_ok=True);self.f=self.log.open('wb')
-        env={k:os.environ[k] for k in('PATH','HOME','LANG','TMPDIR') if k in os.environ};env['LD_LIBRARY_PATH']=str(b.parent)
+        env={k:os.environ[k] for k in('PATH','HOME','LANG','TMPDIR','CUDA_VISIBLE_DEVICES') if k in os.environ};env['LD_LIBRARY_PATH']=str(b.parent)
         self.proc=subprocess.Popen(self.comando(b),env=env,stdout=self.f,stderr=subprocess.STDOUT)
         fim=time.monotonic()+self.espera
         while time.monotonic()<fim:
@@ -36,7 +43,7 @@ class Local:
 class Texto(Local):
     """Redator local (E451): Qwen3.6-35B-A3B (Apache 2.0), 2 bits, só texto e sem raciocínio longo. Mesmo binário, mesma porta: nunca os dois modelos juntos."""
     extra={'chat_template_kwargs':{'enable_thinking':False}};espera=900
-    def comando(self,b):return [str(b),'-m',str(self.p/'texto.gguf'),'--host','127.0.0.1','--port',str(PORTA),'-ngl','0','-c',str(self.ctx),'-np','1','-t',str(os.cpu_count() or 4),'--jinja','--cache-ram','1024']
+    def comando(self,b):return [str(b),'-m',str(self.p/'texto.gguf'),'--host','127.0.0.1','--port',str(PORTA),'-ngl',camadas_gpu(),'-c',str(self.ctx),'-np','1','-t',str(os.cpu_count() or 4),'--jinja','--cache-ram','1024']
 def reduzir(imagens,lado=560):
     """Quadros para caber no contexto: o conjunto inteiro precisa entrar, sem perder a proporção."""
     import cv2,numpy as np

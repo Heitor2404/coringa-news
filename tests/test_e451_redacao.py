@@ -30,6 +30,8 @@ class Falso:
 
     def __call__(self, prompt, schema, n):
         self.pedidos.append(prompt)
+        if 'interesse' in str(schema):
+            return {'itens': [{'i': i, 'texto': json.loads(l)['frase'], 'interesse': 3} for i, l in enumerate(prompt.split('ITENS\n')[1].splitlines())]}
         if 'itens' in schema['properties']:
             return {'itens': [{'i': i, 'trecho': json.loads(l)['passagem'][:60], 'passagem': 'SUSTENTA', 'portugues': 'ok', 'arquivo': 'coisa', 'motivo': '', **self.c.get(json.loads(l)['frase'], {})}
                               for i, l in enumerate(prompt.split('ITENS\n')[1].splitlines())]}
@@ -213,7 +215,7 @@ def test_arquivo_recebe_frase_do_que_mostra_e_vazio_nao_vira_frase():
     vistos = []
     def pedir(p, s, n):
         if 'itens' in s['properties']:
-            return {'itens': [{'i': i, 'trecho': PS[0]['texto'], 'passagem': 'SUSTENTA', 'portugues': 'ok', 'arquivo': 'coisa', 'motivo': ''} for i in range(s['properties']['itens']['minItems'])]}
+            return {'itens': [{'i': i, 'trecho': PS[0]['texto'], 'passagem': 'SUSTENTA', 'portugues': 'ok', 'arquivo': 'coisa', 'motivo': '', 'texto': '', 'interesse': 3} for i in range(s['properties']['itens']['minItems'])]}
         ids = [x['properties']['acervo']['const'] for x in s['properties']['frases']['prefixItems']]
         vistos.append(ids)
         return {'frases': [{'acervo': i, 'coisa': 'as quedas', 'passagens': ['p1'], 'texto': BOA if i == 'a2' else ''} for i in ids]}
@@ -234,3 +236,36 @@ def test_conferencia_precisa_mostrar_o_trecho_e_o_codigo_verifica():
     assert not RD.trecho_real('nenhum', PS[0]['texto']) and not RD.trecho_real('técnicos ajustam o rover em trajes brancos', PS[0]['texto'])
     r = RD.Redator(Falso([], {BOA: {'trecho': 'a água desce branca pela borda'}}), 'm', {})
     assert r._conferir([fr(BOA)], PS, [it(1)], RES, [])[1][0]['motivos'][0] == 'TRECHO_NAO_ESTA_NA_PASSAGEM'
+
+
+def test_recusa_da_preparacao_vira_prova_a_trocar():
+    m = 'pré-produção reprovada: [{"codigo": "F-FIXTURE-NAO-AUTORIZADA", "cena": "e426-f8-1-2a1b81", "motivo": "x"}]'
+    assert D.blocos_da_preparacao(m) == {'e426-f8-1-2a1b81': 'F-FIXTURE-NAO-AUTORIZADA'}
+    assert D.blocos_da_preparacao('outra falha') == {}
+
+
+def test_arquivo_que_o_compositor_recusa_nao_gasta_revisao():
+    assert D.compositor_recebe({'pagina': 'https://commons.wikimedia.org/wiki/File:X.jpg'})
+    assert not D.compositor_recebe({'pagina': 'https://www.flickr.com/photos/1/2', 'fonte': 'openverse', 'tipo': 'foto', 'aquisicao': {}})
+
+
+def test_fato_ja_provado_sai_do_recorte_e_o_lote_escolhe_as_passagens():
+    ps = [*PS, {'id': 'p3', 'texto': 'The Cave of the Winds tour follows wooden walkways rebuilt every spring.', 'titulo': 'x', 'url': 'u', 'lang': 'en'}]
+    x = {**it(1, titulo='Wooden walkways Cave of the Winds'), 'cego': {'main_subject': 'walkways', 'visible_action': ''}}
+    assert [p['id'] for p in RD.passagens_do_lote(ps, [x], set(), limite=75)] == ['p3']
+    assert 'p3' not in [p['id'] for p in RD.passagens_do_lote(ps, [x], {'p3'})]
+
+
+def test_lapidacao_da_o_texto_que_sera_conferido():
+    def ped(prompt, schema, n):
+        return {'itens': [{'i': 0, 'texto': 'A Rainbow Bridge abriu em 1941, logo abaixo das quedas.', 'interesse': 4}]}
+    f = RD.Redator(ped, 'm', {}).lapidar([fr(PONTE, p=('p2',))], PS)[0]
+    assert f['texto'].startswith('A Rainbow Bridge abriu') and f['rascunho'] == PONTE and f['interesse'] == 4
+
+
+def test_genero_do_numeral_e_frase_sem_prova_nao_conta():
+    assert 'GENERO_DO_NUMERAL' in RD.defeitos_de_texto('A ponte atravessa o estreito de um milha.')
+    assert 'GENERO_DO_NUMERAL' not in RD.defeitos_de_texto('A ponte atravessa o estreito de uma milha.')
+    fm = D.Filme(RES, PS, [], 'x', None, {})
+    fm.frases = [{'texto': '', 'papel': 'contexto', 'passagens': []}]
+    assert fm.cobertas() == []

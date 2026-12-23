@@ -83,8 +83,80 @@ def aparar(ordem, frases, provas, centrais, teto=TETO_S):
         soltas = [i for i in ordem[1:-1] if i not in centrais]
         if not soltas:
             break
-        ordem.remove(max(soltas, key=lambda i: (all(p['grau'] == 'contexto' for p in provas[i]), ordem.index(i))))
+        ordem.remove(max(soltas, key=lambda i: (-frases[i].get('interesse', 3), all(p['grau'] == 'contexto' for p in provas[i]), ordem.index(i))))
     return ordem
+
+
+def compositor_recebe(c):
+    """O arquivo passaria na preparação do compositor? Mesma regra dele (`filme_editorial`: hospedeiro conhecido ou recibo próprio).
+    Golden Gate (run 51186932528): foto do Flickr via Openverse provada e só recusada no fim, F-FIXTURE-NAO-AUTORIZADA."""
+    from urllib.parse import urlsplit
+    from src.v4.formatos import filme_editorial as F, ponte_cobertura_filme as P
+    if urlsplit(str(c.get('pagina') or '')).hostname == 'commons.wikimedia.org':
+        return True
+    try:
+        a = P.licenca_documental(c, c.get('aquisicao') or {})
+        return bool(a and (F.recibo_documental_valido({**a, 'media_type': 'photo' if c.get('tipo') == 'foto' else 'video'})
+                           or urlsplit(str(c.get('pagina') or '')).hostname in ('www.nist.gov', 'svs.gsfc.nasa.gov', 'science.nasa.gov', 'www.usgs.gov')))
+    except Exception:
+        return False
+
+
+SEM_RECIBO = ('openverse', 'inaturalist', 'web_licenciada', 'smithsonian')
+
+
+def retomar(pasta, fm):
+    """Banco de provas: frases já provadas de um pacote anterior voltam com a MESMA necessidade, os mesmos bytes e a mesma
+    revisão. Muda a passagem, muda o arquivo ou falta o original: a prova não volta."""
+    import hashlib
+    import shutil
+    from src.v4 import redacao_e451 as RD
+    p = Path(pasta)
+    rot, rev = ler(p / 'roteiro-e451.json'), ler(p / 'estagio/revisao.json')
+    tri = {n['id']: n for n in rev['triagem']}
+    un = rev['case']['editorial_asset_first']['review_units']
+    cc = {q['necessidade_id']: q['rodadas'][0]['pesquisa']['candidatos'][0] for q in rev['cobertura'] if q['necessidade_id'].startswith('e426-') and q.get('rodadas')}
+    textos = {x['texto']: x['id'] for x in fm.ps}
+    d = p / 'diario-e451.json'
+    houve = next((x.get('aberturas') for x in reversed(ler(d)) if x['etapa'] == 'PROVAS'), 0) if d.is_file() else 0
+    voltou = 0
+    for k, f in enumerate(rot['frases']):
+        i = int(f['unidade'][1:].split(':')[0]) - 1
+        ids = [textos.get(x['texto']) for x in f['passagens']]
+        provas = []
+        for nid, u in un.items():
+            c = cc.get(nid)
+            if u != f['unidade'] or c is None or not compositor_recebe(c):
+                continue
+            o = p / 'estagio/originais' / Path(c['local_source']).name
+            sha = c['aquisicao']['sha256']
+            if not o.is_file() or hashlib.file_digest(o.open('rb'), 'sha256').hexdigest() != sha:
+                continue
+            d = fm.est / 'originais' / o.name
+            if not d.exists():
+                shutil.copyfile(o, d)
+            c['local_source'] = str(d)
+            ini = (c['juizos_locais'][-1].get('inicio_s') if c.get('juizos_locais') else None)
+            it = next((x for x in fm.inv if x['sha256'] == sha and x.get('inicio_s') == ini), None)
+            if it is None:
+                it = {'id': f'r{len(fm.inv) + 1}', 'chave': c.get('pagina') or c['url'], 'pagina': c.get('pagina'), 'tipo': c['tipo'], 'titulo': str(c.get('titulo')), 'descricao': str(c.get('descricao') or '')[:220],
+                      'duracao_s': float(c['aquisicao'].get('duration_s') or 0), 'inicio_s': ini, 'mudanca': 0., 'cego': c['juizos_locais'][-1]['cego'], 'sha256': sha, 'local_source': str(d), 'candidato': c}
+                fm.inv.append(it)
+                fm.por[it['id']] = it
+                fm.cand.setdefault(it['chave'], c)
+            provas.append({'item': it['id'], 'need': tri[nid], 'cc': c, 'grau': (c.get('decisao') or {}).get('grau_evidencia')})
+        ja = [x for x in fm.cobertas() if set(fm.frases[x]['passagens']) & set(ids) or RD.parecidas(fm.frases[x]['texto'], f['texto'])]
+        if not provas or not all(ids) or RD.defeitos_de_texto(f['texto']) or ja:
+            continue
+        while len(fm.frases) <= i:
+            fm.frases.append({'texto': '', 'papel': 'contexto', 'central': False, 'reserva': False, 'passagens': [], 'sujeito': 'vazio', 'mostrar_en': '', 'consultas_en': [], 'alternativas_en': [],
+                              'evidencia': 'estatica', 'rota_nativa': 'nenhuma', 'lugar_en': None, 'acervo': []})
+        fm.frases[i] = {**completar({'texto': f['texto'], 'papel': 'contexto', 'passagens': ids, 'sujeito': tri[next(n for n, u in un.items() if u == f['unidade'])].get('sujeito') or fm.res['assunto'],
+                                     'acervo': [x['item'] for x in provas], 'conferencia': 'SUSTENTA', 'visivel': f.get('visivel'), 'interesse': f.get('interesse', 3)}, fm.por),
+                        **({'gancho': True, 'evidencia': 'movimento'} if f.get('gancho', k == 0 and bool(houve)) and provas[0]['grau'] == 'direta' and provas[0]['need']['evidencia_visual'] == 'movimento' else {})}
+        fm.provas[i] = provas
+        voltou += 1
+    return voltou
 
 
 def espalhar(itens):
@@ -115,7 +187,7 @@ class Filme:
         return {p['item'] for ps in self.provas.values() for p in ps}
 
     def cobertas(self):
-        return [i for i, f in enumerate(self.frases) if PLANO_S * len(self.provas.get(i, [])) >= fala_s(f['texto']) - .25]
+        return [i for i, f in enumerate(self.frases) if self.provas.get(i) and PLANO_S * len(self.provas[i]) >= fala_s(f['texto']) - .25]
 
     def segundos(self):
         return sum(fala_s(self.frases[i]['texto']) for i in self.cobertas())
@@ -161,6 +233,13 @@ def planejar(rep):
     return ed, gate, fora
 
 
+def blocos_da_preparacao(msg):
+    try:
+        return {b['cena']: b['codigo'] for b in json.loads(msg[msg.index('['):]) if b.get('cena') and b.get('codigo')}
+    except (ValueError, KeyError, TypeError):
+        return {}
+
+
 def conferir_tela(rep, est, saida):
     """Pré-voo do compositor sem render: os mesmos props e o mesmo inspetor de tela que o handoff do compositor exige.
     Devolve {necessidade: erros}. Reprovou na tela = prova que não serve para este quadro; o redator recebe de volta."""
@@ -169,14 +248,20 @@ def conferir_tela(rep, est, saida):
     gravar(est / 'revisao.json', rep)
     out = Path(saida) / 'prevoo'
     shutil.rmtree(out, ignore_errors=True)
-    con = consolidar(est, out, rede=True, render=False)
+    try:
+        con = consolidar(est, out, rede=True, render=False)
+    except ValueError as e:                              # a preparação do compositor recusa a cena: é prova a trocar, não fim do processo
+        ruins = blocos_da_preparacao(str(e))
+        if not ruins:
+            raise
+        return {'full': False, 'tela': 'PREPARACAO'}, ruins
     f = out / 'inspecao-tela.json'
     if not f.is_file():
         return con, {}
     return con, {c['id']: ','.join(c['erros']) for c in ler(f)['cenas'] if c['erros']}
 
 
-def executar(comando, saida, minutos=300, cache=None):
+def executar(comando, saida, minutos=300, cache=None, anterior=None):
     from scripts.e413_consolidar import executar as consolidar
     from scripts.e426_documentario import estado_final
     from scripts.e426_homologar import quadros_de
@@ -250,7 +335,7 @@ def executar(comando, saida, minutos=300, cache=None):
             aq.buscar(list(dict.fromkeys([res['assunto_en'], *extras]))[:7], ('video', 'foto'))
         except Exception as e:
             nota('ROTAS_FALHA', motivo=type(e).__name__ + ':' + str(e)[:120])
-        outras = [p['c'] for p in aq.pool.values() if not str(p['c'].get('fonte') or '').startswith('commons') and p['c'].get('grau_maximo') != 'contexto'
+        outras = [p['c'] for p in aq.pool.values() if not str(p['c'].get('fonte') or '').startswith('commons') and p['c'].get('fonte') not in SEM_RECIBO and p['c'].get('grau_maximo') != 'contexto'
                   and R.comercial(p['c']) and A.relevancia(A.de_rota(p['c']), al) > 0]
         via = A.viabilidade(tema['arquivos'], al, R.utilizavel, outras)
         nota('ACERVO_TEMA', consultas=extras, **via, outras_rotas={f: sum(c.get('fonte') == f for c in outras) for f in {c.get('fonte') for c in outras}})
@@ -287,6 +372,7 @@ def executar(comando, saida, minutos=300, cache=None):
             inv = inventario.montar(fotos[:faltam], max(600, min(prazo() * .25, 4200)), diretos=df[:15], anteriores=inv)
         guardar_cache(cache, inv, cj)
         cand = {a['chave']: a['candidato'] for a in aq.ativos}
+        inv = [x for x in inv if x['chave'] in cand and compositor_recebe(cand[x['chave']])]
         inv, homonimos = A.mesma_entidade(lambda im, t, s: m.visao(im, t, s, max_tokens=120), inv,
                                           res['assunto_en'] + (' (its named parts and events count as the subject: ' + ', '.join(extras) + ')' if extras else ''), en['texto'][:600], cj)
         acao = sum(A.em_movimento(x) for x in inv)
@@ -298,6 +384,8 @@ def executar(comando, saida, minutos=300, cache=None):
         # 4. ciclo: escrever -> provar -> planejar -> devolver o que caiu
         pc = passagens_curtas(ps, inv, res['assunto_en'], 15000)
         fm = Filme(res, ps, inv, caso_id, est, cand)
+        if anterior and (Path(anterior) / 'roteiro-e451.json').is_file():
+            nota('BANCO_DE_PROVAS', voltaram=retomar(anterior, fm), fala_s=round(fm.segundos(), 1), aberturas=len(fm.aberturas()))
         fabrica = lambda rep, diario_rc=None: R.Recuperador(rep, est, local=m.visao, revisor=rev, aquisidor=aq, homologado=homol, prazo_s=10 ** 6, diario=diario_rc if diario_rc is not None else [],
                                                             janelas=janelas_admissiveis)
         conta, gastos, tent = {}, {}, {}
@@ -355,7 +443,8 @@ def executar(comando, saida, minutos=300, cache=None):
                 n = min(36, max(8, math.ceil(falta / 3.4 / .5)))
                 corpo = sorted((x for x in livres if gastos.get(x['id'], 0) < 2), key=lambda x: (gastos.get(x['id'], 0), x['tipo'] == 'foto' and rodada > 1, inv.index(x)))
                 corpo = espalhar(corpo)[:n]
-                fs = red.por_arquivo(res, pc, corpo, ja=fm.textos_provados())
+                fs = red.por_arquivo(res, ps, corpo, ja=fm.textos_provados() + [fm.frases[i]['texto'] for i in novas],
+                                     usadas={p for i in fm.cobertas() for p in fm.frases[i]['passagens']})
                 for x in corpo:
                     gastos[x['id']] = gastos.get(x['id'], 0) + 1
                 for f in fs:
@@ -443,7 +532,7 @@ def executar(comando, saida, minutos=300, cache=None):
     gravar(est / 'diario-e426.json', log_rc)
     gravar(saida / 'roteiro-e451.json', {
         'titulo': fm.titulo, 'publicar': False, 'narracao': [fm.frases[i]['texto'] for i in ordem], 'fala_s': round(sum(fala_s(fm.frases[i]['texto']) for i in ordem), 1),
-        'frases': [{'unidade': f'f{i + 1}:1', 'texto': fm.frases[i]['texto'], 'central': i in centrais, 'visivel': fm.frases[i].get('visivel'), 'passagens': [p for p in ps if p['id'] in fm.frases[i]['passagens']],
+        'frases': [{'unidade': f'f{i + 1}:1', 'texto': fm.frases[i]['texto'], 'central': i in centrais, 'gancho': bool(fm.frases[i].get('gancho')), 'visivel': fm.frases[i].get('visivel'), 'interesse': fm.frases[i].get('interesse'), 'passagens': [p for p in ps if p['id'] in fm.frases[i]['passagens']],
                     'provas': [{'grau': p['grau'], 'tipo': fm.por[p['item']]['tipo'], 'titulo': fm.por[p['item']]['titulo'], 'pagina': fm.por[p['item']]['pagina'], 'sha256': fm.por[p['item']]['sha256'],
                                 'licenca': cand[fm.por[p['item']]['chave']].get('licenca'), 'credito': cand[fm.por[p['item']]['chave']].get('credito'),
                                 'inicio_s': (p['cc'].get('selecao_janela') or {}).get('source_in_seconds')} for p in fm.provas[i]]} for i in ordem],
@@ -454,9 +543,15 @@ def executar(comando, saida, minutos=300, cache=None):
             f.unlink()
     nota('MODELOS', trocas=m.trocas, visao=[len(m.tempos['visao']), round(sum(m.tempos['visao']))], texto=[len(m.tempos['texto']), round(sum(m.tempos['texto']))], revisor={'chamadas': rev.chamadas, 'reusos': rev.reusos},
          redator={'chamadas': red.chamadas, 'reusos': red.reusos}, canonico=conta)
-    con = consolidar(est, saida / 'previa', rede=True)
+    try:
+        con = consolidar(est, saida / 'previa', rede=True)
+    except Exception as e:                               # o pacote e o banco de provas valem mesmo sem prévia
+        con = {'falha': type(e).__name__ + ':' + str(e)[:300]}
+        nota('PREVIA_FALHOU', motivo=con['falha'])
     ed, gate = (ler(saida / 'previa' / n) if (saida / 'previa' / n).is_file() else {} for n in ('editorial.json', 'strict-gate.json'))
     st = estado_final(ed, gate)
+    if con.get('falha'):
+        st = {**st, 'estado': 'BLOQUEADO', 'faltas': st.get('faltas', []) + ['PREVIA:' + con['falha']]}
     gravar(saida / 'estado.json', {'estado': st['estado'], 'publicar': False, 'custo_usd': 0, 'caso': caso_id})
     try:                                                 # a palavra final é do portão que o compositor usa para receber o pacote
         from scripts import e445_handoff as H
@@ -475,6 +570,8 @@ def executar(comando, saida, minutos=300, cache=None):
 if __name__ == '__main__':
     a = sys.argv[1:]
     kw = {}
+    if '--retomar' in a:
+        i = a.index('--retomar'); kw['anterior'] = a[i + 1]; del a[i:i + 2]
     if '--cache' in a:
         i = a.index('--cache'); kw['cache'] = a[i + 1]; del a[i:i + 2]
     executar(a[0], a[1], float(a[2]) if len(a) > 2 else 300, **kw)

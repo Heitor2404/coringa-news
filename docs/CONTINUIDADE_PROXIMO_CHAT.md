@@ -4763,3 +4763,23 @@ Evolução medida na mesma pauta (Perseverance): 1 → 2 → 3 → 5 → 9 → 1
 - Ampliar fontes de vídeo 1080p comercial por pauta: NASA images-api com variante `~orig`, que hoje falha por `LIMITE_CONTENT_LENGTH`, e Pexels/Pixabay para planos genéricos.
 - Corrigir o formato da resposta da revisão canônica de vídeo do modelo local.
 - Nada disso exige afrouxar critério.
+
+## §E451-CL — 22/12/2026 — PAUSA a pedido do Heitor (Claude) — em andamento, não encerrado
+
+Ramo `claude-e426-aquisicao-semantica-20261217`. Nenhuma pauta em `PRONTO_PARA_VOZ_APROVADA` até aqui. Custo de API: R$ 0.
+
+**Rodadas no Actions, que seguem sozinhas e arquivam no cofre:**
+- h4, run 51186932528: niagara, grandcanyon, kilauea, yellowstone, perseverance, apollo11, artemis (rodando no momento da pausa) e goldengate (falhou no fim).
+- h5, run 51215630079: goldengate com `--retomar` e hoover (rodando no momento da pausa).
+- Pacotes: `review-e426-<rotulo>-<run>-1/estagio.zip`; resultados cifrados em `claude-e412-wan-resultado-e426-<rotulo>`.
+
+**Golden Gate h4:** abertura filmada aprovada, 49,4 s de capacidade. Caiu em `F-FIXTURE-NAO-AUTORIZADA` (foto do Flickr via Openverse).
+
+**Commit 314b046:** passagens escolhidas por lote sem repetir fato provado; lapidação do texto antes da conferência; banco de provas (`--retomar <pacote>`);
+arquivo que o compositor não recebe sai antes da revisão; recusa da preparação vira troca de prova. Testes E451: 32 passaram.
+Banco de provas conferido no pacote real do Golden Gate: 10 de 13 frases voltaram, 38,0 s de capacidade.
+
+**Como retomar:**
+1. Ler `estado.json` e `diario-e451.json` de cada pauta das rodadas h4 e h5.
+2. Corrigir o que aparecer e relançar só o necessário: `python scripts/e451_pedido.py h6 <pauta>=review-e426-h4-<pauta>-51186932528-1`, commit e push de `.github/e426/pedido.json`.
+3. Com três pautas prontas, olhar narração e `contact.jpg`, registrar os erros novos em `docs/memoria/erros.json`, atualizar `docs/v4/OPERACAO_FRENTE_CLAUDE.md` e fechar esta seção.

@@ -1,0 +1,19 @@
+name: E452 performance guard regressions
+on:
+  push:
+    branches: [chatgpt-e452-desempenho-20261222]
+    paths: ['.github/workflows/qa-e452-performance.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: |
+          python -m pip install -q pytest
+          python -m py_compile scripts/e451_documentario.py src/v4/desempenho_e452.py
+          python -m pytest -q tests/test_desempenho_e452.py

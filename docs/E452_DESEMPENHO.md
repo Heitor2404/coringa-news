@@ -1,0 +1,2 @@
+# E452 — desempenho experimental
+Base Claude 58e862fd2a29a53f20b2c8ecae88e17f3c5fa8c6; branch isolada, não integrada à frente artística. Golden Gate: 145 chamadas visão/3151s, 49 texto/4083s, 9 trocas. Rodadas 4–7 sem novas frases: 23min aproximados. Novo limite de duas rodadas sem ganho, checkpoint de cache após planejamento e preflight sem render de bloqueados. Cache original E451 preservado. Não altera critérios. GPU Kaggle, redução de trocas e compatibilidade de arquivos ainda não homologadas. Teste sintético não comprova ganho real. R$0, sem publicação.

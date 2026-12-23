@@ -424,6 +424,8 @@ def executar(comando, saida, minutos=300, cache=None, anterior=None):
                     fm.provas.pop(i, None)               # meia prova não cobre a frase: os arquivos voltam a ficar livres
             guardar_cache(cache, inv, cj)
 
+        from src.v4.desempenho_e452 import Progresso
+        progresso = Progresso()
         while rodada < 9 and prazo() > reserva:
             rodada += 1
             livres = [x for x in inv if x['id'] not in fm.usados() and x['id'] not in fm.sem_quadro]
@@ -453,6 +455,9 @@ def executar(comando, saida, minutos=300, cache=None, anterior=None):
                 nota('FRASES', rodada=rodada, arquivos=len(corpo), aceitas=[(f['texto'], fm.por[f['acervo'][0]]['titulo'][:40], f['visivel']) for f in fs], conferencia=[x for x in red.log if x['acao'] == 'CONFERENCIA'][-3:])
             if not novas:
                 nota('SEM_FRASES_NOVAS', rodada=rodada)
+                if progresso.observar(fm.segundos(), len(fm.aberturas())):
+                    nota('E452_ESTAGNACAO', rodada=rodada, motivo='SEM_PROGRESSO_EM_DUAS_RODADAS')
+                    break
                 if not [x for x in livres if gastos.get(x['id'], 0) < 2]:
                     break
                 continue
@@ -461,6 +466,9 @@ def executar(comando, saida, minutos=300, cache=None, anterior=None):
             nota('PROVAS', rodada=rodada, aberturas=len(ab), frases=len(fm.cobertas()), fala_s=round(fm.segundos(), 1), graus=[p['grau'] for x in fm.provas.values() for p in x].count('direta'), revisao=dict(conta),
                  recusas=[x for x in fm.recusas[-6:]])
             if not ab:
+                if progresso.observar(fm.segundos(), len(ab)):
+                    nota('E452_ESTAGNACAO', rodada=rodada, motivo='SEM_PROGRESSO_EM_DUAS_RODADAS')
+                    break
                 continue
             # o planejador canônico olha tudo que foi provado; o que ele recusar libera a frase e fica registrado
             for _ in range(4):
@@ -484,6 +492,10 @@ def executar(comando, saida, minutos=300, cache=None, anterior=None):
                 for i in {i for i, _ in ruins}:
                     if i not in fm.cobertas():
                         fm.provas.pop(i, None)
+            guardar_cache(cache, inv, cj)
+            if progresso.observar(fm.segundos(), len(fm.aberturas())):
+                nota('E452_ESTAGNACAO', rodada=rodada, motivo='SEM_PROGRESSO_EM_DUAS_RODADAS')
+                break
             if fm.aberturas() and fm.segundos() >= MIN_S + 4:
                 # 5. arco: ordem e cortes do redator; texto aprovado não muda; a mesma origem nunca volta no tempo
                 abre = fm.aberturas()[0]
@@ -544,7 +556,7 @@ def executar(comando, saida, minutos=300, cache=None, anterior=None):
     nota('MODELOS', trocas=m.trocas, visao=[len(m.tempos['visao']), round(sum(m.tempos['visao']))], texto=[len(m.tempos['texto']), round(sum(m.tempos['texto']))], revisor={'chamadas': rev.chamadas, 'reusos': rev.reusos},
          redator={'chamadas': red.chamadas, 'reusos': red.reusos}, canonico=conta)
     try:
-        con = consolidar(est, saida / 'previa', rede=True)
+        con = consolidar(est, saida / 'previa', rede=True, render=False) if not st or st.get('estado') != 'PRONTO_PARA_VOZ_APROVADA' else consolidar(est, saida / 'previa', rede=True)
     except Exception as e:                               # o pacote e o banco de provas valem mesmo sem prévia
         con = {'falha': type(e).__name__ + ':' + str(e)[:300]}
         nota('PREVIA_FALHOU', motivo=con['falha'])
